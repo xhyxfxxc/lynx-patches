@@ -117,6 +117,8 @@ public final class Customization {
                 "No reminder to register your account"});
         LABELS.put("patchedYouTubeMusic", new String[]{"Patched YouTube Music",
                 "YouTube Music from Morphe or ReVanced"});
+        LABELS.put("anyMediaApp", new String[]{"Any media app",
+                "Music apps that work with Android Auto, and Spotify"});
     }
 
     /** How an adjustable value is shown: its title, its unit, the Waze units per shown unit, its choices. */
@@ -173,6 +175,8 @@ public final class Customization {
     static final String ZONE_TOLERANCE_PERCENT = "ZONE_TOLERANCE_PERCENT", ZONE_TOLERANCE_MIN = "ZONE_TOLERANCE_MIN";
     /** Where the zone bar goes on the phone's screen (issue #91). */
     static final String ZONE_POSITION = "ZONE_POSITION";
+    /** How loud the camera chime is (issue #87), for Speed camera alerts and Flock cameras alike. */
+    static final String CAMERA_CHIME = "CAMERA_CHIME";
 
     /** ConfigValues name -> how it is shown. Only these are offered for changing. */
     private static final Map<String, Label> VALUE_LABELS = new LinkedHashMap<>();
@@ -188,6 +192,8 @@ public final class Customization {
         VALUE_LABELS.put("CONFIG_VALUE_ALERTS_ENFORCEMENT_ALERTS_DISTANCE_FREEWAY", new Label("Enforcement zones on freeways", "m", 1, 20000));
         VALUE_LABELS.put("CONFIG_VALUE_ALERTS_BLOCKED_LANE_ALERT_DISTANCE", new Label("Blocked lanes", "m", 1, 20000));
         VALUE_LABELS.put("CONFIG_VALUE_ALERTS_DISTANCE_BETWEEN_ALERTS", new Label("Least distance between two alerts", "m", 1, 20000));
+        VALUE_LABELS.put("CONFIG_VALUE_ALERTS_SPEED_LIMIT_DECREASE_ALERT_DISTANCE_METERS", new Label("Reduced speed ahead", "m", 1, 20000));
+        VALUE_LABELS.put("CONFIG_VALUE_INSIGHTS_INFRA_ENFORCEMENT_ZONE_APPROACH_DISTANCE", new Label("Average speed zones", "m", 1, 20000));
         VALUE_LABELS.put("CONFIG_VALUE_ANDROID_AUTO_HEADS_UP_DISTANCE_NORMAL", new Label("Android Auto heads-up, normal roads", "m", 1, 20000));
         VALUE_LABELS.put("CONFIG_VALUE_ANDROID_AUTO_HEADS_UP_DISTANCE_FREEWAY", new Label("Android Auto heads-up, freeways", "m", 1, 20000));
         VALUE_LABELS.put("CONFIG_VALUE_TRAFFIC_BAR_MIN_TIME_IN_TRAFFIC_SECONDS", new Label("Traffic bar: time in traffic", "s", 1, 3600));
@@ -210,6 +216,9 @@ public final class Customization {
         VALUE_LABELS.put(ZONE_POSITION, new Label("Position",
                 new String[]{ZoneBar.LEFT, ZoneBar.ABOVE_SPEED_LIMIT, ZoneBar.RIGHT},
                 new String[]{"Left edge", "Above the speed limit", "Right edge"}));
+        VALUE_LABELS.put(CAMERA_CHIME, new Label("Chime",
+                new String[]{Chime.NORMAL, Chime.LOUD, Chime.ALARM},
+                new String[]{"Normal", "Loud", "Loud, at alarm volume"}));
         VALUE_LABELS.put("CONFIG_VALUE_MAP_SPEEDOMETER_STYLE", new Label("Sign style",
                 new String[]{"us", "world"}, new String[]{"US (white rectangle)", "World (red circle)"}));
     }
@@ -347,6 +356,11 @@ public final class Customization {
         return p == null ? start : p.getBoolean(feature, start);
     }
 
+    /** Whether [feature]'s patch was applied (it declared its switch). */
+    static boolean patched(String feature) {
+        return features().contains(feature);
+    }
+
     /** For the self-tests: switches [feature]. */
     static void setForTest(String feature, boolean on) {
         set(feature, on);
@@ -387,7 +401,7 @@ public final class Customization {
         if (feature.equals("zoneBar")) ZoneBar.switched(on);
         if (feature.equals("flockCameras")) Flock.switched(on);
         if (feature.equals("speedCameras")) SpeedCameras.switched(on);
-        if (feature.equals(MusicApps.FEATURE)) MusicApps.refresh();
+        if (feature.equals(MusicApps.FEATURE) || feature.equals(MusicApps.MEDIA_FEATURE)) MusicApps.refresh();
         reapply(feature + (on ? " on" : " off"));
         restartNote(feature);
     }
@@ -437,6 +451,7 @@ public final class Customization {
         if (name.startsWith("SKIN_") || name.startsWith("MAP_THEME_")) applySkin();
         if (name.equals(PIN_SIZE)) applyPins();
         if (name.equals(ZONE_POSITION)) ZoneBar.moved();
+        if (name.equals(CAMERA_CHIME)) Chime.camera();   // what it sounds like now
         reapply(name + " = " + (value == null ? "the patch's" : value));
         Value kept = values.get(name);
         if (kept != null) restartNote(kept.feature);
