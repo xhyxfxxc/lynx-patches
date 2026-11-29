@@ -72,13 +72,20 @@ def check_apps():
     """Each app in apps.json needs a docs page and an icon; the bundle description must name it."""
     manifest = read(os.path.join(ROOT, "apps.json"))
     data = json.loads(manifest)
+    # Only this file is read: other .kts files carry their own description lines, and os.walk order picked one at random.
     description = ""
-    for path in walk(ROOT, ".kts"):
-        text = read(path)
-        if "bundles" in text or "description" in text:
-            match = re.search(r'description\s*=\s*"([^"]+)"', text, re.S)
-            if match:
-                description = match.group(1)
+    problem = None
+    build_file = os.path.join(ROOT, "patches", "build.gradle.kts")
+    if not os.path.exists(build_file):
+        problem = "file not found, so the description Manager shows cannot be checked"
+    else:
+        match = re.search(r'\babout\s*\{[^}]*?\bdescription\s*=\s*"([^"]*)"', read(build_file), re.S)
+        if match:
+            description = match.group(1)
+        else:
+            problem = 'no description = "..." inside about { }, so the description Manager shows cannot be checked'
+    if problem:
+        fail("bundle description", "patches/build.gradle.kts", problem)
     for package, app in data["apps"].items():
         slug = app.get("slug")
         page = os.path.join(ROOT, "docs", "apps", f"{slug}.md")
@@ -89,7 +96,7 @@ def check_apps():
             fail("apps.json", "apps.json", f"{package} has no icon in assets/icons")
         # An app is named by its own name or, for a family of games with one set of patches, by the family's name.
         names = [n for n in (app["name"], app.get("family")) if n]
-        if description and not any(n.lower() in description.lower() for n in names):
+        if not problem and not any(n.lower() in description.lower() for n in names):
             fail("bundle description", "patches/build.gradle.kts",
                  f"the description Manager shows does not name {app['name']}" +
                  (f" or its family {app['family']}" if app.get("family") else ""))

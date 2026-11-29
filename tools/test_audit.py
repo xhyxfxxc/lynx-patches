@@ -1,7 +1,7 @@
 # Copyright (C) 2026 xhyxfxxc
 # SPDX-License-Identifier: GPL-3.0-or-later
 """
-Tests for the Amazon ad-rule check in tools/audit.py. Run from the repo root:
+Tests for checks in tools/audit.py. Run from the repo root:
 
     python -m unittest tools/test_audit.py -v
 """
@@ -213,6 +213,77 @@ class AmazonRulesTests(AuditCase):
             stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
             self.assertEqual(audit.main(), 0)
         mocks["check_amazon_rules"].assert_called_once_with()
+
+
+class BundleDescriptionTests(AuditCase):
+    APPS = ('{"apps": {"com.example.alpha": {"name": "Alpha", "slug": "alpha"}, '
+            '"com.example.beta": {"name": "Beta Game", "slug": "beta", "family": "Gamma"}}}')
+    EXTENSION = 'description = "Turns translations into a class."\n'
+    TASKS = ('tasks {\n    register<JavaExec>("generatePatchesList") {\n'
+             '        description = "Build patch with patch list"\n    }\n}\n')
+
+    @classmethod
+    def patches_file(cls, about_description):
+        """A patches/build.gradle.kts shaped like the real one: description inside about { }, a task further down."""
+        about = f'    about {{\n        name = "X"\n        description = "{about_description}"\n        source = REPO\n    }}\n'
+        return f"patches {{\n{about}}}\n" + cls.TASKS
+
+    def run_check(self, patches_text, extension_text=EXTENSION, walk=None):
+        """check_apps against a minimal temp repo tree; the failures it reports. `walk` replaces os.walk."""
+        files = {"apps.json": self.APPS, "docs/apps/alpha.md": "a", "docs/apps/beta.md": "b",
+                 "assets/icons/com.example.alpha.svg": "<svg/>", "assets/icons/com.example.beta.png": "png",
+                 "patches/build.gradle.kts": patches_text, "extensions/extension/build.gradle.kts": extension_text}
+        with tempfile.TemporaryDirectory(prefix="audit-test-") as folder:
+            for name, content in files.items():
+                if content is not None:
+                    path = os.path.join(folder, *name.split("/"))
+                    os.makedirs(os.path.dirname(path), exist_ok=True)
+                    with open(path, "w", encoding="utf-8") as handle:
+                        handle.write(content)
+            with contextlib.ExitStack() as stack:
+                stack.enter_context(mock.patch.object(audit, "ROOT", folder))
+                if walk is not None:
+                    stack.enter_context(mock.patch.object(audit.os, "walk", walk))
+                audit.check_apps()
+        return list(audit.failures)
+
+    @staticmethod
+    def ordered_walk(reverse):
+        """os.walk that visits folders and files in (reverse) sorted order, whatever the file system gives."""
+        real_walk = os.walk
+
+        def walker(*args, **kwargs):
+            for folder, dirs, names in real_walk(*args, **kwargs):
+                dirs.sort(reverse=reverse)
+                names.sort(reverse=reverse)
+                yield folder, dirs, names
+        return walker
+
+    def test_the_patches_description_is_used_whatever_the_walk_order(self):
+        # Reverse order walks patches/ before extensions/: the extension's own description came last and won.
+        for label, reverse in (("sorted", False), ("reverse sorted", True)):
+            with self.subTest(label):
+                audit.failures.clear()
+                failures = self.run_check(self.patches_file("Alpha and Gamma patches"), walk=self.ordered_walk(reverse))
+                self.assertEqual(failures, [])
+
+    def test_an_app_the_description_does_not_name_fails(self):
+        failures = self.run_check(self.patches_file("Alpha patches"))
+        self.assertEqual(len(failures), 1)
+        self.assertEqual(failures[0][:2], ("bundle description", "patches/build.gradle.kts"))
+        self.assertIn("Beta Game", failures[0][2])
+        self.assertIn("Gamma", failures[0][2])
+
+    def test_a_missing_file_or_about_description_fails(self):
+        only_task = f'patches {{\n    about {{\n        name = "X"\n    }}\n}}\n{self.TASKS}'
+        for label, patches_text, expected in (("no file", None, "not found"),
+                                              ("only the task description", only_task, "inside about")):
+            with self.subTest(label):
+                audit.failures.clear()
+                failures = self.run_check(patches_text)
+                self.assertEqual(len(failures), 1)
+                self.assertEqual(failures[0][:2], ("bundle description", "patches/build.gradle.kts"))
+                self.assertIn(expected, failures[0][2])
 
 
 if __name__ == "__main__":
