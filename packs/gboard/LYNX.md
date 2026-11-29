@@ -1,6 +1,8 @@
 # Gboard patches (Lynx build)
 
-Status: prepared, not published (2026-11-29). Gboard cannot be start-up tested on the PC's emulator; the owner decides.
+Published on 2026-11-29 as 4.5.0-lynx.1, after the owner's decision to publish without a start-up test: the PC's
+emulator ships its own Gboard, so the patched keyboard could not be started there (see "Tests"). The owner tries it
+on their own phone. The release is pack-gboard-v4.5.0-lynx.1; the version before it is 4.4.0-lynx.1.
 
 ## What this is
 
