@@ -116,12 +116,17 @@ JDK 21, local build sha256 327c8014d9f871e771e8b8796ceac333eba2bfaae51b673a75213
 - Unit tests: the pack has none (the test tasks have no sources), so there was nothing to run, remove or add.
   No Lynx test was added: the Lynx changes (the removed patch, the camera server list and size limit) have no
   test set-up in this pack to build on, and a new test framework was not created.
-- The emulator start-up test (`tools/emu_smoke.py`) was not part of this build session; its result must be
-  added here before any release.
+- The emulator start-up test (`tools/emu_smoke.py`, Android 15 emulator, no account) said PASS on 2026-11-30 for
+  Waze 5.27.5.0 patched with the 15 default patches of 2.10.3-lynx.1: the original and the patched app both
+  install, keep running and show the same first-run "location permission" screen
+  (com.waze.location.LocationPermissionActivity), with no fatal error, no "not responding" report and no
+  class-loading error. The pack logs nothing at start-up, so the test cannot show that the patch code ran. It
+  proves start-up only.
 
-Not tested: signed-in use of Waze, a phone (nothing was installed anywhere), Android Auto, Spotify or any other
-music app with the new patch, and the other four Waze versions the pack names (5.27.0.1, 5.26.90.901, 5.26.5.0
-and 5.24.5.0): only 5.27.5.0 was patched.
+Not tested: signed-in use of Waze, navigation, a real phone (the only install was on the emulator), Android Auto,
+the audio player with "Any media app", Spotify or any other music app with the new patch, the notification-access
+prompt, and the other four Waze versions the pack names (5.27.0.1, 5.26.90.901, 5.26.5.0 and 5.24.5.0): only
+5.27.5.0 was patched.
 
 ## Known problems that are not fixed
 
