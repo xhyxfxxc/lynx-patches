@@ -1,0 +1,49 @@
+{
+  "sources": {
+    "facebook": {
+      "pack": "facebook",
+      "package": "com.facebook.katana",
+      "file": "patches/src/main/kotlin/app/morphe/patches/shared/compat/AppCompatibilities.kt",
+      "versions": "FACEBOOK_TARGET_VERSION\\s*=\\s*\"([^\"]+)\"",
+      "build": "FACEBOOK_TARGET_VERSION_CODE\\s*=\\s*(\\d+)"
+    },
+    "instagram": {
+      "pack": "instagram",
+      "package": "com.instagram.android",
+      "file": "patches/src/main/kotlin/app/morphe/patches/shared/compat/AppCompatibilities.kt",
+      "versions": "INSTAGRAM_TARGET_VERSION\\s*=\\s*\"([^\"]+)\"",
+      "build": "INSTAGRAM_TARGET_VERSION_CODE\\s*=\\s*(\\d+)"
+    },
+    "threads": {
+      "pack": "threads",
+      "package": "com.instagram.barcelona",
+      "file": "patches/src/main/kotlin/app/morphe/patches/shared/compat/AppCompatibilities.kt",
+      "versions": "THREADS_TARGET_VERSION\\s*=\\s*\"([^\"]+)\"",
+      "build": "THREADS_TARGET_VERSION_CODE\\s*=\\s*(\\d+)"
+    },
+    "gboard": {
+      "pack": "gboard",
+      "package": "com.google.android.inputmethod.latin",
+      "file": "patches/src/bindingCompiler/kotlin/dev/jason/gboardpatches/tools/bindings/GboardTargetBuildCompiler.kt",
+      "list": "^\\s*versionNames\\s*=\\s*listOf\\(([^)]*)\\)"
+    },
+    "waze": {
+      "pack": "waze",
+      "package": "com.waze",
+      "file": "patches/src/main/kotlin/org/ungoogled/patches/waze/WazeConstants.kt",
+      "versions": "AppTarget\\(\\s*version\\s*=\\s*\"([^\"]+)\""
+    },
+    "x": {
+      "pack": "x",
+      "package": "com.twitter.android",
+      "file": "patches/src/main/kotlin/app/crimera/patches/twitter/utils/Constants.kt",
+      "versions": "AppTarget\\(\\s*version\\s*=\\s*\"([^\"]+)\""
+    },
+    "linkedin": {
+      "upstream": "https://github.com/lokesh-sparrow/loki-patches",
+      "package": "com.linkedin.android",
+      "file": "patches/src/main/kotlin/app/linkedin/patches/shared/Constants.kt",
+      "list": "VERIFIED_LINKEDIN_BUILDS\\s*=\\s*listOf\\(([^)]*)\\)"
+    }
+  }
+}
