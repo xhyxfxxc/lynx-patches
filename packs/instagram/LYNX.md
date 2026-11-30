@@ -144,7 +144,11 @@ feature works on a phone.
   symbolic links). Patches tests on JDK 21 (9 minutes): 444 classes, 3,775 tests, 0 failed, 975 skipped (all
   of them fixture tests: they need four builds of Instagram 457.0.0.55.73 in HUSHGRAM_FIXTURE_DIR and only the
   arm64 386314341 build is on this PC). No Lynx test was added or removed: there was no Lynx code change.
-- Emulator start-up test: not run yet.
+- Emulator start-up test (2026-11-30, tools/emu_smoke.py, Android 15 emulator, no account on it): PASS. The
+  original Instagram 457.0.0.55.73 (build 386314341) and the patched 0.0.23-lynx.1 bundle both installed, ran
+  and showed the same signed-out "Join Instagram" screen, with 0 fatal errors, 0 "not responding" reports and 0
+  class-loading errors; the patched app logged 6 patch lines, so the patch code loaded. Not proved: nobody was
+  signed in, so feeds, HushGram's settings screen and the new features were not tried on a device.
 
 ## Upstream documentation that does not apply to this build
 
