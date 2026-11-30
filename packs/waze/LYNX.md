@@ -1,6 +1,7 @@
 # bearinmind Waze patches (Lynx build)
 
-State: PREPARED, NOT PUBLISHED. The version people can add today is still 2.10.0-lynx.1.
+State: this is version 2.10.3-lynx.1, published on 2026-11-30 after the owner's decision to ship "Any media app" off
+by default.
 
 ## What this is
 
@@ -114,7 +115,7 @@ Tests run on the PC on 2026-11-30 with the bundle built from this folder after "
 default (`--rerun-tasks --no-build-cache`, JDK 21, local build sha256
 425a574acfd69563829874049774c40e879a3642051f4ac1772115bd901b1092; an earlier build of 2.10.3-lynx.1 with the patch
 on by default, sha256 327c8014d9f871e771e8b8796ceac333eba2bfaae51b673a752133dfdef568a6, was checked the same way
-and is not the one to publish):
+and is not the one that was published):
 
 - The bundle's own patch list (`list-patches`): 27 patches, 14 on by default, and "Any media app" is not among the
   14 (it says Enabled: false).
@@ -146,12 +147,12 @@ and is not the one to publish):
   The earlier Lynx changes (the removed patch, the camera server list and size limit) have no test either, for the
   same reason.
 - The emulator start-up test (`tools/emu_smoke.py`, Android 15 emulator, no account) said PASS on 2026-11-30 for
-  Waze 5.27.5.0 patched with the 15 default patches of the earlier build of 2.10.3-lynx.1, the one with "Any media
-  app" on by default: the original and the patched app both install, keep running and show the same first-run
-  "location permission" screen (com.waze.location.LocationPermissionActivity), with no fatal error, no "not
-  responding" report and no class-loading error. The pack logs nothing at start-up, so the test cannot show that
-  the patch code ran. It proves start-up only. It has not been repeated yet for the final bundle (14 default
-  patches); this paragraph is to be updated when it has.
+  Waze 5.27.5.0 patched with the 14 default patches of this bundle (sha256
+  425a574acfd69563829874049774c40e879a3642051f4ac1772115bd901b1092): the original and the patched app both install,
+  keep running and show the same first-run "location permission" screen
+  (com.waze.location.LocationPermissionActivity), with no fatal error, no "not responding" report and no
+  class-loading error. The pack logs nothing at start-up, so the test cannot show that the patch code ran. It proves
+  start-up only. The earlier build with "Any media app" on (15 patches) also passed the same test.
 
 Not tested: signed-in use of Waze, navigation, a real phone (the only install was on the emulator), Android Auto,
 the audio player with "Any media app" switched on (it was applied and never run), Spotify or any other music app
