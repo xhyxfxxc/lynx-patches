@@ -18,7 +18,7 @@ make everyday apps work the way you want.
 [![Latest release](https://img.shields.io/github/v/release/xhyxfxxc/lynx-patches?sort=semver&style=for-the-badge&label=release&labelColor=0d1117&color=22d3ee)](https://github.com/xhyxfxxc/lynx-patches/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/xhyxfxxc/lynx-patches/total?style=for-the-badge&labelColor=0d1117&color=0ea5e9)](https://github.com/xhyxfxxc/lynx-patches/releases)
 <!-- BADGES_START -->
-[![apps](https://img.shields.io/badge/apps-25-2563eb?style=for-the-badge&labelColor=0d1117)](#apps) [![patches](https://img.shields.io/badge/patches-82-14b8a6?style=for-the-badge&labelColor=0d1117)](#apps)
+[![apps](https://img.shields.io/badge/apps-29-2563eb?style=for-the-badge&labelColor=0d1117)](#apps) [![patches](https://img.shields.io/badge/patches-98-14b8a6?style=for-the-badge&labelColor=0d1117)](#apps)
 <!-- BADGES_END -->
 [![Morphe](https://img.shields.io/badge/patches%20for-Morphe-06b6d4?style=for-the-badge&labelColor=0d1117)](https://morphe.software)
 [![License](https://img.shields.io/github/license/xhyxfxxc/lynx-patches?style=for-the-badge&labelColor=0d1117&color=6e7681)](LICENSE)
@@ -47,13 +47,13 @@ Every app with its highlights, the version it is built for, and which file to do
 for its features, patches and FAQ.
 
 <!-- APPS_START -->
-> **[v3.9.0](https://github.com/xhyxfxxc/lynx-patches/releases/tag/v3.9.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**25** apps&nbsp;&nbsp;•&nbsp;&nbsp;**82** patches
+> **[v3.10.0](https://github.com/xhyxfxxc/lynx-patches/releases/tag/v3.10.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**29** apps&nbsp;&nbsp;•&nbsp;&nbsp;**98** patches
 
 ### Featured
 
 <table>
 <tr>
-<td align="center" width="170"><a href="docs/apps/linkedin.md"><img src="assets/icons/com.linkedin.android.svg" width="44" height="44" alt=""><br><b>LinkedIn</b></a><br><sub>24 patches</sub><br><sub>Copy text, downloads, ad-free feed, ghost chat</sub></td>
+<td align="center" width="170"><a href="docs/apps/linkedin.md"><img src="assets/icons/com.linkedin.android.svg" width="44" height="44" alt=""><br><b>LinkedIn</b></a><br><sub>26 patches</sub><br><sub>Copy text, downloads, ad-free feed, ghost chat</sub></td>
 <td align="center" width="170"><a href="docs/apps/splitwise.md"><img src="assets/icons/com.Splitwise.SplitwiseMobile.png" width="44" height="44" alt=""><br><b>Splitwise</b></a><br><sub>5 patches</sub><br><sub>Pro features, no upsells, AMOLED black</sub></td>
 <td align="center" width="170"><a href="docs/apps/truecaller.md"><img src="assets/icons/com.truecaller.png" width="44" height="44" alt=""><br><b>Truecaller</b></a><br><sub>3 patches</sub><br><sub>Premium features, no after-call screen</sub></td>
 <td align="center" width="170"><a href="docs/apps/doc-scanner.md"><img src="assets/icons/com.cv.docscanner.png" width="44" height="44" alt=""><br><b>Doc Scanner</b></a><br><sub>5 patches</sub><br><sub>Full version, no clutter, clone</sub></td>
@@ -67,6 +67,8 @@ for its features, patches and FAQ.
 
 | App | Highlights | Patches | Version | File | Lynx Patches menu |
 |---|---|:---:|---|---|---|
+| <img src="assets/icons/idm.internet.download.manager.png" width="20" height="20" align="top" alt=""> [**1DM**](docs/apps/1dm.md) | 🚫 🎨 | 3 | `20.0` | **APKM** | Navigation drawer |
+| <img src="assets/icons/com.dv.adm.png" width="20" height="20" align="top" alt=""> [**ADM**](docs/apps/adm.md) | 🚫 | 1 | `14.0.43` | **APKM** | Overflow menu |
 | <img src="assets/icons/com.amazon.mShop.android.shopping.png" width="20" height="20" align="top" alt=""> [**Amazon Shopping**](docs/apps/amazon-shopping.md) | 🚫 🛡️ 🎨 | 9 | `32.20.2.100` | **APKM (Android 12+)** | Home screen shortcut |
 | <img src="assets/icons/kr.co.smartstudy.bbschefgame_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Baby Shark Chef Cooking Game**](docs/apps/baby-shark-chef-cooking-game.md) | 🚫 | 2 | `4.04` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/kr.co.smartstudy.babysharkcoloring_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Baby Shark Coloring Book**](docs/apps/baby-shark-coloring-book.md) | 🚫 | 2 | `36.20` | **XAPK** | Home screen shortcut |
@@ -79,9 +81,10 @@ for its features, patches and FAQ.
 | <img src="assets/icons/kr.co.smartstudy.cartown_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Car Town**](docs/apps/car-town.md) | 🚫 | 1 | `32.53` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/kr.co.smartstudy.dinoworld_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Dino World**](docs/apps/dino-world.md) | 🚫 | 1 | `36.05` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/com.cv.docscanner.png" width="20" height="20" align="top" alt=""> [**Doc Scanner**](docs/apps/doc-scanner.md) | 💎 🧹 👯 🔑 | 5 | `6.9.14` | **APKM** | Side menu |
-| <img src="assets/icons/com.google.android.apps.photos.png" width="20" height="20" align="top" alt=""> [**Google Photos**](docs/apps/google-photos.md) | 💾 🔑 👯 | 4 | `8.1.0.1023737660` | **APKM (Android 8+)** | Account menu |
+| <img src="assets/icons/com.google.android.apps.photos.png" width="20" height="20" align="top" alt=""> [**Google Photos**](docs/apps/google-photos.md) | 💾 🔑 👯 | 4 | `8.2.1.1030128190` | **APKM (Android 8+)** | Account menu |
 | <img src="assets/icons/kr.co.smartstudy.hogistaradventure_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Hogi Star Adventure**](docs/apps/hogi-star-adventure.md) | 🚫 | 1 | `3.2` | **XAPK** | Home screen shortcut |
-| <img src="assets/icons/com.linkedin.android.svg" width="20" height="20" align="top" alt=""> [**LinkedIn**](docs/apps/linkedin.md) | 🚫 🛡️ 🎨 ⬇️ 🔑 | 24 | `4.1.1275` | **APK (Android 10+)** | Me panel |
+| <img src="assets/icons/com.imo.android.imoimhd.png" width="20" height="20" align="top" alt=""> [**IMO HD**](docs/apps/imo-hd.md) | 🚫📸🔑 | 9 | `2026.10.1048` | **APKM** | Settings page |
+| <img src="assets/icons/com.linkedin.android.svg" width="20" height="20" align="top" alt=""> [**LinkedIn**](docs/apps/linkedin.md) | 🚫 🛡️ 🎨 ⬇️ 🔑 | 26 | `4.1.1276` | **APK (Android 10+)** | Me panel |
 | <img src="assets/icons/com.mxtech.videoplayer.pro.png" width="20" height="20" align="top" alt=""> [**MX Player Pro**](docs/apps/mx-player-pro.md) | 💎 🎞️ | 3 | `1.93.4` | **APK** | Settings |
 | <img src="assets/icons/kr.co.smartstudy.mybody_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**My Body**](docs/apps/my-body.md) | 🚫 | 1 | `21.11` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/kr.co.smartstudy.bbsninimomartgame_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Ninimo Cat Supermarket**](docs/apps/ninimo-cat-supermarket.md) | 🚫 | 2 | `3.0` | **XAPK** | Home screen shortcut |
@@ -90,7 +93,8 @@ for its features, patches and FAQ.
 | <img src="assets/icons/kr.co.smartstudy.thepolice_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Police Heroes Game**](docs/apps/police-heroes-game.md) | 🚫 | 2 | `1.5` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/com.Splitwise.SplitwiseMobile.png" width="20" height="20" align="top" alt=""> [**Splitwise**](docs/apps/splitwise.md) | 💎 🚫 🛡️ 🎨 🔑 | 5 | `26.11.1` | **APK** | Account tab |
 | <img src="assets/icons/kr.co.smartstudy.tracingworld_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Tracing World**](docs/apps/tracing-world.md) | 🚫 | 1 | `33.21` | **XAPK** | Home screen shortcut |
-| <img src="assets/icons/com.truecaller.png" width="20" height="20" align="top" alt=""> [**Truecaller**](docs/apps/truecaller.md) | 💎 📵 🔑 | 3 | `26.44.6` | **APKM** | Profile menu · Settings |
+| <img src="assets/icons/com.metalsoft.trackchecker_mobile.png" width="20" height="20" align="top" alt=""> [**TrackChecker**](docs/apps/trackchecker.md) | 🚫 | 1 | `2.30.7` | **APK** | Overflow menu |
+| <img src="assets/icons/com.truecaller.png" width="20" height="20" align="top" alt=""> [**Truecaller**](docs/apps/truecaller.md) | 💎 📵 🔑 | 3 | `26.45.5` | **APKM** | Profile menu · Settings |
 | <img src="assets/icons/com.inverseai.video_converter.png" width="20" height="20" align="top" alt=""> [**Video Converter**](docs/apps/video-converter.md) | 🚫 | 2 | `20.11.0` | **XAPK** | Home screen shortcut |
 
 ### For any app

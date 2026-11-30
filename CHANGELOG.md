@@ -1,3 +1,30 @@
+## 3.10.0 (2026-11-30)
+
+### New Features
+- **1DM:** 1DM joins the bundle - Remove ads (1DM), Remove 1DM+ promotions to hide the 1DM+ upgrade offers, and Rename to IDM+.
+- **ADM:** ADM joins the bundle - Remove ads (ADM) removes the ads and banners, including Google and AppBrain, the red Disable Ads menu item, and the Disable Ads and Telegram bars.
+- **LinkedIn:** The More page has a switch for each row, and the Lynx Patches menu is reorganised with its own Feed filters and Navigation & panels pages.
+- **LinkedIn:** Expand posts opens long posts in full without the See more tap, off by default.
+- **LinkedIn:** Disable screenshot share sheet stops a screenshot from opening LinkedIn's share sheet.
+- **TrackChecker:** TrackChecker joins the bundle - Remove ads (TrackChecker).
+- IMO HD joins the bundle - Remove ads (IMO), Allow screenshots, Allow story recording during calls, Allow sending apps, Disappearing messages, Hide Premium on Me page and Hide voice rooms tab.
+- Patch status shows what is on right now in every app: a count, the filters On, Off and Not applied, and a line on what each patch does.
+
+### Fixes
+- **IMO HD:** Hide emoji suggestions now also hides the emoji row on phones where it still showed, such as Samsung foldables.
+- **LinkedIn:** Remove gaps and dividers works on LinkedIn 4.1.1276.
+- **LinkedIn:** Hide games no longer hides rows on the More page, which could show "Something went wrong".
+- Patch status shows the Amazon Shopping, Video Converter and Pinkfong patches with their switches.
+- Remove ads and trackers leaves Amazon Shopping, Video Converter and the Pinkfong games alone, which have their own ad removal.
+- Remove ads and trackers now does nothing on apps with their own ad removal (LinkedIn, Splitwise, Truecaller, Doc Scanner, 1DM, ADM, TrackChecker and IMO HD), which it could break if ticked by mistake.
+
+### Updated App Support
+- **Google Photos:** Google Photos 8.2.1.1030128190 is supported, next to 8.1.0.1023737660.
+- **LinkedIn:** LinkedIn 4.1.1276 is supported, next to 4.1.1275.
+- **Truecaller:** Truecaller 26.45.5 is supported, next to 26.44.6.
+
+**75 patches for 29 apps.** Full list in the [README](https://github.com/[secure]/lynx-patches#apps).
+
 ## 3.9.0 (2026-11-25)
 
 ### New Features
