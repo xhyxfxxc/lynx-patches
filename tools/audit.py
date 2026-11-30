@@ -199,15 +199,32 @@ def check_versions():
                      f"{len(versions)} versions listed ({', '.join(versions)}); the rule is the newest two")
 
 
+def own_ads_listed():
+    """The packages on the generic ad patch's skip list (APPS_WITH_OWN_AD_REMOVAL).
+
+    Lynx adds the Pinkfong games to that list from their own ALL_GAMES list, so a new game cannot be forgotten; their
+    packages are read from the Pinkfong constants file.
+    """
+    generic = read(os.path.join(PATCHES, "app", "loki", "patches", "universal", "RemoveAdsAndTrackersPatch.kt"))
+    found = re.search(r'APPS_WITH_OWN_AD_REMOVAL\s*=\s*setOf\((.*?)\n\)([^\n]*)', generic, re.S)
+    if not found:
+        return set()
+    listed = set(re.findall(r'"([^"]+)"', found.group(1)))
+    if "ALL_GAMES" in found.group(2):
+        pinkfong = os.path.join(PATCHES, "app", "pinkfong", "patches", "shared", "Constants.kt")
+        if os.path.exists(pinkfong):
+            listed |= set(re.findall(r'packageName = "([^"]+)"', read(pinkfong)))
+    return listed
+
+
 def check_own_ads_guard():
     """An app with its own ad patch must be on the generic patch's skip list, or a stray tick breaks it."""
-    generic = read(os.path.join(PATCHES, "app", "loki", "patches", "universal", "RemoveAdsAndTrackersPatch.kt"))
-    listed = re.search(r'APPS_WITH_OWN_AD_REMOVAL\s*=\s*setOf\((.*?)\n\)', generic, re.S)
-    listed = set(re.findall(r'"([^"]+)"', listed.group(1))) if listed else set()
+    listed = own_ads_listed()
     for app in sorted(os.listdir(os.path.join(PATCHES, "app"))):
-        ads = os.path.join(PATCHES, "app", app, "patches", "ads")
+        # Amazon Shopping keeps its ad removal in patches/removeads, the other apps in patches/ads.
+        ads = [os.path.join(PATCHES, "app", app, "patches", folder) for folder in ("ads", "removeads")]
         constants = os.path.join(PATCHES, "app", app, "patches", "shared", "Constants.kt")
-        if not (os.path.isdir(ads) and os.path.exists(constants)):
+        if not (any(os.path.isdir(folder) for folder in ads) and os.path.exists(constants)):
             continue
         names = set(re.findall(r'"([A-Za-z][\w]*(?:\.[\w]+)+)"', read(constants)))
         if not names & listed:
