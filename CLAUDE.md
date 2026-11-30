@@ -46,6 +46,11 @@ Lynx is for the owner's own use. Never sync upstream automatically. When the own
 3. Merge or cherry-pick (`git cherry-pick -x`) only what the owner picks, rebrand per the rules
    above, build, run `tools/audit.py`, then commit and push.
 
+Since 2026-11-30 the scheduled run also detects when Loki supports a newer LinkedIn build
+(`python tools/target_watch.py check`), fetches that app file and probes whether the released Lynx patches already
+apply to it, and reports (section E, rule 7 of `packs/PROCESS.md`). The merge and the Lynx release stay on demand:
+a run never merges and never makes a `fix:` or `feat:` commit.
+
 Amazon Shopping has two sources of its own. Its patches were ported by hand on 2026-11-21 from
 rushiranpise/morphe-patches v1.23.1 (GPL-3.0; credited in NOTICE and the in-app Credits) into
 `app/amazon/patches/` and `app/amazon/extension/`, and its ad-hiding rules follow `lists/static.txt` of
@@ -114,12 +119,16 @@ release (`fix(amazon):` or `feat(amazon):`).
   release that is at least 24 hours old, section E of `packs/PROCESS.md`. Its main session is Claude Opus 5.5 and
   the execution is done by Sonnet 5.5 sub-sessions. An unattended run publishes by itself only when the update is
   clean (nothing risky in the review, no new Lynx change needed, every check passes); anything else is prepared
-  and parked for the owner. It never downloads, never uses a phone (the emulator start-up test
-  `tools/emu_smoke.py` stands in) and takes no pre-releases. Signed-in screens are not tested for any pack
+  and parked for the owner. It never uses a phone (the emulator start-up test `tools/emu_smoke.py` stands in)
+  and takes no pre-releases. Owner decisions 2026-11-30: `python tools/target_watch.py check` shows which
+  upstreams target a newer version of the official app, and for a pack it is upgrading a run may fetch, without
+  asking, exactly two things by section D2: the original app file of the exact version and build (APKMirror
+  through the owner's Chrome, signature checked, stop at a robot check) and a newer stable Morphe Desktop jar.
+  Anything else it would have to download parks the pack. Signed-in screens are not tested for any pack
   upgrade: the owner tries new versions on the daily phone and problems are fixed when they report them. The same run
   also watches the two sources of the Amazon Shopping patches, which are part of the Lynx bundle and not a pack
-  (`python tools/port_watch.py check`, section F of `packs/PROCESS.md`). Lynx's own upstream (Loki Patches) is not
-  part of it: still on demand only.
+  (`python tools/port_watch.py check`, section F of `packs/PROCESS.md`). Lynx's own upstream (Loki Patches) is only
+  detected and probed for new LinkedIn builds (rule 7 of section E); a run never merges it.
 
 ## Branches, commits, releases
 

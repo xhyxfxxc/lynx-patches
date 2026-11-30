@@ -133,6 +133,50 @@ python tools/pack_sync.py diff facebook --name-only     # or --stat, or no flag 
 Shows OUR changes: the pristine upstream snapshot of the recorded commit against `HEAD:packs/facebook`. Our own
 files (`LYNX.md`, `patches-bundle.json`) show up as additions. This is the list to publish as "what Lynx changed".
 
+## Target app versions (target_watch)
+
+```bash
+python tools/target_watch.py check
+python tools/target_watch.py check --apks ../apks
+```
+Asks which version of the official app each upstream's patches target, and whether the original app file for a
+new one is already on this PC. One line per source and a summary line (`summary: NEW-TARGET: ... | COMING: ... |
+UNKNOWN: ...`). It changes nothing: no file, no index entry, no ref, no download, and it works in a dirty tree.
+For every source it reads the declaring file (the target version, and the build number where the source has one)
+in three places: ours (`git show HEAD:...`), upstream's newest stable release (the tag that pack_sync's `check`
+uses) and upstream's default branch. The upstream files are read over HTTPS without a token, with the `gh` command
+as the fallback when GitHub refuses (rate limit) or the network fails. One failing source never stops the others.
+The state of a source is one of:
+
+- `OK`: the release and the default branch name no version that ours lacks.
+- `NEW-TARGET`: the newest stable release names a version that ours lacks. The upgrade needs that app file
+  (section D2 of [PROCESS.md](PROCESS.md)).
+- `COMING`: only the default branch names such a version. Nothing to do yet.
+- `UNKNOWN`: a read or a pattern failed; the line says which, in one line.
+
+For every version that ours lacks the line adds `app file: present` or `app file: MISSING`: present means the
+folder `<apks>/<package>/<version>/` holds a file directly in it that ends in `.apk`, `.apkm`, `.xapk` or `.apks`.
+The folder is named exactly like the version the source declares. `--apks` defaults to `../apks` beside the repo.
+Exit code 0 when the check ran (whatever the states), 1 when the tool itself fails (a broken registry, a pack that
+is not in `packs.json`, `--apks` that is no folder).
+
+The registry is `tools/target_watch.json`, `{"sources": {...}}`, one entry per source, keyed by a lowercase name.
+Unknown keys are an error. Every pattern is a regular expression (multi-line mode) with exactly one capture group:
+
+```
+"instagram": {
+  "pack":     "instagram",                   a pack of packs.json: upstream URL, and ours is packs/instagram/<file>
+  "upstream": "https://github.com/...",      instead of "pack": a file of Lynx itself, read from the repo root
+  "package":  "com.instagram.android",       the app's package; names the folder in apks
+  "file":     "patches/.../AppCompatibilities.kt",   the same path in the pack's folder and in the upstream repo
+  "versions": "INSTAGRAM_TARGET_VERSION\\s*=\\s*\"([^\"]+)\"",   every match is a version (or "list", below)
+  "list":     "VERIFIED_LINKEDIN_BUILDS\\s*=\\s*listOf\\(([^)]*)\\)",   the body in which every quoted text is a version
+  "build":    "INSTAGRAM_TARGET_VERSION_CODE\\s*=\\s*(\\d+)"   optional: the build number, shown beside the release
+}
+```
+Exactly one of `pack` and `upstream`, and exactly one of `versions` and `list`. Tests: `python -m unittest
+tools/test_target_watch.py -v` (no network: the fixture file named by `TARGET_WATCH_TEST_FIXTURE` plays upstream).
+
 ## Review gate
 
 A sync is never committed before its upstream diff has been read. Open `build/pack-sync/<name>-<old>..<new>.diff`
