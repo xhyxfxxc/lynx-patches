@@ -92,6 +92,9 @@ final class PatchSwitches {
                 return "Hide Premium on Me page";
             case "Only real camera photos count as Camera":
                 return "Only real camera photos count as Camera";
+            // Lynx's own apps: the Amazon price history card is the one patch with a switch.
+            case "Price history card":
+                return "Price history card";
             default:
                 return null;
         }

@@ -132,6 +132,31 @@ final class PatchBlurbs {
                 return "Lets the app sign in and work without Google Play services.";
             case "Allow clone":
                 return "Lets you install a second copy of the app.";
+            // Lynx's own apps (Amazon Shopping, the Pinkfong games, Video Converter), not in Loki Patches.
+            case "Remove ads":
+                return "Hides sponsored products and ad banners on Amazon's pages.";
+            case "Price history card":
+                return "Adds a card to product pages with the lowest, average and highest price and a price chart.";
+            case "Dark mode":
+                return "Amazon follows your phone's dark mode, pages and bottom bar included.";
+            case "Disable video autoplay":
+                return "Stops videos in Amazon's pages from starting on their own.";
+            case "Disable search suggestions tracking":
+                return "Stops search keypresses from being sent along with the suggestion requests.";
+            case "Open links in browser":
+                return "Opens links to other sites in your browser instead of inside Amazon.";
+            case "Hide Alexa for Shopping tab":
+                return "Removes the Alexa for Shopping tab from the bottom bar.";
+            case "Fix Amazon manifest conflicts":
+                return "Lets other Amazon apps stay installed next to the patched one.";
+            case "Hide ads (Pinkfong)":
+                return "Removes the ads in Pinkfong and Baby Shark games.";
+            case "Skip rewarded ads (Pinkfong)":
+                return "Gives the reward of a watch-a-video button straight away, without playing an ad.";
+            case "Hide ads (Video Converter)":
+                return "Removes Video Converter's ads.";
+            case "Skip rewarded ads (Video Converter)":
+                return "Gives the unlock of a watch-an-ad button straight away, without playing an ad.";
             default:
                 return "";
         }
