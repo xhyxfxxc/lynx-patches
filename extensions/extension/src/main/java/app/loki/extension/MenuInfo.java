@@ -105,8 +105,6 @@ public final class MenuInfo {
             rows.add(new String[]{"Allow sending apps (IMO)", flag(flags, "app.loki.menu.sendapk")});
             rows.add(new String[]{"Disappearing messages (IMO)", flag(flags, "app.loki.menu.burn")});
             rows.add(new String[]{"Hide Premium on Me page (IMO)", flag(flags, "app.loki.menu.hidepremium")});
-                } else if (pkg.startsWith("net.dinglisch.android.taskerm")) {
-            rows.add(new String[]{"Unlock Tasker", flag(flags, "app.loki.menu.premium")});
         } else if (pkg.startsWith("com.cv.docscanner")) {
             rows.add(new String[]{"Enable premium features (Doc Scanner)", flag(flags, "app.loki.menu.premium")});
             rows.add(new String[]{"Hide ads (Doc Scanner)", flag(flags, "app.loki.menu.hideads")});

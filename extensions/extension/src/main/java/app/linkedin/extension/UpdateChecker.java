@@ -192,7 +192,6 @@ final class UpdateChecker {
         if (pkg.contains("inverseai.video_converter")) names.add("Video Converter");
         // The Pinkfong games share one set of patches, which the changelog scopes as "pinkfong".
         if (pkg.startsWith("kr.co.smartstudy.")) names.add("Pinkfong");
-        if (pkg.contains("dinglisch")) names.add("Tasker");
         if (pkg.startsWith("idm.internet")) names.add("1DM");
         if (pkg.startsWith("com.dv.adm")) names.add("ADM");
         if (pkg.startsWith("com.metalsoft.trackchecker")) names.add("TrackChecker");

@@ -261,15 +261,6 @@
       "highlights": "🚫",
       "blurb": "No ads, and watch-an-ad unlocks work at once"
     },
-    "net.dinglisch.android.taskerm": {
-      "name": "Tasker",
-      "slug": "tasker",
-      "category": "Automation",
-      "file": "APK",
-      "menu": "Overflow menu",
-      "highlights": "💎",
-      "blurb": "Full Tasker, no trial limit"
-    },
     "idm.internet.download.manager": {
       "name": "1DM",
       "slug": "1dm",

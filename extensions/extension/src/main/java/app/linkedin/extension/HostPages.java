@@ -30,12 +30,11 @@ final class HostPages {
         boolean truecaller = pkg.startsWith("com.truecaller");
         boolean docScanner = pkg.startsWith("com.cv.docscanner");
         boolean mx = pkg.startsWith("com.mxtech.videoplayer");
-        boolean tasker = pkg.startsWith("net.dinglisch.android.taskerm");
         boolean photos = pkg.startsWith("com.google.android.apps.photos");
         boolean amazon = pkg.startsWith("com.amazon.mShop.android.shopping");
         boolean imo = pkg.startsWith("com.imo.android.imoimhd");
 
-        if (on(context, "app.loki.menu.premium")) pages.add(premium(splitwise, truecaller, docScanner, tasker));
+        if (on(context, "app.loki.menu.premium")) pages.add(premium(splitwise, truecaller, docScanner));
         if (splitwise && on(context, "app.loki.menu.amoled")) pages.add(appearance(context));
         if (truecaller && on(context, "app.loki.menu.aftercall")) pages.add(calls(context));
         if (photos && on(context, "app.loki.menu.pixelspoof")) pages.add(backup(context));
@@ -147,8 +146,7 @@ final class HostPages {
         return page.rows.isEmpty() ? null : page;
     }
 
-    private static SettingsActivity.Page premium(boolean splitwise, boolean truecaller, boolean docScanner,
-                                                 boolean tasker) {
+    private static SettingsActivity.Page premium(boolean splitwise, boolean truecaller, boolean docScanner) {
         SettingsActivity.Page page = new SettingsActivity.Page("Premium", IconDrawable.STAR);
         if (splitwise) {
             page.info("Splitwise Pro", () -> "Unlocked");
@@ -166,11 +164,6 @@ final class HostPages {
                     + "Truecaller's servers. Call Assistant and Family sharing stay off.");
         } else if (docScanner) {
             page.info("Full version", () -> "Activated");
-        } else if (tasker) {
-            page.info("Tasker licence", () -> "Unlocked");
-            page.info("Included", () -> "No trial limit and no purchase prompt: the licence check reports Licensed, "
-                    + "and the saved licence status is Licensed too, so it stays that way offline and after a "
-                    + "restart. Plugins such as AutoApps have their own licences and are not covered.");
         } else {
             page.info("Premium", () -> "Unlocked");
         }

@@ -122,8 +122,6 @@ final class PatchBlurbs {
                 return "Makes IMO accept the patched app, so sign-in and notifications keep working.";
             case "Remove ads (ADM)":
                 return "Removes ADM's ads and banners, and the Disable Ads and Telegram bars.";
-            case "Unlock Tasker":
-                return "Unlocks every paid feature, with no trial timer.";
             case "Enable premium features (Doc Scanner)":
                 return "Unlocks Doc Scanner premium features.";
             case "Hide ads (Doc Scanner)":
