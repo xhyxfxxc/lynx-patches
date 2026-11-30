@@ -17,11 +17,17 @@ For every source, check reads the target versions in three places:
   release  the same file at the tag of upstream's newest STABLE release (pre-releases and drafts do not count)
   head     the same file on upstream's default branch
 and says, per source:
-  OK          release and head name no version that ours lacks
-  NEW-TARGET  the newest stable release names a version that ours lacks: the upgrade needs a new app file
+  OK          release and head name no version that is NEWER than every version ours has
+  NEW-TARGET  the newest stable release names a version newer than every version ours has: the upgrade needs a
+              new app file
   COMING      only the default branch names such a version: nothing to do yet
   UNKNOWN     a read or a pattern failed (the line says which)
-For every version that ours lacks it also says whether <apks>/<package>/<version>/ holds an app file: a file
+A version upstream names is "newer" by its numbers: split on dots, compare the leading integer of each part as a
+number, left to right (4.1.1276 > 4.1.1275, 5.10.0 > 5.9.0, a longer version with an equal start is newer, a
+suffix like -release.0 is ignored). An older build that upstream still lists and ours dropped is not a target.
+A version that cannot be ordered (no leading number), or ours having nothing to order it against, counts as new
+when ours lacks it. The release= and head= columns always list everything upstream names.
+For every version that counts as new it also says whether <apks>/<package>/<version>/ holds an app file: a file
 directly in that folder whose name ends in .apk, .apkm, .xapk or .apks (default for --apks: ../apks beside the
 repo). The folder is named exactly like the version the source declares.
 
@@ -397,10 +403,39 @@ class Row:
         self.app = []                                     # [(version we lack, app file present?)]
 
 
+def version_key(version):
+    """
+    The numbers of a version, to order versions: the leading integer of each dot-separated part, left to right, up
+    to the first part that has none ('12.19.1-release.0' -> (12, 19, 1, 0)). A longer key with an equal start is
+    newer (5.27.0 > 5.27). None when the version cannot be ordered (not even its first part starts with a number).
+    """
+    numbers = []
+    for part in version.split("."):
+        match = re.match(r"\d+", part)
+        if not match:
+            break
+        numbers.append(int(match.group()))
+    return tuple(numbers) or None
+
+
+def is_new(version, have, newest):
+    """
+    Does a version that upstream names count as a new target? Only when ours lacks it AND it is newer than every
+    version ours has (`newest` is the largest version_key among ours): an older build that upstream still lists
+    and Lynx dropped is not one. A version that cannot be ordered, or ours having nothing to order it against,
+    keeps the plain rule (a version we lack counts as new), so nothing is hidden silently.
+    """
+    if version in have:
+        return False
+    key = version_key(version)
+    return key is None or newest is None or key > newest
+
+
 def judge(row, apks, package):
     have = set(row.ours.versions)
-    from_release = [v for v in row.release.versions if v not in have]
-    from_head = [v for v in row.head.versions if v not in have and v not in from_release]
+    newest = max((key for key in map(version_key, row.ours.versions) if key is not None), default=None)
+    from_release = [v for v in row.release.versions if is_new(v, have, newest)]
+    from_head = [v for v in row.head.versions if is_new(v, have, newest) and v not in from_release]
     row.state = "NEW-TARGET" if from_release else "COMING" if from_head else "OK"
     row.app = [(v, has_app_file(apks, package, v)) for v in from_release + from_head]
 

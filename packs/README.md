@@ -148,13 +148,19 @@ uses) and upstream's default branch. The upstream files are read over HTTPS with
 as the fallback when GitHub refuses (rate limit) or the network fails. One failing source never stops the others.
 The state of a source is one of:
 
-- `OK`: the release and the default branch name no version that ours lacks.
-- `NEW-TARGET`: the newest stable release names a version that ours lacks. The upgrade needs that app file
-  (section D2 of [PROCESS.md](PROCESS.md)).
+- `OK`: the release and the default branch name no version that is NEWER than every version ours has.
+- `NEW-TARGET`: the newest stable release names a version NEWER than every version ours has. The upgrade needs
+  that app file (section D2 of [PROCESS.md](PROCESS.md)).
 - `COMING`: only the default branch names such a version. Nothing to do yet.
 - `UNKNOWN`: a read or a pattern failed; the line says which, in one line.
 
-For every version that ours lacks the line adds `app file: present` or `app file: MISSING`: present means the
+"Newer" is by the numbers: split on dots, compare the leading integer of each part as a number, left to right
+(`4.1.1276` > `4.1.1275`, `5.10.0` > `5.9.0`; a longer version with an equal start is newer; a suffix such as
+`-release.0` is ignored). An older build that upstream still lists and Lynx dropped is not a target, but the
+`release` and `head` columns still list it. A version without a leading number cannot be compared: one that ours
+lacks counts as new.
+
+For every version that counts as new the line adds `app file: present` or `app file: MISSING`: present means the
 folder `<apks>/<package>/<version>/` holds a file directly in it that ends in `.apk`, `.apkm`, `.xapk` or `.apks`.
 The folder is named exactly like the version the source declares. `--apks` defaults to `../apks` beside the repo.
 Exit code 0 when the check ran (whatever the states), 1 when the tool itself fails (a broken registry, a pack that

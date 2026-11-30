@@ -106,8 +106,9 @@ crashes instead of falling back to the app's own behaviour. Fix P0 and P1; list 
 1. See what is new: `python tools/pack_sync.py check` (every pack: upstream's newest stable release against
    ours; add `--min-age-hours 0` when the owner wants a release that is less than a day old). More detail for
    one pack: `gh release list -R <owner/repo> -L 5`. Also `python tools/target_watch.py check`: which upstreams
-   target a newer version of the official app (`NEW-TARGET`: the newest stable release names a version that ours
-   lacks; `COMING`: only the default branch does, nothing to do yet) and whether that app file is in `apks\`.
+   target a newer version of the official app (`NEW-TARGET`: the newest stable release names a version NEWER than
+   every version ours has, an older build it still lists does not count; `COMING`: only the default branch does,
+   nothing to do yet) and whether that app file is in `apks\`.
 2. `python tools/pack_sync.py sync <name> <tag> --dry-run`, then without `--dry-run`. The merge is staged, not
    committed. From here until step 7 nothing in `packs/<name>/` is built or run.
 3. Size it up: `git diff --cached --numstat -- packs/<name>` grouped by folder, and the list of changed build
@@ -231,7 +232,8 @@ maker's signature before using it, and stop if APKMirror shows a robot check or 
 
 So an attended session and a scheduled run may fetch exactly two things for an upgrade that needs them, without
 asking again: the original app file of the version and build the reviewed release names, and a newer stable
-Morphe Desktop jar. When: `python tools/target_watch.py check` shows `NEW-TARGET` with `app file: MISSING`, or
+Morphe Desktop jar. When: `python tools/target_watch.py check` shows `NEW-TARGET` (a version NEWER than every
+version ours has) with `app file: MISSING`, or
 step B8 shows a newer patcher than the jars in `C:\Users\thoma\Morpheapp\tools\`. Never before the review of that
 release is done and the sync is committed (for a scheduled run: section E, rule 3). Whoever runs this (the main
 session or a Sonnet session) follows it step by step.
@@ -336,8 +338,9 @@ can also be set in the app (Scheduled, the task, Edit).
    Only stable releases count: GitHub's "latest release" leaves out pre-releases (`-dev`, `-rc`).
    Then `python tools/port_watch.py check`: the same question for the sources of the Amazon patches (F1). Its
    lines read the same way, plus `PARKED`: an earlier run reviewed that release and it waits for the owner.
-   Then `python tools/target_watch.py check` (read-only): does an upstream target a newer version of the official
-   app than ours, and is that app file in `apks\`? One line per pack and one for Lynx's own LinkedIn (`linkedin`):
+   Then `python tools/target_watch.py check` (read-only): does an upstream target a version of the official app
+   that is NEWER than every version ours has (an older build that upstream still lists is not a target), and is
+   that app file in `apks\`? One line per pack and one for Lynx's own LinkedIn (`linkedin`):
    - `NEW-TARGET` on a pack goes with that pack's `UPDATE`: the upgrade will need the app file (D2). On a pack
      that is `TOO-NEW` it waits with it.
    - `NEW-TARGET` on `linkedin`: rule 7.
@@ -405,7 +408,7 @@ can also be set in the app (Scheduled, the task, Edit).
    reports. The merge and the release wait for a session with the owner. When `python tools/target_watch.py check`
    shows `linkedin` as `NEW-TARGET`:
    1. `git fetch upstream`, then list the LinkedIn lines of `git log --oneline main..upstream/main`.
-   2. Fetch the LinkedIn app file for each build we lack, by D2: APKMirror, the "(universal) (nodpi)" APK variant,
+   2. Fetch the LinkedIn app file for each build the line's `app file:` note names (builds newer than ours), by D2: APKMirror, the "(universal) (nodpi)" APK variant,
       the same checks, and the signer must equal the previous LinkedIn file's in `apks\com.linkedin.android\`.
       The other limits of rule 3 hold (no phone, no other download).
    3. Probe it. Download the newest released Lynx bundle (the release marked Latest): `gh release download -R
@@ -578,7 +581,7 @@ Only RULES are taken. CODE and NEW are noted (F5). NOT OURS is left alone.
     rule is left out and the port log says so: the check is never loosened by an unattended run.
   - `./gradlew :patches:buildAndroid --rerun-tasks --no-build-cache` builds (a full rebuild: a plain build can
     carry stale output), and the unit tests pass: `./gradlew :extensions:extension:test` (76 tests on
-    2026-11-23).
+    2026-11-23, 80 after the Loki v3.6.1 merge of 2026-11-30).
   - Morphe Desktop `--validate` with the new bundle on the Amazon app file in `apks\` (32.20.2.100): the same
     patches apply as for the last release, none fails.
   - `python -I tools/bundle_hosts.py <last released bundle> <new bundle>` adds no host.

@@ -53,7 +53,7 @@ Lynx is for the owner's own use. Never sync upstream automatically. When the own
 3. Merge or cherry-pick (`git cherry-pick -x`) only what the owner picks, rebrand per the rules
    above, build, run `tools/audit.py`, then commit and push.
 
-Since 2026-11-30 the scheduled run also detects when Loki supports a newer LinkedIn build
+Since 2026-11-30 the scheduled run also detects when Loki supports a LinkedIn build newer than every build Lynx has
 (`python tools/target_watch.py check`), fetches that app file and probes whether the released Lynx patches already
 apply to it, and reports (section E, rule 7 of `packs/PROCESS.md`). The merge and the Lynx release stay on demand:
 a run never merges and never makes a `fix:` or `feat:` commit.
@@ -128,7 +128,8 @@ release (`fix(amazon):` or `feat(amazon):`).
   clean (nothing risky in the review, no new Lynx change needed, every check passes); anything else is prepared
   and parked for the owner. It never uses a phone (the emulator start-up test `tools/emu_smoke.py` stands in)
   and takes no pre-releases. Owner decisions 2026-11-30: `python tools/target_watch.py check` shows which
-  upstreams target a newer version of the official app, and for a pack it is upgrading a run may fetch, without
+  upstreams target a version of the official app NEWER than every version ours has (an older build it still lists
+  is not a target), and for a pack it is upgrading a run may fetch, without
   asking, exactly two things by section D2: the original app file of the exact version and build (APKMirror
   through the owner's Chrome, signature checked, stop at a robot check) and a newer stable Morphe Desktop jar.
   Anything else it would have to download parks the pack. Signed-in screens are not tested for any pack

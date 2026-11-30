@@ -225,12 +225,16 @@ class StateTests(TargetCase):
                                "app file: MISSING  -> COMING")
         self.assertEqual(result.out.splitlines()[-1], self.summary(coming="demo"))
 
-    def test_a_list_source_reads_every_quoted_version_and_ignores_the_one_only_we_have(self):
-        self.set_ours(builds("4.1.1272", "4.1.1275"), path="patches/Constants.kt")
+    def linkedin(self, ours, release, head):
+        """A list source like the real linkedin entry: our builds, and the builds upstream's release and branch name."""
+        self.set_ours(builds(*ours), path="patches/Constants.kt")
         self.set_registry({"linkedin": {"upstream": LYNX_UP_URL, "package": "com.linkedin.android",
                                         "file": "patches/Constants.kt", "list": LIST_RE}})
         self.upstream(url=LYNX_UP_URL, tag="v3.6.1", path="patches/Constants.kt",
-                      release=builds("4.1.1272", "4.1.1276"), head=builds("4.1.1272", "4.1.1276"))
+                      release=builds(*release), head=builds(*head))
+
+    def test_a_list_source_reads_every_quoted_version_and_ignores_the_one_only_we_have(self):
+        self.linkedin(("4.1.1272", "4.1.1275"), ("4.1.1272", "4.1.1276"), ("4.1.1272", "4.1.1276"))
         self.app_file("com.linkedin.android", "4.1.1276", "li.apk")
         result = self.check()
         self.assertEqual(self.line(result, "linkedin"),
@@ -254,6 +258,70 @@ class StateTests(TargetCase):
         self.set_registry({"waze": self.entry(versions=APP_RE, build=None)})
         self.upstream(release=app_targets("5.27.5.0"), head=app_targets("5.27.5.0"))
         self.assertTrue(self.line(self.check(), "waze").endswith("-> OK"))
+
+    def test_an_older_build_that_upstream_still_lists_and_we_dropped_is_not_a_new_target(self):
+        # the real case of 2026-11-30: Lynx supports 4.1.1275 and 4.1.1276, Loki still lists the older 4.1.1272
+        self.linkedin(("4.1.1275", "4.1.1276"), ("4.1.1272", "4.1.1276"), ("4.1.1272", "4.1.1276"))
+        result = self.check()
+        line = self.line(result, "linkedin")
+        self.assertIn("ours=4.1.1275,4.1.1276", line)
+        self.assertIn("release v3.6.1=4.1.1272,4.1.1276", line)        # the columns still show what upstream lists
+        self.assertIn("head=4.1.1272,4.1.1276", line)
+        self.assertTrue(line.endswith("-> OK"), line)
+        self.assertNotIn("app file", line)
+        self.assertEqual(result.out.splitlines()[-1], self.summary())
+
+    def test_only_a_version_newer_than_all_of_ours_is_new_older_and_in_between_ones_are_not(self):
+        self.linkedin(("4.1.1272", "4.1.1275"), ("4.1.1270", "4.1.1274", "4.1.1276"), ("4.1.1270", "4.1.1274", "4.1.1276"))
+        self.app_file("com.linkedin.android", "4.1.1270", "old.apk")      # an app file of an older version is no help
+        # a note for one version has no version name in it: "app file: MISSING", not "app file: 4.1.1270 ..., ..."
+        line = self.line(self.check(), "linkedin")
+        self.assertTrue(line.endswith("app file: MISSING  -> NEW-TARGET"), line)
+        self.app_file("com.linkedin.android", "4.1.1276", "li.apk")
+        result = self.check()
+        line = self.line(result, "linkedin")
+        self.assertTrue(line.endswith("app file: present  -> NEW-TARGET"), line)
+        self.assertEqual(result.out.splitlines()[-1], self.summary(new_target="linkedin"))
+
+    def test_an_older_version_only_on_the_default_branch_is_not_coming(self):
+        self.set_ours(kt("2.0", 200))
+        self.upstream(release=kt("2.0", 200), head=kt("1.5", 150))
+        line = self.line(self.check())
+        self.assertTrue(line.endswith("-> OK"), line)
+        self.assertNotIn("app file", line)
+        self.upstream(release=kt("2.0", 200), head=kt("2.1", 210))                 # a newer one still is
+        self.assertTrue(self.line(self.check()).endswith("-> COMING"))
+
+    def state_of(self, ours, release, head=None):
+        """The state `check` gives when we have the version `ours` and upstream's release (and branch) names the others."""
+        self.set_ours(kt(ours, 1))
+        self.upstream(release=kt(release, 2), head=kt(head or release, 2))
+        return self.line(self.check()).rsplit("-> ", 1)[1]
+
+    def test_versions_are_compared_by_their_numbers_not_as_text(self):
+        for ours, theirs, state in (("5.9.0", "5.10.0", "NEW-TARGET"), ("5.10.0", "5.9.0", "OK"),
+                                    ("456.1.0.56.78", "457.0.0.55.73", "NEW-TARGET"),
+                                    ("457.0.0.55.73", "456.1.0.56.78", "OK"),
+                                    ("5.27.0.1", "5.27.5.0", "NEW-TARGET"), ("5.27.5.0", "5.27.0.1", "OK"),
+                                    ("5.27", "5.27.0", "NEW-TARGET"), ("5.27.0", "5.27", "OK")):    # longer is newer
+            with self.subTest(ours=ours, theirs=theirs):
+                self.assertEqual(self.state_of(ours, theirs), state)
+
+    def test_a_suffix_after_the_numbers_does_not_change_the_order(self):
+        for ours, theirs, state in (("12.19.1-release.0", "12.20.0-release.0", "NEW-TARGET"),
+                                    ("12.20.0-release.0", "12.19.1-release.0", "OK"),
+                                    ("18.5.4.993608717-release-arm64-v8a", "18.5.5.1-release-arm64-v8a", "NEW-TARGET"),
+                                    ("18.5.5.1-release-arm64-v8a", "18.5.4.993608717-release-arm64-v8a", "OK")):
+            with self.subTest(ours=ours, theirs=theirs):
+                self.assertEqual(self.state_of(ours, theirs), state)
+
+    def test_a_version_without_a_leading_number_cannot_be_compared_so_one_we_lack_is_new(self):
+        self.assertEqual(self.state_of("2.0", "nightly"), "NEW-TARGET")
+        self.assertEqual(self.state_of("2.0", "2.0", head="nightly"), "COMING")
+        self.assertEqual(self.state_of("nightly", "nightly"), "OK")                  # one we have is not new
+        self.assertEqual(self.state_of("nightly", "1.0"), "NEW-TARGET")              # ours has nothing to compare with
+        self.linkedin(("nightly", "2.0"), ("1.0",), ("1.0",))                        # our own odd name is skipped
+        self.assertTrue(self.line(self.check(), "linkedin").endswith("-> OK"))
 
     def test_unknown_names_what_failed_and_the_other_sources_are_still_reported(self):
         self.write("packs/packs.json", json.dumps({"packs": {
