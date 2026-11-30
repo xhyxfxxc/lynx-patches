@@ -1,7 +1,6 @@
 # bearinmind Waze patches (Lynx build)
 
-State: PREPARED, NOT PUBLISHED. 2.10.3-lynx.1 is built and checked but waits for the owner's decision on the patch
-"Any media app" (see "What is new in 2.10.3"). The version people can add today is still 2.10.0-lynx.1.
+State: PREPARED, NOT PUBLISHED. The version people can add today is still 2.10.0-lynx.1.
 
 ## What this is
 
@@ -39,17 +38,30 @@ its author has not endorsed it. The licence is GPL-3.0 (see LICENSE and NOTICE).
 4. The pack says it is a modified version, as the licence asks: the bundle is named "bearinmind Waze patches (Lynx
    build)", its source and website point at Lynx, the author reads "bearinmindcat, modified by xhyxfxxc", and
    NOTICE starts with a Lynx section above the unchanged original text. Files: patches/build.gradle.kts, NOTICE.
-5. This file (LYNX.md). README.md and CHANGELOG.md are upstream's own and were not edited: they describe all of its
+5. The new patch "Any media app" (new in 2.10.3) is OFF by default in the Lynx build (owner decision 2026-11-30).
+   Upstream ships it on. Why: the patch adds a notification-listener service (MediaAccess) to Waze, makes Waze ask
+   you for notification access, and lets any installed app that calls itself an Android Auto music app appear as a
+   music source in Waze, with no check of who made that app. How to get it: switch the patch on in Morphe when you
+   patch Waze. Then Spotify inside a re-signed Waze works through it (issue 213). If you switch the patch on, its
+   switch on Waze's Customization screen also starts on, as upstream has it. With the patch off (the default) the
+   manifest of the patched app is the same as in 2.10.0-lynx.1: no new service, no "queries" entry, no notification
+   access prompt, and Waze's list of music apps is not widened (checked in the code and on the built app, see "What
+   was reviewed"). The extension's code for it is still inside the bundle (the extension is added whole), but
+   nothing calls it and Android cannot start the two services without their manifest entries. The change is one
+   line plus a comment in patches/src/main/kotlin/org/ungoogled/patches/waze/WazeAnyMediaAppPatch.kt:
+   `default = false,`. "Patched YouTube Music" (on by default) is unchanged and shares only the partner list hook
+   with it.
+6. This file (LYNX.md). README.md and CHANGELOG.md are upstream's own and were not edited: they describe all of its
    apps and still list the removed patch.
 
-Nothing else was changed in 2.10.3. In particular the new patch "Any media app" is exactly as upstream ships it,
-including that it is on by default.
+Nothing else was changed in 2.10.3. The new patch "Any media app" is otherwise exactly as upstream ships it.
 
 ## What is new in 2.10.3
 
 Everything below is upstream's work (releases 2.10.1, 2.10.2 and 2.10.3), for Waze only.
 
-- "Any media app" (new patch, ON by default, as upstream ships it). Waze's own audio player normally lists only
+- "Any media app" (new patch; upstream ships it ON by default, the Lynx build ships it OFF, see "What Lynx
+  changed", change 5). Waze's own audio player normally lists only
   the music apps that carry Waze's audio kit and that Waze's server names as partners. This patch also offers every
   Android Auto music app, and Spotify. To make that work it adds three things to Waze's manifest (the file that
   tells Android what an app contains and may do): a "queries" entry (so Waze may see apps that have a media browser
@@ -61,11 +73,10 @@ Everything below is upstream's work (releases 2.10.1, 2.10.2 and 2.10.3), for Wa
   The wider list has a cost: any installed app that declares itself an Android Auto media app can now appear as a
   music source in Waze, and the code does not check who signed that app (no signature check, no allow-list). The
   old pack had a smaller version of this hole (see "Known problems", the Patched YouTube Music entry).
-  Leave "Any media app" unticked when you patch and none of this is added. The owner decides later whether it
-  stays on by default in the Lynx build.
+  In the Lynx build "Any media app" is unticked unless you tick it when you patch, and then none of this is added.
 - Spotify through its media session (upstream issue 213): Waze's audio player shows and controls Spotify by
   following Spotify's media session. Spotify only lets the genuine Waze use its own route, so a re-signed Waze
-  takes this one. It is part of "Any media app".
+  takes this one. It is part of "Any media app", so it is off in the Lynx build unless you switch that patch on.
 - "Alert distances" has two more options: "Reduced speed ahead" (1000 m) and "Average speed zones" (600 m). Their
   defaults are Waze's own values, so nothing changes unless you change them (upstream issue 157).
 - "Speed camera alerts" has a new option "Chime": Normal (the default, as before), Loud, or Loud at alarm volume
@@ -83,12 +94,12 @@ upstream issues) and every claim that mattered was re-checked in the code. Verdi
 critical. No network access was added (the only new "connect" is Android's own media browser, which stays on the
 phone), no code is loaded from outside, and nothing reads files while patching. What it found:
 
-- MEDIUM: "Any media app" is on by default and widens the list of music apps Waze trusts, with no signature check.
-  Waze's list of audio partners is the gate for one of its exported services, so an installed app of that shape can
-  pose as a music partner of Waze (audio part only). It is the same kind of hole as the old finding F4, for more
-  apps.
+- MEDIUM: "Any media app" is on by default upstream and widens the list of music apps Waze trusts, with no signature
+  check. Waze's list of audio partners is the gate for one of its exported services, so an installed app of that
+  shape can pose as a music partner of Waze (audio part only). It is the same kind of hole as the old finding F4,
+  for more apps. Lynx answer: the patch is off by default in this build (change 5).
 - MEDIUM: the same patch adds the manifest items and the notification access prompt described above. Upstream's
-  README does not mention the prompt.
+  README does not mention the prompt. Lynx answer: the same, off by default.
 - LOW: the extension writes the playing track's title and the names of media apps to the phone's log at INFO
   level; the debug self-tests grew (they only work after an adb command on the phone); the token used when a
   music app is picked is predictable; the old F4 prefix match is unchanged.
@@ -99,34 +110,53 @@ phone), no code is loaded from outside, and nothing reads files while patching. 
   worst a music source does not show up.
 - Upstream reports no crash or failed patch on 2.10.1 to 2.10.3, which is weak evidence (2.5 days old).
 
-Tests run on the PC on 2026-11-30 with the bundle built from this folder (`--rerun-tasks --no-build-cache`,
-JDK 21, local build sha256 327c8014d9f871e771e8b8796ceac333eba2bfaae51b673a752133dfdef568a6):
+Tests run on the PC on 2026-11-30 with the bundle built from this folder after "Any media app" was switched off by
+default (`--rerun-tasks --no-build-cache`, JDK 21, local build sha256
+425a574acfd69563829874049774c40e879a3642051f4ac1772115bd901b1092; an earlier build of 2.10.3-lynx.1 with the patch
+on by default, sha256 327c8014d9f871e771e8b8796ceac333eba2bfaae51b673a752133dfdef568a6, was checked the same way
+and is not the one to publish):
 
+- The bundle's own patch list (`list-patches`): 27 patches, 14 on by default, and "Any media app" is not among the
+  14 (it says Enabled: false).
 - Applying to the original Waze 5.27.5.0 with Morphe Desktop 2.3.0 (`patch --validate`, never forced): the default
-  set applies 15 patches, none failed. They are the 14 of 2.10.0-lynx.1 plus "Any media app". With every patch
-  that is off by default switched on as well, all 27 apply. Morphe Desktop 2.2.0 (the version used for 2.10.0)
-  gave the same default result. The patcher the pack is built on is Morphe patcher 2.0.0, unchanged from 2.10.0.
+  set applies 14 patches, none failed, and they are exactly the 14 of 2.10.0-lynx.1; "Any media app" is not among
+  them. With every patch that is off by default switched on as well (13 of them, "Any media app" included), all 27
+  apply, none failed. Morphe Desktop 2.2.0 was not repeated for this bundle (for the earlier build, with the patch
+  on by default, it gave the same result as 2.3.0). The patcher the pack is built on is Morphe patcher 2.0.0,
+  unchanged from 2.10.0.
 - The bundle contains no web address that the 2.10.0-lynx.1 bundle did not (0 hosts added, 0 removed), and the
   Java source has the same 5 URL strings as before.
-- The patched app's manifest differs from the 2.10.0-lynx.1 patched app's by exactly three lines: the "queries"
-  entry for the media browser service, the exported service MediaAccess and the service SpotifySession (not
-  exported). No permission was added or removed. Against the original Waze, the only other differences are the
-  six permissions "Remove permissions" takes away (as before). Switching on every off-by-default patch changes
-  nothing in the manifest.
+- The default patched app's manifest (aapt2 dump of AndroidManifest.xml) is byte for byte the same as the
+  2.10.0-lynx.1 patched app's: same permissions, same "queries", same components. No MediaAccess, no SpotifySession
+  and no media browser "queries" entry. Against the original Waze, the only differences are the six permissions
+  "Remove permissions" takes away (as before). With "Any media app" switched on (every patch on) the manifest has
+  exactly three more lines than that of 2.10.0-lynx.1: the "queries" entry for the media browser service, the
+  exported service MediaAccess and the service SpotifySession (not exported); no permission is added or removed.
+- The code Waze runs (dexdump of the patched app, calls into the extension's MusicApps class): the default patched
+  app has three, init, iconPackage and partners, which belong to "Patched YouTube Music" and the shared partner
+  list. The four hooks of "Any media app" (receives, started, spotifyRoute, browser) are present only in the app
+  patched with every patch on. In the code, with the patch off the switch "anyMediaApp" counts as off because the
+  patch never declares it (Customization.patched() reads only what the patches declared), so the partner list is
+  not widened.
 - Unit tests: the pack has none (the test tasks have no sources), so there was nothing to run, remove or add.
-  No Lynx test was added: the Lynx changes (the removed patch, the camera server list and size limit) have no
-  test set-up in this pack to build on, and a new test framework was not created.
+  No Lynx test was added. A test that pins "Any media app" to off by default needs a test framework (JUnit or
+  kotlin-test) on the test classpath of the :patches project; that classpath holds only kotlin-stdlib, morphe-patcher
+  and smali, so it would be a new dependency (the gboard pack declares junit 4.13.2 for its tests), and this change
+  adds none. The check is instead the bundle's patch list and the validate run above, both of the built bundle.
+  The earlier Lynx changes (the removed patch, the camera server list and size limit) have no test either, for the
+  same reason.
 - The emulator start-up test (`tools/emu_smoke.py`, Android 15 emulator, no account) said PASS on 2026-11-30 for
-  Waze 5.27.5.0 patched with the 15 default patches of 2.10.3-lynx.1: the original and the patched app both
-  install, keep running and show the same first-run "location permission" screen
-  (com.waze.location.LocationPermissionActivity), with no fatal error, no "not responding" report and no
-  class-loading error. The pack logs nothing at start-up, so the test cannot show that the patch code ran. It
-  proves start-up only.
+  Waze 5.27.5.0 patched with the 15 default patches of the earlier build of 2.10.3-lynx.1, the one with "Any media
+  app" on by default: the original and the patched app both install, keep running and show the same first-run
+  "location permission" screen (com.waze.location.LocationPermissionActivity), with no fatal error, no "not
+  responding" report and no class-loading error. The pack logs nothing at start-up, so the test cannot show that
+  the patch code ran. It proves start-up only. It has not been repeated yet for the final bundle (14 default
+  patches); this paragraph is to be updated when it has.
 
 Not tested: signed-in use of Waze, navigation, a real phone (the only install was on the emulator), Android Auto,
-the audio player with "Any media app", Spotify or any other music app with the new patch, the notification-access
-prompt, and the other four Waze versions the pack names (5.27.0.1, 5.26.90.901, 5.26.5.0 and 5.24.5.0): only
-5.27.5.0 was patched.
+the audio player with "Any media app" switched on (it was applied and never run), Spotify or any other music app
+with the new patch, the notification-access prompt, and the other four Waze versions the pack names (5.27.0.1,
+5.26.90.901, 5.26.5.0 and 5.24.5.0): only 5.27.5.0 was patched.
 
 ## Known problems that are not fixed
 
@@ -135,20 +165,24 @@ prompt, and the other four Waze versions the pack names (5.27.0.1, 5.26.90.901, 
   issue 191).
 - A re-signed Waze does not appear in Android Auto unless "Unknown sources" is enabled there (issue 88; closed
   upstream with no fix recorded, it is a limit of re-signing).
-- Spotify inside Waze may show "Nothing is playing" (issue 213). Upstream says 2.10.3 fixes it through Spotify's
-  media session (see "Any media app"). Nobody has confirmed that with this build.
+- Spotify inside Waze may show "Nothing is playing" (issue 213). With "Any media app" off (the Lynx default),
+  Spotify inside Waze stays as in 2.10.0: Spotify only lets the genuine Waze use its own route and refuses a
+  re-signed one. Upstream says 2.10.3 fixes it through Spotify's media session when "Any media app" is on (see
+  change 5). Nobody has confirmed that with this build.
 - Waze 5.28 is not supported (upstream issue 259). The pack names Waze 5.24.5.0 to 5.27.5.0; a newer Waze was not
   tried here.
 - The camera layers, once switched on, send the rough map area the car is in (a square about 25 km wide) and
   your IP address to public Overpass servers (overpass-api.de, lz4.overpass-api.de, z.overpass-api.de and
   overpass.private.coffee). They are off until you switch them on.
 - "Patched YouTube Music" accepts any app whose receiver class name starts with a known music app's package name,
-  so a hostile app could pose as a music partner of Waze (audit finding F4). "Any media app" widens this to every
-  app that is an Android Auto media app (see above).
+  so a hostile app could pose as a music partner of Waze (audit finding F4). With "Any media app" off (the Lynx
+  default) it is no wider than in 2.10.0. Switching "Any media app" on widens it to every app that is an Android
+  Auto media app (see above).
 - Debug self-test receivers exist but only work after an adb command on the phone (audit finding F5). There are
   more of them in 2.10.3.
 - Low findings of the 2.10.3 review, not fixed: the playing track's title and the media apps' names are written
-  to the phone's log, and the token for picking a music app is predictable.
+  to the phone's log, and the token for picking a music app is predictable. Both sit in the "Any media app" code,
+  which is not reached while that patch is off.
 
 ## How to build
 

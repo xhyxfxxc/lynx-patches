@@ -119,6 +119,8 @@ private fun String.javaName() = removePrefix("L").removeSuffix(";").replace('/',
 val wazeAnyMediaAppPatch = bytecodePatch(
     name = "Any media app",
     description = "Lets Waze's audio player use any music app that works with Android Auto, and Spotify.",
+    // Lynx build: off by default (see LYNX.md).
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_WAZE)
     // The extension, the partner list hook, a switch on Waze's Customization screen and the apps' visibility.
