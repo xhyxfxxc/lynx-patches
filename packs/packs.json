@@ -23,7 +23,7 @@
       "title": "HushGram (Lynx build)",
       "app": "com.instagram.android",
       "upstream": "https://github.com/SysAdminDoc/HushGram",
-      "ref": "v0.0.22",
+      "ref": "v0.0.23",
       "exclude": [
         "patches-bundle.json",
         ".github/**",
@@ -36,7 +36,7 @@
         "output": "patches/build/release/patches-*.mpp",
         "args": ""
       },
-      "commit": "30d2d105f0f70245ffe10d9a8cf904b0c900ddb6"
+      "commit": "97dbe27795413f4237ca3c039d4bbfa0efec0ac5"
     },
     "threads": {
       "title": "HushThreads (Lynx build)",
