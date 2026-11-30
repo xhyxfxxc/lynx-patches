@@ -18,7 +18,12 @@ The commit scope names the app (fix(truecaller): ...). It is written as the app'
 apps.json, which is what Morphe Manager matches to badge only the apps a release changes.
 Commits with another scope or none get a line without an app name.
 
-Usage: release_notes.py <owner/repo> <next version> [last tag] [patches-list.json] [apps.json]
+Lynx addition (2026-11-30): commits whose full hash is listed in .github/release-notes-skip.txt are left out of the
+notes. They are upstream commits (Loki Patches) that say something wrong for a Lynx release, such as an app Lynx does
+not ship. The file holds one full hash per line; "#" starts a comment; a missing or empty file changes nothing.
+Upstream subjects that name the product ("the Loki Patches menu") are written with Lynx's name in the notes.
+
+Usage: release_notes.py <owner/repo> <next version> [last tag] [patches-list.json] [apps.json] [skip file]
 """
 
 import datetime
@@ -30,6 +35,10 @@ from pathlib import Path
 
 SECTIONS = [("feat", "New Features"), ("fix", "Fixes"), ("perf", "Improvements"), ("bump", "Updated App Support")]
 HEADER = re.compile(r"^(?P<type>\w+)(?:\((?P<scope>[^)]*)\))?(?P<bang>!)?:\s*(?P<subject>.+)$")
+SKIP_FILE = Path(__file__).resolve().parent.parent / "release-notes-skip.txt"
+FULL_HASH = re.compile(r"[0-9a-f]{40}")
+UPSTREAM_NAME = "Loki Patches"
+PRODUCT_NAME = "Lynx Patches"
 
 
 def compact(text):
@@ -45,33 +54,57 @@ def app_names(meta):
     return names
 
 
-def commits(last_tag):
+def read_skip(path):
+    """The full commit hashes listed in the skip file (lower case). A missing file gives an empty set."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except (FileNotFoundError, NotADirectoryError):
+        return set()
+    skipped = set()
+    for number, line in enumerate(text.splitlines(), 1):
+        entry = line.split("#", 1)[0].strip().lower()
+        if not entry:
+            continue
+        if FULL_HASH.fullmatch(entry):
+            skipped.add(entry)
+        else:
+            # stdout is the release notes, so the warning goes to stderr; a typo must not stop a release.
+            print(f"release_notes: {path} line {number}: not a full 40-character commit hash, ignored", file=sys.stderr)
+    return skipped
+
+
+def commits(last_tag, skip=frozenset()):
     rng = f"{last_tag}..HEAD" if last_tag else "HEAD"
-    out = subprocess.run(["git", "log", "--no-merges", "--format=%s%x1f%b%x1e", rng],
+    out = subprocess.run(["git", "log", "--no-merges", "--format=%H%x1f%s%x1f%b%x1e", rng],
                          capture_output=True, text=True, check=True).stdout
     for record in out.split("\x1e"):
         if record.strip():
-            subject, _, body = record.strip().partition("\x1f")
+            sha, _, rest = record.strip().partition("\x1f")
+            if sha.lower() in skip:
+                continue
+            subject, _, body = rest.partition("\x1f")
             yield subject.strip(), body
 
 
 def sentence(text):
-    text = text.strip()
+    text = text.strip().replace(UPSTREAM_NAME, PRODUCT_NAME)
     text = text[0].upper() + text[1:] if text else text
     return text if text.endswith((".", "!", "?")) else text + "."
 
 
 def main(argv):
     if len(argv) < 3:
-        sys.exit("Usage: release_notes.py <owner/repo> <next version> [last tag] [patches-list.json] [apps.json]")
+        sys.exit("Usage: release_notes.py <owner/repo> <next version> [last tag] [patches-list.json] [apps.json] "
+                 "[skip file]")
     slug, version = argv[1], argv[2]
     last_tag = argv[3] if len(argv) > 3 and argv[3] else None
     list_file = Path(argv[4] if len(argv) > 4 else "patches-list.json")
     meta = json.loads(Path(argv[5] if len(argv) > 5 else "apps.json").read_text(encoding="utf-8"))
     names = app_names(meta)
+    skip = read_skip(argv[6] if len(argv) > 6 and argv[6] else SKIP_FILE)
 
     grouped = {kind: [] for kind, _ in SECTIONS}
-    for subject, body in commits(last_tag):
+    for subject, body in commits(last_tag, skip):
         m = HEADER.match(subject)
         if not m or m["type"] not in grouped:
             continue
