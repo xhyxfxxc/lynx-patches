@@ -1,7 +1,7 @@
 # Commits that .github/scripts/release_notes.py leaves out of the release notes.
 # One full 40-character commit hash per line. "#" starts a comment. A missing or empty file changes nothing.
 #
-# These are Loki Patches commits that came in with the v3.6.1 merge and say something wrong for a Lynx release.
+# These are upstream commits that came in with the v3.6.1 merge and say something wrong for a Lynx release.
 
 # feat(tasker): Tasker joins the bundle. Lynx does not ship Tasker's paid unlock (owner decision 2026-11-30).
 66de3c38d90c78c7f69d977cfc1ce385a5f37078

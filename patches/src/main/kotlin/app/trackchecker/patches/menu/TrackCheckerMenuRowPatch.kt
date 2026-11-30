@@ -10,7 +10,7 @@ import app.loki.patches.universal.menuPatch
 import app.morphe.patcher.patch.bytecodePatch
 
 /**
- * A "Loki Patches" row in TrackChecker's own menu. `TC_MainActivity` is the launcher activity, declared in the
+ * A "Lynx Patches" row in TrackChecker's own menu. `TC_MainActivity` is the launcher activity, declared in the
  * manifest, so its name survives obfuscation; the row goes through the framework's options-menu methods.
  */
 internal val trackCheckerMenuRowPatch = bytecodePatch {

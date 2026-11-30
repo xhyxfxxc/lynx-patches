@@ -22,12 +22,12 @@ private const val ROWS = "Lapp/loki/extension/LokiRows;"
 private const val NAV_UPGRADE = 0x7f0a0865
 
 /**
- * A "Loki Patches" row in 1DM's own navigation drawer.
+ * A "Lynx Patches" row in 1DM's own navigation drawer.
  *
  * The drawer has a row at the bottom that only sells 1DM+. It is the app's own view, found in `MainActivity.onCreate`
  * with `findViewById(nav_upgrade)` and given its click listener a few instructions later. `MainActivity` is declared
  * in the manifest, so its name survives obfuscation. Right after that listener is set, the view is handed to the
- * extension, which gives it the Loki Patches text, the puzzle icon and the tap. Nothing is added to the drawer's
+ * extension, which gives it the Lynx Patches text, the puzzle icon and the tap. Nothing is added to the drawer's
  * list, so there is nothing to renumber, and the row keeps the drawer's own styling.
  */
 internal val idmMenuRowPatch = bytecodePatch {

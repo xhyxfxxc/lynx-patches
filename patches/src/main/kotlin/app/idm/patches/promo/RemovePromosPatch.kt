@@ -24,7 +24,7 @@ import org.w3c.dom.Element
  *  - the notice strip under the tabs (`offer_vpnLL`), where 1DM's server pushes "Install Shoppers Search" and similar
  *    offers, with a close button.
  *
- * The drawer's "Upgrade to 1DM+" row is not removed: it becomes the Loki Patches row (see IdmMenuRowPatch).
+ * The drawer's "Upgrade to 1DM+" row is not removed: it becomes the Lynx Patches row (see IdmMenuRowPatch).
  *
  * The code toggles the visibility of the two views itself, from several places, so hiding them in the layout is not
  * enough: they are also made 0dp x 0dp, which stays invisible whatever the code does with the visibility.

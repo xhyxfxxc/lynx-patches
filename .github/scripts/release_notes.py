@@ -19,9 +19,9 @@ apps.json, which is what Morphe Manager matches to badge only the apps a release
 Commits with another scope or none get a line without an app name.
 
 Lynx addition (2026-11-30): commits whose full hash is listed in .github/release-notes-skip.txt are left out of the
-notes. They are upstream commits (Loki Patches) that say something wrong for a Lynx release, such as an app Lynx does
+notes. They are upstream commits that say something wrong for a Lynx release, such as an app Lynx does
 not ship. The file holds one full hash per line; "#" starts a comment; a missing or empty file changes nothing.
-Upstream subjects that name the product ("the Loki Patches menu") are written with Lynx's name in the notes.
+Upstream subjects that name the upstream product are written with Lynx's product name in the notes.
 
 Usage: release_notes.py <owner/repo> <next version> [last tag] [patches-list.json] [apps.json] [skip file]
 """

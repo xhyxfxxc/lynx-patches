@@ -29,7 +29,7 @@
 | 📺 **Fit videos to screen** | Full-screen videos show whole instead of cut off at the sides, sized to your screen |
 | ⋯ **Post menu items** | Copy text, Download media and Save as PDF in a post's menu |
 | 📸 **No screenshot share sheet** | Taking a screenshot of a post no longer opens LinkedIn's share sheet |
-| 📖 **Expand posts** | Long posts open already expanded, with no "…more" to tap (off by default, turn it on in Loki Patches → Feed) |
+| 📖 **Expand posts** | Long posts open already expanded, with no "…more" to tap (off by default, turn it on in Lynx Patches → Feed) |
 | 🗂️ **More page rows** | Hide Puzzle games, Dashboard, Groups, Events or Newsletters one by one, instead of the whole More tab (all off by default) |
 | 🧭 **Hide bottom tabs** | Take My Network, Jobs and More out of the bottom bar (More hidden by default) |
 | 🔑 **Google sign-in** | "Continue with Google" through MicroG-RE |

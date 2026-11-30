@@ -35,7 +35,7 @@ public final class LokiRows {
         }
     }
 
-    /** Tasker: true when the tap was ours (and the Loki Patches screen is opening), false to let Tasker handle it. */
+    /** Tasker: true when the tap was ours (and the Lynx Patches screen is opening), false to let Tasker handle it. */
     public static boolean taskerSelected(Context context, android.view.MenuItem item) {
         try {
             if (item == null || item.getItemId() != TASKER_ITEM_ID) return false;
@@ -76,7 +76,7 @@ public final class LokiRows {
 
     /**
      * 1DM: takes over the drawer's old "Upgrade to 1DM+" row. The view is the app's own, so it keeps the drawer's
-     * padding, colours and ripple; this gives it the Loki Patches text, the puzzle icon and the tap. Never throws.
+     * padding, colours and ripple; this gives it the Lynx Patches text, the puzzle icon and the tap. Never throws.
      */
     public static void idmRow(View view) {
         try {
@@ -108,7 +108,7 @@ public final class LokiRows {
     private static final java.util.WeakHashMap<Activity, Boolean> IMO_WATCHED = new java.util.WeakHashMap<>();
 
     /**
-     * IMO: puts a "Loki Patches" row on the Me page, straight under Settings. Called from Home.onResume. The Me page is
+     * IMO: puts a "Lynx Patches" row on the Me page, straight under Settings. Called from Home.onResume. The Me page is
      * inflated later and on demand, so a layout listener (at most every 400 ms) waits for IMO's own Settings row and
      * adds ours beside it. Never throws.
      */

@@ -16,7 +16,7 @@ private const val MENU = "Landroid/view/Menu;"
 private const val MENU_ITEM = "Landroid/view/MenuItem;"
 
 /**
- * A "Loki Patches" row in an activity's own options menu, for hosts whose menu is the framework one
+ * A "Lynx Patches" row in an activity's own options menu, for hosts whose menu is the framework one
  * (`onCreateOptionsMenu` / `onOptionsItemSelected`, names the obfuscator cannot change).
  *
  * The row is added just before every return of `onCreateOptionsMenu`, after the host has built its own items, and a

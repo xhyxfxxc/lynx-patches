@@ -21,7 +21,7 @@ private val homeOnResume = Fingerprint(
 )
 
 /**
- * A "Loki Patches" row on IMO's Me page, right under Settings.
+ * A "Lynx Patches" row on IMO's Me page, right under Settings.
  *
  * The Me page is a normal layout of item rows that IMO inflates when you open it, not something drawn at startup, so the
  * row cannot be added where the page is built without naming obfuscated classes. Instead `Home.onResume` hands the screen

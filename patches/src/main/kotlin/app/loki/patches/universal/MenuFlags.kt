@@ -26,7 +26,7 @@ internal fun Document.addMenuFlag(name: String) {
     })
 }
 
-/** A patch that only writes the manifest flag the Loki Patches screen reads to list another patch as applied. */
+/** A patch that only writes the manifest flag the Lynx Patches screen reads to list another patch as applied. */
 internal fun menuFlagPatch(name: String) = resourcePatch {
     execute {
         document("AndroidManifest.xml").use { it.addMenuFlag(name) }

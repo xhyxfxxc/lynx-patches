@@ -132,7 +132,7 @@ final class PatchBlurbs {
                 return "Lets the app sign in and work without Google Play services.";
             case "Allow clone":
                 return "Lets you install a second copy of the app.";
-            // Lynx's own apps (Amazon Shopping, the Pinkfong games, Video Converter), not in Loki Patches.
+            // Lynx's own apps (Amazon Shopping, the Pinkfong games, Video Converter), not in upstream.
             case "Remove ads":
                 return "Hides sponsored products and ad banners on Amazon's pages.";
             case "Price history card":
