@@ -59,6 +59,51 @@ private val adsInitProvider = Fingerprint(
     definingClass = "$ADS/MobileAdsInitProvider;", name = "onCreate", returnType = "Z", parameters = listOf(),
 )
 
+// ---- AppBrain ----------------------------------------------------------------------------------------------------------
+// AppBrain ships its own SDK (ADM has it). It starts from a content provider when the app launches, so the first launch
+// loads its banner before anything else can stop it. Framework names only: AppBrain's own method names are obfuscated.
+
+private const val APPBRAIN = "Lcom/appbrain"
+
+/** The provider that starts AppBrain before the app's own code runs. */
+private val appBrainInitProvider = Fingerprint(
+    definingClass = "$APPBRAIN/AppBrainInitProvider;", name = "onCreate", returnType = "Z", parameters = listOf(),
+)
+
+/** The banner view: it loads its ad when it is attached, so it is attached empty and given no size. */
+private val appBrainBannerAttach = Fingerprint(
+    definingClass = "$APPBRAIN/AppBrainBanner;", name = "onAttachedToWindow", returnType = "V", parameters = listOf(),
+)
+private val appBrainBannerMeasure = Fingerprint(
+    definingClass = "$APPBRAIN/AppBrainBanner;", name = "onMeasure", returnType = "V", parameters = listOf("I", "I"),
+)
+
+/** The full-screen AppBrain ad: it closes the moment it opens. */
+private val appBrainScreen = Fingerprint(
+    definingClass = "$APPBRAIN/AppBrainActivity;", name = "onCreate", returnType = "V",
+    parameters = listOf("Landroid/os/Bundle;"),
+)
+
+/**
+ * AppBrain's start-up routine itself. Several things call it (its provider, its job, an app's own ad set-up, its
+ * activity lifecycle hook), so it is stopped at the source, found by the message it prints because its name is
+ * obfuscated.
+ */
+private val appBrainStart = Fingerprint(
+    returnType = "V", parameters = listOf("Landroid/content/Context;", "Z"),
+    strings = listOf("To run AppBrain in test mode on this device, call AppBrain.addTestDevice(\""),
+)
+
+/** Its background job and legacy service: the job starts AppBrain on its own when it finds it not running. */
+private val appBrainJob = Fingerprint(
+    definingClass = "$APPBRAIN/AppBrainJobService;", name = "onStartJob", returnType = "Z",
+    parameters = listOf("Landroid/app/job/JobParameters;"),
+)
+private val appBrainService = Fingerprint(
+    definingClass = "$APPBRAIN/AppBrainService;", name = "onHandleIntent", returnType = "V",
+    parameters = listOf("Landroid/content/Intent;"),
+)
+
 // ---- Other ad networks ----------------------------------------------------------------------------------------------
 
 /**
@@ -192,8 +237,32 @@ private val AD_ID_PERMISSIONS = setOf(
     "android.permission.ACCESS_ADSERVICES_AD_ID",
 )
 
+/**
+ * Apps that have their own ad removal. The generic patch does nothing on them, however it was selected: it would
+ * strip advertising IDs and analytics that an app may need to sign in or to register the device, which its own patch
+ * has already weighed. tools/audit.py fails the build if an app gets an ads patch and is missing from this list.
+ */
+private val APPS_WITH_OWN_AD_REMOVAL = setOf(
+    "com.linkedin.android",
+    "com.Splitwise.SplitwiseMobile",
+    "com.truecaller",
+    "com.cv.docscanner",
+    "idm.internet.download.manager",
+    "com.dv.adm",
+    "com.metalsoft.trackchecker_mobile",
+    "com.imo.android.imoimhd",
+)
+
+private fun hasOwnAdRemoval() = OriginalApp.packageName in APPS_WITH_OWN_AD_REMOVAL
+
+private fun announceSkip() = java.util.logging.Logger.getLogger("Loki").info(
+    "Remove ads and trackers: skipped, ${OriginalApp.packageName} has its own ad removal",
+)
+
 private val manifestPart = resourcePatch {
+    dependsOn(recordOriginalAppPatch)
     execute {
+        if (hasOwnAdRemoval()) return@execute
         val manifest = get("AndroidManifest.xml")
         if (!manifest.exists()) return@execute
         val text = manifest.readText()
@@ -283,6 +352,45 @@ internal fun BytecodePatchContext.stopAdSdks() {
             return v0
         """
     )
+    appBrainInitProvider.matchOrNull()?.method?.addInstructions(
+        0,
+        """
+            const/4 p0, 0x0
+            return p0
+        """
+    )
+    appBrainBannerAttach.matchOrNull()?.method?.addInstructions(
+        0,
+        """
+            invoke-super {p0}, Landroid/widget/FrameLayout;->onAttachedToWindow()V
+            return-void
+        """
+    )
+    appBrainBannerMeasure.matchOrNull()?.method?.addInstructions(
+        0,
+        """
+            const/4 p1, 0x0
+            invoke-virtual {p0, p1, p1}, Landroid/view/View;->setMeasuredDimension(II)V
+            return-void
+        """
+    )
+    appBrainStart.matchOrNull()?.method?.addInstructions(0, "return-void")
+    appBrainJob.matchOrNull()?.method?.addInstructions(
+        0,
+        """
+            const/4 p0, 0x0
+            return p0
+        """
+    )
+    appBrainService.matchOrNull()?.method?.addInstructions(0, "return-void")
+    appBrainScreen.matchOrNull()?.method?.addInstructions(
+        0,
+        """
+            invoke-super {p0, p1}, Landroid/app/Activity;->onCreate(Landroid/os/Bundle;)V
+            invoke-virtual {p0}, Landroid/app/Activity;->finish()V
+            return-void
+        """
+    )
 }
 
 // ---- The patch ----------------------------------------------------------------------------------------------------
@@ -290,9 +398,11 @@ internal fun BytecodePatchContext.stopAdSdks() {
 @Suppress("unused")
 val removeAdsAndTrackersPatch = bytecodePatch(
     name = "Remove ads and trackers",
-    description = "Removes ads, analytics and crash reporting, and the advertising ID.",
+    description = "Removes ads, analytics and crash reporting, and the advertising ID. Does nothing on apps that " +
+        "have their own ad removal.",
     default = false,
 ) {
+    dependsOn(recordOriginalAppPatch)
     dependsOn(manifestPart)
     dependsOn(menuPatch)
 
@@ -313,6 +423,7 @@ val removeAdsAndTrackersPatch = bytecodePatch(
     Choices.advertisingId = { advertisingId ?: true }
 
     execute {
+        if (hasOwnAdRemoval()) return@execute announceSkip()
         if (ads ?: true) stopAdSdks()
         if (analytics ?: true) {
             crashlyticsCalls.forEach { fingerprint ->

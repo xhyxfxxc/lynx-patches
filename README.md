@@ -100,7 +100,7 @@ Off by default; tick them in Manager for any app.
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |---|---|---|
 | **Change package name** | Changes the package name by adding a suffix (".loki" by default), so the patched app installs next to the original app instead of replacing it. Some apps check their own package name and need a small extra patch to run under the new one. | • Package suffix |
-| **Remove ads and trackers** | Removes ads, analytics and crash reporting, and the advertising ID. | • Ads<br>• Analytics and crash reporting<br>• Advertising ID |
+| **Remove ads and trackers** | Removes ads, analytics and crash reporting, and the advertising ID. Does nothing on apps that have their own ad removal. | • Ads<br>• Analytics and crash reporting<br>• Advertising ID |
 
 <!-- APPS_END -->
 

@@ -260,6 +260,51 @@
       "menu": "Home screen shortcut",
       "highlights": "🚫",
       "blurb": "No ads, and watch-an-ad unlocks work at once"
+    },
+    "net.dinglisch.android.taskerm": {
+      "name": "Tasker",
+      "slug": "tasker",
+      "category": "Automation",
+      "file": "APK",
+      "menu": "Overflow menu",
+      "highlights": "💎",
+      "blurb": "Full Tasker, no trial limit"
+    },
+    "idm.internet.download.manager": {
+      "name": "1DM",
+      "slug": "1dm",
+      "category": "Downloads",
+      "file": "APKM",
+      "menu": "Navigation drawer",
+      "highlights": "🚫 🎨",
+      "blurb": "Ads and 1DM+ upsells removed, optional IDM+ rename"
+    },
+    "com.dv.adm": {
+      "name": "ADM",
+      "slug": "adm",
+      "category": "Downloads",
+      "file": "APKM",
+      "menu": "Overflow menu",
+      "highlights": "🚫",
+      "blurb": "Advanced Download Manager without ads"
+    },
+    "com.metalsoft.trackchecker_mobile": {
+      "name": "TrackChecker",
+      "slug": "trackchecker",
+      "category": "Shopping",
+      "file": "APK",
+      "menu": "Overflow menu",
+      "highlights": "🚫",
+      "blurb": "Parcel tracking without ads"
+    },
+    "com.imo.android.imoimhd": {
+      "name": "IMO HD",
+      "slug": "imo-hd",
+      "category": "Calls & messaging",
+      "file": "APKM",
+      "menu": "Settings page",
+      "highlights": "🚫📸🔑",
+      "blurb": "IMO without ads, with screenshots allowed"
     }
   }
 }

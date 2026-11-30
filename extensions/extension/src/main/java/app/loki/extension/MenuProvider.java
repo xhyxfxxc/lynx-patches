@@ -24,10 +24,14 @@ public final class MenuProvider extends ContentProvider {
         // audit: keep
         /* audit: keep */ LokiLog.note("loki: extension started in " + (getContext() == null ? "?" : getContext().getPackageName())
                 + " (SDK " + Build.VERSION.SDK_INT + ")");
+        // Wrap the app's crash handler as early as possible; the second call below catches handlers installed later.
+        LokiLog.recordCrashes();
         // Splitwise's AMOLED switch layers its theme overlay onto every screen; registered before any activity.
         LokiSwitches.installAmoled(getContext());
         // The launcher shortcut is added beside the app's own and put back when the app replaces them.
         LokiShortcut.start(getContext());
+        // The app's own crash SDKs install their handler after this provider starts; wrap theirs too.
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(LokiLog::recordCrashes, 8000);
         return true;
     }
 
