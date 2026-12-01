@@ -80,7 +80,7 @@ release (`fix(amazon):` or `feat(amazon):`).
   its own Gradle build and is released by `.github/workflows/pack.yml` as its own Morphe source
   (`packs/<name>/patches-bundle.json`, written only by that workflow). Registry: `packs/packs.json`.
   How-to and filter rules: `packs/README.md`. They are not part of the Lynx bundle and not built by the root build.
-- Packs: facebook (Hushfacebook), instagram (HushGram), threads (HushThreads), gboard (Gboard-patches),
+- Packs: facebook (Hushfacebook), instagram (HushGram), threads (HushThreads),
   waze (bearinmind patches, Waze files only), x (Piko, X half only). All GPL-3.0.
 - Commits that touch packs are `chore(pack-<name>): ...` or `chore(packs): ...`. Never `fix:` or `feat:` there:
   those would publish a new Lynx bundle.

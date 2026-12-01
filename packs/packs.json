@@ -57,24 +57,6 @@
       },
       "commit": "d50db1f74898db1f593af13ee31b722a23b52689"
     },
-    "gboard": {
-      "title": "Gboard patches (Lynx build)",
-      "app": "com.google.android.inputmethod.latin",
-      "upstream": "https://github.com/jasonwu1994/Gboard-patches",
-      "ref": "v4.5.0",
-      "exclude": [
-        "patches-bundle.json",
-        ".github/**"
-      ],
-      "version": "4.5.0-lynx.1",
-      "build": {
-        "java": "21",
-        "tasks": ":patches:buildAndroid",
-        "output": "patches/build/libs/patches-*.mpp",
-        "args": ""
-      },
-      "commit": "aa6cb2bba1a0b9d1662469dec4f21e39ef4eb790"
-    },
     "waze": {
       "title": "bearinmind Waze patches (Lynx build)",
       "app": "com.waze",

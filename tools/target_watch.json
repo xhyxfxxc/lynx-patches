@@ -21,12 +21,6 @@
       "versions": "THREADS_TARGET_VERSION\\s*=\\s*\"([^\"]+)\"",
       "build": "THREADS_TARGET_VERSION_CODE\\s*=\\s*(\\d+)"
     },
-    "gboard": {
-      "pack": "gboard",
-      "package": "com.google.android.inputmethod.latin",
-      "file": "patches/src/bindingCompiler/kotlin/dev/jason/gboardpatches/tools/bindings/GboardTargetBuildCompiler.kt",
-      "list": "^\\s*versionNames\\s*=\\s*listOf\\(([^)]*)\\)"
-    },
     "waze": {
       "pack": "waze",
       "package": "com.waze",

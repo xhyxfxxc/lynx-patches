@@ -467,7 +467,6 @@ Trial on 2026-11-23 with the builds that were current then:
 | facebook | Facebook 588.0.0.42.55 | PASS | Original and patched show the same signed-out welcome screen with Android's "Allow Facebook to send you notifications?" prompt on top. Patch log lines present. |
 | instagram | Instagram 456.0.0.53.78 | PASS | Original and patched show the same "Join Instagram" signed-out screen. Patch log lines present. |
 | threads | Threads 455.0.0.55.72 | PASS | Original and patched show the same Threads logo with the "Log in with Instagram" button. Patch log lines present. |
-| gboard | Gboard 18.5.4.993608717 | UNUSABLE | The emulator image already contains Gboard with a different signature, so not even the genuine original can be installed over it (no screenshots). |
 | waze | Waze 5.27.5.0 | PASS | Original and patched show the same first-run "Give Waze access to your precise location" screen. The pack logs nothing at start-up, so the tool shows its "no patch tag" warning. |
 | x | X 12.19.1-release.0 | PASS | Original and patched show the same "See what's happening" login screen with the "Allow X to send you notifications?" prompt on top. Patch log lines present. |
 | amazon (Lynx bundle, section F) | Amazon Shopping 32.20.2.100 | PASS | Original and patched show the same signed-out "Sign in to your account" screen with the "Visiting from Australia?" sheet on top. Lynx logs under the tags "Loki" and "LokiPatches": run the tool with `--log-tags loki`, or it warns that it saw no patch tag. |
