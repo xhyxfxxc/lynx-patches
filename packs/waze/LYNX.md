@@ -1,14 +1,18 @@
 # bearinmind Waze patches (Lynx build)
 
-State: this is version 2.10.3-lynx.1, published on 2026-11-30 after the owner's decision to ship "Any media app" off
-by default.
+State: this folder holds version 2.10.4-lynx.1, prepared on 2026-12-03 by the scheduled check. It is NOT published.
+The published version stays 2.10.3-lynx.1 (published on 2026-11-30 after the owner's decision to ship "Any media
+app" off by default). 2.10.4-lynx.1 waits for the owner: upstream 2.10.4 only added Yelp patches, which this pack
+does not carry, so for Waze nothing changes (same patches, same code apart from the version string). The owner
+decides whether to publish it or to let the next Waze-relevant upstream release carry it.
 
 ## What this is
 
 A set of patches for the Waze app (com.waze, versions 5.24.5.0 to 5.27.5.0), for use with Morphe. It is the Waze
-part of "bearinmind patches" 2.10.3 by bearinmindcat (https://github.com/bearinmindcat/morphe-patches, commit
-97dee34), with a few changes by Lynx. The upstream project patches 87 apps; only its Waze files are in this
-folder. Lynx version: 2.10.3-lynx.1.
+part of "bearinmind patches" 2.10.4 by bearinmindcat (https://github.com/bearinmindcat/morphe-patches, commit
+3048979), with a few changes by Lynx. The upstream project patches 87 apps (as of 2.10.3; 2.10.4 added Yelp);
+only its Waze files are in this folder. Lynx version: 2.10.4-lynx.1 (prepared, not published; the published one
+is 2.10.3-lynx.1, built from upstream 2.10.3, commit 97dee34).
 
 Terms: a "patch" runs on your PC when you patch the app and rewrites it. The "extension" is the Java code that is
 added to Waze and runs inside it. A "bundle" (.mpp) is the built pack that Morphe applies.
@@ -23,6 +27,8 @@ its author has not endorsed it. The licence is GPL-3.0 (see LICENSE and NOTICE).
 
 1. The bundle description names only the Waze patches (patches/build.gradle.kts). The upstream text listed all 87
    apps. Nothing else was needed to build this Waze-only copy.
+   When 2.10.4 was merged, this line conflicted once: upstream added the Yelp patches to its long description
+   text. The conflict was resolved by keeping the Lynx Waze-only text, so the file is exactly as in 2.10.3-lynx.1.
 2. The patch "Share alerts with Maps" is removed. It was on by default. It sent a broadcast with the position of
    the alerts around the car to every app on the phone, again every 60 seconds, let any app ask for a re-send, and
    let any app start Waze's engine in the background through Waze's open AIDLService. It only fed the author's
@@ -55,7 +61,17 @@ its author has not endorsed it. The licence is GPL-3.0 (see LICENSE and NOTICE).
 6. This file (LYNX.md). README.md and CHANGELOG.md are upstream's own and were not edited: they describe all of its
    apps and still list the removed patch.
 
-Nothing else was changed in 2.10.3. The new patch "Any media app" is otherwise exactly as upstream ships it.
+Nothing else was changed in 2.10.3, and nothing was added in 2.10.4. The new patch "Any media app" is otherwise
+exactly as upstream ships it.
+
+## What is new in 2.10.4
+
+Upstream release 2.10.4 (2026-11-30, "add yelp patches") has nothing for Waze. It adds four patches for the Yelp
+app, which this pack does not carry (their files are outside the filter in packs/packs.json). Of the files this
+pack keeps, only text and a version number changed: CHANGELOG.md (the 2.10.4 entry), README.md (the patch count and
+a Yelp table; upstream's own file, not edited by Lynx), gradle.properties (version 2.10.3 to 2.10.4) and the
+description line of patches/build.gradle.kts (the conflict described in change 1). No Waze code, extension,
+Gradle wrapper, dependency or plugin changed, so the built bundle has the same code as 2.10.3-lynx.1.
 
 ## What is new in 2.10.3
 
@@ -111,8 +127,41 @@ phone), no code is loaded from outside, and nothing reads files while patching. 
   worst a music source does not show up.
 - Upstream reports no crash or failed patch on 2.10.1 to 2.10.3, which is weak evidence (2.5 days old).
 
-Tests run on the PC on 2026-11-30 with the bundle built from this folder after "Any media app" was switched off by
-default (`--rerun-tasks --no-build-cache`, JDK 21, local build sha256
+The upgrade to 2.10.4 was reviewed on 2026-12-03 by the main session of the scheduled check, which read the whole
+upstream change (19 files; the 4 files this pack keeps changed by about 25 lines, all text or version). Verdict: no
+risk for Waze. There is no Waze code, extension, Gradle wrapper, dependency or plugin change, and no network,
+permission or component change is possible from this diff. The text of the diff addresses no AI or reviewer. The Yelp
+patches are outside this pack and were not reviewed. Because the merge conflicted on one line (change 1), the update
+was prepared and parked for the owner instead of published by the scheduled run.
+
+Tests run on the PC on 2026-12-03 for 2.10.4-lynx.1 (build with `--rerun-tasks --no-build-cache`, JDK 21, local
+build sha256 65f96ab0b320470da520f07082ce0ebe1ab3de749710be63f1f6796056922027, 266571 bytes; the build changed no
+tracked file). Everything is compared with the published 2.10.3-lynx.1 bundle:
+
+- Applying to the original Waze 5.27.5.0 with Morphe Desktop 2.3.0, the same jar as for 2.10.3 (`patch --validate`,
+  never forced, default set): 14 applied, 0 failed. The 14 are exactly those of 2.10.3-lynx.1 (same names, checked by
+  comparing the two logs); 13 patches are skipped as off by default, "Any media app" among them. A newer Morphe
+  Desktop (2.6.0) exists and was not used, so that the result can be compared with 2.10.3.
+- Code: `tools/zipcmp.py` says CODE IDENTICAL against the published 2.10.3-lynx.1 bundle (and against the local
+  2.10.3 build). 51 of 52 entries are byte for byte equal; the one that differs is META-INF/MANIFEST.MF (the version
+  string 2.10.3-lynx.1 became 2.10.4-lynx.1, and the build time stamp). classes.dex and extensions/waze.mpe are
+  identical.
+- Web addresses: `tools/bundle_hosts.py` finds 0 hosts added and 0 removed against the published bundle.
+- The patched app's manifest (aapt2 dump of AndroidManifest.xml, summarised as for 2.10.3): the summary has no
+  difference to that of 2.10.3-lynx.1 (same 140 lines: permissions, components and "queries"); even the raw
+  aapt2 dump is identical. As before, no MediaAccess, no SpotifySession and no media browser "queries" entry.
+- Unit tests: Gradle lists `:patches:test` and `:extensions:waze:testDebugUnitTest`, but both say NO-SOURCE when run:
+  the pack has no tests, so nothing ran, nothing was removed and none was added.
+- The emulator start-up test (`tools/emu_smoke.py`, emulator-5584, no account) said PASS: the original and the
+  patched app both install, keep running and show the same first-run "location permission" screen
+  (com.waze.location.LocationPermissionActivity), with no fatal error, no "not responding" report and no
+  class-loading error (fatal=0, anr=0, class_errors=0). The pack logs nothing at start-up, so the tool warns that no
+  log line has a patch tag; it proves start-up only.
+- The list of patches that are on by default and the run with every patch switched on were not repeated: the code
+  is identical to 2.10.3-lynx.1, for which they were done (below).
+
+Tests run on the PC on 2026-11-30 for 2.10.3-lynx.1, with the bundle built from this folder after "Any media app"
+was switched off by default (`--rerun-tasks --no-build-cache`, JDK 21, local build sha256
 425a574acfd69563829874049774c40e879a3642051f4ac1772115bd901b1092; an earlier build of 2.10.3-lynx.1 with the patch
 on by default, sha256 327c8014d9f871e771e8b8796ceac333eba2bfaae51b673a752133dfdef568a6, was checked the same way
 and is not the one that was published):
@@ -192,9 +241,10 @@ In Git Bash from this folder (needs JDK 21, the Android SDK and a GitHub token w
     export JAVA_HOME="C:/Users/thoma/.jdks/temurin-21.0.13" ANDROID_HOME="C:/Users/thoma/Android/Sdk"
     export GITHUB_ACTOR=xhyxfxxc GITHUB_TOKEN="$(gh auth token)"
     cd packs/waze
-    ./gradlew :patches:buildAndroid -Pversion=2.10.3-lynx.1 --no-daemon
+    ./gradlew :patches:buildAndroid -Pversion=2.10.4-lynx.1 --no-daemon
 
-The bundle is written to patches/build/libs/patches-2.10.3-lynx.1.mpp. It is unsigned.
+The bundle is written to patches/build/libs/patches-2.10.4-lynx.1.mpp. It is unsigned. To compare a local build with
+a release asset, add `--rerun-tasks --no-build-cache` (a plain build can carry stale output folders).
 
 ## How to add it to Morphe Manager
 

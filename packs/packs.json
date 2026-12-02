@@ -87,7 +87,7 @@
         "patches-bundle.json",
         ".github/**"
       ],
-      "version": "2.10.3-lynx.1",
+      "version": "2.10.4-lynx.1",
       "build": {
         "java": "21",
         "tasks": ":patches:buildAndroid",
