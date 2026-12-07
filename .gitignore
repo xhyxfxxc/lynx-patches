@@ -53,7 +53,7 @@ out/
 *.zip
 *.tar.gz
 *.rar
-# A patched LinkedIn is someone else's copyright, so APKs never belong here.
+# A patched app is someone else's copyright, so APKs never belong here.
 *.apk
 # Dependency installs
 node_modules/

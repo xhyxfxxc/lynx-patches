@@ -21,16 +21,35 @@ Lynx Patches is a public fork of Loki Patches by Lokesh Sparrow
   packages `app.loki.*`, classes like `LokiLog`, resource names `loki_logo` / `loki_glyph`,
   manifest keys `app.loki.menu.*`, Logcat tag "Loki", URL scheme `lokipatches://`, backup
   format id `loki-patches-settings`, shortcut id `loki-patches`. Do not rename them.
+- The extension package `app.linkedin.extension` and the Gradle namespace of the same name are historical: LinkedIn
+  is gone (2026-12-07), the package now holds the settings screen every patched app shares. Do not rename them.
 - The bundle name "Lynx Patches" in `patches/build.gradle.kts` (`about { name }`) must match the
-  manifest Name checks in `SharedPatches.kt` (bundle version lookup) and `MenuPatch.kt`.
+  manifest Name check in `MenuPatch.kt`.
 - Sync: `git fetch upstream` then `git merge upstream/main` (merge commit, never rebase or
   force-push). Upstream tags are not fetched (`remote.upstream.tagOpt --no-tags`) because our
   version numbers diverge from theirs.
 - Merged so far: Loki v3.6.1 (ecc8b92b, 2026-11-30). Left out on purpose: Tasker ("Unlock Tasker" is a paid
   unlock; delete `patches/.../app/tasker/` and its apps.json, icon, docs, HostPages, PatchBlurbs, MenuInfo and
   UpdateChecker lines again if a merge brings it back; `LokiRows.taskerAdd` and friends stay, ADM and TrackChecker use
-  them). Upstream commits that must not show in Lynx release notes are listed in `.github/release-notes-skip.txt`
-  (full hashes, `tools/test_release_notes.py`). A new upstream app list or patch list needs Lynx's own apps added
+  them). Left out on purpose too: LinkedIn (owner decision 2026-12-07: "the LinkedIn job and the whole LinkedIn
+  source should be removed from lynx."). A Loki merge brings it back as modify/delete conflicts on
+  `patches/src/main/kotlin/app/linkedin/patches/` and on the LinkedIn-only classes of
+  `extensions/extension/src/main/java/app/linkedin/extension/` (CopyTextPatch, Diagnostics, DocumentPdf,
+  DoubleTapPatch, DownloadMediaPatch, Downloads, ExpandPostsPatch, FeedSwipe, GmsCoreCheck, HideAdsPatch, I18n,
+  LinkCleaner, LokiPatches, MaterialYou, MediaItem, MenuIconIds, MessagingPatch, NavPanelPatch,
+  OpenLinksDirectlyPatch, PostActionActivity, PostCommentary, PostMenu, PremiumTakeover, Proto, ProtoEdit,
+  ProtoScanner, Reflect, ScreenshotPatch, SduiComponentFilter, SduiMediaDownload, Settings, SettingsShortcut,
+  ShareLinkPatch, ShortLinkResolver, TextSelectionOverlay, TrackingPatch, VideoFit, ViewerChrome, WhatsNew), on
+  `extensions/extension/src/main/translations/` and `.github/ISSUE_TEMPLATE/translation.yml` (the translation
+  system served only the LinkedIn screen), plus LinkedIn rows in shared classes (`SettingsActivity`, `PatchBlurbs`,
+  `PatchSwitches`, `UpdateChecker`, `HostPages`, `LokiShortcut`, `APPS_WITH_OWN_AD_REMOVAL` in
+  `RemoveAdsAndTrackersPatch.kt`, the `about` description in `patches/build.gradle.kts`) and in `apps.json`,
+  `assets/icons/com.linkedin.android.svg`, `docs/apps/linkedin.md` and `tools/target_watch.json`. Delete the files
+  again and drop only the LinkedIn rows from the shared classes; on `SettingsActivity` keep ours (it is the shared
+  screen only, with no LinkedIn pages) and take only upstream changes to the shared parts. `tools/audit.py`
+  (`check_no_linkedin`) fails while any of it is back. Upstream commits that must not show in Lynx release notes
+  are listed in `.github/release-notes-skip.txt` (full hashes, `tools/test_release_notes.py`). A new upstream app
+  list or patch list needs Lynx's own apps added
   (`APPS_WITH_OWN_AD_REMOVAL`, Patch status in `PatchBlurbs`/`PatchSwitches`, `HostPages`, `MenuInfo`,
   `UpdateChecker.appNames`).
 - On conflicts: take upstream's logic, keep our brand strings, URLs, credits and logo. For the
@@ -38,25 +57,17 @@ Lynx Patches is a public fork of Loki Patches by Lokesh Sparrow
   between the START/END markers) keep ours; the next release regenerates them.
 - After every merge, rebrand anything new:
   `grep -rn -e "Loki Patches" -e "lokesh-sparrow/loki-patches" --exclude-dir=.git --exclude=NOTICE --exclude=CHANGELOG.md .`
-  must only show the intended credit lines. When a source string changes, change the same key
-  in every file under `extensions/extension/src/main/translations/` (the English text is the key).
+  must only show the intended credit lines.
 
 ## Upstream check (on demand only; owner decision 2026-11-21)
 
 Lynx is for the owner's own use. Never sync upstream automatically. When the owner asks to
-"check upstream" (or a LinkedIn update breaks a patch):
+"check upstream":
 1. `git fetch upstream`, then `git log --oneline main..upstream/main` and
    `git diff --stat main...upstream/main`.
-2. Summarize for the owner in plain words, LinkedIn changes first: fixed fingerprints, newly
-   verified LinkedIn builds (`VERIFIED_LINKEDIN_BUILDS` in
-   `patches/src/main/kotlin/app/linkedin/patches/shared/Constants.kt`), new patches, other apps.
+2. Summarize for the owner in plain words: fixed fingerprints, new patches, other apps.
 3. Merge or cherry-pick (`git cherry-pick -x`) only what the owner picks, rebrand per the rules
    above, build, run `tools/audit.py`, then commit and push.
-
-Since 2026-11-30 the scheduled run also detects when Loki supports a LinkedIn build newer than every build Lynx has
-(`python tools/target_watch.py check`), fetches that app file and probes whether the released Lynx patches already
-apply to it, and reports (section E, rule 7 of `packs/PROCESS.md`). The merge and the Lynx release stay on demand:
-a run never merges and never makes a `fix:` or `feat:` commit.
 
 Amazon Shopping has two sources of its own. Its patches were ported by hand on 2026-11-21 from
 rushiranpise/morphe-patches v1.23.1 (GPL-3.0; credited in NOTICE and the in-app Credits) into
@@ -135,8 +146,8 @@ release (`fix(amazon):` or `feat(amazon):`).
   Anything else it would have to download parks the pack. Signed-in screens are not tested for any pack
   upgrade: the owner tries new versions on the daily phone and problems are fixed when they report them. The same run
   also watches the two sources of the Amazon Shopping patches, which are part of the Lynx bundle and not a pack
-  (`python tools/port_watch.py check`, section F of `packs/PROCESS.md`). Lynx's own upstream (Loki Patches) is only
-  detected and probed for new LinkedIn builds (rule 7 of section E); a run never merges it.
+  (`python tools/port_watch.py check`, section F of `packs/PROCESS.md`). A run never merges Lynx's own upstream
+  (Loki Patches).
 
 ## Branches, commits, releases
 

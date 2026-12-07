@@ -33,10 +33,9 @@ original app file on the PC; Morphe Manager does the same on the phone.
 
 - Any download, except the two the owner approved on 2026-11-30: "APPROVE to do all the necessary downloads,
   patchings, publishing to our repos and enabling me to download from morphe app. Add this as a check and action
-  point to our 3am scheduled check as well. Ask me if there are any questions." So for the upgrade of a pack (and
-  for the LinkedIn probe of section E, rule 7) that needs them, an attended session and a scheduled run may fetch,
-  without asking again: (1) the original app file of exactly the version and build the reviewed release names,
-  from APKMirror through the owner's Chrome, and (2) a newer stable Morphe Desktop jar from the official
+  point to our 3am scheduled check as well. Ask me if there are any questions." So for the upgrade of a pack that
+  needs them, an attended session and a scheduled run may fetch, without asking again: (1) the original app file
+  of exactly the version and build the reviewed release names, from APKMirror through the owner's Chrome, and (2) a newer stable Morphe Desktop jar from the official
   MorpheApp/morphe-desktop GitHub release. Both by section D2, and nothing else. Every other download still needs
   a yes: an emulator image, an upstream released bundle, any other site, any other tool, an app file for Amazon
   or for a pack's first adoption (A7). Say the file name, the source and the size when you ask.
@@ -222,7 +221,7 @@ So:
 
 ## D2. Fetching an original app file and Morphe Desktop
 
-Owner decisions, 2026-11-30, after being shown that three upstreams (Instagram, Threads and Loki's LinkedIn)
+Owner decisions, 2026-11-30, after being shown that upstreams (among them Instagram and Threads)
 target newer versions of the official apps: "APPROVE to do all the necessary downloads, patchings, publishing to
 our repos and enabling me to download from morphe app. Add this as a check and action point to our 3am scheduled
 check as well. Ask me if there are any questions." Asked "At 3am, may the scheduled run download original app
@@ -246,7 +245,7 @@ session or a Sonnet session) follows it step by step.
    go to APKMirror's release page, for example
    `https://www.apkmirror.com/apk/instagram/instagram-instagram/instagram-457-0-0-55-73-release/`. When the URL
    is not known, use APKMirror's search for "<app> <version>". Pick the variant row whose version code, ABI and
-   dpi equal the build the pack names (LinkedIn: the "(universal) (nodpi)" APK variant of that version) and open it.
+   dpi equal the build the pack names and open it.
 3. On that page read the file name, the file's SHA-256 and the certificate SHA-256 from the "Safe to Download"
    panel (the "Verified safe to install (read more)" link).
 4. Press "Download APK" or "Download APK Bundle". It can need a second click; the page then says "Your download
@@ -277,14 +276,14 @@ Only when B8 shows the new bundle needs a newer patcher. Stable releases only (n
 
 A robot check that needs an action, a sign-in wall, Chrome not reachable, no variant with the exact build, a
 size, hash, version-code or signature mismatch, a digest mismatch. Then: delete the file (and its folder in
-`tools\downloads\`), park the pack (section E, rule 5; for the LinkedIn probe, note it in the report), and write
+`tools\downloads\`), park the pack (section E, rule 5), and write
 down for the owner the exact file: its name on APKMirror, version, version code, ABI, dpi, the page address and
 the size. A later run tries again once the cause is gone.
 
 ### Rules
 
-- APKMirror only, and never a modified or "mod" file. The file is used only by Morphe Desktop (`--validate`, the
-  LinkedIn probe) and by `tools/emu_smoke.py` on the emulator. It is never installed on a phone.
+- APKMirror only, and never a modified or "mod" file. The file is used only by Morphe Desktop (`--validate`) and by
+  `tools/emu_smoke.py` on the emulator. It is never installed on a phone.
 - In Chrome open only the APKMirror pages that are needed, sign in nowhere, accept nothing, and close the tab
   afterwards.
 - Every other download still needs the owner's yes (section "What needs the owner's yes").
@@ -303,8 +302,7 @@ of the Lynx bundle, not a pack. Their rules are section F; rule 6 below says whe
 
 Since 2026-11-30 the same run also notices when an upstream moves to a NEW VERSION OF THE OFFICIAL APP
 (`python tools/target_watch.py check`), fetches the original app file for it when it upgrades that pack (section
-D2; owner: "Yes, download at night (Recommended)"), and detects and probes the LinkedIn builds that Loki supports
-(rule 7; owner: "Detect and prepare (Recommended)"). Both decisions are quoted in D2 and rule 7.
+D2; owner: "Yes, download at night (Recommended)"). The decision is quoted in D2.
 
 How it runs: a scheduled task of the Claude desktop app, id `lynx-pack-upstream-check`, starts a new session
 every second day at 03:00 local time. The PC must be on with the app open; a missed run starts when the app
@@ -340,10 +338,9 @@ can also be set in the app (Scheduled, the task, Edit).
    lines read the same way, plus `PARKED`: an earlier run reviewed that release and it waits for the owner.
    Then `python tools/target_watch.py check` (read-only): does an upstream target a version of the official app
    that is NEWER than every version ours has (an older build that upstream still lists is not a target), and is
-   that app file in `apks\`? One line per pack and one for Lynx's own LinkedIn (`linkedin`):
+   that app file in `apks\`? One line per pack:
    - `NEW-TARGET` on a pack goes with that pack's `UPDATE`: the upgrade will need the app file (D2). On a pack
      that is `TOO-NEW` it waits with it.
-   - `NEW-TARGET` on `linkedin`: rule 7.
    - `COMING`: only upstream's default branch names a newer app version, no release yet. One line in the report,
      nothing else.
    - `UNKNOWN`: report it (the line says which read failed), do nothing.
@@ -358,9 +355,8 @@ can also be set in the app (Scheduled, the task, Edit).
      refuses anything that is not an emulator.
    - Downloads: exactly the two of section D2 (owner decisions 2026-11-30), and nothing else: the original app
      file of the version and build the reviewed release names, and a newer stable Morphe Desktop jar from
-     MorpheApp/morphe-desktop. Only for a pack the run is upgrading (rule 7 adds the LinkedIn app file, by the
-     same procedure), only AFTER the review of that release found nothing CRITICAL or HIGH and the sync is
-     committed, and only by the procedure of D2. If step B8 shows that the version needs another app version or
+     MorpheApp/morphe-desktop. Only for a pack the run is upgrading, only AFTER the review of that release found nothing CRITICAL or HIGH
+     and the sync is committed, and only by the procedure of D2. If step B8 shows that the version needs another app version or
      build than the one in `apks\`, or a newer patcher than the jars in `tools\`: finish the review, commit the
      sync, then fetch them by D2. When a stop condition of D2 hits, park the pack and write down the exact file,
      its source and its size for the owner. No emulator image, no upstream released bundle, no other site, no
@@ -402,35 +398,11 @@ can also be set in the app (Scheduled, the task, Edit).
 6. Amazon, after the packs: for every `UPDATE` line of `python tools/port_watch.py check`, section F, steps F2
    to F5. The limits of rule 3 hold there too. An unattended run publishes only an update of the ad-hiding
    rule list (F4); upstream code changes are noted, never ported (F5).
-7. LinkedIn, after Amazon: detect and prepare, nothing more. Owner decision, 2026-11-30: asked "Should the 3am
-   run also act on LinkedIn (Loki)?", they chose "Detect and prepare (Recommended)": the run notices when Loki
-   supports a newer LinkedIn, fetches that app file, checks whether today's Lynx patches already apply to it, and
-   reports. The merge and the release wait for a session with the owner. When `python tools/target_watch.py check`
-   shows `linkedin` as `NEW-TARGET`:
-   1. `git fetch upstream`, then list the LinkedIn lines of `git log --oneline main..upstream/main`.
-   2. Fetch the LinkedIn app file for each build the line's `app file:` note names (builds newer than ours), by D2: APKMirror, the "(universal) (nodpi)" APK variant,
-      the same checks, and the signer must equal the previous LinkedIn file's in `apks\com.linkedin.android\`.
-      The other limits of rule 3 hold (no phone, no other download).
-   3. Probe it. Download the newest released Lynx bundle (the release marked Latest): `gh release download -R
-      xhyxfxxc/lynx-patches -p "*.mpp"` into the evidence folder (it is our own release asset, not a download in
-      the sense of rule 3). Run Morphe Desktop `patch --validate -f` with that bundle on the app file (the command
-      of `packs/briefs/PACK_BRIEF.md` step 5, with `-f` added). Evidence goes to
-      `C:\Users\thoma\Morpheapp\out\linkedin\probe-<lynx version>-on-<linkedin version>\`, and the patched APK is
-      deleted afterwards. `-f` is allowed for this probe only: without it Desktop skips every patch as
-      "incompatible" because the version is not listed. Its result is never a release gate.
-   4. Write the result to PROGRESS.md and report it: which default patches applied, which failed, and what Loki
-      changed for LinkedIn.
-   It does NOT merge, it commits nothing outside PROGRESS.md (which is never committed), and it never makes a
-   `fix:` or `feat:` commit. The merge and the Lynx release wait for a session with the owner ("merge Loki" or
-   "move LinkedIn to <version>"; see "Upstream check" in `CLAUDE.md`). A probe that was already done for the same
-   pair of versions (its folder exists and holds a `result.json`) is not repeated: the report repeats its
-   one-line result.
-8. End. `git status --short` and `git log origin/main..main --oneline` are empty. PROGRESS.md has a section
-   "SCHEDULED CHECK <date>" with one line per pack, one per Amazon source and one for LinkedIn. The final message
+7. End. `git status --short` and `git log origin/main..main --oneline` are empty. PROGRESS.md has a section
+   "SCHEDULED CHECK <date>" with one line per pack and one per Amazon source. The final message
    is the plain-words summary of step B13 for every published pack, then the parked packs with what each needs,
-   then Amazon (what was published, what is parked, what upstream changed in its code), then LinkedIn (the probe
-   result: which patches applied, which failed, what Loki changed). It also says what was downloaded (file name,
-   size, source), lists the `COMING` lines, and, when a patcher version moved, starts with the Morphe Manager
+   then Amazon (what was published, what is parked, what upstream changed in its code). It also says what was
+   downloaded (file name, size, source), lists the `COMING` lines, and, when a patcher version moved, starts with the Morphe Manager
    version the phone needs. It always says that signed-in screens were not tested. When nothing happened it is
    one line.
 
@@ -485,7 +457,7 @@ different from a pack, and they decide how far "the same way" goes.
   and has changed a lot since (clone support, link policy, dark mode, autoplay, manifest permissions, the price
   history card). An upstream change is read, understood and rewritten into our code. Never copy an upstream
   file over ours.
-- It ships in the Lynx bundle, together with LinkedIn and the Pinkfong games. Pushing a `fix:` or `feat:`
+- It ships in the Lynx bundle, together with the other apps. Pushing a `fix:` or `feat:`
   commit to main IS the release (`.github/workflows/release.yml`). There is no build-only run to compare with
   first, and a release is not taken back.
 - So one thing only is taken from upstream: updates of the ad-hiding rule list, which a night run may publish
@@ -579,8 +551,8 @@ Only RULES are taken. CODE and NEW are noted (F5). NOT OURS is left alone.
     itself. The same check runs in CI before a release. If it refuses a rule that upstream really uses, that
     rule is left out and the port log says so: the check is never loosened by an unattended run.
   - `./gradlew :patches:buildAndroid --rerun-tasks --no-build-cache` builds (a full rebuild: a plain build can
-    carry stale output), and the unit tests pass: `./gradlew :extensions:extension:test` (76 tests on
-    2026-11-23, 80 after the Loki v3.6.1 merge of 2026-11-30).
+    carry stale output), and the unit tests pass: `./gradlew :extensions:extension:test` (83 tests on
+    2026-12-07).
   - Morphe Desktop `--validate` with the new bundle on the Amazon app file in `apks\` (32.20.2.100): the same
     patches apply as for the last release, none fails.
   - `python -I tools/bundle_hosts.py <last released bundle> <new bundle>` adds no host.
@@ -621,8 +593,7 @@ be read to see how it solved the same problem (it is GPL-3.0 and credited in NOT
 over ours. A newer app version or build is a download: the owner's yes, then `apks\`, the signature check of
 section A step 7, and `Constants.kt` (the newest two versions; `tools/audit.py` enforces that). The gates of
 F4, and in addition: unit tests for changed logic; `--validate` once more with every off-by-default patch
-switched on; a changed string changed in every file under `extensions/extension/src/main/translations/`; the
-hand-written parts of `docs/apps/amazon-shopping.md`; NOTICE when a new upstream file or author comes in.
+switched on; the hand-written parts of `docs/apps/amazon-shopping.md`; NOTICE when a new upstream file or author comes in.
 `fix(amazon):` for a correction, `feat(amazon):` for something new. A signed-in test on the S25 only when the
 owner asks. Release and verify as in F7.
 
@@ -639,7 +610,7 @@ owner asks. Release and verify as in F7.
   asset.
 - If a check fails after the release: say so at the top of the report. Do not delete or edit the release.
   The fix is a new commit, and the owner decides on it.
-- Tell the owner: what changed; that LinkedIn and the games are the same code as before, so those need no new
+- Tell the owner: what changed; that the other apps and the games are the same code as before, so those need no new
   patching; and that Amazon gets the change when they refresh Sources in Morphe Manager and patch Amazon
   again.
 

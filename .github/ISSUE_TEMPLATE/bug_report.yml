@@ -14,7 +14,7 @@ body:
         Thanks for taking the time to write this up. Before you fill in the form:
 
         - 🔎 **Look for an existing report first.** The [open and closed bug reports](https://github.com/xhyxfxxc/lynx-patches/issues?q=label%3A%22Bug+report%22) already cover most problems.
-        - ⚙️ **Where are the options?** Long press the app's icon on your home screen → **Lynx Patches**, or use the entry inside the app (LinkedIn: Me panel · Splitwise: Account tab · Truecaller: profile menu or Settings · Doc Scanner: side menu).
+        - ⚙️ **Where are the options?** Long press the app's icon on your home screen → **Lynx Patches**, or use the entry inside the app (Splitwise: Account tab · Truecaller: profile menu or Settings · Doc Scanner: side menu).
         - 📦 **Check your app version.** The [README](https://github.com/xhyxfxxc/lynx-patches#patches) lists the versions this bundle is built for; anything else is experimental.
         - 🚫 **Never attach a patched APK**, or a link to one, to an issue.
 
@@ -23,7 +23,6 @@ body:
     attributes:
       label: App
       options:
-        - LinkedIn
         - Splitwise
         - Truecaller
         - Doc Scanner
@@ -35,7 +34,7 @@ body:
     attributes:
       label: App version
       description: Android settings → Apps → the app, or the file name of the APKMirror download you patched.
-      placeholder: "4.1.1267"
+      placeholder: "1.2.3"
     validations:
       required: true
 

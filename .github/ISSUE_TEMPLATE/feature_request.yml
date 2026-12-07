@@ -21,7 +21,6 @@ body:
     attributes:
       label: App
       options:
-        - LinkedIn
         - Splitwise
         - Truecaller
         - Doc Scanner
@@ -46,7 +45,7 @@ body:
     attributes:
       label: What should it do?
       description: Describe the behaviour. A screenshot, a recording, or an example from another app or bundle makes it much easier to picture.
-      placeholder: Add an option to hide the "Add to your feed" suggestions on the home feed.
+      placeholder: Add an option to hide the sponsored rows on the home screen.
     validations:
       required: true
 

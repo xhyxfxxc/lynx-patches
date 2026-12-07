@@ -169,7 +169,7 @@ Turn off auto-update for that app in the Play Store, then patch it again.
 **A patch stopped working after an app update.**
 Install the version shown in [Apps](#apps). Other versions may work, but they are not tested.
 
-Questions about one app (LinkedIn autoplay, anonymous viewing and so on) are on that app's page.
+Questions about one app (Amazon video autoplay, Truecaller anonymous viewing and so on) are on that app's page.
 
 ## Reporting a bug
 

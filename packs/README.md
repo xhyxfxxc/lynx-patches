@@ -166,21 +166,19 @@ The folder is named exactly like the version the source declares. `--apks` defau
 Exit code 0 when the check ran (whatever the states), 1 when the tool itself fails (a broken registry, a pack that
 is not in `packs.json`, `--apks` that is no folder).
 
-The registry is `tools/target_watch.json`, `{"sources": {...}}`, one entry per source, keyed by a lowercase name.
+The registry is `tools/target_watch.json`, `{"sources": {...}}`, one entry per pack, keyed by a lowercase name.
 Unknown keys are an error. Every pattern is a regular expression (multi-line mode) with exactly one capture group:
 
 ```
 "instagram": {
   "pack":     "instagram",                   a pack of packs.json: upstream URL, and ours is packs/instagram/<file>
-  "upstream": "https://github.com/...",      instead of "pack": a file of Lynx itself, read from the repo root
   "package":  "com.instagram.android",       the app's package; names the folder in apks
   "file":     "patches/.../AppCompatibilities.kt",   the same path in the pack's folder and in the upstream repo
-  "versions": "INSTAGRAM_TARGET_VERSION\\s*=\\s*\"([^\"]+)\"",   every match is a version (or "list", below)
-  "list":     "VERIFIED_LINKEDIN_BUILDS\\s*=\\s*listOf\\(([^)]*)\\)",   the body in which every quoted text is a version
+  "versions": "INSTAGRAM_TARGET_VERSION\\s*=\\s*\"([^\"]+)\"",   every match is a version
   "build":    "INSTAGRAM_TARGET_VERSION_CODE\\s*=\\s*(\\d+)"   optional: the build number, shown beside the release
 }
 ```
-Exactly one of `pack` and `upstream`, and exactly one of `versions` and `list`. Tests: `python -m unittest
+`pack`, `package`, `file` and `versions` are required, `build` is optional. Tests: `python -m unittest
 tools/test_target_watch.py -v` (no network: the fixture file named by `TARGET_WATCH_TEST_FIXTURE` plays upstream).
 
 ## Review gate

@@ -30,11 +30,10 @@ import target_watch  # noqa: E402
 REPO_ROOT = os.path.dirname(HERE)
 FIXTURE_ENV = "TARGET_WATCH_TEST_FIXTURE"
 PACK_URL = "https://github.com/acme/demo-pack"
-LYNX_UP_URL = "https://github.com/acme/lynx-upstream"
+OTHER_PACK_URL = "https://github.com/acme/other-pack"
 FILE = "src/Target.kt"
 VERSIONS_RE = r'TARGET_VERSION\s*=\s*"([^"]+)"'
 BUILD_RE = r'TARGET_VERSION_CODE\s*=\s*(\d+)'
-LIST_RE = r'VERIFIED_BUILDS\s*=\s*listOf\(([^)]*)\)'
 APP_RE = r'AppTarget\(\s*version\s*=\s*"([^"]+)"'
 
 
@@ -43,10 +42,6 @@ def kt(version, build=None):
     if build is not None:
         text += f"const val TARGET_VERSION_CODE = {build}\n"
     return text
-
-
-def builds(*versions):
-    return "private val VERIFIED_BUILDS = listOf(" + ", ".join(f'"{v}"' for v in versions) + ")\n"
 
 
 def app_targets(*versions):
@@ -225,22 +220,12 @@ class StateTests(TargetCase):
                                "app file: MISSING  -> COMING")
         self.assertEqual(result.out.splitlines()[-1], self.summary(coming="demo"))
 
-    def linkedin(self, ours, release, head):
-        """A list source like the real linkedin entry: our builds, and the builds upstream's release and branch name."""
-        self.set_ours(builds(*ours), path="patches/Constants.kt")
-        self.set_registry({"linkedin": {"upstream": LYNX_UP_URL, "package": "com.linkedin.android",
-                                        "file": "patches/Constants.kt", "list": LIST_RE}})
-        self.upstream(url=LYNX_UP_URL, tag="v3.6.1", path="patches/Constants.kt",
-                      release=builds(*release), head=builds(*head))
-
-    def test_a_list_source_reads_every_quoted_version_and_ignores_the_one_only_we_have(self):
-        self.linkedin(("4.1.1272", "4.1.1275"), ("4.1.1272", "4.1.1276"), ("4.1.1272", "4.1.1276"))
-        self.app_file("com.linkedin.android", "4.1.1276", "li.apk")
-        result = self.check()
-        self.assertEqual(self.line(result, "linkedin"),
-                         "linkedin  ours=4.1.1272,4.1.1275  release v3.6.1=4.1.1272,4.1.1276  "
-                         "head=4.1.1272,4.1.1276  app file: present  -> NEW-TARGET")
-        self.assertEqual(result.out.splitlines()[-1], self.summary(new_target="linkedin"))
+    def listed(self, ours, release, head):
+        """A source that declares several versions (source "multi"): the ones ours has, and the ones upstream's
+        release and default branch name."""
+        self.set_ours(app_targets(*ours))
+        self.set_registry({"multi": self.entry(versions=APP_RE, build=None)})
+        self.upstream(release=app_targets(*release), head=app_targets(*head))
 
     def test_several_versions_in_one_file_and_the_app_file_state_of_each_one_we_lack(self):
         self.set_ours(app_targets("5.27.5.0", "5.27.0.1"), path="packs/demo/" + FILE)
@@ -260,28 +245,28 @@ class StateTests(TargetCase):
         self.assertTrue(self.line(self.check(), "waze").endswith("-> OK"))
 
     def test_an_older_build_that_upstream_still_lists_and_we_dropped_is_not_a_new_target(self):
-        # the real case of 2026-11-30: Lynx supports 4.1.1275 and 4.1.1276, Loki still lists the older 4.1.1272
-        self.linkedin(("4.1.1275", "4.1.1276"), ("4.1.1272", "4.1.1276"), ("4.1.1272", "4.1.1276"))
+        # the case of 2026-11-30: ours supports 4.1.1275 and 4.1.1276, upstream still lists the older 4.1.1272
+        self.listed(("4.1.1275", "4.1.1276"), ("4.1.1272", "4.1.1276"), ("4.1.1272", "4.1.1276"))
         result = self.check()
-        line = self.line(result, "linkedin")
+        line = self.line(result, "multi")
         self.assertIn("ours=4.1.1275,4.1.1276", line)
-        self.assertIn("release v3.6.1=4.1.1272,4.1.1276", line)        # the columns still show what upstream lists
+        self.assertIn("release v1.1.0=4.1.1272,4.1.1276", line)        # the columns still show what upstream lists
         self.assertIn("head=4.1.1272,4.1.1276", line)
         self.assertTrue(line.endswith("-> OK"), line)
         self.assertNotIn("app file", line)
         self.assertEqual(result.out.splitlines()[-1], self.summary())
 
     def test_only_a_version_newer_than_all_of_ours_is_new_older_and_in_between_ones_are_not(self):
-        self.linkedin(("4.1.1272", "4.1.1275"), ("4.1.1270", "4.1.1274", "4.1.1276"), ("4.1.1270", "4.1.1274", "4.1.1276"))
-        self.app_file("com.linkedin.android", "4.1.1270", "old.apk")      # an app file of an older version is no help
+        self.listed(("4.1.1272", "4.1.1275"), ("4.1.1270", "4.1.1274", "4.1.1276"), ("4.1.1270", "4.1.1274", "4.1.1276"))
+        self.app_file("com.demo.app", "4.1.1270", "old.apk")              # an app file of an older version is no help
         # a note for one version has no version name in it: "app file: MISSING", not "app file: 4.1.1270 ..., ..."
-        line = self.line(self.check(), "linkedin")
+        line = self.line(self.check(), "multi")
         self.assertTrue(line.endswith("app file: MISSING  -> NEW-TARGET"), line)
-        self.app_file("com.linkedin.android", "4.1.1276", "li.apk")
+        self.app_file("com.demo.app", "4.1.1276", "new.apk")
         result = self.check()
-        line = self.line(result, "linkedin")
+        line = self.line(result, "multi")
         self.assertTrue(line.endswith("app file: present  -> NEW-TARGET"), line)
-        self.assertEqual(result.out.splitlines()[-1], self.summary(new_target="linkedin"))
+        self.assertEqual(result.out.splitlines()[-1], self.summary(new_target="multi"))
 
     def test_an_older_version_only_on_the_default_branch_is_not_coming(self):
         self.set_ours(kt("2.0", 200))
@@ -320,8 +305,8 @@ class StateTests(TargetCase):
         self.assertEqual(self.state_of("2.0", "2.0", head="nightly"), "COMING")
         self.assertEqual(self.state_of("nightly", "nightly"), "OK")                  # one we have is not new
         self.assertEqual(self.state_of("nightly", "1.0"), "NEW-TARGET")              # ours has nothing to compare with
-        self.linkedin(("nightly", "2.0"), ("1.0",), ("1.0",))                        # our own odd name is skipped
-        self.assertTrue(self.line(self.check(), "linkedin").endswith("-> OK"))
+        self.listed(("nightly", "2.0"), ("1.0",), ("1.0",))                          # our own odd name is skipped
+        self.assertTrue(self.line(self.check(), "multi").endswith("-> OK"))
 
     def test_unknown_names_what_failed_and_the_other_sources_are_still_reported(self):
         self.write("packs/packs.json", json.dumps({"packs": {
@@ -354,11 +339,11 @@ class StateTests(TargetCase):
 
     def test_columns_line_up(self):
         self.write("packs/packs.json", json.dumps({"packs": {
-            "demo": {"upstream": PACK_URL, "ref": "v1"}, "much-longer": {"upstream": LYNX_UP_URL, "ref": "v1"}}}))
+            "demo": {"upstream": PACK_URL, "ref": "v1"}, "much-longer": {"upstream": OTHER_PACK_URL, "ref": "v1"}}}))
         self.set_ours(kt("1.0", 100), path="packs/much-longer/" + FILE)
         self.set_registry({"demo": self.entry(), "a-much-longer-name": self.entry(pack="much-longer")})
         self.upstream(release=kt("2.0", 200), head=kt("2.0", 200))
-        self.upstream(url=LYNX_UP_URL, tag="v10.2.3", release=kt("1.0", 100), head=kt("1.0", 100))
+        self.upstream(url=OTHER_PACK_URL, tag="v10.2.3", release=kt("1.0", 100), head=kt("1.0", 100))
         result = self.check()
         first, second = self.line(result), self.line(result, "a-much-longer-name")
         for marker in ("ours=", "release ", "head=", "app file", "-> "):
@@ -372,7 +357,7 @@ class RegistryTests(TargetCase):
     def good(self):
         return {"sources": {
             "demo": self.entry(),
-            "li": {"upstream": LYNX_UP_URL, "package": "com.linkedin.android", "file": "a/b.kt", "list": LIST_RE}}}
+            "other": self.entry(pack="other", package="com.other.app", file="a/b.kt", versions=APP_RE, build=None)}}
 
     def problem(self, data, root=None):
         """The error text load_registry gives for a registry (a dict or raw text), or None when it loads."""
@@ -393,11 +378,8 @@ class RegistryTests(TargetCase):
                                           check=True).stdout.decode("utf-8"))["packs"]
         for name, source in sources.items():
             with self.subTest(name):
-                if "pack" in source:
-                    self.assertIn(source["pack"], packs)
-                    path = f"packs/{source['pack']}/{source['file']}"
-                else:
-                    path = source["file"]
+                self.assertIn(source["pack"], packs)
+                path = f"packs/{source['pack']}/{source['file']}"
                 proc = subprocess.run(["git", "show", f"HEAD:{path}"], cwd=REPO_ROOT, capture_output=True)
                 self.assertEqual(proc.returncode, 0, f"{path} is not in HEAD")
                 versions, build = target_watch.extract(source, proc.stdout.decode("utf-8", "replace"))
@@ -419,19 +401,17 @@ class RegistryTests(TargetCase):
             ("bad name", lambda d: d["sources"].update({"Bad_Name": d["sources"].pop("demo")}), "name 'Bad_Name'"),
             ("entry is not an object", lambda d: d["sources"].update(demo=[]), "demo must be an object"),
             ("unknown key", lambda d: demo(d).update(path="x"), "demo has unknown key 'path'"),
-            ("pack and upstream", lambda d: demo(d).update(upstream=PACK_URL), "exactly one of pack and upstream"),
-            ("neither pack nor upstream", lambda d: demo(d).pop("pack"), "exactly one of pack and upstream"),
+            ("no pack", lambda d: demo(d).pop("pack"), "demo.pack must be a pack name"),
+            ("an upstream URL instead of a pack", lambda d: demo(d).update(upstream=PACK_URL),
+             "demo has unknown key 'upstream'"),
             ("bad pack name", lambda d: demo(d).update(pack="Bad Pack"), "demo.pack must be a pack name"),
-            ("upstream not on github", lambda d: d["sources"]["li"].update(upstream="https://example.org/a/b"),
-             "li.upstream must be a GitHub"),
             ("no package", lambda d: demo(d).pop("package"), "demo.package must be an Android package"),
             ("bad package", lambda d: demo(d).update(package="../x"), "demo.package must be an Android package"),
             ("no file", lambda d: demo(d).pop("file"), "demo.file must be a repo path"),
             ("file with ..", lambda d: demo(d).update(file="a/../b"), "demo.file must be a repo path"),
             ("file with a leading slash", lambda d: demo(d).update(file="/a"), "demo.file must be a repo path"),
             ("file with a backslash", lambda d: demo(d).update(file="a\\b"), "demo.file must be a repo path"),
-            ("versions and list", lambda d: demo(d).update(list=LIST_RE), "exactly one of versions and list"),
-            ("neither versions nor list", lambda d: demo(d).pop("versions"), "exactly one of versions and list"),
+            ("no versions pattern", lambda d: demo(d).pop("versions"), "demo.versions must be a regular"),
             ("pattern is not text", lambda d: demo(d).update(versions=5), "demo.versions must be a regular"),
             ("pattern does not compile", lambda d: demo(d).update(versions="(["), "demo.versions is not a valid"),
             ("pattern without a group", lambda d: demo(d).update(versions="TARGET_VERSION"),

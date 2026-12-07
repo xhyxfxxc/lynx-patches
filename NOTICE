@@ -18,9 +18,12 @@ commit ecc8b92b) was merged. Loki's Tasker patch, which switches on every
 paid feature of Tasker, is not part of Lynx Patches. The Amazon Shopping,
 Video Converter and Pinkfong patches were added to Loki's list of apps that
 have their own ad removal, so "Remove ads and trackers" leaves them alone,
-and to Loki's Patch status descriptions and switches. The LinkedIn builds
-are 4.1.1275 and 4.1.1276. The release notes leave out two Loki commits
-that do not apply to Lynx Patches.
+and to Loki's Patch status descriptions and switches. The release notes
+leave out two Loki commits that do not apply to Lynx Patches.
+
+Changes made in Lynx Patches (2026-12-07): the LinkedIn patches are not part
+of Lynx Patches any more. Their code, the extension classes that served only
+them and the translation files of the settings screen were removed.
 
 Lynx Patches is licensed under the GNU General Public License, version 3 or
 later (GPL-3.0-or-later). The Morphe NOTICE and the Loki Patches NOTICE below

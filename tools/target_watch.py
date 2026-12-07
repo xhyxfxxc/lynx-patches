@@ -2,15 +2,14 @@
 # Copyright (C) 2026 xhyxfxxc
 # SPDX-License-Identifier: GPL-3.0-or-later
 """
-Tells when an upstream patch pack (or Loki Patches, the upstream of Lynx itself) moves to a NEW VERSION OF THE
-OFFICIAL APP, and whether the original app file for it is already on this PC.
+Tells when an upstream patch pack moves to a NEW VERSION OF THE OFFICIAL APP, and whether the original app file for
+it is already on this PC.
 
     python tools/target_watch.py check [--apks DIR]
 
-The registry is tools/target_watch.json, one entry per watched source: the app's package, the file in the source
-that declares which app versions it patches (its TARGET) and a regular expression that reads them out of it. A
-"pack" entry belongs to a pack in packs/packs.json (upstream URL and the folder packs/<name>/ come from there); an
-entry with an "upstream" URL and no "pack" is a file of Lynx itself, read from the repo root.
+The registry is tools/target_watch.json, one entry per watched pack: the pack's name in packs/packs.json (the
+upstream URL and the folder packs/<name>/ come from there), the app's package, the file in the pack that declares
+which app versions it patches (its TARGET) and a regular expression that reads them out of it.
 
 For every source, check reads the target versions in three places:
   ours     the file at HEAD of this repo (git show; the working tree and the index are never looked at)
@@ -57,11 +56,10 @@ import pack_sync as ps  # noqa: E402
 
 REGISTRY = "tools/target_watch.json"
 FIXTURE_ENV = "TARGET_WATCH_TEST_FIXTURE"      # test seam, see Reader
-SOURCE_KEYS = ("pack", "upstream", "package", "file", "versions", "list", "build")
+SOURCE_KEYS = ("pack", "package", "file", "versions", "build")
 PACKAGE_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$")
 PLAIN_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]{0,79}$")      # a version name or a build number
 REF_RE = re.compile(r"^[A-Za-z0-9._+/-]{1,100}$")                 # a tag or a branch name
-QUOTED_RE = re.compile(r'"([^"\r\n]*)"')
 APP_SUFFIXES = (".apk", ".apkm", ".xapk", ".apks")
 TIMEOUT = 20
 MAX_BYTES = 2_000_000
@@ -108,24 +106,17 @@ def check_source(name, entry):
     if not ps.NAME_RE.fullmatch(name):
         raise ps.PackError(f"{REGISTRY}: source name {name!r} must match [a-z0-9][a-z0-9-]*")
     check_keys(name, entry, SOURCE_KEYS)
-    if ("pack" in entry) == ("upstream" in entry):
-        fail(name, "needs exactly one of pack and upstream")
-    if "pack" in entry:
-        if not isinstance(entry["pack"], str) or not ps.NAME_RE.fullmatch(entry["pack"]):
-            fail(f"{name}.pack", "must be a pack name like facebook (lowercase letters, digits, dashes)")
-    elif not isinstance(entry["upstream"], str) or ps.github_slug(entry["upstream"]) is None:
-        fail(f"{name}.upstream", "must be a GitHub repository URL like https://github.com/owner/repo")
+    if not isinstance(entry.get("pack"), str) or not ps.NAME_RE.fullmatch(entry["pack"]):
+        fail(f"{name}.pack", "must be a pack name like facebook (lowercase letters, digits, dashes)")
     if not isinstance(entry.get("package"), str) or not PACKAGE_RE.fullmatch(entry["package"]):
         fail(f"{name}.package", "must be an Android package name like com.example.app")
     path = entry.get("file")
     if (not isinstance(path, str) or "\\" in path or "\0" in path
             or any(part in ("", ".", "..") for part in path.split("/"))):
         fail(f"{name}.file", "must be a repo path with forward slashes, no leading '/' and no empty, '.' or '..' part")
-    if ("versions" in entry) == ("list" in entry):
-        fail(name, "needs exactly one of versions and list")
-    for key in ("versions", "list", "build"):
-        if key in entry:
-            check_pattern(f"{name}.{key}", entry[key])
+    check_pattern(f"{name}.versions", entry.get("versions"))
+    if "build" in entry:
+        check_pattern(f"{name}.build", entry["build"])
 
 
 def load_registry(repo):
@@ -149,7 +140,7 @@ def load_registry(repo):
 
 
 class Source:
-    """A registry entry with its upstream URL and the folder it lives in at HEAD ('' for Lynx itself)."""
+    """A registry entry with its upstream URL and the folder it lives in at HEAD (packs/<name>/)."""
 
     def __init__(self, name, entry, upstream, prefix):
         self.name, self.entry, self.upstream, self.prefix = name, entry, upstream, prefix
@@ -160,18 +151,15 @@ def resolve(repo, registry):
     packs = None
     sources = []
     for name, entry in registry.items():
-        if "pack" in entry:
-            if packs is None:
-                packs = ps.load_packs(repo)["packs"]
-            pack = packs.get(entry["pack"])
-            if pack is None:
-                raise ps.PackError(f"{REGISTRY}: {name}.pack {entry['pack']!r} is not in {ps.PACKS_JSON}")
-            upstream = pack.get("upstream") if isinstance(pack, dict) else None
-            if not isinstance(upstream, str) or not upstream:
-                raise ps.PackError(f"{ps.PACKS_JSON}: {entry['pack']} has no upstream")
-            sources.append(Source(name, entry, upstream, f"packs/{entry['pack']}/"))
-        else:
-            sources.append(Source(name, entry, entry["upstream"], ""))
+        if packs is None:
+            packs = ps.load_packs(repo)["packs"]
+        pack = packs.get(entry["pack"])
+        if pack is None:
+            raise ps.PackError(f"{REGISTRY}: {name}.pack {entry['pack']!r} is not in {ps.PACKS_JSON}")
+        upstream = pack.get("upstream") if isinstance(pack, dict) else None
+        if not isinstance(upstream, str) or not upstream:
+            raise ps.PackError(f"{ps.PACKS_JSON}: {entry['pack']} has no upstream")
+        sources.append(Source(name, entry, upstream, f"packs/{entry['pack']}/"))
     return sources
 
 
@@ -346,21 +334,17 @@ def extract(entry, text):
     something that is no plain version name or build number.
     """
     where = entry["file"]
-    if "versions" in entry:
-        key, found = "versions", [m.group(1) for m in re.finditer(entry["versions"], text, re.MULTILINE)]
-    else:
-        key, match = "list", re.search(entry["list"], text, re.MULTILINE)
-        found = QUOTED_RE.findall(match.group(1) or "") if match else []
     versions = []
-    for value in found:
+    for match in re.finditer(entry["versions"], text, re.MULTILINE):
+        value = match.group(1)
         if not value:
             continue
         if not PLAIN_RE.fullmatch(value):
-            raise ps.PackError(f"pattern {key} found {ps.printable(value)[:40]!r}, which is not a plain version name")
+            raise ps.PackError(f"pattern versions found {ps.printable(value)[:40]!r}, which is not a plain version name")
         if value not in versions:
             versions.append(value)
     if not versions:
-        raise ps.PackError(f"pattern {key} matches nothing in {where}")
+        raise ps.PackError(f"pattern versions matches nothing in {where}")
     build = None
     if "build" in entry:
         match = re.search(entry["build"], text, re.MULTILINE)

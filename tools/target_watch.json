@@ -32,12 +32,6 @@
       "package": "com.twitter.android",
       "file": "patches/src/main/kotlin/app/crimera/patches/twitter/utils/Constants.kt",
       "versions": "AppTarget\\(\\s*version\\s*=\\s*\"([^\"]+)\""
-    },
-    "linkedin": {
-      "upstream": "https://github.com/lokesh-sparrow/loki-patches",
-      "package": "com.linkedin.android",
-      "file": "patches/src/main/kotlin/app/linkedin/patches/shared/Constants.kt",
-      "list": "VERIFIED_LINKEDIN_BUILDS\\s*=\\s*listOf\\(([^)]*)\\)"
     }
   }
 }

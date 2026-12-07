@@ -28,9 +28,9 @@ spec = importlib.util.spec_from_file_location("release_notes", SCRIPT)
 release_notes = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(release_notes)
 
-APPS = {"apps": {"com.linkedin.android": {"name": "LinkedIn", "slug": "linkedin"},
+APPS = {"apps": {"com.amazon.mShop.android.shopping": {"name": "Amazon Shopping", "slug": "amazon"},
                  "idm.internet.download.manager": {"name": "1DM", "slug": "1dm"}}}
-PATCHES = {"patches": [{"name": "Hide ads", "compatiblePackages": [{"packageName": "com.linkedin.android"}]}]}
+PATCHES = {"patches": [{"name": "Hide ads", "compatiblePackages": [{"packageName": "com.amazon.mShop.android.shopping"}]}]}
 HASH_A = "a" * 40
 HASH_B = "b" * 40
 
@@ -76,11 +76,11 @@ class NotesCase(unittest.TestCase):
 
 class SkipListTests(NotesCase):
     def test_a_skipped_commit_is_left_out_and_the_others_stay(self):
-        self.commit("fix(linkedin): the feed filters work again")
+        self.commit("fix(amazon): the price card works again")
         drop = self.commit("feat(tasker): Tasker joins the bundle")
-        also = self.commit("bump(linkedin): LinkedIn 4.1.1276 is supported, next to 4.1.1272")
+        also = self.commit("bump(amazon): Amazon Shopping 4.1.1276 is supported, next to 4.1.1272")
         notes, _ = self.notes(self.skip_file(f"{drop}\n{also}\n"))
-        self.assertIn("**LinkedIn:** The feed filters work again.", notes)
+        self.assertIn("**Amazon Shopping:** The price card works again.", notes)
         self.assertNotIn("Tasker", notes)
         self.assertNotIn("4.1.1272", notes)
         self.assertNotIn("### New Features", notes)       # its only line was skipped, so the section is gone
@@ -96,10 +96,10 @@ class SkipListTests(NotesCase):
 
     def test_without_a_skip_file_nothing_changes(self):
         self.commit("feat(tasker): Tasker joins the bundle")
-        self.commit("fix(linkedin): the feed filters work again")
+        self.commit("fix(amazon): the price card works again")
         with_missing, _ = self.notes(str(self.dir / "no-such-file.txt"))
         self.assertIn("Tasker joins the bundle", with_missing)
-        self.assertIn("The feed filters work again", with_missing)
+        self.assertIn("The price card works again", with_missing)
         # No argument: the script reads the skip file of the repo it lives in. Its hashes are upstream commits that
         # are not in this throwaway repo, so it changes nothing here.
         with_default, _ = self.notes()
@@ -138,16 +138,16 @@ class SkipListTests(NotesCase):
         self.assertIn("line 2", stderr)
 
     def test_a_hash_that_is_not_in_the_range_is_harmless(self):
-        self.commit("fix(linkedin): the feed filters work again")
+        self.commit("fix(amazon): the price card works again")
         notes, _ = self.notes(self.skip_file(HASH_B + "\n"))
-        self.assertIn("The feed filters work again", notes)
+        self.assertIn("The price card works again", notes)
 
 
 class ProductNameTests(NotesCase):
     def test_an_upstream_line_that_names_the_product_says_lynx(self):
-        self.commit("feat(linkedin): the Loki Patches menu is reorganised with its own Feed filters page")
+        self.commit("feat(amazon): the Loki Patches menu is reorganised with its own Price page")
         notes, _ = self.notes(self.skip_file(""))
-        self.assertIn("The Lynx Patches menu is reorganised with its own Feed filters page.", notes)
+        self.assertIn("The Lynx Patches menu is reorganised with its own Price page.", notes)
         self.assertNotIn("Loki", notes)
 
 
