@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.10.0",
+  "version": "3.11.0",
   "patches": [
     {
       "name": "AMOLED black (Splitwise)",
@@ -22,49 +22,6 @@
           "targets": [
             {
               "version": "26.11.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "AMOLED black bars",
-      "description": "Turns the dark top bar, bottom bar, side menu and the other screens the app draws pure black, matching the feed that the AMOLED black setting already covers. Needs Material You.",
-      "default": false,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -262,92 +219,6 @@
       "options": []
     },
     {
-      "name": "Anonymous profile viewing",
-      "description": "Adds an option (off by default, experimental) to visit profiles without being listed in \"Who viewed your profile\": the analytics events of profile pages are not sent.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Block tracking",
-      "description": "Adds a switch (off by default) that stops most of LinkedIn's analytics events from being sent.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Change package name",
       "description": "Changes the package name by adding a suffix (\".loki\" by default), so the patched app installs next to the original app instead of replacing it. Some apps check their own package name and need a small extra patch to run under the new one.",
       "default": false,
@@ -395,90 +266,6 @@
             },
             {
               "version": "32.20.2.100",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Copy text",
-      "description": "Long press a post, comment or any other text to select and copy it in place, like on Reddit.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Dark app icon",
-      "description": "Black launcher icon with the white \"in\", instead of LinkedIn's blue. Chosen when patching: a launcher icon cannot switch with dark mode on its own.",
-      "default": false,
-      "category": null,
-      "dependencies": [],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -581,92 +368,6 @@
             },
             {
               "version": "6.9.14",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable double-tap like",
-      "description": "A double tap on a post or a photo no longer likes it.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable screenshot share sheet",
-      "description": "Taking a screenshot of a post no longer opens LinkedIn's share sheet.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -804,49 +505,6 @@
       "options": []
     },
     {
-      "name": "Download media",
-      "description": "Puts a download button in the full screen photo, video and document viewer; documents (PDFs and carousels) are saved as a single PDF.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Enable premium features (Doc Scanner)",
       "description": "Turns on the app's paid features (unlimited scans, cloud upload, OCR, PDF passwords, compression, signatures, themes). Ads are removed by Hide ads (Doc Scanner).",
       "default": true,
@@ -957,135 +615,6 @@
             },
             {
               "version": "26.45.5",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Expand posts",
-      "description": "Adds a switch (off by default) that opens long posts already expanded.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Feed filters",
-      "description": "Adds a set of filters that are off until turned on in Lynx Patches: focus mode, celebrations, job cards, reposts, posts from other people's activity, \"Recommended for you\", video posts, games, the \"New posts\" pill and \"See translation\".",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Fit videos to screen",
-      "description": "Shows the whole video in full screen instead of cutting off the sides, sized to your screen.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1218,49 +747,6 @@
             },
             {
               "version": "8.2.1.1030128190",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "GmsCore support (LinkedIn)",
-      "description": "Routes \"Continue with Google\" and Firebase push through MicroG-RE (GmsCore) instead of Google Play services. Signs the FCM registration with LinkedIn's original certificate, so notifications still arrive on a re-signed build. MicroG-RE has to be installed and signed in to a Google account.",
-      "default": false,
-      "category": null,
-      "dependencies": [
-        "ResourcePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1466,49 +952,6 @@
       "options": []
     },
     {
-      "name": "Hide Premium upsells",
-      "description": "Drops the Premium and AI upsell cards and banners, on profiles and in the Me panel too.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Hide Pro ads and upsells",
       "description": "Removes the full-screen ad after adding an expense, the ad in Activity, the Pro diamond, the Pro account and Pro Duo cards, the Pro Pass prompts, the Pro tour screen, the hiring promo and the rate-the-app prompt.",
       "default": true,
@@ -1528,49 +971,6 @@
           "targets": [
             {
               "version": "26.11.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide ads",
-      "description": "Removes sponsored (promoted) posts from the feed.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2136,50 +1536,6 @@
       "options": []
     },
     {
-      "name": "Hide bottom tabs",
-      "description": "Adds switches to take My Network, Jobs and More out of the bottom bar (More is hidden by default).",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch",
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Hide emoji suggestions (IMO)",
       "description": "Removes the row of emojis above the chat box in IMO, where one tap sends the emoji straight away.",
       "default": true,
@@ -2202,92 +1558,6 @@
               "version": "2026.10.1048",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide promoted jobs",
-      "description": "Drops promoted job listings from the Jobs tab and from job searches.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide suggested posts",
-      "description": "Drops the \"Suggested\" posts from people outside your network.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -2372,138 +1642,6 @@
       "options": []
     },
     {
-      "name": "Keep feed on reopen",
-      "description": "Keeps your place in the feed when you come back to LinkedIn, instead of reloading it. Pull down or tap the \"New posts\" button to load new posts.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Material You",
-      "description": "Takes the colors from your wallpaper (Android 12+): the accent replaces LinkedIn blue and the green of the selected filters, and the backgrounds, cards, bars and borders become Material 3 surfaces. Some screens LinkedIn draws from its servers may keep their own colors.",
-      "default": false,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch",
-        "ResourcePatch",
-        "ResourcePatch",
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Messaging",
-      "description": "Drops sponsored messages from the inbox, and adds an optional ghost mode that sends no typing indicators and no read receipts.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Only real camera photos count as Camera",
       "description": "Google Photos treats everything under DCIM as Camera, so screenshots and other apps' DCIM folders are always backed up with it. Only DCIM/Camera counts; the rest become normal device folders you choose in Photos' own Backup settings. A switch in Lynx Patches restores Photos' rule.",
       "default": true,
@@ -2548,49 +1686,6 @@
       "options": []
     },
     {
-      "name": "Open links directly",
-      "description": "Skips LinkedIn's safety/go warning page and opens external links straight away.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Open links in browser",
       "description": "Opens non-Amazon URLs in the default browser instead of the in-app WebView.",
       "default": true,
@@ -2617,49 +1712,6 @@
             },
             {
               "version": "32.20.2.100",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Post menu items",
-      "description": "Adds Copy text, Download photos and videos, and Save document as PDF to the ⋯ menu of posts.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2997,51 +2049,6 @@
       "options": []
     },
     {
-      "name": "Remove gaps and dividers",
-      "description": "Removes the gray gaps between posts and the dividers between list items, so the feed and the lists read as one flat surface.",
-      "default": false,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch",
-        "ResourcePatch",
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Rename to IDM+",
       "description": "Shows the app as IDM+ instead of 1DM, in the launcher and everywhere inside the app.",
       "default": false,
@@ -3063,49 +2070,6 @@
               "version": "20.0",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Sanitize share links",
-      "description": "Strips the tracking parameters from LinkedIn links that get copied or shared.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
               "minSdk": null,
               "description": null
             }
@@ -3411,92 +2375,6 @@
               "version": "2026.10.1048",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Swipe between feeds",
-      "description": "Swipe left and right on the home feed to switch between For you and Network, like on X.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Tap to hide in viewers",
-      "description": "Tap a video or document in full screen to hide the caption and buttons, like photos.",
-      "default": true,
-      "category": null,
-      "dependencies": [
-        "BytecodePatch"
-      ],
-      "compatiblePackages": [
-        {
-          "packageName": "com.linkedin.android",
-          "name": "LinkedIn",
-          "description": null,
-          "apkFileType": "APKM",
-          "appIconColor": "#0A66C2",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "4.1.1275",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "4.1.1276",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": true,
               "minSdk": null,
               "description": null
             }

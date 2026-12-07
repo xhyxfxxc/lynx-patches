@@ -1,3 +1,10 @@
+## 3.11.0 (2026-12-07)
+
+### New Features
+- LinkedIn is no longer part of Lynx Patches. Its patches are removed; every other app's patches are unchanged.
+
+**49 patches for 28 apps.** Full list in the [README](https://github.com/[secure]/lynx-patches#apps).
+
 ## 3.10.0 (2026-11-30)
 
 ### New Features
