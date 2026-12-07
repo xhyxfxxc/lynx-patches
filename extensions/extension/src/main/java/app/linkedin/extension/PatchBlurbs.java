@@ -14,56 +14,8 @@ final class PatchBlurbs {
                 return "Turns off the usage and crash reports the app sends out.";
             case "Change package name":
                 return "Installs the patched app next to the original instead of replacing it.";
-            case "Hide ads":
-                return "Removes sponsored posts from your feed.";
-            case "Hide promoted jobs":
-                return "Removes promoted job listings.";
-            case "Hide suggested posts":
-                return "Removes posts LinkedIn suggests from people you don't follow.";
-            case "Hide Premium upsells":
-                return "Hides the Try Premium prompts and banners.";
-            case "Feed filters":
-                return "Lets you hide kinds of posts, such as celebrations, polls and reposts.";
-            case "Disable double-tap like":
-                return "Stops a double tap from liking a post by accident.";
-            case "Disable screenshot share sheet":
-                return "Taking a screenshot no longer pops up LinkedIn's share sheet.";
-            case "Expand posts":
-                return "Opens long posts in full, without the See more tap.";
-            case "Copy text":
-                return "Lets you copy the text of any post or comment.";
-            case "Keep feed on reopen":
-                return "Keeps your place in the feed when you come back to the app.";
-            case "Post menu items":
-                return "Adds extra options, such as download, to the post menu.";
-            case "Tap to hide in viewers":
-                return "Tap a photo or video to hide or show its buttons.";
-            case "Swipe between feeds":
-                return "Swipe left or right to move between your feeds.";
-            case "Hide the My Network tab":
-                return "Removes My Network from the bottom bar.";
-            case "Hide the Jobs tab":
-                return "Removes Jobs from the bottom bar.";
-            case "Hide the More tab":
-                return "Removes More from the bottom bar.";
             case "Anonymous profile viewing":
                 return "Lets you look at profiles without showing up in their viewers.";
-            case "Download media":
-                return "Adds a download button for photos, videos and documents.";
-            case "Messaging":
-                return "Extra messaging options and cleanups.";
-            case "Open links directly":
-                return "Skips LinkedIn's leaving-the-app warning page.";
-            case "Sanitize share links":
-                return "Removes tracking from the links you share.";
-            case "Block tracking":
-                return "Stops LinkedIn's tracking requests.";
-            case "Remove gaps and dividers":
-                return "Tightens the feed by removing the grey gaps and lines between posts.";
-            case "Material You":
-                return "Uses your wallpaper colours instead of LinkedIn blue.";
-            case "GmsCore support":
-                return "Lets the app sign in and work without Google Play services.";
             case "Enable premium features (Splitwise)":
                 return "Unlocks Splitwise Pro features.";
             case "Hide Pro ads and upsells":

@@ -654,9 +654,6 @@ val gmsCoreSupportPatch = bytecodePatch(
         // presents for the app.
         if (originalSignatureSha1.isNotEmpty()) spoofFirebaseCertificate(originalSignatureSha1.uppercase())
 
-        // LinkedIn's settings screen reports the GmsCore state through this method. Temporary coupling: the
-        // unified menu replaces that screen, and this call plus the import above go away with it. Apps without
-        // the method (every non-LinkedIn app) skip silently.
         // Truecaller has no Loki settings screen to write a switch into.
     }
 }

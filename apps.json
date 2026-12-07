@@ -14,16 +14,6 @@
     "💾": "backup"
   },
   "apps": {
-    "com.linkedin.android": {
-      "name": "LinkedIn",
-      "slug": "linkedin",
-      "category": "Social & work",
-      "file": "APK (Android 10+)",
-      "menu": "Me panel",
-      "highlights": "🚫 🛡️ 🎨 ⬇️ 🔑",
-      "featured": 1,
-      "blurb": "Copy text, downloads, ad-free feed, ghost chat"
-    },
     "com.Splitwise.SplitwiseMobile": {
       "name": "Splitwise",
       "slug": "splitwise",
@@ -31,7 +21,7 @@
       "file": "APK",
       "menu": "Account tab",
       "highlights": "💎 🚫 🛡️ 🎨 🔑",
-      "featured": 2,
+      "featured": 1,
       "blurb": "Pro features, no upsells, AMOLED black"
     },
     "com.truecaller": {
@@ -41,7 +31,7 @@
       "file": "APKM",
       "menu": "Profile menu · Settings",
       "highlights": "💎 📵 🔑",
-      "featured": 3,
+      "featured": 2,
       "blurb": "Premium features, no after-call screen"
     },
     "com.cv.docscanner": {
@@ -51,7 +41,7 @@
       "file": "APKM",
       "menu": "Side menu",
       "highlights": "💎 🧹 👯 🔑",
-      "featured": 4,
+      "featured": 3,
       "blurb": "Full version, no clutter, clone"
     },
     "com.mxtech.videoplayer.pro": {
@@ -61,7 +51,7 @@
       "file": "APK",
       "menu": "Settings",
       "highlights": "💎 🎞️",
-      "featured": 5,
+      "featured": 4,
       "blurb": "Pro unlocked, every audio codec built in"
     },
     "com.google.android.apps.photos": {

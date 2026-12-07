@@ -15,10 +15,9 @@ import app.loki.extension.SplitwiseFeatures;
 import java.util.List;
 
 /**
- * The app's own pages on the Lynx Patches screen, for every app except LinkedIn (whose pages are its feature
- * switches). Each page reads what the patches wrote into the manifest, so it only appears, and only says
- * "unlocked" or "hidden", when that patch really ran. These patches have no switches of their own: what they
- * do is chosen in Manager, so the pages report status.
+ * The app's own pages on the Lynx Patches screen. Each page reads what the patches wrote into the manifest, so
+ * it only appears, and only says "unlocked" or "hidden", when that patch really ran. Most patches have no
+ * switches of their own: what they do is chosen in Manager, so the pages report status.
  */
 final class HostPages {
     private HostPages() {
@@ -201,7 +200,7 @@ final class HostPages {
         return page;
     }
 
-    /** Truecaller's profile switches, shown at the top of Privacy (as LinkedIn's anonymous viewing is). */
+    /** Truecaller's profile switches, shown at the top of Privacy. */
     private static void profileRows(Context context, SettingsActivity.Page page) {
         page.toggle("Anonymous profile viewing", "Opening someone's profile does not tell them you looked. "
                 + "Off: Truecaller reports the view, as usual.", new SettingsActivity.Toggle() {
@@ -288,7 +287,7 @@ final class HostPages {
         }
         if (on(context, "app.loki.menu.proads")) page.info("Pro ads and upsells", () -> "Hidden");
         // An app's own Hide ads patch (Truecaller, Doc Scanner, Video Converter, the Pinkfong games) or the universal one: either removes them.
-        // Only what is applied is listed, as on LinkedIn; Patch status shows what is not applied.
+        // Only what is applied is listed; Patch status shows what is not applied.
         if (on(context, "app.loki.menu.hideads") || on(context, "app.loki.menu.pinkfongads")
                 || on(context, "app.loki.menu.ads")) {
             page.info("Ads", () -> "Removed");

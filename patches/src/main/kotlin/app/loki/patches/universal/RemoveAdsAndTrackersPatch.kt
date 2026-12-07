@@ -246,7 +246,6 @@ private val AD_ID_PERMISSIONS = setOf(
  * Lynx changes (2026-11-30): Amazon Shopping, Video Converter and the Pinkfong games are on the list too.
  */
 private val APPS_WITH_OWN_AD_REMOVAL = setOf(
-    "com.linkedin.android",
     "com.Splitwise.SplitwiseMobile",
     "com.truecaller",
     "com.cv.docscanner",

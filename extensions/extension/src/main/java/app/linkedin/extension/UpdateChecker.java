@@ -12,6 +12,8 @@ import org.json.JSONObject;
 
 import android.content.Context;
 
+import app.loki.extension.MenuInfo;
+
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -100,7 +102,7 @@ final class UpdateChecker {
         Status status() {
             if (!reached) return Status.FAILED;
             if (tag == null) return Status.NO_RELEASE;
-            if (isNewer(tag, Settings.patchesVersion())) return Status.UPDATE_AVAILABLE;
+            if (isNewer(tag, MenuInfo.patchesVersion())) return Status.UPDATE_AVAILABLE;
             return Status.UP_TO_DATE;
         }
     }
@@ -134,7 +136,7 @@ final class UpdateChecker {
                 while ((read = body.read(chunk)) > 0) raw.write(chunk, 0, read);
                 text = raw.toString(StandardCharsets.UTF_8.name());
             }
-            return changesFor(text, Settings.patchesVersion(), names);
+            return changesFor(text, MenuInfo.patchesVersion(), names);
         } catch (Throwable offline) {
             return null;
         } finally {
@@ -181,7 +183,6 @@ final class UpdateChecker {
         if (context == null) return names;
         String pkg = context.getPackageName().toLowerCase(Locale.ROOT);
         // Clones get a changed package name; the original stays inside it.
-        if (pkg.contains("linkedin")) names.add("LinkedIn");
         if (pkg.contains("splitwise")) names.add("Splitwise");
         if (pkg.contains("truecaller")) names.add("Truecaller");
         if (pkg.contains("docscanner")) names.add("Doc Scanner");

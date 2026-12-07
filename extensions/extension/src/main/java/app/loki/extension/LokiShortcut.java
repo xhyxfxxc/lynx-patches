@@ -45,9 +45,6 @@ final class LokiShortcut {
     static synchronized void start(Context context) {
         if (context == null || started) return;
         started = true;
-        // LinkedIn has a shortcut of its own for the same screen (SettingsShortcut, id loki_settings) that it
-        // publishes and repairs by itself; a second entry would only be a duplicate.
-        if (context.getPackageName().startsWith("com.linkedin.android")) return;
 
         final Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         // A provider is created while the app is still in the background, and Android drops or throttles

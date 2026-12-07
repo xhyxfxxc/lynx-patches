@@ -15,7 +15,7 @@ import java.util.Iterator;
 import java.util.Map;
 
 /**
- * The settings the Loki screen owns in apps other than LinkedIn. They live in their own preferences file so
+ * The settings the Loki screen owns. They live in their own preferences file so
  * export, import and reset never touch the app's own settings.
  */
 public final class LokiPrefs {

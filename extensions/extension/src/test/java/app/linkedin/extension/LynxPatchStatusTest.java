@@ -24,10 +24,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Patch status for the apps only Lynx patches (Amazon Shopping, the Pinkfong games, Video Converter): every patch
- * the Patch status page lists for them has a one-line description, and the one patch with a switch of its own is
- * wired to that switch. Loki's PatchBlurbs and PatchSwitches name its own apps only, so a patch added here and not
- * in those two maps would show "Applied" with no description and a switch it cannot read.
+ * Patch status. For the apps only Lynx patches (Amazon Shopping, the Pinkfong games, Video Converter): every patch
+ * the page lists has a one-line description, and the one patch with a switch of its own is wired to that switch. A
+ * patch added to MenuInfo and not to PatchBlurbs and PatchSwitches would show "Applied" with no description and a
+ * switch it cannot read. For every app: PatchBlurbs and PatchSwitches name only patches that MenuInfo lists, so a
+ * description or a switch left behind by a patch that was removed (or brought back by an upstream merge) shows up here.
  */
 public class LynxPatchStatusTest {
     /** The patches of the three apps, as MenuInfo lists them (the names the Patch status cards carry). */
@@ -86,6 +87,48 @@ public class LynxPatchStatusTest {
             String line = PatchBlurbs.of(name);
             assertFalse(name + " has no description in PatchBlurbs", line.isEmpty());
             assertTrue(name + ": one line, ending in a full stop", line.endsWith(".") && !line.contains("\n"));
+        }
+    }
+
+    /** Every patch name that any app's branch of MenuInfo lists, plus the universal rows at its end. */
+    private static List<String> allRows() throws IOException {
+        Matcher match = Pattern.compile("rows\\.add\\(new String\\[]\\{\"([^\"]+)\"")
+                .matcher(source("app/loki/extension/MenuInfo.java"));
+        List<String> names = new ArrayList<>();
+        while (match.find()) names.add(match.group(1));
+        return names;
+    }
+
+    /** The {@code case "..."} labels of one source file. */
+    private static List<String> caseLabels(String relative) throws IOException {
+        Matcher match = Pattern.compile("case \"([^\"]+)\":").matcher(source(relative));
+        List<String> labels = new ArrayList<>();
+        while (match.find()) labels.add(match.group(1));
+        return labels;
+    }
+
+    @Test
+    public void everyPatchStatusRowOfEveryAppHasADescription() throws IOException {
+        List<String> rows = allRows();
+        assertTrue("MenuInfo lists the patches of every app", rows.size() > 40);
+        for (String name : rows) {
+            assertFalse(name + " has no description in PatchBlurbs", PatchBlurbs.of(name).isEmpty());
+        }
+    }
+
+    @Test
+    public void noDescriptionNamesAPatchThatMenuInfoDoesNotList() throws IOException {
+        List<String> rows = allRows();
+        for (String name : caseLabels("app/linkedin/extension/PatchBlurbs.java")) {
+            assertTrue("PatchBlurbs describes \"" + name + "\", which no Patch status row carries", rows.contains(name));
+        }
+    }
+
+    @Test
+    public void noSwitchNamesAPatchThatMenuInfoDoesNotList() throws IOException {
+        List<String> rows = allRows();
+        for (String name : caseLabels("app/linkedin/extension/PatchSwitches.java")) {
+            assertTrue("PatchSwitches wires \"" + name + "\", which no Patch status row carries", rows.contains(name));
         }
     }
 

@@ -1,8 +1,8 @@
 # Copyright (C) 2026 xhyxfxxc
 # SPDX-License-Identifier: GPL-3.0-or-later
 """
-Tests for Lynx's part of the own-ads guard in tools/audit.py (the apps Lynx added to Loki's list of apps with their
-own ad removal). Run from the repo root:
+Tests for Lynx's own checks in tools/audit.py: the own-ads guard (the apps Lynx added to Loki's list of apps with
+their own ad removal) and the check that LinkedIn stays out of the bundle. Run from the repo root:
 
     python -m unittest tools/test_audit_lynx.py -v
 """
@@ -105,6 +105,58 @@ class OwnAdsGuardOnAFakeTree(unittest.TestCase):
         self.assertEqual(audit.own_ads_listed(), {"com.listed.app", "kr.example.one", "kr.example.two"})
         audit.check_own_ads_guard()
         self.assertEqual(audit.failures, [])
+
+
+class NoLinkedInInTheRealTree(unittest.TestCase):
+    """LinkedIn was removed from Lynx on 2026-12-07; nothing of it may be in the bundle, the extension or apps.json."""
+
+    def test_the_real_tree_has_no_linkedin_patches(self):
+        audit.failures.clear()
+        self.addCleanup(audit.failures.clear)
+        audit.check_no_linkedin()
+        self.assertEqual(audit.failures, [])
+
+
+class NoLinkedInOnAFakeTree(unittest.TestCase):
+    def setUp(self):
+        audit.failures.clear()
+        self.addCleanup(audit.failures.clear)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        for name, value in (("ROOT", self.tmp.name),
+                            ("PATCHES", os.path.join(self.tmp.name, "kotlin")),
+                            ("EXTENSION", os.path.join(self.tmp.name, "java"))):
+            patcher = mock.patch.object(audit, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def write(self, relative, text=""):
+        path = os.path.join(self.tmp.name, *relative.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def found(self):
+        audit.check_no_linkedin()
+        return [(failure[0], failure[1].replace(os.sep, "/")) for failure in audit.failures]
+
+    def test_a_clean_tree_passes_and_the_extension_package_name_is_allowed(self):
+        self.write("kotlin/app/amazon/Patch.kt", 'const val PACKAGE = "com.amazon.mShop.android.shopping"')
+        self.write("java/app/linkedin/extension/SettingsActivity.java", "package app.linkedin.extension;")
+        self.write("apps.json", '{"apps": {"com.truecaller": {}}}')
+        self.assertEqual(self.found(), [])
+
+    def test_the_patch_folder_is_reported(self):
+        self.write("kotlin/app/linkedin/patches/shared/Constants.kt", "")
+        self.assertEqual(self.found(), [("linkedin", "kotlin/app/linkedin")])
+
+    def test_the_app_named_in_a_patch_or_the_extension_or_apps_json_is_reported(self):
+        self.write("kotlin/app/other/Patch.kt", 'packageName = "com.linkedin.android"')
+        self.write("java/app/loki/extension/Row.java", 'String pkg = "com.linkedin.android";')
+        self.write("apps.json", '{"apps": {"com.linkedin.android": {}}}')
+        self.assertEqual(sorted(self.found()), [("linkedin", "apps.json"),
+                                                 ("linkedin", "java/app/loki/extension/Row.java"),
+                                                 ("linkedin", "kotlin/app/other/Patch.kt")])
 
 
 if __name__ == "__main__":

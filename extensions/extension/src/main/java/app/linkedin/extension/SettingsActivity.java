@@ -58,16 +58,15 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
-import java.util.Arrays;
 import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * Lynx Patches' own settings screen, the same in every app: LinkedIn opens it as SettingsActivity, every other
- * app as app.loki.extension.MenuActivity (a subclass with nothing of its own). The app's own pages are chosen
- * from the package the screen runs in; the standard pages (patch status, backup, diagnostics, general, about)
- * are shared.
+ * Lynx Patches' own settings screen, the same in every app: it opens as app.loki.extension.MenuActivity (a
+ * subclass with nothing of its own). The app's own pages are chosen from the package the screen runs in; the
+ * standard pages (patch status, backup, diagnostics, general, about) are shared. The package name
+ * app.linkedin.extension is historical: the screen began as LinkedIn's and now serves every app.
  *
  * Three things live here: the page list (what the user sees), the palette used to draw it, and a small set of
  * view helpers at the bottom that every screen part is made of. The screen is built in code because extensions
@@ -84,7 +83,7 @@ public class SettingsActivity extends Activity {
     static final String AMAZON_PORT_URL = "https://github.com/rushiranpise/morphe-patches";
     static final String AMAZON_RULES_URL = "https://github.com/hxreborn/amznkiller";
 
-    /** Fallback accent when the wallpaper has no usable colour: teal, lifted on dark, deeper on light. */
+    /** Accent of the screen: teal, lifted on dark, deeper on light. */
     static final int ACCENT_DARK = 0xFF2DBCB1;
     static final int ACCENT_LIGHT = 0xFF00897B;
 
@@ -96,7 +95,7 @@ public class SettingsActivity extends Activity {
     // line that reports a value and may open something. Drawing then never needs to know which row it is on,
     // which keeps the page definitions below readable as a plain list.
 
-    /** Text worked out at draw time, e.g. the folder downloads currently go to. */
+    /** Text worked out at draw time, e.g. the value a row shows right now. */
     interface Live {
         String text();
     }
@@ -108,7 +107,7 @@ public class SettingsActivity extends Activity {
 
     static final Check YES = () -> true;
 
-    /** A switch whose value is not a LinkedIn preference (Loki's own settings in other apps, the drawer icon). */
+    /** A switch whose value lives outside the screen (Loki's own settings, the drawer icon). */
     interface Toggle {
         boolean get();
 
@@ -116,32 +115,23 @@ public class SettingsActivity extends Activity {
     }
 
     static final class Row {
-        /** Stored preference for a switch row; {@code null} means the row is not a switch. */
-        final String pref;
-        final boolean fallback;
         final String title;
         /** Fixed second line, or {@code null} when {@link #live} fills it in. */
         final String note;
         final Live live;
         /** {@code null} for a row that only reports something. */
         final Runnable open;
-        /** Runs after this switch flips, for rows that change what another row shows. */
-        final Runnable afterwards;
         final Check usable;
-        /** Reads and writes a switch that is not a LinkedIn preference; {@code null} for preference rows. */
+        /** Reads and writes a switch; {@code null} for a row that is not a switch. */
         Toggle toggle;
-        /** Whether flipping this switch needs an app restart (LinkedIn's feature switches do). */
+        /** Whether flipping this switch offers an app restart. */
         boolean restart = true;
 
-        Row(String pref, boolean fallback, String title, String note, Live live, Runnable open,
-            Runnable afterwards, Check usable) {
-            this.pref = pref;
-            this.fallback = fallback;
+        Row(String title, String note, Live live, Runnable open, Check usable) {
             this.title = title;
             this.note = note;
             this.live = live;
             this.open = open;
-            this.afterwards = afterwards;
             this.usable = usable;
         }
     }
@@ -159,18 +149,9 @@ public class SettingsActivity extends Activity {
             this.icon = icon;
         }
 
-        Page sw(String pref, boolean fallback, String title, String note) {
-            return sw(pref, fallback, title, note, null);
-        }
-
-        Page sw(String pref, boolean fallback, String title, String note, Runnable afterwards) {
-            rows.add(new Row(pref, fallback, title, note, null, null, afterwards, null));
-            return this;
-        }
-
         /** A line that shows current state; {@code open} may be null, and then the row only reads. */
         Page shown(String title, Live live, Runnable open, Check usable) {
-            rows.add(new Row(null, false, title, null, live, open, null, usable));
+            rows.add(new Row(title, null, live, open, usable));
             return this;
         }
 
@@ -191,7 +172,7 @@ public class SettingsActivity extends Activity {
 
         /** A switch backed by {@code toggle}; with {@code restart} the screen offers to restart the app after it. */
         Page toggle(String title, String note, Toggle toggle, boolean restart) {
-            Row row = new Row("", false, title, note, null, null, null, null);
+            Row row = new Row(title, note, null, null, null);
             row.toggle = toggle;
             row.restart = restart;
             rows.add(row);
@@ -201,18 +182,7 @@ public class SettingsActivity extends Activity {
 
     private List<Page> pages() {
         List<Page> all = new ArrayList<>();
-        if (linkedIn) {
-            all.add(ads());
-            all.add(feed());
-            all.add(feedFilters());
-            all.add(navigationPage());
-            all.add(appearance());
-            all.add(downloads());
-            all.add(chat());
-            all.add(privacy());
-        } else {
-            HostPages.add(this, all);
-        }
+        HostPages.add(this, all);
         firstStandardPage = all.size();
         all.add(patchStatus());
         all.add(backup());
@@ -230,227 +200,16 @@ public class SettingsActivity extends Activity {
     /** Index in {@link #pages} where the standard pages start; a gap is drawn above it on the home list. */
     private int firstStandardPage;
 
-    private Page ads() {
-        Page page = new Page("Ads & promotions", IconDrawable.BLOCK);
-        if (Settings.isHideAdsIncluded()) {
-            page.sw(Settings.HIDE_ADS, true, "Hide ads", "Ads disguised as posts in your feed (marked \"Promoted\").");
-        }
-        if (Settings.isHidePromotedJobsIncluded()) {
-            page.sw(Settings.HIDE_PROMOTED_JOBS, true, "Hide promoted jobs",
-                    "Paid job listings marked \"Promoted\", in the Jobs tab and in search.");
-        }
-        if (Settings.isHideSuggestedIncluded()) {
-            page.sw(Settings.HIDE_SUGGESTED, true, "Hide suggested posts",
-                    "Posts LinkedIn pushes from people you don't follow (\"Suggested\").");
-        }
-        if (Settings.isHidePremiumIncluded()) {
-            page.sw(Settings.HIDE_PREMIUM, true, "Hide Premium upsells",
-                    "Premium and AI upsell cards on the feed, profiles, Jobs and the Me panel.");
-        }
-        return page;
-    }
-
-    private Page feed() {
-        Page page = new Page("Feed", IconDrawable.FEED);
-        if (Settings.isDisableDoubleTapLikeIncluded()) {
-            page.sw(Settings.DISABLE_DOUBLE_TAP_LIKE, true, "Disable double-tap like",
-                    "A double tap on a post or photo won't add a like.");
-        }
-        if (Settings.isExpandPostsIncluded()) {
-            page.sw(Settings.EXPAND_POSTS, false, "Expand posts",
-                    "Long posts open already expanded, with no \"...more\" to tap. Takes effect on posts loaded after you turn it on.");
-        }
-        if (Settings.isCopyTextIncluded()) {
-            page.sw(Settings.COPY_TEXT, true, "Copy text",
-                    "Long press a post, comment, or any text to select and copy it, like on Reddit.");
-            page.sw(Settings.COPY_TEXT_LONG_SHEET, true, "Long posts in a sheet",
-                    "Long posts open in a scrollable sheet with the whole text. Off: selected in place like short text.");
-        }
-        if (Settings.isPostMenuIncluded()) {
-            page.sw(Settings.POST_MENU, true, "Post menu items",
-                    "Copy text, Download photos and videos, and Save document as PDF in the ⋯ menu of posts.");
-        }
-        if (Settings.isSwipeFeedsIncluded()) {
-            page.sw(Settings.SWIPE_FEEDS, true, "Swipe between feeds",
-                    "Swipe left for Network and right for For you, when the tabs are on screen.");
-        }
-        if (Settings.isViewerTapToHideIncluded()) {
-            page.sw(Settings.VIEWER_TAP_TO_HIDE, true, "Tap to hide in viewers",
-                    "Tap a video or document in full screen to hide the caption and buttons, like photos.");
-        }
-        if (Settings.isFitVideosIncluded()) {
-            page.sw(Settings.FIT_VIDEOS, true, "Fit videos to screen",
-                    "Show the whole video in full screen instead of cutting off the sides. "
-                            + "Works out the fit from your screen, on any phone.");
-        }
-        if (Settings.isKeepFeedIncluded()) {
-            page.sw(Settings.KEEP_FEED, true, "Keep feed on reopen",
-                    "Stay where you were when you come back. Pull down or tap \"New posts\" for new posts.");
-        }
-        return page;
-    }
-
-    /** The filter switches, which all start off but Hide games: each one takes ordinary content out of the feed. */
-    private Page feedFiltersPage() {
-        Page page = new Page("Feed filters", IconDrawable.FUNNEL);
-        if (!Settings.isFeedFiltersIncluded()) return page;
-        page.sw(Settings.FOCUS_MODE, false, "Focus mode", "Hide the number of likes, comments and reposts.")
-                .sw(Settings.HIDE_CELEBRATIONS, false, "Hide celebration posts",
-                        "Updates such as work anniversaries and job changes.")
-                .sw(Settings.HIDE_FEED_JOBS, false, "Hide job cards in the feed", "Job suggestions mixed into your home feed.")
-                .sw(Settings.HIDE_REPOSTS, false, "Hide reposts", "Reshares of someone else's post.")
-                .sw(Settings.HIDE_ACTIVITY_POSTS, false, "Hide \"liked / commented by\" posts",
-                        "Posts that appear only because a connection liked, commented or reacted.")
-                .sw(Settings.HIDE_RECOMMENDATIONS, false, "Hide \"Recommended for you\"",
-                        "\"People and pages to follow\" suggestions in the feed.")
-                .sw(Settings.HIDE_VIDEO_POSTS, false, "Hide video posts", "Any post with a video in it.")
-                .sw(Settings.HIDE_NEW_POSTS_PILL, false, "Hide the \"New posts\" pill",
-                        "The button that pops up at the top of the feed when new posts arrive.")
-                .sw(Settings.HIDE_TRANSLATION, false, "Hide \"See translation\"",
-                        "The translate option under posts written in another language.")
-                .sw(Settings.HIDE_AI, false, "Hide AI suggestions",
-                        "AI prompts, suggestions, and assistant cards. Experimental.")
-                .shown("Muted words", SettingsActivity::mutedWordsLine, this::editMutedWords, YES);
-        return page;
-    }
-
-    private static String mutedWordsLine() {
-        String words = Settings.mutedWords().trim();
-        if (words.isEmpty()) return I18n.tr("Posts with these words or phrases are hidden.");
-        return words.replace("\n", ", ");
-    }
-
-    private Page feedFilters() {
-        return feedFiltersPage();
-    }
-
-    /** Bottom-bar tabs, the More page and the panels: where LinkedIn puts things, not what a post shows. */
-    private Page navigationPage() {
-        Page page = new Page("Navigation & panels", IconDrawable.PHONE_NAV);
-        if (Settings.isFeedFiltersIncluded()) {
-            page.sw(Settings.HIDE_GAMES, true, "Hide games everywhere",
-                    "LinkedIn's daily puzzle games in the Me panel, search and feed.");
-        }
-        if (Settings.isHideTabsIncluded()) {
-            page.sw(Settings.HIDE_TAB_NETWORK, false, "Hide the My Network tab",
-                    "Takes My Network out of the bottom bar. Restart LinkedIn after changing it.");
-            page.sw(Settings.HIDE_TAB_JOBS, false, "Hide the Jobs tab",
-                    "Takes Jobs out of the bottom bar. Restart LinkedIn after changing it.");
-            page.sw(Settings.HIDE_TAB_MORE, true, "Hide the More tab",
-                    "Takes More out of the bottom bar, instead of a page that often shows \"Something went wrong\". "
-                            + "Restart LinkedIn after changing it.");
-            page.sw(Settings.HIDE_MORE_GAMES, false, "More page: Puzzle games row",
-                    "Hides just this row. Only used when the More tab is shown. Restart LinkedIn after changing it.");
-            page.sw(Settings.HIDE_MORE_DASHBOARD, false, "More page: Dashboard row",
-                    "Hides just this row. Only used when the More tab is shown. Restart LinkedIn after changing it.");
-            page.sw(Settings.HIDE_MORE_GROUPS, false, "More page: Groups row",
-                    "Hides just this row. Only used when the More tab is shown. Restart LinkedIn after changing it.");
-            page.sw(Settings.HIDE_MORE_EVENTS, false, "More page: Events row",
-                    "Hides just this row. Only used when the More tab is shown. Restart LinkedIn after changing it.");
-            page.sw(Settings.HIDE_MORE_NEWSLETTERS, false, "More page: Newsletters row",
-                    "Hides just this row. Only used when the More tab is shown. Restart LinkedIn after changing it.");
-        }
-        return page;
-    }
-
-    private Page appearance() {
-        Page page = new Page("Appearance", IconDrawable.PALETTE);
-        if (Settings.isRemoveGapsAndDividersIncluded()) {
-            page.sw(Settings.REMOVE_GAPS_AND_DIVIDERS, true, "Remove gaps and dividers",
-                    "Removes the spacing between posts and the lines between list items. Restart " +
-                    "LinkedIn to apply.");
-        }
-        if (Settings.isMaterialYouIncluded()) {
-            page.sw(Settings.MATERIAL_YOU, true, "Material You",
-                    "Uses your wallpaper colors for accents, backgrounds, cards and borders. Restart " +
-                    "LinkedIn to apply. Older screens keep the colors picked at patch time.");
-            page.sw(Settings.AMOLED_BLACK, false, "AMOLED black",
-                    "Real black instead of dark grey in dark mode. AMOLED screens switch black " +
-                    "pixels off, which saves battery. Restart LinkedIn to apply.");
-        }
-        return page;
-    }
-
-    private Page downloads() {
-        Page page = new Page("Download", IconDrawable.DOWNLOAD);
-        if (!Settings.isDownloadMediaIncluded()) return page;
-        page.sw(Settings.DOWNLOAD_MEDIA, true, "Download button",
-                "Shown on photos, videos, profile photos and banners. Long press it to come back " +
-                "to this page.");
-        // Read-only summary of the two rows under it; follows them without being tapped.
-        page.shown("Save location", () -> Settings.downloadSplitByType()
-                ? f("Photos: %1$s\nVideos: %2$s", Downloads.location(false), Downloads.location(true))
-                : Downloads.location(false), null, YES);
-        page.shown("Main folder", () -> Settings.downloadSplitByType()
-                ? "Chosen for you (Split photos & videos is on)" : Settings.downloadBaseDir(),
-                this::chooseBaseDir, () -> !Settings.downloadSplitByType());
-        page.shown("Subfolder name", () -> {
-            String folder = Settings.downloadFolder();
-            return folder.isEmpty() ? "(main folder, no subfolder)" : folder;
-        }, this::editFolder, YES);
-        page.sw(Settings.DOWNLOAD_SPLIT_BY_TYPE, false, "Split photos & videos",
-                "Photos are saved to Pictures, videos to Movies.", this::refresh);
-        return page;
-    }
-
-    private Page chat() {
-        Page page = new Page("Chat", IconDrawable.CHAT);
-        if (!Settings.isMessagingIncluded()) return page;
-        page.sw(Settings.HIDE_SPONSORED_MESSAGES, true, "Hide sponsored messages",
-                "Sponsored InMail and ad messages in your inbox list.");
-        page.sw(Settings.GHOST_MODE, false, "Ghost mode",
-                "Others won't see you typing or that you've read their message. Mark a chat as " +
-                "read yourself from the chat list.");
-        return page;
-    }
-
-    private Page privacy() {
-        Page page = new Page("Privacy", IconDrawable.SHIELD);
-        if (Settings.isOpenLinksDirectlyIncluded()) {
-            page.sw(Settings.OPEN_LINKS_DIRECTLY, true, "Open links directly",
-                    "Opens links in posts and chats without LinkedIn's \"leaving LinkedIn\" warning " +
-                    "page.");
-            page.sw(Settings.RESOLVE_SHORT_LINKS, true, "Skip lnkd.in redirects",
-                    "lnkd.in links in the feed are resolved quietly in the background, so a tap goes " +
-                    "straight to the real site.");
-        }
-        if (Settings.isSanitizeShareLinksIncluded()) {
-            page.sw(Settings.SANITIZE_SHARE_LINKS, true, "Clean share links",
-                    "Strips tracking tags (utm, trk, rcm, …) from LinkedIn links you copy or share.");
-        }
-        if (Settings.isAnonymousProfileViewingIncluded()) {
-            page.sw(Settings.ANONYMOUS_PROFILE_VIEWING, false, "Anonymous profile viewing",
-                    "Doesn't send the analytics events of profile pages, so your visits aren't listed in other people's viewers. Experimental.");
-        }
-        if (Settings.isDisableScreenshotSheetIncluded()) {
-            page.sw(Settings.DISABLE_SCREENSHOT_SHEET, true, "Disable screenshot share sheet",
-                    "Taking a screenshot of a post no longer opens LinkedIn's share sheet.");
-        }
-        if (Settings.isBlockTrackingIncluded()) {
-            page.sw(Settings.BLOCK_TRACKING, false, "Block tracking",
-                    "Stops most analytics from being sent. If something misbehaves, switch this off.");
-        }
-        return page;
-    }
-
     // The standard pages, identical in every app.
 
     private Page patchStatus() {
         Page page = new Page("Patch status", IconDrawable.CHECKLIST);
         page.applied = new ArrayList<>();
         page.notApplied = new ArrayList<>();
-        if (linkedIn) {
-            for (Object[] patch : patches()) {
-                boolean applied = (Boolean) patch[1];
-                (applied ? page.applied : page.notApplied).add((String) patch[0]);
-                page.info((String) patch[0], () -> applied ? "Applied" : "Not applied");
-            }
-        } else {
-            for (String[] patch : MenuInfo.patches(this)) {
-                boolean applied = "true".equals(patch[1]);
-                (applied ? page.applied : page.notApplied).add(patch[0]);
-                page.info(patch[0], () -> applied ? "Applied" : "Not applied");
-            }
+        for (String[] patch : MenuInfo.patches(this)) {
+            boolean applied = "true".equals(patch[1]);
+            (applied ? page.applied : page.notApplied).add(patch[0]);
+            page.info(patch[0], () -> applied ? "Applied" : "Not applied");
         }
         return page;
     }
@@ -468,20 +227,15 @@ public class SettingsActivity extends Activity {
         Page page = new Page("Diagnostics", IconDrawable.BUG);
         String logging = "Records extra detail for the diagnostic report. Switch it on, reproduce the issue, " +
                 "then copy or share the report.";
-        if (linkedIn) {
-            page.sw(Settings.DEBUG_LOGGING, false, "Diagnostic logging", logging);
-            page.rows.get(page.rows.size() - 1).restart = false;
-        } else {
-            page.toggle("Diagnostic logging", logging, new Toggle() {
-                public boolean get() {
-                    return LokiPrefs.debug(SettingsActivity.this);
-                }
+        page.toggle("Diagnostic logging", logging, new Toggle() {
+            public boolean get() {
+                return LokiPrefs.debug(SettingsActivity.this);
+            }
 
-                public void set(boolean on) {
-                    LokiPrefs.setDebug(SettingsActivity.this, on);
-                }
-            });
-        }
+            public void set(boolean on) {
+                LokiPrefs.setDebug(SettingsActivity.this, on);
+            }
+        });
         page.act("Copy report", "Puts the report on the clipboard, to paste into a GitHub issue or a chat. " +
                 "Links and IDs are stripped.", this::copyDiagnosticReport);
         page.act("Share report", "Sends the report to WhatsApp, Gmail, Telegram or any other app.",
@@ -504,15 +258,6 @@ public class SettingsActivity extends Activity {
                 }
             });
         }
-        if (linkedIn && Settings.isGmsCoreSupportIncluded()) {
-            page.sw(Settings.GMS_CORE_BATTERY_REMINDER, true, "microG RE battery reminder",
-                    "Reminds you when Android limits microG RE in the background. Notifications and Google sign-in "
-                            + "go through microG RE, so they can arrive late or fail while it is limited.");
-            page.rows.get(page.rows.size() - 1).restart = false;
-        }
-        if (linkedIn) {
-            page.shown("Language", () -> languageNames()[languageIndex()], this::chooseLanguage, YES);
-        }
         return page;
     }
 
@@ -524,8 +269,6 @@ public class SettingsActivity extends Activity {
     private int background, surface, divider, ink, inkMuted, accent;
 
     private List<Page> pages;
-    /** True inside LinkedIn; every other app gets the same screen with its own pages. */
-    boolean linkedIn;
     /** Page on screen, or {@code null} for the page list. */
     private Page openPage;
     /** "About" or "Credits" while that page fills the screen, otherwise null. */
@@ -563,7 +306,7 @@ public class SettingsActivity extends Activity {
     // region Called from other classes
 
     /**
-     * Recolours the buttons of a dialog that opens over one of LinkedIn's own screens, where the inherited theme
+     * Recolours the buttons of a dialog that opens over one of the host app's own screens, where the inherited theme
      * can leave button text invisible. The dialog gets a panel and plain text buttons in the accent colour, so
      * it reads the same under every phone maker's theme.
      */
@@ -571,7 +314,7 @@ public class SettingsActivity extends Activity {
         Configuration config = context.getResources().getConfiguration();
         boolean phoneInNightMode = (config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         boolean lightOnDark = showsLightText(dialog.getContext(), phoneInNightMode);
-        int tint = MaterialYou.settingsAccent(lightOnDark, lightOnDark ? ACCENT_DARK : ACCENT_LIGHT);
+        int tint = lightOnDark ? ACCENT_DARK : ACCENT_LIGHT;
         Window window = dialog.getWindow();
         if (window != null) {
             GradientDrawable panel = new GradientDrawable();
@@ -592,8 +335,8 @@ public class SettingsActivity extends Activity {
     }
 
     /**
-     * Whether that theme paints light text, and so needs a dark panel behind it. LinkedIn's own screens may be
-     * light while the phone is in dark mode, so the answer comes from the resolved text colour, not the device.
+     * Whether that theme paints light text, and so needs a dark panel behind it. The host app's own screens may
+     * be light while the phone is in dark mode, so the answer comes from the resolved text colour, not the device.
      */
     private static boolean showsLightText(Context context, boolean fallback) {
         TypedValue resolved = new TypedValue();
@@ -617,60 +360,10 @@ public class SettingsActivity extends Activity {
         return dialog;
     }
 
-    static void open(Context context) {
-        Intent intent = new Intent(context, SettingsActivity.class);
-        if (!(context instanceof Activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try {
-            context.startActivity(intent);
-        } catch (android.content.ActivityNotFoundException | SecurityException failure) {
-            // A mounted install keeps the original manifest, which does not declare this screen: say so, instead of
-            // letting the exception close LinkedIn.
-            Diagnostics.error("settings screen could not start", failure);
-            Downloads.toast(context, "Lynx Patches cannot open here. Reinstall the patched app normally (not mounted).");
-        }
-    }
-
-    /** {patch name, applied}, in the order Morphe Manager lists the patches. */
-    static Object[][] patches() {
-        return new Object[][]{
-                entry("Hide ads", Settings.isHideAdsIncluded()),
-                entry("Hide promoted jobs", Settings.isHidePromotedJobsIncluded()),
-                entry("Hide suggested posts", Settings.isHideSuggestedIncluded()),
-                entry("Hide Premium upsells", Settings.isHidePremiumIncluded()),
-                entry("Feed filters", Settings.isFeedFiltersIncluded()),
-                entry("Disable double-tap like", Settings.isDisableDoubleTapLikeIncluded()),
-                entry("Disable screenshot share sheet", Settings.isDisableScreenshotSheetIncluded()),
-                entry("Expand posts", Settings.isExpandPostsIncluded()),
-                entry("Copy text", Settings.isCopyTextIncluded()),
-                entry("Keep feed on reopen", Settings.isKeepFeedIncluded()),
-                entry("Post menu items", Settings.isPostMenuIncluded()),
-                entry("Tap to hide in viewers", Settings.isViewerTapToHideIncluded()),
-                entry("Fit videos to screen", Settings.isFitVideosIncluded()),
-                entry("Swipe between feeds", Settings.isSwipeFeedsIncluded()),
-                entry("Hide the My Network tab", Settings.isHideTabsIncluded()),
-                entry("Hide the Jobs tab", Settings.isHideTabsIncluded()),
-                entry("Hide the More tab", Settings.isHideTabsIncluded()),
-                entry("Anonymous profile viewing", Settings.isAnonymousProfileViewingIncluded()),
-                entry("Download media", Settings.isDownloadMediaIncluded()),
-                entry("Messaging", Settings.isMessagingIncluded()),
-                entry("Open links directly", Settings.isOpenLinksDirectlyIncluded()),
-                entry("Sanitize share links", Settings.isSanitizeShareLinksIncluded()),
-                entry("Block tracking", Settings.isBlockTrackingIncluded()),
-                entry("Remove gaps and dividers", Settings.isRemoveGapsAndDividersIncluded()),
-                entry("Material You", Settings.isMaterialYouIncluded()),
-                entry("GmsCore support", Settings.isGmsCoreSupportIncluded()),
-        };
-    }
-
-    private static Object[] entry(String name, boolean applied) {
-        return new Object[]{name, applied};
-    }
-
     // endregion
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        linkedIn = getPackageName().startsWith("com.linkedin.android");
         // The top bar below carries the title; the window's own title bar would only repeat it.
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         super.onCreate(savedInstanceState);
@@ -687,18 +380,6 @@ public class SettingsActivity extends Activity {
         ink = nightMode ? 0xFFFFFFFF : 0xFF141414;
         inkMuted = nightMode ? 0xFFA6A6A6 : 0xFF5F6368;
         accent = nightMode ? ACCENT_DARK : ACCENT_LIGHT;
-        int[] wallpaper = MaterialYou.settingsColors(nightMode);
-        if (wallpaper != null) {
-            background = wallpaper[0];
-            surface = wallpaper[1];
-            divider = wallpaper[2];
-            accent = wallpaper[3];
-        }
-        if (nightMode && Settings.amoledBlack()) {
-            // Pure black wins over the tinted dark surface Material You would paint.
-            background = 0xFF000000;
-            surface = 0xFF161616;
-        }
         Window window = getWindow();
         window.setStatusBarColor(background);
         window.setNavigationBarColor(background);
@@ -880,21 +561,14 @@ public class SettingsActivity extends Activity {
     /** Reads the live value of every switch that belongs to the patch. A patch with no switch is always on. */
     private Status statusOf(String name, boolean applied) {
         if (!applied) return new Status(name, ABSENT, 0, 0);
-        String[] keys = linkedIn ? PatchSwitches.linkedIn(name) : new String[0];
-        String title = linkedIn ? null : PatchSwitches.host(name);
+        String title = PatchSwitches.host(name);
         int switches = 0;
         int on = 0;
         for (Page page : pages) {
             for (Row row : page.rows) {
-                boolean mine;
-                if (row.toggle != null) {
-                    mine = title != null && title.equals(row.title);
-                } else {
-                    mine = row.pref != null && Arrays.asList(keys).contains(row.pref);
-                }
-                if (!mine) continue;
+                if (row.toggle == null || title == null || !title.equals(row.title)) continue;
                 switches++;
-                if (row.toggle != null ? row.toggle.get() : Settings.get(row.pref, row.fallback)) on++;
+                if (row.toggle.get()) on++;
             }
         }
         if (switches == 0) return new Status(name, ALWAYS, 0, 0);
@@ -1122,7 +796,7 @@ public class SettingsActivity extends Activity {
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
             String pageName = fromPages == null ? null : fromPages.get(i);
-            boolean isSwitch = row.pref != null;
+            boolean isSwitch = row.toggle != null;
             content.addView(isSwitch ? switchRow(row, pageName) : infoRow(row, pageName));
         }
     }
@@ -1230,19 +904,14 @@ public class SettingsActivity extends Activity {
         line.addView(texts(row.title, row.note, pageName, null), weightOne());
 
         Switch toggle = new Switch(this);
-        toggle.setChecked(row.toggle != null ? row.toggle.get() : Settings.get(row.pref, row.fallback));
+        toggle.setChecked(row.toggle.get());
         int[][] states = {{android.R.attr.state_checked}, {}};
         toggle.setThumbTintList(new ColorStateList(states, new int[]{accent, dark ? 0xFFB0B0B0 : 0xFFFFFFFF}));
         toggle.setTrackTintList(new ColorStateList(states, new int[]{
                 (accent & 0x00FFFFFF) | 0x80000000, dark ? 0xFF474747 : 0xFFBDBDBD}));
         toggle.setOnCheckedChangeListener((button, checked) -> {
-            if (row.toggle != null) {
-                row.toggle.set(checked);
-            } else {
-                Settings.set(row.pref, checked);
-            }
+            row.toggle.set(checked);
             if (row.restart) showRestartBanner();
-            if (row.afterwards != null) row.afterwards.run();
         });
         line.addView(toggle);
         // The whole row toggles; the switch itself keeps its own listener.
@@ -1465,48 +1134,10 @@ public class SettingsActivity extends Activity {
 
     // endregion
 
-    // region Language
-
-    /** "auto" first, then every language with a translation file, in languages.json order. */
-    private static String[] languageCodes() {
-        List<String> codes = new ArrayList<>();
-        codes.add(I18n.LANGUAGE_AUTO);
-        codes.addAll(Translations.LANGUAGES.keySet());
-        return codes.toArray(new String[0]);
-    }
-
-    /** Names stay in their own language; only the automatic entry is translated. */
-    private static String[] languageNames() {
-        String[] codes = languageCodes();
-        String[] names = new String[codes.length];
-        names[0] = I18n.tr("Automatic (device language)");
-        for (int i = 1; i < codes.length; i++) names[i] = Translations.LANGUAGES.get(codes[i]);
-        return names;
-    }
-
-    private int languageIndex() {
-        int index = Arrays.asList(languageCodes()).indexOf(Settings.language());
-        return Math.max(index, 0);
-    }
-
-    private void chooseLanguage() {
-        String[] codes = languageCodes();
-        tinted(ask("Language")
-                .setSingleChoiceItems(languageNames(), languageIndex(), (dialog, which) -> {
-                    Settings.setString(Settings.LANGUAGE, codes[which]);
-                    dialog.dismiss();
-                    // Every label is read again from the translations, so the pick applies at once.
-                    recreate();
-                })
-                .show());
-    }
-
-    // endregion
-
     // region Backup and diagnostics
 
     private String diagnosticReport() {
-        return linkedIn ? Diagnostics.report(this) : LokiLog.report(this);
+        return LokiLog.report(this);
     }
 
     private void copyDiagnosticReport() {
@@ -1532,11 +1163,7 @@ public class SettingsActivity extends Activity {
     }
 
     private void clearDiagnosticLog() {
-        if (linkedIn) {
-            Diagnostics.clear();
-        } else {
-            LokiLog.clear(this);
-        }
+        LokiLog.clear(this);
         toast("Diagnostic log cleared");
     }
 
@@ -1594,7 +1221,7 @@ public class SettingsActivity extends Activity {
         out.put("appVersion", appVersion());
         out.put("patches", version());
         out.put("created", new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssZ", Locale.ROOT).format(new Date()));
-        out.put("settings", linkedIn ? new JSONObject(Settings.exportJson()) : LokiPrefs.toJson(this));
+        out.put("settings", LokiPrefs.toJson(this));
         if (launcherAlias() != null) out.put("drawerIcon", drawerIconOn());
         return out;
     }
@@ -1625,42 +1252,34 @@ public class SettingsActivity extends Activity {
         final JSONObject settings;
         try {
             JSONObject parsed = new JSONObject(text.trim());
-            if (BACKUP_FORMAT.equals(parsed.optString("format"))) {
-                backup = parsed;
-                settings = parsed.getJSONObject("settings");
-            } else if (linkedIn) {
-                // A backup from before the file format: LinkedIn's settings as a bare JSON object.
-                backup = null;
-                settings = parsed;
-            } else {
+            if (!BACKUP_FORMAT.equals(parsed.optString("format"))) {
                 toast("This is not a " + BRAND + " backup");
                 return;
             }
+            backup = parsed;
+            settings = parsed.getJSONObject("settings");
         } catch (Exception e) {
             toast("This is not a " + BRAND + " backup");
             return;
         }
-        if (backup != null && !sameApp(backup.optString("app"))) {
+        if (!sameApp(backup.optString("app"))) {
             toast(f("This backup is for %1$s, not %2$s", backup.optString("appName", backup.optString("app")),
                     appName()));
             return;
         }
-        String from = backup == null ? tr("an older backup")
-                : f("%1$s %2$s, saved %3$s", backup.optString("appName"), backup.optString("appVersion"),
-                        backup.optString("created").replace('T', ' ').replaceAll("[+-]\\d{4}$", ""));
+        String from = f("%1$s %2$s, saved %3$s", backup.optString("appName"), backup.optString("appVersion"),
+                backup.optString("created").replace('T', ' ').replaceAll("[+-]\\d{4}$", ""));
         tinted(ask("Import settings?")
                 .setMessage(f("Restore %1$s settings from %2$s? Your current settings are replaced.",
                         String.valueOf(settings.length()), from))
                 .setPositiveButton(tr("Import"), (dialog, which) -> {
                     try {
-                        int count = linkedIn ? Settings.importJson(settings.toString())
-                                : LokiPrefs.fromJson(this, settings);
-                        if (backup != null && backup.has("drawerIcon") && launcherAlias() != null) {
+                        int count = LokiPrefs.fromJson(this, settings);
+                        if (backup.has("drawerIcon") && launcherAlias() != null) {
                             setDrawerIcon(backup.getBoolean("drawerIcon"));
                         }
                         toast(f("%1$s settings imported", count));
                         refresh();
-                        if (linkedIn) showRestartBanner();
                     } catch (Exception e) {
                         toast("Import failed");
                     }
@@ -1674,41 +1293,20 @@ public class SettingsActivity extends Activity {
         return !backupPackage.isEmpty() && (here.startsWith(backupPackage) || backupPackage.startsWith(here));
     }
 
-    private void editMutedWords() {
-        EditText input = multiline("One word or phrase per line, for example:\nthrilled to announce\nhiring");
-        input.setText(Settings.mutedWords());
-        tinted(ask("Muted words")
-                .setMessage(tr("Posts containing any of these, as whole words, are hidden from your feed. "
-                        + "Upper and lower case don't matter."))
-                .setView(fieldBox(input))
-                .setPositiveButton(tr("Save"), (dialog, which) -> {
-                    Settings.setMutedWords(input.getText().toString().trim());
-                    refresh();
-                })
-                .show());
-    }
-
     private void resetSettings() {
         tinted(ask("Reset to defaults?")
-                .setMessage(linkedIn
-                        ? f("This resets every %1$s setting, including where downloads are saved.", BRAND)
-                        : f("This resets every %1$s setting.", BRAND))
+                .setMessage(f("This resets every %1$s setting.", BRAND))
                 .setPositiveButton(tr("Reset"), (dialog, which) -> {
-                    if (linkedIn) {
-                        Settings.resetAll();
-                    } else {
-                        LokiPrefs.reset(this);
-                    }
+                    LokiPrefs.reset(this);
                     toast("Settings reset to defaults");
                     refresh();
-                    if (linkedIn) showRestartBanner();
                 })
                 .show());
     }
 
     // endregion
 
-    // region Download location
+    // region Choosing from a list
 
     /** Receives the index picked in a single-choice dialog. */
     interface Pick {
@@ -1729,48 +1327,6 @@ public class SettingsActivity extends Activity {
                 .show());
     }
 
-    private void chooseBaseDir() {
-        String[] baseDirs = Settings.DOWNLOAD_BASE_DIRS;
-        int checked = Math.max(Arrays.asList(baseDirs).indexOf(Settings.downloadBaseDir()), 0);
-        tinted(ask("Main folder")
-                .setSingleChoiceItems(baseDirs, checked, (dialog, which) -> {
-                    Settings.setString(Settings.DOWNLOAD_BASE_DIR, baseDirs[which]);
-                    refresh();
-                    dialog.dismiss();
-                })
-                .show());
-    }
-
-    private void editFolder() {
-        EditText input = new EditText(this);
-        input.setSingleLine(true);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        input.setText(Settings.downloadFolder());
-        input.setHint(Settings.DEFAULT_DOWNLOAD_FOLDER);
-        input.setSelection(input.getText().length());
-
-        TextView help = label("Separate folder levels with \"/\", e.g. LinkedIn/Media. Leave blank to use the " +
-                              "main folder.", 13, inkMuted, false);
-        help.setPadding(0, dp(8), 0, 0);
-
-        LinearLayout box = column();
-        box.setPadding(dp(24), dp(8), dp(24), 0);
-        box.addView(input);
-        box.addView(help);
-
-        tinted(ask("Subfolder name")
-                .setView(box)
-                .setPositiveButton(tr("Save"), (dialog, which) -> {
-                    Settings.setString(Settings.DOWNLOAD_FOLDER, Settings.sanitizeFolder(input.getText().toString()));
-                    refresh();
-                })
-                .setNeutralButton(tr("Default"), (dialog, which) -> {
-                    Settings.setString(Settings.DOWNLOAD_FOLDER, Settings.DEFAULT_DOWNLOAD_FOLDER);
-                    refresh();
-                })
-                .show());
-    }
-
     // endregion
 
     // region Restart banner
@@ -1783,7 +1339,7 @@ public class SettingsActivity extends Activity {
         TextView message = label(f("Restart %1$s for the changes to take effect.", appName()), 14, 0xFFFFFFFF, false);
         banner.addView(message, weightOne());
 
-        TextView action = label("RESTART", 14, MaterialYou.settingsAccent(true, 0xFF2DBCB1), true);
+        TextView action = label("RESTART", 14, 0xFF2DBCB1, true);
         action.setPadding(dp(12), dp(10), dp(12), dp(10));
         action.setBackground(ripple(false));
         action.setOnClickListener(v -> restartApp());
@@ -1797,7 +1353,7 @@ public class SettingsActivity extends Activity {
         return banner;
     }
 
-    /** Shown once after the first change, and stays until LinkedIn is restarted. */
+    /** Shown once after the first change, and stays until the app is restarted. */
     private void showRestartBanner() {
         if (restartBanner.getVisibility() == View.VISIBLE) return;
         restartBanner.setVisibility(View.VISIBLE);
@@ -1894,8 +1450,7 @@ public class SettingsActivity extends Activity {
         LinearLayout card = column();
         if (centered) card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.setPadding(dp(24), dp(padTop), dp(24), dp(padBottom));
-        boolean wallpaperColors = MaterialYou.settingsColors(dark) != null;
-        card.setBackground(rounded(wallpaperColors ? background : dark ? 0xFF0B0B0B : 0xFFFFFFFF, 28));
+        card.setBackground(rounded(dark ? 0xFF0B0B0B : 0xFFFFFFFF, 28));
         return card;
     }
 
@@ -1916,21 +1471,6 @@ public class SettingsActivity extends Activity {
         view.setTextColor(color);
         if (bold) view.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         return view;
-    }
-
-    private EditText multiline(String hint) {
-        EditText input = new EditText(this);
-        input.setHint(tr(hint));
-        input.setMinLines(4);
-        input.setGravity(Gravity.TOP);
-        return input;
-    }
-
-    private LinearLayout fieldBox(EditText input) {
-        LinearLayout box = new LinearLayout(this);
-        box.setPadding(dp(24), dp(8), dp(24), 0);
-        box.addView(input, wide());
-        return box;
     }
 
     private GradientDrawable rounded(int color, int radiusDp) {
@@ -1982,7 +1522,7 @@ public class SettingsActivity extends Activity {
         }
     }
 
-    /** Relaunches LinkedIn from its launcher entry and ends this process, so the patches start again. */
+    /** Relaunches the app from its launcher entry and ends this process, so the patches start again. */
     private void restartApp() {
         Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (launch != null) {
@@ -1997,9 +1537,9 @@ public class SettingsActivity extends Activity {
         return (int) (value * getResources().getDisplayMetrics().density);
     }
 
-    /** LinkedIn's screen is translated; the other apps are English only. */
+    /** The screen is English only. Kept so every call site reads the way upstream's does. */
     private String tr(String text) {
-        return linkedIn ? I18n.tr(text) : text;
+        return text;
     }
 
     private String f(String template, Object... values) {
@@ -2011,19 +1551,17 @@ public class SettingsActivity extends Activity {
     }
 
     String appName() {
-        if (linkedIn) return "LinkedIn";
         return LokiLog.appLabel(this);
     }
 
     /** Version of the bundle that patched this app, stamped at patch time. */
     private String version() {
-        return linkedIn ? Settings.patchesVersion() : MenuInfo.patchesVersion();
+        return MenuInfo.patchesVersion();
     }
 
     /** The disabled launcher entry the patches declare, or {@code null} when this install has none. */
     private ComponentName launcherAlias() {
-        ComponentName alias = new ComponentName(this, linkedIn
-                ? "app.linkedin.extension.SettingsLauncher" : "app.loki.extension.MenuLauncher");
+        ComponentName alias = new ComponentName(this, "app.loki.extension.MenuLauncher");
         try {
             getPackageManager().getActivityInfo(alias, PackageManager.MATCH_DISABLED_COMPONENTS);
             return alias;

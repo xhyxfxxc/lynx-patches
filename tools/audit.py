@@ -190,9 +190,6 @@ def check_versions():
         # A file with several Compatibility blocks holds several apps (the Pinkfong games): the rule applies to each.
         blocks = text.split("Compatibility(")[1:]
         lists = [re.findall(target, block) for block in blocks] if len(blocks) > 1 else [re.findall(target, text)]
-        # LinkedIn keeps its versions in a list that is mapped to targets.
-        for listed in re.findall(r'_BUILDS\s*=\s*listOf\(([^)]*)\)', text):
-            lists[0] += re.findall(r'"([^"]+)"', listed)
         for versions in lists:
             if len(versions) > 2:
                 fail("versions", os.path.relpath(constants, ROOT),
@@ -443,6 +440,24 @@ def check_amazon_rules():
         fail("amazon rules", where, f"{shown(selector, 80)} -> listed more than once")
 
 
+def check_no_linkedin():
+    """
+    LinkedIn is not part of Lynx (owner decision 2026-12-07). A merge of Loki Patches brings its LinkedIn patches back,
+    and they would compile and ship, so the audit refuses them: delete them again (CLAUDE.md, "Left out on purpose").
+    The extension package name app.linkedin.extension is historical and is not a LinkedIn patch.
+    """
+    folder = os.path.join(PATCHES, "app", "linkedin")
+    if os.path.exists(folder):
+        fail("linkedin", os.path.relpath(folder, ROOT), "LinkedIn patches are not part of Lynx; delete the folder")
+    for base, suffix in ((PATCHES, ".kt"), (EXTENSION, ".java")):
+        for path in walk(base, suffix):
+            if "com.linkedin.android" in read(path):
+                fail("linkedin", os.path.relpath(path, ROOT), "names the LinkedIn app; LinkedIn is not part of Lynx")
+    apps = os.path.join(ROOT, "apps.json")
+    if os.path.exists(apps) and "com.linkedin.android" in read(apps):
+        fail("linkedin", "apps.json", "lists LinkedIn; LinkedIn is not part of Lynx")
+
+
 def main():
     check_menu_flags()
     check_apps()
@@ -456,6 +471,7 @@ def main():
     check_brand()
     check_private()
     check_amazon_rules()
+    check_no_linkedin()
     if not failures:
         print("audit: clean")
         return 0

@@ -77,9 +77,9 @@ private class PatchJson(
 
 /** One compatible app, with the metadata of every target version. */
 private class AppJson(
-    /** The app's package name, e.g. com.linkedin.android. */
+    /** The app's package name, e.g. com.amazon.mShop.android.shopping. */
     val packageName: String,
-    /** The app's display name declared in the Compatibility, e.g. "LinkedIn". */
+    /** The app's display name declared in the Compatibility, e.g. "Amazon Shopping". */
     val name: String?,
     val description: String?,
     /** The unpatched file type the patch accepts, e.g. APK or APKM; null when unspecified. */

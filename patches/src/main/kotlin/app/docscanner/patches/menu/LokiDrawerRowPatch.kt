@@ -163,8 +163,7 @@ private fun app.morphe.patcher.patch.ResourcePatchContext.isOurApp(): Boolean {
 
 /**
  * One "Lynx Patches" row in the app's own side menu, right under "About us". Internal and unnamed:
- * it ships with the menu and never appears as a choice in Manager, the same way the LinkedIn row is
- * just part of its extension. The row is built and the click handled by DrawerSupport, configured
+ * it ships with the menu and never appears as a choice in Manager. The row is built and the click handled by DrawerSupport, configured
  * from this build's obfuscated names; a version that renames them only loses the row, never the app.
  */
 internal val drawerRowPatch = bytecodePatch {

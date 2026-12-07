@@ -16,8 +16,8 @@ import android.view.View;
 import app.linkedin.extension.SettingsActivity;
 
 /**
- * The Lynx Patches screen in every app other than LinkedIn. It is the same screen LinkedIn has (one engine,
- * one look); only the app's own pages differ, and those are chosen from the package it runs in.
+ * The Lynx Patches screen in every patched app. The engine is app.linkedin.extension.SettingsActivity (the
+ * package name is historical); only the app's own pages differ, and those are chosen from the package it runs in.
  */
 public final class MenuActivity extends SettingsActivity {
 

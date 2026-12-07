@@ -554,8 +554,8 @@ private val gmsCoreSupportResourcePatch = resourcePatch {
  * GmsCore support for one app, built the same way for every app that signs in with Google: Google sign-in and Drive
  * go to MicroG-RE instead of Google Play services, ML Kit stays on real Play services, and (when the app uses it)
  * Firebase push is registered with the app's original certificate so notifications arrive on a re-signed build.
- * Each app declares its own patch with this, named "GmsCore support (<App>)". LinkedIn and Truecaller keep their own
- * copies, which carry extra app-specific steps.
+ * Each app declares its own patch with this, named "GmsCore support (<App>)". Truecaller keeps its own copy,
+ * which carries extra app-specific steps.
  */
 internal fun appGmsCoreSupportPatch(
     name: String,
