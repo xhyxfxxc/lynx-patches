@@ -36,7 +36,7 @@ body:
       options:
         - New patch
         - Improvement to an existing patch
-        - Settings screen or translations
+        - Settings screen
         - Other
     validations:
       required: true
