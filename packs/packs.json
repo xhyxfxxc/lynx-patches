@@ -48,7 +48,7 @@
         ".github/**",
         "concepts/**"
       ],
-      "version": "0.0.18-lynx.1",
+      "version": "0.0.19-lynx.1",
       "build": {
         "java": "21",
         "tasks": ":patches:generatePatchesList :patches:buildAndroid",

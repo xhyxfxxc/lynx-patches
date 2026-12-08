@@ -291,9 +291,6 @@ the raised version code	رمز الإصدار المرفوع
 Share sheet entry removed	تمت إزالة عنصر قائمة المشاركة
 Threads doesn't show up when you share from other apps. Sharing from Threads to other apps still works.	لا يظهر Threads عندما تشارك من تطبيقات أخرى. لا تزال المشاركة من Threads إلى تطبيقات أخرى تعمل.
 the removed share sheet entry	عنصر قائمة المشاركة الذي تمت إزالته
-User certificates trusted	تم الوثوق بالشهادات التي أضفتها
-Threads accepts security certificates you added to your phone. Its own checks on Meta's certificates are unchanged, so a proxy still can't read most of its traffic.	يقبل Threads شهادات الأمان التي أضفتها إلى هاتفك. لم تتغير فحوصاته الخاصة لشهادات Meta، لذلك لا يزال بإمكان الوكيل قراءة معظم حركة المرور.
-the user certificate trust	الثقة في الشهادات التي تضيفها
 Own package name	اسم حزمة خاص
 This copy installs beside Threads as an app of its own, with its own sign-in.	تُثبت هذه النسخة بجانب Threads كتطبيق خاص بها، مع تسجيل دخول خاص بها.
 the new package name	اسم الحزمة الجديد
