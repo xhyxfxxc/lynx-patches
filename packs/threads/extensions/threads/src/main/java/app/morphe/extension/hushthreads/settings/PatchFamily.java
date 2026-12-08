@@ -41,6 +41,8 @@ public enum PatchFamily {
             Settings.HIDE_ADS),
     HIDE_SUGGESTED_USERS(FamilyNames.HIDE_SUGGESTED_USERS, "hideSuggestedUsers", null,
             Settings.HIDE_SUGGESTED_USERS, Settings.HIDE_SEARCH_SUGGESTIONS, Settings.HIDE_SUGGESTED_THREADS),
+    HIDE_INTEREST_PROMPTS(FamilyNames.HIDE_INTEREST_PROMPTS, "hideInterestPrompts", null,
+            Settings.HIDE_INTEREST_PROMPTS),
     RETURN_REFRESH(FamilyNames.RETURN_REFRESH, "returnRefresh", null,
             Settings.BLOCK_RETURN_REFRESH, Settings.RETURN_REFRESH_NO_LIMIT),
     VIDEO_AUTOPLAY(FamilyNames.VIDEO_AUTOPLAY, "disableVideoAutoplay", null,
@@ -63,10 +65,23 @@ public enum PatchFamily {
             Settings.SAVE_MEDIA, Settings.DOWNLOAD_COMPATIBLE),
     PURE_BLACK(FamilyNames.PURE_BLACK, "pureBlack", null,
             Settings.PURE_BLACK),
+    HEADER_LOGO(FamilyNames.HEADER_LOGO, "headerLogo", null,
+            Settings.HEADER_LOGO),
+    CUSTOM_FONT(FamilyNames.CUSTOM_FONT, "customFont", null,
+            Settings.CUSTOM_FONT),
     HIDE_INSTAGRAM_BUTTON(FamilyNames.HIDE_INSTAGRAM_BUTTON, "hideInstagramButton", null,
             Settings.HIDE_INSTAGRAM_BUTTON),
+    HIDE_CREATE_GROUP_BUTTON(FamilyNames.HIDE_CREATE_GROUP_BUTTON, "hideCreateGroupButton", null,
+            Settings.HIDE_CREATE_GROUP_BUTTON),
+    HIDE_ACTIVITY_BADGE(FamilyNames.HIDE_ACTIVITY_BADGE, "hideActivityBadge", null,
+            Settings.HIDE_ACTIVITY_BADGE),
+    FLOATING_TAB_BAR(FamilyNames.FLOATING_TAB_BAR, "floatingTabBar", null,
+            Settings.FLOATING_TAB_BAR),
     HIDE_GHOST_POST_BUBBLES(FamilyNames.HIDE_GHOST_POST_BUBBLES, "hideGhostPostBubbles", null,
             Settings.HIDE_GHOST_POST_BUBBLES),
+    HIDE_POST_BUTTONS(FamilyNames.HIDE_POST_BUTTONS, "hidePostButtons", null,
+            Settings.HIDE_LIKE_BUTTON, Settings.HIDE_REPLY_BUTTON, Settings.HIDE_REPOST_BUTTON,
+            Settings.HIDE_SHARE_BUTTON, Settings.HIDE_SAVE_BUTTON),
     FULL_SIZE_PROFILE_PICTURES(FamilyNames.FULL_SIZE_PROFILE_PICTURES, "fullSizeProfilePictures", null,
             Settings.FULL_SIZE_PROFILE_PICTURES),
     EXACT_POST_TIMES(FamilyNames.EXACT_POST_TIMES, "exactPostTimes", null,
@@ -81,7 +96,9 @@ public enum PatchFamily {
     REMOVE_SHARE_TARGETS(FamilyNames.REMOVE_SHARE_TARGETS, "removeShareTargets", "the removed share sheet entry"),
     // Both are in the manifest, which Pause can't change either.
     CHANGE_PACKAGE_NAME(FamilyNames.CHANGE_PACKAGE_NAME, "changePackageName", "the new package name"),
-    CHANGE_APP_NAME(FamilyNames.CHANGE_APP_NAME, "changeAppName", "the new app name");
+    CHANGE_APP_NAME(FamilyNames.CHANGE_APP_NAME, "changeAppName", "the new app name"),
+    // The icon is in the APK's resources, which Pause can't change either.
+    CUSTOM_LAUNCHER_ICON(FamilyNames.CUSTOM_LAUNCHER_ICON, "customLauncherIcon", "the HushThreads icon");
 
     /** The patch's name in Morphe Manager. */
     public final String patchName;
@@ -124,7 +141,7 @@ public enum PatchFamily {
      * starting off.
      */
     private static final EnumSet<PatchFamily> OPT_IN =
-            EnumSet.of(VERSION_CODE, REMOVE_SHARE_TARGETS, CHANGE_PACKAGE_NAME, CHANGE_APP_NAME);
+            EnumSet.of(VERSION_CODE, REMOVE_SHARE_TARGETS, CHANGE_PACKAGE_NAME, CHANGE_APP_NAME, CUSTOM_LAUNCHER_ICON);
 
     /**
      * Manager's defaults, held to patches-list.json by PatchFamilyTest (Hushfacebook 814acd23), so a

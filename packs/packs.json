@@ -42,7 +42,7 @@
       "title": "HushThreads (Lynx build)",
       "app": "com.instagram.barcelona",
       "upstream": "https://github.com/SysAdminDoc/HushThreads",
-      "ref": "v0.0.18",
+      "ref": "v0.0.19",
       "exclude": [
         "patches-bundle.json",
         ".github/**",
@@ -55,7 +55,7 @@
         "output": "patches/build/release/patches-*.mpp",
         "args": ""
       },
-      "commit": "d50db1f74898db1f593af13ee31b722a23b52689"
+      "commit": "91e19b74a19ee8f71c2fd288f16f0a8a4ac7d708"
     },
     "waze": {
       "title": "bearinmind Waze patches (Lynx build)",

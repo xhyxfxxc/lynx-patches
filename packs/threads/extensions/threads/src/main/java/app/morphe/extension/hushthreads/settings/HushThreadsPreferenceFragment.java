@@ -6,6 +6,10 @@
  * https://github.com/SysAdminDoc/Hushfacebook
  *
  * Built on SysAdminDoc/hushfeed (GPL-3.0).
+ *
+ * The risk notice, the ? that keeps a switch's description in a sheet and the red "Meta can see
+ * this." lines follow HushGram's settings screen (https://github.com/SysAdminDoc/HushGram,
+ * HushgramPreferenceFragment.java).
  */
 package app.morphe.extension.hushthreads.settings;
 
@@ -53,6 +57,7 @@ import java.util.Map;
 import java.util.Set;
 
 import app.morphe.extension.hushthreads.coexist.FamilySignatureTrust;
+import app.morphe.extension.hushthreads.theme.CustomFont;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -65,7 +70,6 @@ import app.morphe.extension.shared.settings.preference.ClearLogBufferPreference;
 import app.morphe.extension.shared.settings.preference.ExportDiagnosticReportPreference;
 import app.morphe.extension.shared.settings.preference.ImmediateAction;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
-import app.morphe.extension.shared.settings.preference.QuickSetups;
 
 /**
  * The preference list, built in code rather than from an XML resource so the bundle adds no
@@ -95,8 +99,9 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
     static final String SUPPORTED_LINKS = "action_supported_links";
     /** The overview row naming omitted default patches. It stores nothing. */
     static final String MISSING_DEFAULTS = "action_missing_default_patches";
-    /** The row that shows or hides Quick setups on the home page. The choice is saved by its own setting. */
-    static final String QUICK_SETUPS_HOME = "action_quick_setups_home";
+    /** Threads' help page on a disabled or suspended profile and how to ask for a review. */
+    static final String SUSPENDED_HELP_URL = "https://help.instagram.com/494292066734215";
+    static final String SUSPENDED_HELP_ADDRESS = SUSPENDED_HELP_URL.substring(SUSPENDED_HELP_URL.indexOf("://") + 3);
 
     /** Thrown by the next initialize() and then cleared: how a test reaches the recovery page. */
     static volatile RuntimeException failNextInitialization;
@@ -114,6 +119,11 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
     /** The switches for the ways into these settings, on the Pause page. */
     @Nullable
     private WaysIn ways;
+    /**
+     * Export settings and Import settings, which the Pause, backup and diagnostics category holds.
+     * The main page shows them at its bottom too, on one card.
+     */
+    private final List<Preference> backupRows = new ArrayList<>();
 
     /** The row that asks GitHub for the newest release now, and says what the last try found. */
     @Nullable
@@ -308,6 +318,7 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         Set<PatchFamily> build = PatchFamily.inThisBuild();
 
         if (build.contains(PatchFamily.HIDE_ADS) || build.contains(PatchFamily.HIDE_SUGGESTED_USERS)
+                || build.contains(PatchFamily.HIDE_INTEREST_PROMPTS)
                 || build.contains(PatchFamily.RETURN_REFRESH) || build.contains(PatchFamily.VIDEO_AUTOPLAY)
                 || build.contains(PatchFamily.MAX_IMAGE_QUALITY) || build.contains(PatchFamily.SWIPE_TO_SEARCH)) {
             PreferenceCategory feed = category(screen, L10n.t("Feed"));
@@ -324,6 +335,13 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                 feed.addPreference(toggle(context, Settings.HIDE_SUGGESTED_THREADS,
                         L10n.t("Hide suggested threads"),
                         L10n.t("Takes the suggested threads off the bottom of a post you open. The post and its replies stay.")));
+            }
+            if (build.contains(PatchFamily.HIDE_INTEREST_PROMPTS)) {
+                // Read each time Threads draws a post, so no restart line.
+                feed.addPreference(toggle(context, Settings.HIDE_INTEREST_PROMPTS,
+                        L10n.t("Hide interest prompts"),
+                        L10n.t("Takes away the cards that ask if you're interested in a post, or if search "
+                                + "results were relevant. Nothing is answered for you.")));
             }
             if (build.contains(PatchFamily.RETURN_REFRESH)) {
                 feed.addPreference(toggle(context, Settings.BLOCK_RETURN_REFRESH,
@@ -434,7 +452,11 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
             saves = new SaveSettingsRows.Saves(downloads);
         }
 
-        if (build.contains(PatchFamily.PURE_BLACK) || build.contains(PatchFamily.HIDE_INSTAGRAM_BUTTON)
+        if (build.contains(PatchFamily.PURE_BLACK) || build.contains(PatchFamily.HEADER_LOGO)
+                || build.contains(PatchFamily.CUSTOM_FONT) || build.contains(PatchFamily.HIDE_INSTAGRAM_BUTTON)
+                || build.contains(PatchFamily.HIDE_CREATE_GROUP_BUTTON)
+                || build.contains(PatchFamily.HIDE_ACTIVITY_BADGE)
+                || build.contains(PatchFamily.FLOATING_TAB_BAR)
                 || build.contains(PatchFamily.HIDE_GHOST_POST_BUBBLES)
                 || build.contains(PatchFamily.FULL_SIZE_PROFILE_PICTURES)) {
             PreferenceCategory appearance = category(screen, L10n.t("Appearance"));
@@ -443,10 +465,41 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                         L10n.t("Dark mode uses true black instead of dark gray. Turn on dark mode in Threads to see it. "
                             + "Restart Threads to see the change.")));
             }
+            if (build.contains(PatchFamily.HEADER_LOGO)) {
+                appearance.addPreference(toggle(context, Settings.HEADER_LOGO, L10n.t("Use the HushThreads logo"),
+                        L10n.t("Shows the HushThreads logo at the top of your feed in place of the Threads logo. "
+                            + "It doesn't spin while the feed refreshes. Restart Threads to see the change.")));
+            }
+            if (build.contains(PatchFamily.CUSTOM_FONT)) {
+                appearance.addPreference(toggle(context, Settings.CUSTOM_FONT, L10n.t("Custom font"),
+                        L10n.t("Shows Threads' text in the font file you pick below. Icons keep their own font. "
+                            + "Restart Threads to see the change.")));
+                // Picked through the same file picker as the settings file, and copied into Threads' files.
+                appearance.addPreference(mark(new BackupRow(this, context, SettingsBackupPreference.FONT,
+                        L10n.t("Font file"), fontFileSummary(context)), SettingsIcons.APPEARANCE));
+            }
             if (build.contains(PatchFamily.HIDE_INSTAGRAM_BUTTON)) {
                 appearance.addPreference(toggle(context, Settings.HIDE_INSTAGRAM_BUTTON, L10n.t("Hide the Instagram button"),
                         L10n.t("Takes the Instagram button off the top of profiles, yours and other people's. "
                             + "Restart Threads to see the change.")));
+            }
+            if (build.contains(PatchFamily.HIDE_CREATE_GROUP_BUTTON)) {
+                // Read each time the share sheet draws its bar, so no restart line.
+                appearance.addPreference(toggle(context, Settings.HIDE_CREATE_GROUP_BUTTON,
+                        L10n.t("Hide the Create group button"),
+                        L10n.t("Picking two people or more on the share sheet only offers Send separately, "
+                            + "without Create group. You can still start a group from your messages.")));
+            }
+            if (build.contains(PatchFamily.HIDE_ACTIVITY_BADGE)) {
+                appearance.addPreference(toggle(context, Settings.HIDE_ACTIVITY_BADGE, L10n.t("Hide the Activity badge"),
+                        L10n.t("Takes the red dot or number off the Activity tab, so new replies and likes don't show a "
+                            + "badge. Messages keep theirs. Restart Threads to see the change.")));
+            }
+            if (build.contains(PatchFamily.FLOATING_TAB_BAR)) {
+                appearance.addPreference(toggle(context, Settings.FLOATING_TAB_BAR, L10n.t("Floating tab bar"),
+                        L10n.t("The tab bar floats over your feed as a rounded, see-through bar, with the tab "
+                            + "you're on highlighted. It slides away as you scroll down and comes back when you "
+                            + "scroll up. Restart Threads to see the change.")));
             }
             if (build.contains(PatchFamily.HIDE_GHOST_POST_BUBBLES)) {
                 appearance.addPreference(toggle(context, Settings.HIDE_GHOST_POST_BUBBLES, L10n.t("Hide ghost post bubbles"),
@@ -471,6 +524,20 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
             posts.addPreference(toggle(context, Settings.EXACT_POST_TIMES, L10n.t("Show the date and time"),
                     L10n.t("Posts and replies show the date and time they went up instead of 3h or 2d, "
                         + "in your phone's 12 or 24-hour format.")));
+        }
+
+        if (build.contains(PatchFamily.HIDE_POST_BUTTONS)) {
+            posts.addPreference(toggle(context, Settings.HIDE_LIKE_BUTTON, L10n.t("Hide the like button"),
+                    L10n.t("Takes the like button off posts and replies, with its count. Restart Threads to see the change.")));
+            posts.addPreference(toggle(context, Settings.HIDE_REPLY_BUTTON, L10n.t("Hide the reply button"),
+                    L10n.t("Takes the reply button off posts and replies, with its count. Restart Threads to see the change.")));
+            posts.addPreference(toggle(context, Settings.HIDE_REPOST_BUTTON, L10n.t("Hide the repost button"),
+                    L10n.t("Takes the repost button off posts and replies, with its count. Restart Threads to see the change.")));
+            posts.addPreference(toggle(context, Settings.HIDE_SHARE_BUTTON, L10n.t("Hide the share button"),
+                    L10n.t("Takes the share button off posts and replies. Restart Threads to see the change.")));
+            posts.addPreference(toggle(context, Settings.HIDE_SAVE_BUTTON, L10n.t("Hide the save button"),
+                    L10n.t("Takes the save button off posts and replies, so you can't tap it by mistake. "
+                        + "Restart Threads to see the change.")));
         }
 
         // In every build: Android checks Threads' links against Meta's signing key, which no
@@ -500,7 +567,8 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
 
         if (build.contains(PatchFamily.REMOVE_AD_ID) || build.contains(PatchFamily.RESTORE_TRUST)
                 || build.contains(PatchFamily.VERSION_CODE) || build.contains(PatchFamily.REMOVE_SHARE_TARGETS)
-                || build.contains(PatchFamily.CHANGE_PACKAGE_NAME) || build.contains(PatchFamily.CHANGE_APP_NAME)) {
+                || build.contains(PatchFamily.CHANGE_PACKAGE_NAME) || build.contains(PatchFamily.CHANGE_APP_NAME)
+                || build.contains(PatchFamily.CUSTOM_LAUNCHER_ICON)) {
             PreferenceCategory patched = category(screen, L10n.t("Set when you patched"));
             // Each shows its value as Android has it, which is what the patch set, isolated so it
             // reads the same way round in a right-to-left sentence.
@@ -514,6 +582,10 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                         L10n.t("The name under the app's icon.") + "\n"
                                 + L10n.isolate(context.getApplicationInfo().loadLabel(context.getPackageManager()))),
                         SettingsIcons.BUILD));
+            }
+            if (build.contains(PatchFamily.CUSTOM_LAUNCHER_ICON)) {
+                patched.addPreference(mark(info(context, L10n.t("HushThreads icon"),
+                        L10n.t("The app's icon on your home screen is the HushThreads logo.")), SettingsIcons.APPEARANCE));
             }
             if (build.contains(PatchFamily.REMOVE_AD_ID)) {
                 patched.addPreference(mark(info(context, L10n.t("Advertising ID removed"),
@@ -549,7 +621,6 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         hushthreads.addPreference(mark(toggle(context, BaseSettings.PAUSED, L10n.t("Pause HushThreads"),
                 L10n.t("Turns off every HushThreads switch except Debug logging the next time Threads starts. What "
                     + "you chose when you patched stays, and your choices are saved.")), SettingsIcons.PAUSE));
-        hushthreads.addPreference(mark(quickSetupsHomeRow(context), SettingsIcons.BUILD));
         // A switch for each way into these settings this build has (HushFacebook#146). They're the
         // settings entry's own, so a pause leaves them as they are.
         ways = new WaysIn();
@@ -569,15 +640,20 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         ways.refresh();
         String stays = PatchFamily.staysWhilePausedSummary(build);
         // Morphe Manager can export the patch choices and the signing key, not these switches.
-        hushthreads.addPreference(mark(new BackupRow(this, context, SettingsBackupPreference.EXPORT,
+        backupRows.clear();
+        Preference exportSettings = mark(new BackupRow(this, context, SettingsBackupPreference.EXPORT,
                 L10n.t("Export settings"),
                 L10n.t("Save your switches to a file. Pause and Debug logging aren't included, and neither is the "
-                        + "release check.")), SettingsIcons.EXPORT));
+                        + "release check.")), SettingsIcons.EXPORT);
+        backupRows.add(exportSettings);
+        hushthreads.addPreference(exportSettings);
         // The preview gives a count of the switches, not each switch by name.
-        hushthreads.addPreference(mark(new BackupRow(this, context, SettingsBackupPreference.IMPORT,
+        Preference importSettings = mark(new BackupRow(this, context, SettingsBackupPreference.IMPORT,
                 L10n.t("Import settings"),
                 L10n.t("Choose a settings file. Before anything is imported, you'll see how many switches it "
-                        + "changes.")), SettingsIcons.DOWNLOADS));
+                        + "changes.")), SettingsIcons.DOWNLOADS);
+        backupRows.add(importSettings);
+        hushthreads.addPreference(importSettings);
         // Debug logging also fills the exported report and turns on error toasts (Logger).
         hushthreads.addPreference(mark(toggle(context, BaseSettings.DEBUG, L10n.t("Debug logging"),
                 L10n.t("Record patch activity and show errors for a bug report. Leave off during normal use.")), SettingsIcons.BUG));
@@ -696,88 +772,41 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         return dialog;
     }
 
-    /**
-     * Quick setups: Quiet, Privacy or Back to defaults, each changing its switches at once
-     * ({@link QuickSetupKeys}), then a toast saying how many changed. A switch that needs a restart
-     * brings up the restart row the way a tap on it would.
-     */
-    void showQuickSetups() {
-        Context context = getContext();
-        if (context == null) return;
-        List<Map<BooleanSetting, Boolean>> choices = Arrays.asList(
-                QuickSetupKeys.quiet(), QuickSetupKeys.privacy(), QuickSetupKeys.defaults());
-        CharSequence[] names = {L10n.t("Quiet"), L10n.t("Privacy"), L10n.t("Back to defaults")};
-        CharSequence[] details = {
-                L10n.t("Hides ads and the cards that suggest accounts to follow."),
-                L10n.t("Stops most usage reports and takes tracking off the links you share. Threads isn't told about your screenshots either."),
-                L10n.t("Puts every feature switch back the way it started.")};
-        AlertDialog dialog = show(new AlertDialog.Builder(themed(context))
-                .setTitle(L10n.t("Quick setups"))
-                .setAdapter(new ChoiceCards(ScreenColors.DEFAULT, names, details),
-                        (shown, which) -> applyQuickSetup(choices.get(which)))
-                .setNegativeButton(L10n.t("Cancel"), null));
-        ListView list = dialog == null ? null : dialog.getListView();
-        if (list != null) {
-            // The cards bring their own spacing and press ripple, as in the diagnostic report's choices.
-            list.setDivider(null);
-            list.setSelector(new ColorDrawable(Color.TRANSPARENT));
-        }
-    }
-
-    /** Applies one Quick setups choice to the switches on this page and says how many changed. */
-    int applyQuickSetup(Map<BooleanSetting, Boolean> values) {
-        PreferenceScreen screen = getPreferenceScreen();
-        if (screen == null) return 0;
-        int changed = QuickSetups.apply(screen, values);
-        Utils.showToastLong(L10n.quantity(changed, "Changed %1$d setting", "Changed %1$d settings", changed));
-        return changed;
+    /** Export settings and Import settings, in that order. */
+    List<Preference> backupRows() {
+        return backupRows;
     }
 
     /**
-     * Whether Quick setups sits on the home page. A tap flips it, and a long press on the home row
-     * hides it too. It's the screen's own state, so it works while paused and stays out of
-     * settings files.
+     * Whether Reset to defaults puts [row] back: a switch for a feature, not Pause, Debug logging or
+     * a way into these settings, which stay as they are.
      */
-    private Preference quickSetupsHomeRow(Context context) {
-        Row row = new Row(context);
-        row.setKey(QUICK_SETUPS_HOME);
-        row.setTitle(L10n.t("Quick setups on the home page"));
-        row.setSummary(quickSetupsHomeSummary());
-        row.setPersistent(false);
-        // A tap changes it at once, so the row goes without a chevron.
-        row.actsAtOnce = true;
-        row.setOnPreferenceClickListener(p -> {
-            setQuickSetupsHidden(!BaseSettings.HIDE_QUICK_SETUPS.savedValue());
-            return true;
-        });
-        return row;
+    boolean resettable(Preference row) {
+        if (!(row instanceof TwoStatePreference) || !row.hasKey()) return false;
+        Setting<?> setting = Setting.getSettingFromPath(row.getKey());
+        if (!(setting instanceof BooleanSetting)) return false;
+        if (setting == BaseSettings.PAUSED || setting == BaseSettings.DEBUG) return false;
+        return ways == null || !ways.has(row);
     }
 
-    private static String quickSetupsHomeSummary() {
-        return BaseSettings.HIDE_QUICK_SETUPS.savedValue()
-                ? L10n.t("Hidden. Tap to show it again.") : L10n.t("Shown. Tap to hide it.");
+    /** The value [row]'s switch started with. */
+    boolean defaultOf(TwoStatePreference row) {
+        Setting<?> setting = Setting.getSettingFromPath(row.getKey());
+        return setting instanceof BooleanSetting && ((BooleanSetting) setting).defaultValue;
     }
 
-    /** The home row's long press: Quick setups leaves the home page, and a toast says where it comes back from. */
-    void hideQuickSetups() {
-        if (setQuickSetupsHidden(true)) {
-            Utils.showToastLong(L10n.t("Quick setups hidden. Bring it back from Pause, backup and diagnostics."));
+    /** Opens Threads' help page on a suspended profile, or says no app here can. */
+    static void openSuspendedHelp(Context context) {
+        try {
+            context.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(SUSPENDED_HELP_URL))
+                    .addCategory(Intent.CATEGORY_BROWSABLE)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (ActivityNotFoundException | SecurityException missing) {
+            // No browser, or none switched on. Uncaught, Android's exception closed Threads.
+            Logger.printInfo(() -> "No app opened the help page");
+            Utils.showToastLong(L10n.f("No app on this phone can open the link. The address is %1$s.",
+                    L10n.isolate(SUSPENDED_HELP_ADDRESS)));
         }
-    }
-
-    /**
-     * Saves whether Quick setups is hidden and redraws the rows that show it. False when the
-     * choice couldn't be saved, which a toast says, and then nothing on screen changes.
-     */
-    boolean setQuickSetupsHidden(boolean hidden) {
-        if (!BaseSettings.HIDE_QUICK_SETUPS.save(hidden)) {
-            Utils.showToastLong(L10n.t("The setting couldn't finish updating. Its saved value is shown."));
-            return false;
-        }
-        Preference row = findPreference(QUICK_SETUPS_HOME);
-        if (row != null) row.setSummary(quickSetupsHomeSummary());
-        if (navigation != null) navigation.quickSetupsChanged();
-        return true;
     }
 
     /** A manually created dialog must leave with the view that owns it. */
@@ -1043,6 +1072,14 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                 + "then Open by default."));
     }
 
+    /** What the font file row says when nothing is running: the picked file's name, or how to pick one. */
+    static String fontFileSummary(Context context) {
+        String name = CustomFont.keptName(context);
+        if (name == null) return L10n.t("No font picked yet. Pick a .ttf or .otf file.");
+        if (name.isEmpty()) return L10n.t("A font file is picked. Tap to pick another.");
+        return L10n.f("%1$s is picked. Tap to pick another.", L10n.isolate(name));
+    }
+
     /**
      * A switch whose change waits for a restart: the card says what the next start brings, and
      * the restart row comes, goes or counts again.
@@ -1140,6 +1177,7 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         else if (setting == Settings.HIDE_SUGGESTED_USERS) icon = SettingsIcons.PERSON;
         else if (setting == Settings.HIDE_SEARCH_SUGGESTIONS) icon = SettingsIcons.SEARCH;
         else if (setting == Settings.HIDE_SUGGESTED_THREADS) icon = SettingsIcons.FEED;
+        else if (setting == Settings.HIDE_INTEREST_PROMPTS) icon = SettingsIcons.HELP;
         else if (setting == Settings.BLOCK_RETURN_REFRESH) icon = SettingsIcons.BOOKMARK;
         else if (setting == Settings.RETURN_REFRESH_NO_LIMIT) icon = SettingsIcons.CLOCK;
         else if (setting == Settings.DISABLE_VIDEO_AUTOPLAY || setting == Settings.DOWNLOAD_COMPATIBLE) icon = SettingsIcons.PLAY;
@@ -1152,11 +1190,21 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         else if (setting == Settings.SPOOF_SIM_REGION) icon = SettingsIcons.SIM_CARD;
         else if (setting == Settings.SAVE_MEDIA) icon = SettingsIcons.DOWNLOADS;
         else if (setting == Settings.PURE_BLACK) icon = SettingsIcons.MOON;
+        else if (setting == Settings.HEADER_LOGO) icon = SettingsIcons.APPEARANCE;
+        else if (setting == Settings.CUSTOM_FONT) icon = SettingsIcons.APPEARANCE;
         else if (setting == Settings.HIDE_INSTAGRAM_BUTTON) icon = SettingsIcons.CAMERA;
+        else if (setting == Settings.HIDE_CREATE_GROUP_BUTTON) icon = SettingsIcons.SHARE;
+        else if (setting == Settings.HIDE_ACTIVITY_BADGE) icon = SettingsIcons.HEART;
+        else if (setting == Settings.FLOATING_TAB_BAR) icon = SettingsIcons.APPEARANCE;
         else if (setting == Settings.HIDE_GHOST_POST_BUBBLES) icon = SettingsIcons.CHAT;
         else if (setting == Settings.FULL_SIZE_PROFILE_PICTURES) icon = SettingsIcons.PERSON;
         else if (setting == Settings.COPY_TEXT) icon = SettingsIcons.CHAT;
         else if (setting == Settings.EXACT_POST_TIMES) icon = SettingsIcons.CALENDAR;
+        else if (setting == Settings.HIDE_LIKE_BUTTON) icon = SettingsIcons.HEART;
+        else if (setting == Settings.HIDE_REPLY_BUTTON) icon = SettingsIcons.CHAT;
+        else if (setting == Settings.HIDE_REPOST_BUTTON) icon = SettingsIcons.UPDATES;
+        else if (setting == Settings.HIDE_SHARE_BUTTON) icon = SettingsIcons.SHARE;
+        else if (setting == Settings.HIDE_SAVE_BUTTON) icon = SettingsIcons.BOOKMARK;
         else if (setting == Settings.CHECK_FOR_RELEASES) icon = SettingsIcons.UPDATES;
         mark(preference, icon);
         return preference;
@@ -1306,7 +1354,38 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            view.setAccessibilityDelegate(new RowSemantics(this, Switch.class));
+            boolean behind = DescriptionInfo.behindInfo(this);
+            if (behind) DescriptionInfo.bind(view, this, ScreenColors.DEFAULT);
+            // With the description behind the ?, a marked switch keeps only its red line in sight.
+            MetaSees.paint(view, this, ScreenColors.DEFAULT, behind && isEnabled()
+                    && !DescriptionInfo.descriptionsShown(view.getContext()));
+            view.setAccessibilityDelegate(behind ? new DescribedSemantics(this) : new RowSemantics(this, Switch.class));
+        }
+    }
+
+    /** A switch row's semantics with Show description, which opens the sheet the ? opens. */
+    static final class DescribedSemantics extends RowSemantics {
+        private final Preference row;
+
+        DescribedSemantics(Preference row) {
+            super(row, Switch.class);
+            this.row = row;
+        }
+
+        @Override
+        public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+            super.onInitializeAccessibilityNodeInfo(host, info);
+            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(DescriptionInfo.SHOW_ACTION,
+                    DescriptionInfo.actionLabel()));
+        }
+
+        @Override
+        public boolean performAccessibilityAction(View host, int action, Bundle arguments) {
+            if (action == DescriptionInfo.SHOW_ACTION) {
+                DescriptionInfo.open(host.getContext(), row);
+                return true;
+            }
+            return super.performAccessibilityAction(host, action, arguments);
         }
     }
 
