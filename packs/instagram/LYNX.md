@@ -138,8 +138,49 @@ fail; all about 75 literal anchors exist in build 386314341 and the validate run
 
 ## What was tested
 
-Results for 0.0.24-lynx.1 (build, validate, hosts, manifest, unit tests, emulator start-up) are added by the
-next commit, the same day. The results for the published 0.0.23-lynx.1 are in the git history of this file.
+Everything below was done on 2026-12-09 by the scheduled check (nobody at the PC, no phone, no signed-in
+account). The evidence files are in C:/Users/thoma/Morpheapp/out/instagram/lynx-0.0.24/ (local, not in git).
+- Build: ./gradlew :patches:generatePatchesList :patches:buildAndroid -Pversion=0.0.24-lynx.1 --no-daemon with
+  JDK 21: BUILD SUCCESSFUL in 3 min 51 s with dependency verification on, and the bundle check passed (216
+  patches, all three code parts non-empty). Bundle patches-0.0.24-lynx.1.mpp, 14,248,929 bytes, SHA-256
+  0ef14e21cf5d81957c4e1edfb18bb3ed13fc50b9e54f7327bcc2d22c8462a1a8. The build only rewrote the version line of
+  patches-list.json, which was put back. The checksums upstream added to gradle/verification-metadata.xml: the
+  two morphe-patcher ones (2.7.0 and 2.8.2) carry upstream's note that they equal the SHA-256 GitHub Packages
+  publishes (not rechecked by Lynx: no downloads in an unattended run); the JitPack ones (ARSCLib, smali) have no
+  publisher checksum, and the 2.8.2 patcher, smali and ARSCLib values are identical to those the Facebook pack's
+  build checked on the same night.
+- Validate (Morphe Desktop 2.6.3, original Instagram 457.0.0.55.73 build 386314341): 211 patches applied, 0
+  failed. Against the 0.0.23-lynx.1 build exactly four were added and none lost: Map button on Search; Save chat
+  photos and videos; Swipe through saved reels; iOS look for shared posts. With "GmsCore support" switched on as
+  well: 212 applied, 0 failed. The same two notes as for 0.0.23 (the Clean up Reels clear-mode note, and "Find
+  the reel you came from" finding no "is_active_trial" getter on Media in this build, so it does not look for trial
+  reels but still applies) and nothing new. This proves the patches fit this build, not that every feature works.
+- Web names in the bundle (against 0.0.23-lynx.1): one added, help.instagram.com, which is the help page that the
+  new "If your account gets suspended" row opens when you tap it (HushgramPreferenceFragment.java:266 and :5126);
+  one gone, h.ru (a false positive of the checking tool, seen in 0.0.23).
+- Static checks on the patched app: against the original 457, only the three advertising ID permissions are
+  gone and none was added; the only new exported components are the nine disabled launcher icons (the same nine
+  as in 0.0.23) and the BackgroundPlayService, which is not exported. Against the patched 0.0.23 app there is no
+  difference at all: same 83 permission entries, same 765 components, same 123 exported ones. With "GmsCore
+  support" on, the only change is the push permission com.google.android.c2dm.permission.RECEIVE swapped for
+  app.revanced.android.c2dm.permission.RECEIVE (as in 0.0.23).
+- Unit tests: extension tests on JDK 25 (34 minutes): 836 classes, 16,045 tests, 2 failed (the two known ones,
+  see below), 5 skipped (the same five as in 0.0.23: ffmpeg or ffprobe is not installed here for MkvJoinTest,
+  Mp4JoinTest twice and VideoMetadataTest.ffprobeReadsThePostTime[30]; DataUseTest.linksAreNotFollowed, because
+  this PC cannot make symbolic links). Patches tests on JDK 21 (9 minutes): 468 classes, 3,955 tests, 0 failed,
+  1,053 skipped (all of them fixture tests: they need four builds of Instagram 457.0.0.55.73 in
+  HUSHGRAM_FIXTURE_DIR and only the arm64 386314341 build is on this PC). Test review: no Lynx test was added,
+  changed or removed, because there was no Lynx code change. Upstream's 88 new test files do not cover what Lynx
+  tests (the Lynx addresses and the Lynx bug form), so none of ReportProblemFormTest, SupportRowSettingsTest
+  and L10nCatalogTest became redundant, and all three pass. Upstream itself deleted SignInNoticeTest (its sign-in
+  notice became the risk notice, now RiskNoticeTest).
+- Emulator start-up test (tools/emu_smoke.py, Android emulator, no account on it): PASS. The original Instagram
+  457.0.0.55.73 (build 386314341) and the patched 0.0.24-lynx.1 bundle both installed, ran and showed the same
+  signed-out first screen, with 0 fatal errors, 0 "not responding" reports and 0 class-loading errors; the
+  patched app logged 6 patch lines, so the patch code loaded.
+- Not tested: nobody was signed in, so feeds, HushGram's settings screen and the new features were not tried
+  on a device. The adb help for Instagram links (Known problems) was only checked to have survived the merge;
+  the manifest's verified link filters were not compared again, because the target build is unchanged.
 
 ## Upstream documentation that does not apply to this build
 
@@ -226,8 +267,8 @@ and CONTRIBUTING.md (upstream tracker and release steps).
   Google Lens. "Translate caption", Lens and "Open with" hand text or a file to another app when you tap them.
   All were left in as upstream wrote them.
 - Unit test HushgramPauseTest `anExceptionSwallowedOffTheMainThreadPutsTheReportBack[30]` and `[37]` fail on
-  this Windows PC on JDK 21 and on JDK 25 alike (checked 2026-11-28 and again on 0.0.23 with JDK 25), so they
-  are not a JDK 21 issue. The patches' own tests pass; the fixture tests (975) are skipped here because only one
+  this Windows PC on JDK 21 and on JDK 25 alike (checked 2026-11-28, and again on 0.0.23 and on 0.0.24 with JDK 25), so they
+  are not a JDK 21 issue. The patches' own tests pass; the fixture tests (1,053) are skipped here because only one
   of the four Instagram 457 builds they read is on this PC.
 
 ## How to build
@@ -243,7 +284,7 @@ The bundle is written to patches/build/release/patches-<version>.mpp and is unsi
 version line of patches-list.json: do not commit that change. The build stops on files git does not know yet,
 so add any new file under packs/instagram to git first. Tests, if wanted: the extension's on JDK 25, as
 upstream asks (JAVA_HOME=C:/Users/thoma/.jdks/temurin-25.0.5.1):
-./gradlew :extensions:instagram:testDebugUnitTest --no-daemon (about 33 minutes), and the patches' on JDK 21:
+./gradlew :extensions:instagram:testDebugUnitTest --no-daemon (about 34 minutes), and the patches' on JDK 21:
 ./gradlew :patches:test --no-daemon (about 9 minutes). The bundle itself is always built with JDK 21.
 
 ## How to add it to Morphe Manager
