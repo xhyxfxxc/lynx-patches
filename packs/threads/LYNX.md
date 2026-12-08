@@ -91,6 +91,36 @@ behaviour before this copy was made; the audit found no theft or hidden network 
 findings (F1 to F11) and the suspected start-up risks (section 5). Not reviewed: anything inside Threads itself,
 and how Meta reacts to a patched app. No patched APK is shared, only the patches.
 
+## What was tested
+
+Everything below was done on 2026-12-09 by the scheduled check (nobody at the PC, no phone, no emulator, no
+signed-in account). The evidence files are in C:/Users/thoma/Morpheapp/out/threads/lynx-0.0.19/ (local, not in
+git).
+- NOT validated on the app and NOT start-up tested: the Threads 457.0.0.57.74 app file is not on this PC, so
+  there was no `--validate` run (nobody knows yet whether every default patch applies to that build) and no
+  emulator start-up test. Signed-in screens were not tested. The static checks on a patched app (permissions,
+  exported components) and the link-handling check were not done for the same reason. Until the app file is
+  here, this build is only known to compile, pass its unit tests and pass the bundle check.
+- Build: ./gradlew :patches:generatePatchesList :patches:buildAndroid -Pversion=0.0.19-lynx.1 --no-daemon with
+  JDK 21: BUILD SUCCESSFUL in 2 min 4 s with dependency verification on (no checksum failure, nothing added to
+  gradle/verification-metadata.xml by Lynx), and the bundle check passed (33 patches, all three code parts
+  non-empty, unsigned). Bundle patches-0.0.19-lynx.1.mpp, 2,350,968 bytes, SHA-256
+  efb95e16d8b1563250f9873c3863a0fa4bf3ac13e191edfdb1ec2ba93a497f31. The build did not change patches-list.json
+  (the committed list is the generated one: version v0.0.19-lynx.1, 33 patches, no Trust entry). A plain build,
+  not `--rerun-tasks`.
+- Web names in the bundle (tools/bundle_hosts.py, against the published 0.0.18-lynx.1 bundle): one added,
+  help.instagram.com (in extensions/threads.mpe), which is the help page that the new "If your account gets
+  suspended" row opens when you tap it (`SUSPENDED_HELP_URL` in HushThreadsPreferenceFragment.java, started with
+  ACTION_VIEW); none gone.
+- Unit tests: extension tests on JDK 25 (`:extensions:threads:testDebugUnitTest`, 4 min 25 s): 100 classes,
+  1,174 tests, 0 failed, 1 skipped (Mp4JoinTest.ffmpegReadsAndDecodesTheJoinOfRealTracks: ffmpeg is not installed
+  here). Patches tests on JDK 21 (`:patches:test`, 1 min 32 s): 25 classes, 147 tests, 0 failed, 0 skipped. The
+  235 fixture tests (`:patches:fixtureTest`) were not run: they need the Threads app files, which are not on this
+  PC. Test review: no Lynx test was added, changed or removed in this step. The merge dropped upstream's old
+  Quick setups tests together with the feature, which is gone. ReportProblemFormTest, ReportProblemTest and the
+  report-a-problem test in SettingsNavigationTest still check the Lynx issue address and none became redundant,
+  because upstream's 0.0.19 tests do not cover it. All of them pass.
+
 ## Known problems that are not fixed
 
 - The pack makes the re-signed Threads accept its own signing key in place of Meta's, so it is only as private as
