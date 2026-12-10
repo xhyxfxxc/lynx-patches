@@ -4,10 +4,11 @@
 
 Prepared on 2026-12-09 by the scheduled check as 0.27.0-lynx.1 and NOT published. The published version stays
 0.25.0-lynx.1 (2026-11-28); 0.26.0-lynx.1 was never published and 0.27.0-lynx.1 replaces it. It waits for:
-1. The Facebook 589.0.0.103.55 arm64-v8a app file (build 707827137, APKMirror). The night run could not reach Chrome,
-   so `--validate` and the emulator start-up test have not been run (see "What was tested").
-2. The owner's decision, open since 0.26.0, on the default-on patch "Pick the app icon" (unchanged in 0.27.0, see
+1. The owner's decision, open since 0.26.0, on the default-on patch "Pick the app icon" (unchanged in 0.27.0, see
    "New in 0.26.0"): publish as upstream ships it, or have Lynx turn it off by default (a new Lynx change and test).
+
+The Facebook 589.0.0.103.55 arm64-v8a app file (build 707827137, APKMirror) was fetched on 2026-12-11. The bundle then
+passed `--validate` on it (127 of 127 default patches applied) and the emulator start-up test (see "What was tested").
 
 ## What this is
 
@@ -47,7 +48,8 @@ source, so it is built from exactly this code, not from upstream's own file.
 7. Help (2026-11-26, owner request; docs only, not in the bundle): `docs/help.md`, entry "Facebook links from other
    apps don't open in Facebook", has a part on moving only Facebook's addresses with adb (`pm set-app-links`: denied
    on the Meta app that holds them, approved on Facebook). Checked on a Galaxy S26 Ultra with Facebook 588. The check
-   against the 589 manifest (`packs/PROCESS.md`, "Link handling of the Meta packs") needs the 589 file: not done.
+   against the 589 manifest (`packs/PROCESS.md`, "Link handling of the Meta packs") is not done: the 589 file is on
+   the Lynx PC since 2026-12-11, and an unattended run leaves that comparison to the owner's session.
 8. Tests (2026-11-28, owner rule: remove redundant tests, add needed ones; not in the bundle):
    `ShareToChatsDeclarationTest.kt` (new) pins that the share screen ships exported but switched off, with only the
    photo, video and text share filters; `ReportProblemFormTest.java` keeps only its two address pins. The 0.27.0 merge
@@ -66,13 +68,15 @@ Reviewed 2026-12-09 (no critical or high finding). No patch was added or removed
    when on, it can start Meta's Messenger with the chat link and drops Facebook's own sign-in handoff).
 5. "Copy feed photos" (new, off): holding a feed photo copies it; only https addresses on Meta's image servers
    (fbcdn.net) are fetched.
-6. No new network destination, permission or manifest edit in the source (not checked on a patched app, which needs
-   the 589 file). The new "Icon picture" reader parses only a file you choose.
+6. No new network destination, permission or manifest edit in the source (checked on the patched app on 2026-12-11:
+   the 105 permission lines are the same as in the 0.25.0 and 0.26.0 patched apps, see "What was tested"). The new
+   "Icon picture" reader parses only a file you choose.
 
 Open: (a) upstream issue 612 (restart shows "isn't responding") is still reported on 0.27.0; it is fixed in upstream
-main after the tag (08dce2f5), not here. (b) The reviewer suspects that some new 589 anchors hard-fail inside
+main after the tag (08dce2f5), not here. (b) The reviewer suspected that some new 589 anchors hard-fail inside
 default-on patches (motion sensors in HoldAnalyticsUploads, MetaUpsellAnchors Forum, FullHeightComments,
-StoryViewerCleanup, CommentSheetOptions, KeepProgressBar); only `--validate` on the 589 file proves it either way.
+StoryViewerCleanup, CommentSheetOptions, KeepProgressBar). Settled on 2026-12-11: `--validate` on the 589 file applied
+all 127 default patches and failed none.
 Reviewer notes, all LOW: the FamilySignatureTrust debug log prints 12-hex digest prefixes of signers (trust set
 unchanged); two off-by-default switches (motion sensor rerouting, light tab bar in dark mode) have small edge cases;
 the AMOLED theme (off) has a colour problem on 32-bit Manager (issue 685).
@@ -101,15 +105,45 @@ The 0.26.0 to 0.27.0 update was reviewed before it was committed (`upstream-src/
 local, not in git): 751 files (+52,988 / -8,229), three read-only reviewers and the main session. Build files changed
 only in versions and checksums (patcher 2.6.0 to 2.8.2, Manager floor 2.10.2, smali and ARSCLib commits). A search of
 the 17,511 added extension lines for network, socket, WebView, class loading, crypto and cookie code found nothing
-new. Not checked: the 589 anchors and the patched manifest (both need the 589 file). Earlier: `hushfacebook-v0.26.0-review.md`
+new. The 589 anchors and the patched manifest were checked on 2026-12-11 (see "What was tested"). Earlier: `hushfacebook-v0.26.0-review.md`
 and the first audit, `hushfacebook-report.md`, in the same folder.
 
-## What was tested (0.27.0-lynx.1, 2026-12-09)
+## What was tested (0.27.0-lynx.1, 2026-12-09 and 2026-12-11)
 
-Run unattended on the Lynx PC; logs in `C:\Users\thoma\Morpheapp\out\facebook\lynx-0.27.0\` (local, not in git).
-- NOT validated on the app (`--validate` not run) and NOT start-up tested (emulator): the Facebook 589.0.0.103.55
-  file is not on this PC. So it is not proven that the 127 default patches apply to build 707827137 (see the
-  reviewer's suspicion above), and the patched manifest and the link-handling check are not done.
+Run unattended on the Lynx PC (no phone, no signed-in account; the emulator on 2026-12-11); logs in
+`C:\Users\thoma\Morpheapp\out\facebook\lynx-0.27.0\` (local, not in git). The items from "Build" to "Test review"
+below are from 2026-12-09, the five items right here from 2026-12-11.
+- App file (2026-12-11, fetched from APKMirror): `com.facebook.katana_589.0.0.103.55-707827137_2dpi_d4003b23b2fd12c9f0dcc448edaee396_apkmirror.com.apkm`,
+  137,654,359 bytes, SHA-256 b984a6b1d545c26f43f8bba0ab33d84ccdd1cb0573277ccf4e542ae3cfc14788 (equal to the value
+  APKMirror shows), kept in C:\Users\thoma\Morpheapp\apks\com.facebook.katana\589.0.0.103.55\. Package
+  com.facebook.katana, versionName 589.0.0.103.55, versionCode 707827137, arm64-v8a. The base APK and both split APKs
+  verify with apksigner and show the same signers as Facebook 588: e3f9e1e0cf99...0fdc1 (Android 7 to 12) and the
+  rotated 911d604446...12d27 (Android 13 and newer).
+- Validate (`--validate`, Morphe Desktop 2.6.3, patcher 2.8.2): success, 127 patches applied, 0 failed, no SEVERE or
+  exception line; the 5 patches that are off by default were skipped. Against 0.26.0 (127 applied on Facebook 588):
+  the same 127, no new, none gone. Against 0.25.0 (123 applied): the 4 new patches of 0.26.0 ("Friends no longer on
+  your list", "Pick the app icon", "Save files to Downloads", "Search inside profiles"), none gone. One notice, not
+  an error: "Hide suggested and promoted posts" found 9 of 15 suggested feed unit classes (6 left Facebook before
+  589, expected) and went on. The patched APK is 160,451,682 bytes.
+- Patched manifest (`aapt2`, lists in `manifest-*.txt`): the 105 permission lines are identical to the 0.25.0 and
+  0.26.0 patched apps. Exported components against 0.26.0: only +FacebookVpcEntryActivity (exported, switched off,
+  VIEW for https://familycenter.meta.com/approval/confirm_info_proto/*), which is new in Facebook 589 itself and is
+  in the original base.apk. Against 0.25.0 also the 6 `LoginActivity.hushfacebook_*` launcher aliases (exported,
+  switched off) and the not exported `SettingsFileActivity`, both from upstream 0.26.0. Nothing is gone. Facebook 589
+  also added 11 more components that are not exported. The link-handling check is not done (see "What Lynx changed",
+  item 7).
+- Emulator start-up test (`tools/emu_smoke.py`, emulator-5584, no phone): VERDICT PASS (exit 0). Original and
+  patched both stay on `FbExperimentalLoggedOutBloksActivity` with 0 fatal, 0 ANR and 0 class errors; the patched
+  app logged 7 lines with the patch tags, the original none.
+- Fixture tests (`:patches:fixtureTest`, JDK 21, with the 589 file copied as `facebook-589.0.0.103.55-arm64-v8a.apkm`
+  in the fixture folder, because the tests find a build by that name): 798 run, 732 passed, 65 failed, 1 skipped
+  (the same Android 9 refusal test as before). All 65 failures are the missing 32-bit build 707827136, none a
+  fingerprint or patch failure on the arm64 file: 52 "an ABI went unchecked" (expected arm64-v8a and armeabi-v7a,
+  was arm64-v8a only), 11 `MaterialYouTokenFixtureTest` "one fixture for each declared build" (expected 2, was 1), 1
+  `PushDiagnosticsFixtureTest` ("armeabi-v7a fixture missing") and 1 `AppCompatibilitiesMatchFixturesTest` ("one
+  retained fixture", expected 2, was 1). The 0.25.0 run had 58 failures in the same four groups; the 7 extra are
+  tests that arrived in 0.26.0 and 0.27.0. `ShareToChatsManifestTest` (upstream's, reads a real Facebook file) ran
+  and passed.
 - Build: succeeded with Gradle dependency verification on (no checksum added). `patches-0.27.0-lynx.1.mpp`,
   11,373,081 bytes, SHA-256 c1aff19ffd0ced3ed13dd8877b37c7e97e2e7a4ed6c78b7c0fcfaacacbc682b0. The build rewrote the
   version line of the tracked `patches-list.json`; it was restored and is not committed.
@@ -118,15 +152,15 @@ Run unattended on the Lynx PC; logs in `C:\Users\thoma\Morpheapp\out\facebook\ly
   (secure processing, no external entities or DTDs) used when you pick an icon picture, not network addresses.
   Against the 0.26.0 bundle: the same 3 added, the earlier `d.be` text gone.
 - Patch tests (JDK 21, `:patches:test`): 1,906 run (1,108 in `test`, 798 in `fixtureTest`), 0 failed, 611 skipped
-  (the fixture tests, which need Facebook files that are not here; 0.26.0: 1,846 run, 580 skipped). No 589
-  fingerprint is checked.
+  (the fixture tests, which skipped on 2026-12-09 for want of Facebook files; 0.26.0: 1,846 run, 580 skipped). No
+  589 fingerprint was checked then; the validate and fixture items above did that on 2026-12-11.
 - Extension tests (JDK 25, temurin-25.0.5.1, 12 minutes): 6,901 run, 42 failed, 0 skipped. All 42 are the known
   Windows failures under "Known problems"; none is new. `ReelBatchTest.aFullQueueTakesOnlyWhatFitsAndTheRestJoinLater`
   passed this time. The names are in `test-extensions-jdk25-failures.txt` beside the log.
 - Test review: upstream deleted `QuickSetupsTest` and `QuickSetupKeysTest` with Quick setups (not Lynx tests) and
   added 30 new test files; none covers the two Lynx tests, which pass: `ShareToChatsDeclarationTest` (upstream's
-  `ShareToChatsManifestTest` reads a real Facebook file and cannot run here) and `ReportProblemFormTest`. Nothing
-  was deleted.
+  `ShareToChatsManifestTest` reads a real Facebook file: it could not run on 2026-12-09 and passed on 2026-12-11)
+  and `ReportProblemFormTest`. Nothing was deleted.
 
 Not tested: signed-in screens, any new switch, a phone, an upgrade over an installed 0.25.0 build.
 
