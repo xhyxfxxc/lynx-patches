@@ -11,13 +11,13 @@ built pack (a `.mpp` file) that Morphe Manager downloads. The pack is GPL-3.0; i
 ## Status
 
 Prepared on 2026-12-09 by the scheduled check, NOT published. The published version stays 0.0.18-lynx.1 (it
-patches Threads 455.0.0.55.72). 0.0.19-lynx.1 waits for two things:
+patches Threads 455.0.0.55.72). 0.0.19-lynx.1 waits for one thing:
 
-1. The Threads 457.0.0.57.74 arm64-v8a app file (build 512708508, from APKMirror). The night run could not reach
-   Chrome to fetch it, so the bundle has not been applied to the app with `--validate` and has not been start-up
-   tested on the emulator.
-2. The owner's look at the merge: the Lynx removal of "Trust user-added certificates" conflicted with upstream's
+1. The owner's look at the merge: the Lynx removal of "Trust user-added certificates" conflicted with upstream's
    changes in nine files. It was resolved by taking upstream's additions and keeping nothing of that patch.
+
+The Threads 457.0.0.57.74 arm64-v8a app file (build 512708508, APKMirror) was fetched on 2026-12-11. The bundle then
+passed `--validate` on it (28 of 28 default patches applied) and the emulator start-up test (see "What was tested").
 
 Only Threads 457.0.0.57.74 is supported now; 455 no longer is. The bundle needs Morphe Manager 2.10.2 or newer, or
 Morphe Desktop 2.6.3 or newer.
@@ -79,7 +79,8 @@ The upstream changes from 0.0.18 to 0.0.19 were read before the merge (191 files
   network use, no new permissions, no new exported parts, no code loaded from outside the pack.
 - Suspected, not proven: the new patches that are on by default stop the whole patch run if Threads' code does not
   look the way they expect, and a few fingerprints are looser than before. Only a `--validate` run on the real
-  app file settles that.
+  app file settles that. Settled on 2026-12-11: the run on Threads 457.0.0.57.74 applied all 28 default patches
+  and failed none (see "What was tested").
 - The bundle needs patcher 2.8.2, so Manager 2.10.2 or newer and Desktop 2.6.3 or newer. It supports only
   Threads 457.0.0.57.74 (arm64-v8a build 512708508 was the reference). The signing key and the network security
   config are not touched by any upstream change.
@@ -93,14 +94,32 @@ and how Meta reacts to a patched app. No patched APK is shared, only the patches
 
 ## What was tested
 
-Everything below was done on 2026-12-09 by the scheduled check (nobody at the PC, no phone, no emulator, no
-signed-in account). The evidence files are in C:/Users/thoma/Morpheapp/out/threads/lynx-0.0.19/ (local, not in
-git).
-- NOT validated on the app and NOT start-up tested: the Threads 457.0.0.57.74 app file is not on this PC, so
-  there was no `--validate` run (nobody knows yet whether every default patch applies to that build) and no
-  emulator start-up test. Signed-in screens were not tested. The static checks on a patched app (permissions,
-  exported components) and the link-handling check were not done for the same reason. Until the app file is
-  here, this build is only known to compile, pass its unit tests and pass the bundle check.
+The build, hosts and unit-test items were done on 2026-12-09 and the app-file items on 2026-12-11, both by the
+scheduled check (nobody at the PC, no phone, no signed-in account; the emulator only on 2026-12-11). The evidence
+files are in C:/Users/thoma/Morpheapp/out/threads/lynx-0.0.19/ (local, not in git). Signed-in screens were not
+tested.
+- App file (2026-12-11, fetched from APKMirror): `com.instagram.barcelona_457.0.0.57.74-512708508_1arch_2dpi_95e24969f46325a8b91abd439983e20e_apkmirror.com.apkm`,
+  112,547,160 bytes, SHA-256 b8618882aeaf4a80dc2abfe7d8a92ced0e0aa4151b66065fe27ed77165a0b591 (equal to the value
+  APKMirror shows), kept in C:\Users\thoma\Morpheapp\apks\com.instagram.barcelona\457.0.0.57.74\. Package
+  com.instagram.barcelona, versionName 457.0.0.57.74, versionCode 512708508, arm64-v8a. All four APKs inside
+  (base and three splits) verify with apksigner and show the same signers as 455 and 456: 5367570bad48...b432
+  (Android 7 to 12) and the rotated 8f38da6b4dc3...0500 (Android 13 and newer).
+- Validate (`--validate`, Morphe Desktop 2.6.3, patcher 2.8.2): success, 28 patches applied, 0 failed, no SEVERE
+  or exception line; the 5 patches that are off by default were skipped (Change app name, Change package name,
+  Custom launcher icon, Remove share targets, Change version code). Against the 0.0.18-lynx.1 run on Threads 455
+  (21 applied): 7 new, 0 gone. New: Custom font, Floating tab bar, Hide interest prompts, Hide post buttons, Hide
+  the Activity badge, Hide the Create group button, HushThreads header logo. "Disable analytics" matched PIGEON,
+  DEFAULT and MQTT, none missing. The patched APK is 171,463,934 bytes.
+- Patched manifest (`aapt2`, lists in `manifest-*.txt`): the permissions are exactly the same 49 as the 0.0.18
+  patched app (the original has one more, AD_ID, which the pack removes as before). Exported components against
+  0.0.18: +BaselShareHandlerActivity (exported, no intent filter) and +BaselShareHandlerActivityAlias (exported,
+  enabled, SEND and SEND_MULTIPLE for image/* and video/*) and -spotify RedirectUriReceiverActivity (disabled).
+  All three come from Threads 457 itself (they are in the original base.apk, not added by a patch). The pack's own
+  parts did not change: the OpenSettings alias (exported, APPLICATION_PREFERENCES) and SettingsFilePicker (not
+  exported) were already in 0.0.18. The link-handling check was not run.
+- Emulator start-up test (`tools/emu_smoke.py`, emulator-5584, no phone): VERDICT PASS (exit 0). Original and
+  patched both start on LoginActivity with 0 fatal, 0 ANR and 0 class errors; the patched app logged 3 lines with the
+  patch tags, the original none.
 - Build: ./gradlew :patches:generatePatchesList :patches:buildAndroid -Pversion=0.0.19-lynx.1 --no-daemon with
   JDK 21: BUILD SUCCESSFUL in 2 min 4 s with dependency verification on (no checksum failure, nothing added to
   gradle/verification-metadata.xml by Lynx), and the bundle check passed (33 patches, all three code parts
@@ -115,8 +134,8 @@ git).
 - Unit tests: extension tests on JDK 25 (`:extensions:threads:testDebugUnitTest`, 4 min 25 s): 100 classes,
   1,174 tests, 0 failed, 1 skipped (Mp4JoinTest.ffmpegReadsAndDecodesTheJoinOfRealTracks: ffmpeg is not installed
   here). Patches tests on JDK 21 (`:patches:test`, 1 min 32 s): 25 classes, 147 tests, 0 failed, 0 skipped. The
-  235 fixture tests (`:patches:fixtureTest`) were not run: they need the Threads app files, which are not on this
-  PC. Test review: no Lynx test was added, changed or removed in this step. The merge dropped upstream's old
+  235 fixture tests (`:patches:fixtureTest`) were not run (on 2026-12-09 the app file was missing; the 2026-12-11 run
+  did not include them). Test review: no Lynx test was added, changed or removed in this step. The merge dropped upstream's old
   Quick setups tests together with the feature, which is gone. ReportProblemFormTest, ReportProblemTest and the
   report-a-problem test in SettingsNavigationTest still check the Lynx issue address and none became redundant,
   because upstream's 0.0.19 tests do not cover it. All of them pass.
