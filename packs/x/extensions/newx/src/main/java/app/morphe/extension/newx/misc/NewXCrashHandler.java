@@ -258,10 +258,8 @@ public final class NewXCrashHandler implements Thread.UncaughtExceptionHandler {
         File pending = fileIfExists(prefs.getString(KEY_PENDING_CRASH, null));
         if (pending == null) return;
         prefs.edit().remove(KEY_PENDING_CRASH).apply();
-        try {
-            exportToDownloads(context, pending);
-        } catch (Throwable ignored) {
-        }
+        // Lynx: no automatic copy of the crash report to the public Downloads folder (the report is not sanitized);
+        // the private file, the toast and the notification with Share and Copy stay.
         showToast(context, "Piko crash detected, log saved: " + pending.getName());
         try {
             showCrashNotification(context, pending);
@@ -360,52 +358,6 @@ public final class NewXCrashHandler implements Thread.UncaughtExceptionHandler {
                     + "Patch version: " + patchVersion;
         } catch (Throwable ignored) {
             return "Unavailable";
-        }
-    }
-
-    private static void exportToDownloads(Context context, File report) throws IOException {
-        String content = readBounded(report, MAX_REPORT_CHARS);
-        if (content == null) throw new IOException("Could not read crash report");
-        byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            exportWithMediaStore(context, report.getName(), bytes);
-            return;
-        }
-        File downloads = android.os.Environment.getExternalStoragePublicDirectory(
-                android.os.Environment.DIRECTORY_DOWNLOADS);
-        if (!downloads.isDirectory() && !downloads.mkdirs()) {
-            throw new IOException("Could not create Downloads directory");
-        }
-        writeBytes(new File(downloads, report.getName()), bytes);
-    }
-
-    private static void exportWithMediaStore(Context context, String fileName, byte[] bytes)
-            throws IOException {
-        android.content.ContentResolver resolver = context.getContentResolver();
-        android.net.Uri collection = android.provider.MediaStore.Downloads
-                .getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY);
-        android.content.ContentValues values = new android.content.ContentValues();
-        values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileName);
-        values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain");
-        values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
-                android.os.Environment.DIRECTORY_DOWNLOADS + "/");
-        values.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1);
-        android.net.Uri destination = resolver.insert(collection, values);
-        if (destination == null) throw new IOException("Could not create MediaStore download");
-        try {
-            try (OutputStream output = resolver.openOutputStream(destination, "w")) {
-                if (output == null) throw new IOException("Could not open MediaStore download");
-                output.write(bytes);
-            }
-            android.content.ContentValues completed = new android.content.ContentValues();
-            completed.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0);
-            resolver.update(destination, completed, null, null);
-        } catch (IOException | RuntimeException exception) {
-            try {
-                resolver.delete(destination, null, null);
-            } catch (Throwable ignored) {
-            }
-            throw exception;
         }
     }
 
