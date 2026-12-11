@@ -10,17 +10,21 @@ built pack (a `.mpp` file) that Morphe Manager downloads. The pack is GPL-3.0; i
 
 ## Status
 
-Prepared on 2026-12-09 by the scheduled check, NOT published. The published version stays 0.0.18-lynx.1 (it
-patches Threads 455.0.0.55.72). 0.0.19-lynx.1 waits for one thing:
+Released on 2026-12-11 as 0.0.19-lynx.1 (prepared on 2026-12-09 by the scheduled check), on the owner's decision of
+that day: "automatically adapt to the latest versions going forward and publish them whenever you can; but note if
+there are any cons." It replaces the published 0.0.18-lynx.1 (which patches Threads 455.0.0.55.72).
 
-1. The owner's look at the merge: the Lynx removal of "Trust user-added certificates" conflicted with upstream's
-   changes in nine files. It was resolved by taking upstream's additions and keeping nothing of that patch.
+The owner's look at the merge is no longer needed. The Lynx removal of "Trust user-added certificates" conflicted
+with upstream's changes in nine files; the conflicts were resolved by taking upstream's additions and keeping nothing
+of that patch. On 2026-12-11 the main session checked the built app: the patched Threads' network security config
+(res/le2.xml, the app's fb_network_security_config) is identical to the one in the original Threads 457 base.apk, so
+the pack adds no trust of user-added certificates.
 
 The Threads 457.0.0.57.74 arm64-v8a app file (build 512708508, APKMirror) was fetched on 2026-12-11. The bundle then
 passed `--validate` on it (28 of 28 default patches applied) and the emulator start-up test (see "What was tested").
 
-Only Threads 457.0.0.57.74 is supported now; 455 no longer is. The bundle needs Morphe Manager 2.10.2 or newer, or
-Morphe Desktop 2.6.3 or newer.
+Needs Morphe Manager 2.10.2 or newer, or Morphe Desktop 2.6.3 or newer, and Threads 457.0.0.57.74. Only that
+version is supported now; 455 no longer is.
 
 ## Why it is here
 
