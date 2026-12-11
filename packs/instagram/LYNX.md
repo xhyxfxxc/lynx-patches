@@ -2,12 +2,13 @@
 
 ## Status
 
-Lynx version 0.0.24-lynx.1 was prepared on 2026-12-09 by the scheduled upstream check and is NOT published.
-The version that is published (the one Morphe Manager gets from the Lynx source) stays 0.0.23-lynx.1. The
-only reason it was parked: upstream changed build files beyond version numbers (a Gradle lint cache input in
-the root build file, the unit-test memory 2g -> 3g, and the lint file-size cap 8192 -> 16384 KB). All three
-were read and are harmless, and none of them ends up in the bundle, but an unattended run does not overrule
-the rule that any other build-file change waits for the owner. The owner decides whether to publish it.
+Lynx version 0.0.24-lynx.1 was prepared on 2026-12-09 by the scheduled upstream check and released on 2026-12-11,
+on the owner's decision of that day: "automatically adapt to the latest versions going forward and publish them
+whenever you can; but note if there are any cons." It replaces the published 0.0.23-lynx.1 (the version Morphe
+Manager gets from the Lynx source). The scheduled run had parked it only because upstream changed build files
+beyond version numbers (a Gradle lint cache input in the root build file, the unit-test memory 2g -> 3g, and the
+lint file-size cap 8192 -> 16384 KB). All three were read and accepted: no new plugin, repository or download, and
+none of them ends up in the bundle.
 Requirements: Morphe Manager 2.10.2 or newer (Morphe Desktop 2.6.3 or newer), because the bundle is built for
 morphe-patcher 2.8.2; the same Instagram, 457.0.0.55.73, build 386314341.
 
@@ -16,7 +17,7 @@ morphe-patcher 2.8.2; the same Instagram, 457.0.0.55.73, build 386314341.
 A set of patches for the Instagram app (com.instagram.android), for use with Morphe. It is HushGram 0.0.24
 by SysAdminDoc (https://github.com/SysAdminDoc/HushGram, commit 3f6c9e5), with small changes by Lynx (listed
 below). It was written for Instagram 457.0.0.55.73 (arm64-v8a, build 386314341) and only that version. Lynx
-version: 0.0.24-lynx.1 (prepared, not published; published: 0.0.23-lynx.1).
+version: 0.0.24-lynx.1 (released on 2026-12-11; it replaces 0.0.23-lynx.1).
 
 Terms: a "patch" runs on your PC when you patch the app and rewrites it. The "extension" is the Java code
 added to Instagram that runs inside it. A "bundle" (.mpp) is the built pack that Morphe applies. A "switch" is
