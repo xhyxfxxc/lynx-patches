@@ -135,9 +135,14 @@ release (`fix(amazon):` or `feat(amazon):`).
 - Scheduled check (owner decisions 2026-11-23): every second day at 03:00 the desktop-app scheduled task
   `lynx-pack-upstream-check` runs `python tools/pack_sync.py check` and, for a pack whose upstream has a new stable
   release that is at least 24 hours old, section E of `packs/PROCESS.md`. Its main session is Claude Opus 5.5 and
-  the execution is done by Sonnet 5.5 sub-sessions. An unattended run publishes by itself only when the update is
-  clean (nothing risky in the review, no new Lynx change needed, every check passes); anything else is prepared
-  and parked for the owner. It never uses a phone (the emulator start-up test `tools/emu_smoke.py` stands in)
+  the execution is done by Sonnet 5.5 sub-sessions. Since 2026-12-11 (owner: "automatically adapt to the latest
+  versions going forward and publish them whenever you can; but note if there are any cons. Persist it in future
+  schedules and go ahead.") an unattended run publishes every pack upgrade that passes the gates: it resolves merge
+  conflicts (Lynx changes kept), applies the policy table, ships new upstream features as upstream ships them, turns
+  a confirmed P0/P1 default-on patch off by default, and builds any prebuilt dependency from reviewed source; it
+  parks only on a STOP of section E rule 4 (security findings the table cannot settle, unreviewable binaries, a
+  failed gate) and names every decision it took in its final message. (2026-11-23 to 2026-12-10 it published only
+  clean updates.) It never uses a phone (the emulator start-up test `tools/emu_smoke.py` stands in)
   and takes no pre-releases. Owner decisions 2026-11-30: `python tools/target_watch.py check` shows which
   upstreams target a version of the official app NEWER than every version ours has (an older build it still lists
   is not a target), and for a pack it is upgrading a run may fetch, without
