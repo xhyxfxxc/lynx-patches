@@ -23,6 +23,7 @@ val nativeReaderModePatch =
         default = false,
     ) {
         compatibleWith(COMPATIBILITY_X)
+        category("Old patches")
         dependsOn(
             nativeReaderModeResourcePatch,
             settingsPatch,
