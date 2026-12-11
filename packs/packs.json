@@ -108,6 +108,7 @@
         "docs/**",
         "extensions/instagram/**",
         "patches/src/main/kotlin/app/crimera/patches/instagram/**",
+        "patches/src/test/kotlin/app/crimera/patches/instagram/**",
         "patches/src/main/resources/instagram/**",
         "patches/src/main/resources/addresources/*/instagram/**"
       ],

@@ -1,7 +1,3 @@
-plugins {
-    id("ru.vyarus.animalsniffer")
-}
-
 group = "crimera"
 
 // Gradle orders smali's commit hashes as versions, so older transitive revisions can win.
@@ -25,11 +21,6 @@ patches {
 }
 
 dependencies {
-    // Patch code runs inside Morphe Manager on the devices that can run the supported X builds,
-    // whose oldest supported minSdkVersion is 29. The Gummy Bears signature describes that
-    // runtime: Android 29 plus D8 backports.
-    add("signature", "com.toasttab.android:gummy-bears-api-29:0.15.0@signature")
-
     compileOnly("com.github.REAndroid:ARSCLib:a28c6fb2a7")
 
     // Used by JsonGenerator.
@@ -46,11 +37,13 @@ dependencies {
     testImplementation(kotlin("test"))
 }
 
-tasks {
-    matching { it.name == "check" || it.name == "buildAndroid" || it.name == "jar" }.configureEach {
-        dependsOn("animalsnifferMain")
-    }
+// Lynx: the Morphe plugin copies the runtime classpath jars into the bundle without declaring that the jar tasks
+// of the included crimera library builds (see VENDORED.md) must run first. Declare it here.
+tasks.named("jar") {
+    gradle.includedBuilds.forEach { dependsOn(it.task(":jar")) }
+}
 
+tasks {
     register<JavaExec>("checkStringResources") {
         description = "Checks resource strings for invalid formatting"
 

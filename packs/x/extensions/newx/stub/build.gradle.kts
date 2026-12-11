@@ -4,7 +4,8 @@ plugins {
 
 android {
     namespace = "app.morphe.extension.newx.stub"
-    compileSdk = 34
+    // Lynx: 36 like the other extension modules (platform 34 is not installed here and the build would download it).
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 26
