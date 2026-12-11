@@ -2,13 +2,20 @@
 
 ## Status
 
-Prepared on 2026-12-09 by the scheduled check as 0.27.0-lynx.1 and NOT published. The published version stays
-0.25.0-lynx.1 (2026-11-28); 0.26.0-lynx.1 was never published and 0.27.0-lynx.1 replaces it. It waits for:
-1. The owner's decision, open since 0.26.0, on the default-on patch "Pick the app icon" (unchanged in 0.27.0, see
-   "New in 0.26.0"): publish as upstream ships it, or have Lynx turn it off by default (a new Lynx change and test).
+Released on 2026-12-11 as 0.27.0-lynx.1 (prepared on 2026-12-09 by the scheduled check), on the owner's decision of
+that day: "automatically adapt to the latest versions going forward and publish them whenever you can; but note if
+there are any cons." It replaces the published 0.25.0-lynx.1 (2026-11-28); 0.26.0-lynx.1 was never published. The
+open question on the default-on patch "Pick the app icon" (unchanged in 0.27.0, see "New in 0.26.0") is settled: it
+ships as upstream ships it, on by default; its six launcher aliases stay switched off until you pick an icon.
+
+Needs Morphe Manager 2.10.2 or newer (patcher 2.8.2; Morphe Desktop 2.6.3 or newer on a PC) and Facebook
+589.0.0.103.55 (arm64-v8a build 707827137; upstream also declares the 32-bit build 707827136, not tested by Lynx).
+Facebook 588 and older are no longer supported.
 
 The Facebook 589.0.0.103.55 arm64-v8a app file (build 707827137, APKMirror) was fetched on 2026-12-11. The bundle then
 passed `--validate` on it (127 of 127 default patches applied) and the emulator start-up test (see "What was tested").
+The link-handling comparison of the 589 manifest is still left for the owner's session (see "What Lynx changed",
+item 7).
 
 ## What this is
 
@@ -88,7 +95,7 @@ Four new patches, all on by default (132 patches, 127 on; 0.25.0 had 128 and 123
   Facebook's own launcher entry (MAIN/LAUNCHER filter, exported, switched off): none shows up and nothing changes
   until you pick a Hushfacebook icon. It also routes Facebook's launcher-switching calls through the pack. If you pick
   an icon and later patch again WITHOUT this patch, pick "As patched" first (suspicion, not tested). This is the open
-  question in "Status".
+  question that "Status" now records as settled.
 - "Save files to Downloads" (the only new switch that is ON) saves a file opened from a post in the public Download
   folder. "Search inside profiles" and "Friends no longer on your list" (keeps friends' names and ids in Facebook's
   private storage) are off. The settings export and import screen `SettingsFileActivity` is not exported.
