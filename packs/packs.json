@@ -112,7 +112,7 @@
         "patches/src/main/resources/instagram/**",
         "patches/src/main/resources/addresources/*/instagram/**"
       ],
-      "version": "3.11.1-lynx.1",
+      "version": "3.12.0-lynx.1",
       "build": {
         "java": "21",
         "tasks": ":patches:buildAndroid",

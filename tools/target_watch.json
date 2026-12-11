@@ -32,6 +32,12 @@
       "package": "com.twitter.android",
       "file": "patches/src/main/kotlin/app/crimera/patches/twitter/utils/Constants.kt",
       "versions": "AppTarget\\(\\s*version\\s*=\\s*\"([^\"]+)\""
+    },
+    "x-newx": {
+      "pack": "x",
+      "package": "com.twitter.android",
+      "file": "patches/src/main/kotlin/app/crimera/patches/newx/utils/Constants.kt",
+      "versions": "AppTarget\\(\\s*version\\s*=\\s*\"([^\"]+)\""
     }
   }
 }
