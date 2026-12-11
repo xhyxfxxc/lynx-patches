@@ -1,18 +1,19 @@
 # bearinmind Waze patches (Lynx build)
 
-State: this folder holds version 2.10.4-lynx.1, prepared on 2026-12-03 by the scheduled check. It is NOT published.
-The published version stays 2.10.3-lynx.1 (published on 2026-11-30 after the owner's decision to ship "Any media
-app" off by default). 2.10.4-lynx.1 waits for the owner: upstream 2.10.4 only added Yelp patches, which this pack
-does not carry, so for Waze nothing changes (same patches, same code apart from the version string). The owner
-decides whether to publish it or to let the next Waze-relevant upstream release carry it.
+State: this folder holds version 2.10.4-lynx.1, prepared on 2026-12-03 by the scheduled check and released on
+2026-12-11, on the owner's decision of that day: "automatically adapt to the latest versions going forward and
+publish them whenever you can; but note if there are any cons." It replaces the published 2.10.3-lynx.1 (published
+on 2026-11-30 after the owner's decision to ship "Any media app" off by default). Upstream 2.10.4 only added Yelp
+patches, which this pack does not carry, so for Waze nothing changes (same patches, same code apart from the version
+string).
 
 ## What this is
 
 A set of patches for the Waze app (com.waze, versions 5.24.5.0 to 5.27.5.0), for use with Morphe. It is the Waze
 part of "bearinmind patches" 2.10.4 by bearinmindcat (https://github.com/bearinmindcat/morphe-patches, commit
 3048979), with a few changes by Lynx. The upstream project patches 87 apps (as of 2.10.3; 2.10.4 added Yelp);
-only its Waze files are in this folder. Lynx version: 2.10.4-lynx.1 (prepared, not published; the published one
-is 2.10.3-lynx.1, built from upstream 2.10.3, commit 97dee34).
+only its Waze files are in this folder. Lynx version: 2.10.4-lynx.1 (released on 2026-12-11; it replaces
+2.10.3-lynx.1, which was built from upstream 2.10.3, commit 97dee34).
 
 Terms: a "patch" runs on your PC when you patch the app and rewrites it. The "extension" is the Java code that is
 added to Waze and runs inside it. A "bundle" (.mpp) is the built pack that Morphe applies.
@@ -132,7 +133,8 @@ upstream change (19 files; the 4 files this pack keeps changed by about 25 lines
 risk for Waze. There is no Waze code, extension, Gradle wrapper, dependency or plugin change, and no network,
 permission or component change is possible from this diff. The text of the diff addresses no AI or reviewer. The Yelp
 patches are outside this pack and were not reviewed. Because the merge conflicted on one line (change 1), the update
-was prepared and parked for the owner instead of published by the scheduled run.
+was prepared and parked for the owner instead of published by the scheduled run. It was released on 2026-12-11 (see
+the state line at the top).
 
 Tests run on the PC on 2026-12-03 for 2.10.4-lynx.1 (build with `--rerun-tasks --no-build-cache`, JDK 21, local
 build sha256 65f96ab0b320470da520f07082ce0ebe1ab3de749710be63f1f6796056922027, 266571 bytes; the build changed no
