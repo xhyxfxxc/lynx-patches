@@ -281,7 +281,7 @@ install.
 | instagram | Instagram `com.instagram.android`, 457.0.0.55.73 (build 386314341) | [SysAdminDoc/HushGram](https://github.com/SysAdminDoc/HushGram) | v0.0.24 | 0.0.24-lynx.1 | [Add to Morphe](https://morphe.software/add-source?github=xhyxfxxc/lynx-patches/tree/main/packs/instagram&name=Lynx%20Instagram) |
 | threads | Threads `com.instagram.barcelona`, 457.0.0.57.74 (build 512708508, tested) | [SysAdminDoc/HushThreads](https://github.com/SysAdminDoc/HushThreads) | v0.0.19 | 0.0.19-lynx.1 | [Add to Morphe](https://morphe.software/add-source?github=xhyxfxxc/lynx-patches/tree/main/packs/threads&name=Lynx%20Threads) |
 | waze | Waze `com.waze`, 5.27.5.0 | [bearinmindcat/morphe-patches](https://github.com/bearinmindcat/morphe-patches) | v2.10.4 | 2.10.4-lynx.1 | [Add to Morphe](https://morphe.software/add-source?github=xhyxfxxc/lynx-patches/tree/main/packs/waze&name=Lynx%20Waze) |
-| x | X `com.twitter.android`, 12.19.1-release.0 | [crimera/piko](https://github.com/crimera/piko) | v3.11.1 | 3.11.1-lynx.1 | [Add to Morphe](https://morphe.software/add-source?github=xhyxfxxc/lynx-patches/tree/main/packs/x&name=Lynx%20X) |
+| x | X `com.twitter.android`, 12.19.1-release.0 (old half) and 12.48.1-prod.01 (NewX) | [crimera/piko](https://github.com/crimera/piko) | v3.12.0 | 3.12.0-lynx.1 | [Add to Morphe](https://morphe.software/add-source?github=xhyxfxxc/lynx-patches/tree/main/packs/x&name=Lynx%20X) |
 
 Each pack's own `LYNX.md` lists what Lynx changed in it. When a pack's `version` in `packs.json` changes, update
 its row here in the same commit.

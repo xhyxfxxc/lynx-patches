@@ -134,10 +134,75 @@ cd packs/x
 Output: `patches/build/libs/patches-3.12.0-lynx.1.mpp`. Optional check: `:patches:checkStringResources`. The build
 needs the folders `piko-patches-library-lib` and `morphe-bytecode-lib` (see `VENDORED.md`).
 
+Build note: during the first local build Gradle auto-installed Android SDK platform 34 (the stub `extensions/newx/stub`
+asked for it). The stub now uses compileSdk 36 and the platform was deleted again, so the build needs no SDK download.
+
 ## Tests
 
-Pending. The validation session (`--validate` of the default set, static checks of the patched app, the emulator
-start-up test, hosts check) writes its results here before the release. Not run at all: signed-in screens.
+Validation of 3.12.0-lynx.1 on 2026-12-11 (Morphe Desktop 2.6.3, `--validate`, JDK 21, no `-f`). Bundle
+`patches-3.12.0-lynx.1.mpp`, sha256 `0444c1db60979cfe94fba2044f886cfb6d0f9378fa054598f5c74115ac031b55`, built from
+commits 23771b5b0 (sync), 998f20782, 422b02fce and a1498e23a with `-Pversion=3.12.0-lynx.1`.
+
+App files (APKMirror, checked by the D2 step: hash, version and signer; the signer was read again with apksigner):
+- Old half: `com.twitter.android_12.19.1-release.0-312191000_4arch_7dpi_24lang_39a6836c92f41a93acaa05d052b8d62c_apkmirror.com.apkm`,
+  154,794,766 bytes. Signer certificate SHA-256 0fd9a0cfb07b65950997b4eaebdc53931392391aa406538a3b04073bc2ce2fe9.
+- NewX: `com.twitter.android_12.48.1-prod.01-312481001_1arch_2dpi_24lang_2feat_4bb8921f6271a1bf65c655ce1c526a2d_apkmirror.com.apkm`
+  (arm64-v8a, 480-640dpi, Android 10+), 117,574,523 bytes. Same signer certificate SHA-256 as the 12.19.1 file
+  (0fd9a0cf...2fe9; apksigner shows it as O=Twitter, Inc.).
+
+Validate (`--validate`, strict fingerprints; no SEVERE or Exception line in any log):
+- Old half on 12.19.1: 71 patches applied, 0 failed. The released 3.11.1-lynx.1 applied 70 on the same file. New:
+  "Fix 20 photos support". Removed: none ("Spoof client version" applied in both). Off by default and skipped:
+  Bring back twitter, Dynamic color, Native reader mode, Export all activities. The 53 NewX patches are skipped as
+  incompatible with 12.19.1.
+- NewX on 12.48.1: 48 applied, 0 failed: the 47 default NewX patches (every one of them; this equals the default set
+  of `patches-list.json`) and "Disable Play Store updates". Off by default and skipped: NewX: Restore Twitter
+  branding, Browse tweet object, Clone, Server error logging, Hide post dividers, Translator. All old patches are
+  skipped as incompatible with 12.48.1.
+- NewX with "NewX: Translator" switched on (`-e "NewX: Translator"`): 49 applied, 0 failed (the 48 above plus the
+  Translator).
+
+Manifest (aapt2 `dump xmltree`, permissions and components; files `manifest-*.txt` in the work folder):
+- Old half, patched 3.12.0-lynx.1 against patched 3.11.1-lynx.1: no difference at all (72 uses-permission lines, 704
+  items, exported flags and intent filters identical). Against the original 12.19.1 the patched app has, as in
+  3.11.1: 90 disabled launcher aliases `app.morphe.extension.twitter.appicon0` to `appicon89` (enabled=false) and one
+  more intent filter on `UrlInterpreterActivity` (the link hosts of "Handle custom twitter links").
+- NewX, patched 12.48.1 against the original 12.48.1 `base.apk`: no permission added or removed (55 uses-permission
+  lines before and after). Added components, all `exported=false` and without an intent filter:
+  `NewXSettingsActivity`, `FolderPickerActivity` (activities); `NewXCrashCopyReceiver`, and the download
+  notification receivers `CancelReceiver`, `DeleteReceiver`, `RetryReceiver` (receivers). Nothing added is exported
+  or has an intent filter. The manifest with Translator on is identical to the default one.
+- Neither original nor patched manifest sets `android:networkSecurityConfig`, so there is no network security file
+  to compare. `usesCleartextTraffic=true` is X's own setting in the original NewX and in the patched one (unchanged).
+
+Hosts (`tools/bundle_hosts.py`, 3.11.1-lynx.1 against 3.12.0-lynx.1; 11 added, 0 removed). All are in the NewX
+extension unless noted:
+- NewX Translator providers (code runs only if the Translator patch is switched on; it is off by default):
+  api-free.deepl.com and api.deepl.com (`DeepLProvider`), api.openai.com and libretranslate.com (default URLs in
+  `TranslatorFragment$ProviderForm`). api.deepseek.com, openrouter.ai and localhost occur only in one hint text of
+  that form ("Any OpenAI-compatible API, e.g. https://api.deepseek.com, https://openrouter.ai/api/v1,
+  http://localhost:11434/v1"). translate.googleapis.com and api.fxtwitter.com are in the bundle but are not new.
+- X media hosts: twimg.com and video.twimg.com (`InlineDownloadButton`, `ProfilePhotosGallery`, `DownloadRemuxer`).
+- `shared.mpe`: aomedia.org and developer.apple.com are identifier strings (`https://aomedia.org/emsg/ID3`,
+  `https://developer.apple.com/streaming/emsg-id3`) in the `EventMessage` class of the bundled media3 code, not
+  addresses the code connects to.
+
+Emulator start-up test (`tools/emu_smoke.py`, emulator-5584 only, AVD lynx_packs, nothing answered on screen):
+- Old half (12.19.1 file and the patched app): `VERDICT: PASS (exit 0)`. original: installed=yes running=yes
+  fatal=0 anr=0 class_errors=0 tag_lines=0; patched: installed=yes running=yes top=XLiteActivity (under
+  GrantPermissionsActivity) fatal=0 anr=0 class_errors=0 tag_lines=4. The patch code logged (tags `morphe` and `piko`,
+  default tag filter).
+- NewX (12.48.1 file): first attempt exit 1 (tool error: the emulator did not finish booting within 420s), second
+  attempt `VERDICT: UNUSABLE (exit 3)`: the original 12.48.1 itself crashes on the emulator
+  (`FATAL EXCEPTION: main`, `couldn't find DSO to load: libyoga.so` in X's own SoLoader, before any patch), so the
+  patched app was skipped. There is NO start-up evidence for the NewX patched app on the emulator; NewX was
+  validated (all default patches apply on 12.48.1) and its manifest was checked, nothing more.
+
+Unit tests (2026-12-11, `out\x\lynx-3.12.0\test-*.log`): patches 124 passed, 0 failed; NewX extension 285 passed, 0
+failed; vendored libraries 74 (piko-patches-library-lib) plus 19 (morphe-bytecode-lib) passed; tools 204 passed.
+
+Not tested: signed-in screens of either half; the NewX patched app on any device or emulator (see above); NewX on
+12.45.1, 12.46.1 and 12.47.0 (only 12.48.1 was validated).
 
 ## How to add it to Morphe Manager
 
