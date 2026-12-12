@@ -408,7 +408,11 @@ can also be set in the app (Scheduled, the task, Edit).
    - the app file the release names cannot be fetched, or fails a check, by D2;
    - `--validate`: a default patch fails and turning it off by default would leave the pack without its core job
      (hiding ads, for example); otherwise turn it off by default as above and go on;
-   - the emulator test says FAIL or UNUSABLE, or the tool itself fails twice;
+   - the emulator test says FAIL or UNUSABLE, or the tool itself fails twice; Exception (owner, 2026-12-13, "Yes,
+     allow it"): for the x pack's NewX target, an UNUSABLE result because the ORIGINAL X build cannot start on the
+     emulator (arm64-only X builds) is not a STOP; the run publishes when `--validate` on that X build applies
+     every default NewX patch and the old half (X 12.19.1) passes the emulator test, and the final message says
+     that NewX had no start-up test. A FAIL (the original starts, the patched app does not) is still a STOP.
    - the CI artifact is not code-identical to the tested bundle (`tools/zipcmp.py`);
    - `tools/bundle_hosts.py` shows a new host that is neither the app vendor's own nor settled by the policy table;
    - a new unit-test failure that is not on the known list in LYNX.md and shows a P0 (other new failures are
@@ -473,10 +477,12 @@ Trial on 2026-11-23 with the builds that were current then:
 | threads | Threads 455.0.0.55.72 | PASS | Original and patched show the same Threads logo with the "Log in with Instagram" button. Patch log lines present. |
 | waze | Waze 5.27.5.0 | PASS | Original and patched show the same first-run "Give Waze access to your precise location" screen. The pack logs nothing at start-up, so the tool shows its "no patch tag" warning. |
 | x | X 12.19.1-release.0 | PASS | Original and patched show the same "See what's happening" login screen with the "Allow X to send you notifications?" prompt on top. Patch log lines present. |
+| x (NewX) | X 12.48.1-prod.01 | UNUSABLE | 2026-12-11: the original X crashes at start on the x86_64 emulator (SoLoader: libyoga.so not found; X ships arm64 code only). Validate 48/0. Published on the owner's word. |
 | amazon (Lynx bundle, section F) | Amazon Shopping 32.20.2.100 | PASS | Original and patched show the same signed-out "Sign in to your account" screen with the "Visiting from Australia?" sheet on top. Lynx logs under the tags "Loki" and "LokiPatches": run the tool with `--log-tags loki`, or it warns that it saw no patch tag. |
 
 A pack marked UNUSABLE has had no start-up test, so an unattended run does not publish it: it is parked until
-the owner says "publish <pack>" or asks for a phone test.
+the owner says "publish <pack>" or asks for a phone test. The one exception is the x pack's NewX target (section
+E, rule 4).
 
 ## F. Amazon Shopping: ported by hand, released inside the Lynx bundle
 

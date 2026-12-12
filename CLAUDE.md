@@ -142,9 +142,10 @@ release (`fix(amazon):` or `feat(amazon):`).
   a confirmed P0/P1 default-on patch off by default, and builds any prebuilt dependency from reviewed source; it
   parks only on a STOP of section E rule 4 (security findings the table cannot settle, unreviewable binaries, a
   failed gate) and names every decision it took in its final message. (2026-11-23 to 2026-12-10 it published only
-  clean updates.) It never uses a phone (the emulator start-up test `tools/emu_smoke.py` stands in)
-  and takes no pre-releases. Owner decisions 2026-11-30: `python tools/target_watch.py check` shows which
-  upstreams target a version of the official app NEWER than every version ours has (an older build it still lists
+  clean updates.) Owner, 2026-12-13: x NewX upgrades are published without a start-up test, because the emulator
+  cannot start any arm64-only X build (section E, rule 4). It never uses a phone (the emulator start-up test
+  `tools/emu_smoke.py` stands in) and takes no pre-releases. Owner decisions 2026-11-30:
+  `python tools/target_watch.py check` shows which upstreams target a version of the official app NEWER than every version ours has (an older build it still lists
   is not a target), and for a pack it is upgrading a run may fetch, without
   asking, exactly two things by section D2: the original app file of the exact version and build (APKMirror
   through the owner's Chrome, signature checked, stop at a robot check) and a newer stable Morphe Desktop jar.
