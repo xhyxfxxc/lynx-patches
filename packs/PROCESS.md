@@ -451,7 +451,8 @@ that, and compares the two. PASS means: the patched app installs, is still runni
 one of its own screens as the original does, and its log has no fatal error, no "not responding" report and no
 class-loading error that the original does not have. Exit codes: 0 PASS, 2 FAIL (the original starts and the
 patched app does not: a P0, park the pack), 3 UNUSABLE (the emulator cannot install or run this app at all:
-park the pack: it has had no start-up test, the owner decides), 1 the tool itself failed.
+park the pack: it has had no start-up test, the owner decides) (except the x pack's NewX target, section E
+rule 4), 1 the tool itself failed.
 
 The emulator: AVD `lynx_packs`, Android 15 with Google APIs, x86_64 with arm64 translation, made on
 2026-11-23 from the system image that was already in the Android SDK. It holds no account and none is ever

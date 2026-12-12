@@ -143,7 +143,7 @@ release (`fix(amazon):` or `feat(amazon):`).
   parks only on a STOP of section E rule 4 (security findings the table cannot settle, unreviewable binaries, a
   failed gate) and names every decision it took in its final message. (2026-11-23 to 2026-12-10 it published only
   clean updates.) Owner, 2026-12-13: x NewX upgrades are published without a start-up test, because the emulator
-  cannot start any arm64-only X build (section E, rule 4). It never uses a phone (the emulator start-up test
+  cannot start any arm64-only X build (section E, rule 4). A scheduled run never uses a phone (the emulator start-up test
   `tools/emu_smoke.py` stands in) and takes no pre-releases. Owner decisions 2026-11-30:
   `python tools/target_watch.py check` shows which upstreams target a version of the official app NEWER than every version ours has (an older build it still lists
   is not a target), and for a pack it is upgrading a run may fetch, without
