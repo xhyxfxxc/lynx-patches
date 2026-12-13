@@ -1,3 +1,10 @@
+## 3.12.0 (2026-12-13)
+
+### New Features
+- Amazon Shopping 32.21.0.100 is supported (the newest version, released 10 December).
+
+**49 patches for 28 apps.** Full list in the [README](https://github.com/[secure]/lynx-patches#apps).
+
 ## 3.11.0 (2026-12-07)
 
 ### New Features

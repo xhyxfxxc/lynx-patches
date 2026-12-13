@@ -47,7 +47,7 @@ Every app with its highlights, the version it is built for, and which file to do
 for its features, patches and FAQ.
 
 <!-- APPS_START -->
-> **[v3.11.0](https://github.com/xhyxfxxc/lynx-patches/releases/tag/v3.11.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**28** apps&nbsp;&nbsp;•&nbsp;&nbsp;**72** patches
+> **[v3.12.0](https://github.com/xhyxfxxc/lynx-patches/releases/tag/v3.12.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**28** apps&nbsp;&nbsp;•&nbsp;&nbsp;**72** patches
 
 ### Featured
 
@@ -68,7 +68,7 @@ for its features, patches and FAQ.
 |---|---|:---:|---|---|---|
 | <img src="assets/icons/idm.internet.download.manager.png" width="20" height="20" align="top" alt=""> [**1DM**](docs/apps/1dm.md) | 🚫 🎨 | 3 | `20.0` | **APKM** | Navigation drawer |
 | <img src="assets/icons/com.dv.adm.png" width="20" height="20" align="top" alt=""> [**ADM**](docs/apps/adm.md) | 🚫 | 1 | `14.0.43` | **APKM** | Overflow menu |
-| <img src="assets/icons/com.amazon.mShop.android.shopping.png" width="20" height="20" align="top" alt=""> [**Amazon Shopping**](docs/apps/amazon-shopping.md) | 🚫 🛡️ 🎨 | 9 | `32.20.2.100` | **APKM (Android 12+)** | Home screen shortcut |
+| <img src="assets/icons/com.amazon.mShop.android.shopping.png" width="20" height="20" align="top" alt=""> [**Amazon Shopping**](docs/apps/amazon-shopping.md) | 🚫 🛡️ 🎨 | 9 | `32.21.0.100` | **APKM (Android 12+)** | Home screen shortcut |
 | <img src="assets/icons/kr.co.smartstudy.bbschefgame_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Baby Shark Chef Cooking Game**](docs/apps/baby-shark-chef-cooking-game.md) | 🚫 | 2 | `4.04` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/kr.co.smartstudy.babysharkcoloring_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Baby Shark Coloring Book**](docs/apps/baby-shark-coloring-book.md) | 🚫 | 2 | `36.20` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/kr.co.smartstudy.bbsenglish_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Baby Shark English**](docs/apps/baby-shark-english.md) | 🚫 | 2 | `2.48` | **XAPK** | Home screen shortcut |
