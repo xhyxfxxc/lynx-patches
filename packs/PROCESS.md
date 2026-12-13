@@ -479,7 +479,7 @@ Trial on 2026-11-23 with the builds that were current then:
 | waze | Waze 5.27.5.0 | PASS | Original and patched show the same first-run "Give Waze access to your precise location" screen. The pack logs nothing at start-up, so the tool shows its "no patch tag" warning. |
 | x | X 12.19.1-release.0 | PASS | Original and patched show the same "See what's happening" login screen with the "Allow X to send you notifications?" prompt on top. Patch log lines present. |
 | x (NewX) | X 12.48.1-prod.01 | UNUSABLE | 2026-12-11: the original X crashes at start on the x86_64 emulator (SoLoader: libyoga.so not found; X ships arm64 code only). Validate 48/0. Published on the owner's word. |
-| amazon (Lynx bundle, section F) | Amazon Shopping 32.20.2.100 | PASS | Original and patched show the same signed-out "Sign in to your account" screen with the "Visiting from Australia?" sheet on top. Lynx logs under the tags "Loki" and "LokiPatches": run the tool with `--log-tags loki`, or it warns that it saw no patch tag. |
+| amazon (Lynx bundle, section F) | Amazon Shopping 32.21.0.100 | PASS | Original and patched show the same signed-out "Sign in to your account" screen with the "Visiting from Australia?" sheet on top. Lynx logs under the tags "Loki" and "LokiPatches": run the tool with `--log-tags loki`, or it warns that it saw no patch tag. |
 
 A pack marked UNUSABLE has had no start-up test, so an unattended run does not publish it: it is parked until
 the owner says "publish <pack>" or asks for a phone test. The one exception is the x pack's NewX target (section
@@ -592,7 +592,7 @@ Only RULES are taken. CODE and NEW are noted (F5). NOT OURS is left alone.
   - `./gradlew :patches:buildAndroid --rerun-tasks --no-build-cache` builds (a full rebuild: a plain build can
     carry stale output), and the unit tests pass: `./gradlew :extensions:extension:test` (83 tests on
     2026-12-07).
-  - Morphe Desktop `--validate` with the new bundle on the Amazon app file in `apks\` (32.20.2.100): the same
+  - Morphe Desktop `--validate` with the new bundle on the Amazon app file in `apks\` (32.21.0.100 since 2026-12-13): the same
     patches apply as for the last release, none fails.
   - `python -I tools/bundle_hosts.py <last released bundle> <new bundle>` adds no host.
   - The permissions and exported components of the patched app equal those of the last release's patched app
