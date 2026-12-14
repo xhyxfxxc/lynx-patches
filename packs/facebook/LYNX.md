@@ -2,11 +2,11 @@
 
 ## Status
 
-0.28.0-lynx.1, prepared on 2026-12-15 by the scheduled check. It is published by that run if the release gates pass
-(LYNX.md becomes the release notes). It replaces the published 0.27.0-lynx.1 (released 2026-12-11, on the owner's
-decision of that day: "automatically adapt to the latest versions going forward and publish them whenever you can; but
-note if there are any cons."). The default-on patch "Pick the app icon" ships as upstream ships it: its six launcher
-aliases stay switched off until you pick an icon.
+0.28.0-lynx.1 was released on 2026-12-15 by the scheduled check (owner decision of 2026-12-11 to publish upgrades that
+pass the gates; LYNX.md is the release notes). It replaces the published 0.27.0-lynx.1 (released 2026-12-11, on the
+owner's decision of that day: "automatically adapt to the latest versions going forward and publish them whenever you
+can; but note if there are any cons."). The default-on patch "Pick the app icon" ships as upstream ships it: its six
+launcher aliases stay switched off until you pick an icon.
 
 Needs Morphe Manager 2.11.0 or newer (patcher 2.9.0; Morphe Desktop 2.7.0 or newer on a PC), so update Manager on the
 phone first. Facebook 589.0.0.103.55 (arm64-v8a build 707827137; upstream also declares the 32-bit build 707827136, not
