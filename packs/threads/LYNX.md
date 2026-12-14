@@ -2,29 +2,25 @@
 
 ## What this is
 
-A copy of the patch pack HushThreads 0.0.19 by SysAdminDoc (https://github.com/SysAdminDoc/HushThreads,
-commit 91e19b7), changed in a few places listed below. It patches the Threads app (package
-`com.instagram.barcelona`, version 457.0.0.57.74) when you apply it with Morphe. Lynx version:
-0.0.19-lynx.1. A "patch" is a recipe that changes the Threads app when you patch it. A "bundle" is the
+A copy of the patch pack HushThreads 0.0.20 by SysAdminDoc (https://github.com/SysAdminDoc/HushThreads,
+commit e471bcb), changed in a few places listed below. It patches the Threads app (package
+`com.instagram.barcelona`, version 458.0.0.54.164) when you apply it with Morphe. Lynx version:
+0.0.20-lynx.1. A "patch" is a recipe that changes the Threads app when you patch it. A "bundle" is the
 built pack (a `.mpp` file) that Morphe Manager downloads. The pack is GPL-3.0; its LICENSE and NOTICE are kept.
 
 ## Status
 
-Released on 2026-12-11 as 0.0.19-lynx.1 (prepared on 2026-12-09 by the scheduled check), on the owner's decision of
-that day: "automatically adapt to the latest versions going forward and publish them whenever you can; but note if
-there are any cons." It replaces the published 0.0.18-lynx.1 (which patches Threads 455.0.0.55.72).
+Prepared on 2026-12-15 by the scheduled check as 0.0.20-lynx.1. NOT published. It waits for the original app file
+Threads 458.0.0.54.164, arm64-v8a, 480dpi, build 512814873 (APKMirror; upstream's README gives its SHA-256 as
+343f74e044f2ac08dd40f17c45fbc68b3faa194335c318c5f1f67f0ff8a45f31). The run could not fetch that file, so the bundle
+has not been applied to it: `--validate` and the emulator start-up test are still to do (see "What was tested" and
+"What was not tested"). The published release stays 0.0.19-lynx.1, which patches Threads 457.0.0.57.74 and keeps
+working for people who stay on 457.
 
-The owner's look at the merge is no longer needed. The Lynx removal of "Trust user-added certificates" conflicted
-with upstream's changes in nine files; the conflicts were resolved by taking upstream's additions and keeping nothing
-of that patch. On 2026-12-11 the main session checked the built app: the patched Threads' network security config
-(res/le2.xml, the app's fb_network_security_config) is identical to the one in the original Threads 457 base.apk, so
-the pack adds no trust of user-added certificates.
-
-The Threads 457.0.0.57.74 arm64-v8a app file (build 512708508, APKMirror) was fetched on 2026-12-11. The bundle then
-passed `--validate` on it (28 of 28 default patches applied) and the emulator start-up test (see "What was tested").
-
-Needs Morphe Manager 2.10.2 or newer, or Morphe Desktop 2.6.3 or newer, and Threads 457.0.0.57.74. Only that
-version is supported now; 455 no longer is.
+Needs Morphe Manager 2.11.0 or newer (patcher 2.9.0; Morphe Desktop 2.7.0 or newer on a PC), so update Manager on the
+phone first. Patcher 2.9.0 now comes from Maven Central. Supports only Threads 458.0.0.54.164 (all ten APKMirror
+variants are declared; the arm64-v8a builds are 512814858, 512814862, 512814873 and 512814883, and 512814873 is the
+reference). Threads 457 is no longer supported by this version.
 
 ## Why it is here
 
@@ -38,133 +34,189 @@ separate from the main Lynx Patches bundle.
    certificates a user installs are trusted and Meta's certificate pins are overridden, which lets anyone who
    gets a certificate onto the phone read Threads' traffic. Deleted `TrustUserCertificatesPatch.kt` and its test,
    the settings row and status stub in the extension, its translation rows and its entries in
-   `patches-list.json`, `provenance.json`, `README.md` and `scripts/resource-file-allowlist.txt`. The 0.0.19
-   merge also dropped the feature's rows from the new Arabic and Russian translations (`ar.tsv`, `ru.tsv` and
-   `L10nTranslations.java`, three strings each) and its line in `scripts/resource-file-allowlist.txt` and its entry
-   in `patches-list.json`.
+   `patches-list.json`, `provenance.json`, `README.md` and `scripts/resource-file-allowlist.txt`. In the 0.0.20
+   merge upstream's `L10nTranslations.java` was taken as upstream wrote it and the feature's 30 rows (three strings
+   in each of ten languages: ar, de, es, in, it, ko, pt-rBR, ru, tr, zh-rTW) were dropped again, in that file and in
+   the ten `.tsv` tables; the README table says 39 patches with five off; `PatchFamilyTest` has no Trust name;
+   `patches-list.json` is the Lynx side. Checked after the merge (2026-12-15): nothing of the patch is left in
+   `patches/src`, `extensions/*/src`, `patches-list.json` or the translation tables, and none of its strings is in
+   the built bundle (`classes.dex`, `extensions/threads.mpe`, `extensions/shared.mpe`). Left on purpose: its name in
+   `CHANGELOG.md` history, in `sources/threads-sources.json` (upstream's census of other people's Threads patch
+   packs, where two forks have a patch of that name; no build task or test reads it) and in one comment of
+   `scripts/ResourceTableCheck.java`.
 2. Removed `morphe-signing.pub`, the upstream author's public bundle-signing key. A Lynx bundle is not signed by
-   the upstream author and must not publish their key. `patches/build.gradle.kts` now ignores any signing key in
+   the upstream author and must not publish their key. `patches/build.gradle.kts` ignores any signing key in
    the environment and does not read the key file when it is missing, and `BundleVerifier.kt` then checks that the
-   bundle is unsigned. The bundle is published unsigned.
-3. "Report a problem" (settings screen, Support) now opens https://github.com/xhyxfxxc/lynx-patches/issues/new
+   bundle is unsigned. The bundle is published unsigned. Checked after the 0.0.20 merge: all three are still as
+   they were, and the build verified the bundle as unsigned.
+3. "Report a problem" (settings screen, Support) opens https://github.com/xhyxfxxc/lynx-patches/issues/new
    with the versions, phone and switches in the issue body, instead of the upstream author's issue form. Files:
    `ReportProblemForm.java` and two tests; the `contact` link in the `about` block of
    `patches/build.gradle.kts` points to the Lynx issues page too. The Ko-fi link, the source-code credit link and
    the release check (off by default, it only tells you that upstream released something) are unchanged.
 4. Marked as a modified version: the bundle is named "HushThreads (Lynx build)", its source and website point to
    this folder, its author reads "SysAdminDoc, modified by xhyxfxxc" (the `about` block in
-   `patches/build.gradle.kts`), `NOTICE` has a Lynx section on top of the unchanged original text, and this file
-   was added (plus one line in `.gitignore` so git tracks it). Settings titles inside the app still say HushThreads.
-5. Version and patch list: the build version is `0.0.19-lynx.1` and `patches-list.json` was regenerated for it
-   (33 patches, none of them the removed one).
-6. Build fix: the dependency checksum list (`gradle/verification-metadata.xml`) now also accepts the Linux build of
-   the Android resource tool aapt2 (checksum taken from Google's own published value), because upstream only builds
-   on Windows and Lynx builds on Linux.
+   `patches/build.gradle.kts`), `NOTICE` has a Lynx section on top of the unchanged original text (it names
+   upstream 0.0.20), and this file was added (plus one line in `.gitignore` so git tracks it). Settings titles inside
+   the app still say HushThreads.
+5. Version and patch list: the build version is `0.0.20-lynx.1` and `patches-list.json` was regenerated for it (39
+   patches, five off by default, none of them the removed one; the committed list differs from upstream's only by
+   this version string and the missing Trust entry).
+6. Build fix: the dependency checksum list (`gradle/verification-metadata.xml`) also accepts the Linux build of the
+   Android resource tool aapt2, because upstream only builds on Windows and Lynx builds on Linux. With 0.0.20 the
+   build uses aapt2 9.5.3-16666295 (Android Gradle plugin 9.5.3): `aapt2-9.5.3-16666295-linux.jar` is
+   fa1014cb1431622d292ef55ba870e75882ea19987bec541698b912f446a2d08f, read on 2026-12-15 from
+   https://dl.google.com/android/maven2/com/android/tools/build/aapt2/9.5.3-16666295/aapt2-9.5.3-16666295-linux.jar.sha256
+   (Google's own published value). The 9.1.0 entry stays. The build needed no other checksum from Lynx.
 
 README.md is the upstream text and still describes the upstream project, including its signed releases. A Lynx
 bundle is not signed.
 
-## New in 0.0.19: what the review found
+## New in 0.0.20 (plain words)
 
-The upstream changes from 0.0.18 to 0.0.19 were read before the merge (191 files). In plain words:
+- Threads 458.0.0.54.164 only. The bundle needs Morphe Manager 2.11.0 or newer. Upstream says v0.0.19 is its last
+  release for Threads 457.
+- Six new patches, all in Manager's default selection. Only one acts without a switch: "Fix notification setup
+  crash". Threads still carries an old way to sign up for notifications; on Android 12 and later it asks Android for
+  something Android refuses there, which can crash Threads. The patch adds the flag Android wants (FLAG_IMMUTABLE on
+  one old Firebase PendingIntent) and leaves the rest alone. Threads only takes that path when Google Play services is
+  very old or turns down the newer way. The idea comes from Reseam's patches; no code of theirs is used.
+- The other five new patches each start with their switch off: "Disable video looping" (switch "Play videos once" on
+  the Feed page: a video stops on its last frame instead of starting over; forked from KazeXor's patch of that name),
+  "Don't save recent searches" (Privacy; keeps searches out of Recent and stops Threads telling Meta which results you
+  open), "Strip photo location and camera data" (Privacy; switch "Remove location from photos"; the photos you post go
+  up without GPS and camera details, and the app works on a copy in its own cache, the original photo is not touched),
+  "Hold to repost" (Posts; holding the repost button reposts at once instead of starting a quote; a tap still opens
+  the menu) and "Hide notification prompts" (Appearance; hides the "Your notifications are off" card and the prompts
+  after you share or reply; your notification permission stays as it is).
+- "Hold to repost" has a known bug upstream (issue #39, priority P2): on some posts you never reposted the hold still
+  opens the menu. The switch is off, so you only meet it if you turn it on.
+- "Save photos and videos" can write a text file next to each video you save. Three switches decide what goes in
+  ("Save the author with a video", "Save the post's text with a video", "Save replies with a video", with "Maximum
+  replies" at 100 and "Reply depth" at 1); all are off. The file takes the video's name and is written into the
+  shared Documents folder through Android's MediaStore, only when you press Save yourself with one of the three
+  switches on. It holds public content only: the poster's username, the post's text and caption, and the replies
+  Threads had already loaded (nothing is downloaded for it, so open the post first; replies also need "Filter
+  comments" in the build). No account data, no network. Lynx keeps it as upstream ships it (opt-in, under the user's
+  control, nothing leaves the phone).
+- "Show exact post times" has a second switch, "Keep 3h or 2d too" (off, grey until the first is on).
+- "Full size profile pictures" gets Copy username and Copy bio buttons under the picture (Copy bio only when the
+  profile has a bio).
+- A long press on "Font file" under Appearance removes the font you picked, so Threads goes back to its own font after
+  a restart.
+- Smaller changes: "Disable video autoplay" also holds videos on discovery cards; "Floating tab bar" no longer lets
+  the round + button show through the bar as a faint box; settings search also reads each switch's patch name.
+- Build and tooling: patcher 2.9.0 from Maven Central (the GitHub Packages repository is gone, so no token is needed),
+  Gradle 9.9.4, the Morphe build plugin renamed to `software.morphe.patches` 2.3.0 (Plugin Portal), Android Gradle
+  plugin 9.5.3, newer Bouncy Castle (1.87), Guava, Gson and annotation libraries, plus new docs and test scripts upstream
+  that are not in the bundle.
 
-- 8 new patches. Seven are in Manager's default selection: Custom font, Floating tab bar, Hide interest prompts,
-  Hide post buttons, Hide the Activity badge, Hide the Create group button and the HushThreads header logo. Their
-  switches in the app start off, except Hide interest prompts, which starts on. The eighth, Custom launcher
-  icon, is not in the default selection and redraws the launcher icon with the HushThreads artwork.
-- A new settings screen (the look HushGram uses): categories on pages of their own, a risk notice card at the top
-  until you tap Got it, and a bar that offers to restart Threads when a change needs it. The card says no ban
-  reports were seen; that cannot be checked.
-- Quick setups are gone. Every switch they set is still on its own page, and Lynx's copy of the code was removed
-  with them.
-- One new link, tap only: the "If your account gets suspended" help opens help.instagram.com.
-- Filter comments also catches a reply that shares a link as a preview card.
-- Custom font opens the system file picker and copies the chosen font file into the app's own storage. No new
-  network use, no new permissions, no new exported parts, no code loaded from outside the pack.
-- Suspected, not proven: the new patches that are on by default stop the whole patch run if Threads' code does not
-  look the way they expect, and a few fingerprints are looser than before. Only a `--validate` run on the real
-  app file settles that. Settled on 2026-12-11: the run on Threads 457.0.0.57.74 applied all 28 default patches
-  and failed none (see "What was tested").
-- The bundle needs patcher 2.8.2, so Manager 2.10.2 or newer and Desktop 2.6.3 or newer. It supports only
-  Threads 457.0.0.57.74 (arm64-v8a build 512708508 was the reference). The signing key and the network security
-  config are not touched by any upstream change.
+## What the review found
+
+Reviewed 2026-12-15 (`upstream-src\_audit\hushthreads-v0.0.20-review.md`, local, not in git; three read-only reviewers
+and the main session; 171 files, +15,112 / -1,970). Verdict: safe, no critical or high security finding.
+- Build files (read by the main session): patcher 2.8.2 to 2.9.0 now from Maven Central (its pom points at
+  github.com/MorpheApp/morphe-patcher; Maven Central publishes only SHA-1 for it), GitHub Packages repository removed,
+  the build plugin renamed to `software.morphe.patches` 2.3.0 (Plugin Portal), AGP 9.5.3, Gradle wrapper 9.9.4 (the
+  wrapper jar and `distributionSha256Sum` equal Gradle's official values), library bumps. No new repository, plugin,
+  task or download.
+- The extension (reviewer A): no new network, cookie, token or message read; the only new sinks are the opt-in text
+  file (MediaStore, Documents) and one query on its own MediaStore row. Nine new boolean switches, all off. Findings,
+  all LOW: the Copy button has no try/catch, stripped photo copies stay in the app cache for up to 24 hours, and
+  replies are kept in memory while the reply switch is on.
+- The patches (reviewer B): 39 patches (upstream 40, with Trust), five off by default (the same five), six new, none
+  removed, no default changed. No manifest, permission, component or network security config edit, no patch-time
+  network or process. Suspected, unproven risks (LOW): new hard anchors in the default-on "Save photos and videos"
+  (the text bridges), one single point of failure in TreeModels, a looser feed-cache discriminator, a relaxed
+  register check, an unguarded read of the inline share-link field, and "Fix notification setup crash" throws if the
+  legacy path is missing. Only `--validate` on the real app file decides these.
+- Tests, scripts, docs, metadata, issues (reviewer C): no build-time script, download or secret; the dependency
+  checksum list gained 147 artifacts (Google 96, Maven Central 45, Plugin Portal 3, and the unused GitHub Packages
+  plugin app.morphe 2.2.0), no trust entry, verification stays on; the build blocker was the missing Linux aapt2 checksum (Lynx item 6).
+  Issues: only #39; none about the 458 launch, sign-in or notifications. No text addressed to an AI. NOTICE adds
+  credits (KazeXor GPL-3.0, Reseam AGPL-3.0 for an idea only).
+- The main session's own search of the added extension lines for network, TLS, certificate and class-loading calls
+  found only the two sinks above.
 
 ## What was reviewed and what was not
 
-The whole source of the pack was audited for data leaving the phone, loaded code, permissions and build
-behaviour before this copy was made; the audit found no theft or hidden network use. Its report lists the
-findings (F1 to F11) and the suspected start-up risks (section 5). Not reviewed: anything inside Threads itself,
-and how Meta reacts to a patched app. No patched APK is shared, only the patches.
+The source of the pack was audited for data leaving the phone, loaded code, permissions and build
+behaviour before the first copy was made (2026-11-23), and again for every upgrade; no theft or hidden network use
+was found. Not reviewed: anything inside Threads itself, and how Meta reacts to a patched app. No patched APK is
+shared, only the patches.
 
 ## What was tested
 
-The build, hosts and unit-test items were done on 2026-12-09 and the app-file items on 2026-12-11, both by the
-scheduled check (nobody at the PC, no phone, no signed-in account; the emulator only on 2026-12-11). The evidence
-files are in C:/Users/thoma/Morpheapp/out/threads/lynx-0.0.19/ (local, not in git). Signed-in screens were not
-tested.
-- App file (2026-12-11, fetched from APKMirror): `com.instagram.barcelona_457.0.0.57.74-512708508_1arch_2dpi_95e24969f46325a8b91abd439983e20e_apkmirror.com.apkm`,
-  112,547,160 bytes, SHA-256 b8618882aeaf4a80dc2abfe7d8a92ced0e0aa4151b66065fe27ed77165a0b591 (equal to the value
-  APKMirror shows), kept in C:\Users\thoma\Morpheapp\apks\com.instagram.barcelona\457.0.0.57.74\. Package
-  com.instagram.barcelona, versionName 457.0.0.57.74, versionCode 512708508, arm64-v8a. All four APKs inside
-  (base and three splits) verify with apksigner and show the same signers as 455 and 456: 5367570bad48...b432
-  (Android 7 to 12) and the rotated 8f38da6b4dc3...0500 (Android 13 and newer).
-- Validate (`--validate`, Morphe Desktop 2.6.3, patcher 2.8.2): success, 28 patches applied, 0 failed, no SEVERE
-  or exception line; the 5 patches that are off by default were skipped (Change app name, Change package name,
-  Custom launcher icon, Remove share targets, Change version code). Against the 0.0.18-lynx.1 run on Threads 455
-  (21 applied): 7 new, 0 gone. New: Custom font, Floating tab bar, Hide interest prompts, Hide post buttons, Hide
-  the Activity badge, Hide the Create group button, HushThreads header logo. "Disable analytics" matched PIGEON,
-  DEFAULT and MQTT, none missing. The patched APK is 171,463,934 bytes.
-- Patched manifest (`aapt2`, lists in `manifest-*.txt`): the permissions are exactly the same 49 as the 0.0.18
-  patched app (the original has one more, AD_ID, which the pack removes as before). Exported components against
-  0.0.18: +BaselShareHandlerActivity (exported, no intent filter) and +BaselShareHandlerActivityAlias (exported,
-  enabled, SEND and SEND_MULTIPLE for image/* and video/*) and -spotify RedirectUriReceiverActivity (disabled).
-  All three come from Threads 457 itself (they are in the original base.apk, not added by a patch). The pack's own
-  parts did not change: the OpenSettings alias (exported, APPLICATION_PREFERENCES) and SettingsFilePicker (not
-  exported) were already in 0.0.18. The link-handling check was not run.
-- Emulator start-up test (`tools/emu_smoke.py`, emulator-5584, no phone): VERDICT PASS (exit 0). Original and
-  patched both start on LoginActivity with 0 fatal, 0 ANR and 0 class errors; the patched app logged 3 lines with the
-  patch tags, the original none.
-- Build: ./gradlew :patches:generatePatchesList :patches:buildAndroid -Pversion=0.0.19-lynx.1 --no-daemon with
-  JDK 21: BUILD SUCCESSFUL in 2 min 4 s with dependency verification on (no checksum failure, nothing added to
-  gradle/verification-metadata.xml by Lynx), and the bundle check passed (33 patches, all three code parts
-  non-empty, unsigned). Bundle patches-0.0.19-lynx.1.mpp, 2,350,968 bytes, SHA-256
-  efb95e16d8b1563250f9873c3863a0fa4bf3ac13e191edfdb1ec2ba93a497f31. The build did not change patches-list.json
-  (the committed list is the generated one: version v0.0.19-lynx.1, 33 patches, no Trust entry). A plain build,
-  not `--rerun-tasks`.
-- Web names in the bundle (tools/bundle_hosts.py, against the published 0.0.18-lynx.1 bundle): one added,
-  help.instagram.com (in extensions/threads.mpe), which is the help page that the new "If your account gets
-  suspended" row opens when you tap it (`SUSPENDED_HELP_URL` in HushThreadsPreferenceFragment.java, started with
-  ACTION_VIEW); none gone.
-- Unit tests: extension tests on JDK 25 (`:extensions:threads:testDebugUnitTest`, 4 min 25 s): 100 classes,
-  1,174 tests, 0 failed, 1 skipped (Mp4JoinTest.ffmpegReadsAndDecodesTheJoinOfRealTracks: ffmpeg is not installed
-  here). Patches tests on JDK 21 (`:patches:test`, 1 min 32 s): 25 classes, 147 tests, 0 failed, 0 skipped. The
-  235 fixture tests (`:patches:fixtureTest`) were not run (on 2026-12-09 the app file was missing; the 2026-12-11 run
-  did not include them). Test review: no Lynx test was added, changed or removed in this step. The merge dropped upstream's old
-  Quick setups tests together with the feature, which is gone. ReportProblemFormTest, ReportProblemTest and the
-  report-a-problem test in SettingsNavigationTest still check the Lynx issue address and none became redundant,
-  because upstream's 0.0.19 tests do not cover it. All of them pass.
+Done on 2026-12-15 by the scheduled check (nobody at the PC, no phone, no emulator, no signed-in account). Evidence
+files are in C:/Users/thoma/Morpheapp/out/threads/lynx-0.0.20/ (local, not in git).
+- Build: `./gradlew :patches:generatePatchesList :patches:buildAndroid -Pversion=0.0.20-lynx.1 --no-daemon` with JDK 21:
+  BUILD SUCCESSFUL in 1 min 28 s with dependency verification on (nothing failed; the only checksum Lynx added is the
+  Linux aapt2 one of item 6). The bundle check passed (39 patches, all three code parts non-empty, unsigned). Bundle
+  `patches-0.0.20-lynx.1.mpp`, 2,537,425 bytes, SHA-256
+  c32f2ec5966d2f0b518147363f15e796e33f4d0f32e2ce685dbed72a49c2eaf0. The tree had uncommitted Lynx edits when it was
+  built, so the build stamped the bundle with 0 instead of the commit time; only `META-INF` stamps differ from a CI
+  build. A plain build, not `--rerun-tasks`. The regenerated `patches-list.json` differs from the merged one only in
+  its version string (v0.0.20-lynx.1): 39 patches, 5 off by default (Change app name, Change package name, Change
+  version code, Custom launcher icon, Remove share targets), no Trust entry, every patch declares only Threads
+  458.0.0.54.164.
+- Dependency checks that the build cannot make: the patcher `io.github.morpheapp:morphe-patcher:2.9.0` comes from
+  Maven Central, which publishes only SHA-1. The three downloaded files hash to the published SHA-1 values: jar
+  44b7921ae83e5a397b0dff518275609a0e2a4ddb, module e91d7e0ffcbb03d2e7ece81cc7ae523e5647a331, pom
+  38081ff3d2899254ca626ea39588b515cf830fcc; their SHA-256 values (jar e84ed02e...8b0e8, module 5ea2f8ab...ded6aca,
+  pom 0b73069c...1e2f0) equal the ones in `gradle/verification-metadata.xml`. The build plugin
+  `software.morphe:morphe-patches-gradle-plugin:2.3.0` jar has SHA-1 fd5753bb3ec6d32bb8ed51c0df3dc9c022a110f9 (the
+  value the Plugin Portal publishes) and SHA-256 ab80d1936724f7ea4f77cb2752fc6d1a905291e64a4ddeb0e47ddd9ce85b6b2b,
+  equal to the metadata.
+- Web names in the bundle (`tools/bundle_hosts.py`, against the published 0.0.19-lynx.1 asset, 2,350,959 bytes):
+  added 0, removed 0. The new text-file feature and the other new patches add no host.
+- Unit tests, `:patches:test` with JDK 21 (it runs two parts; 1 min 38 s): the main part 26 classes, 151 tests, 0
+  failed, 0 skipped; the fixture part 53 classes, 258 tests, 0 failed, 216 skipped because HUSHTHREADS_FIXTURE_DIR
+  is unset (the Threads 458 app file is missing; the other 42 ran). Extension tests with JDK 25
+  (`:extensions:threads:testDebugUnitTest`, 4 min 46 s): 108 classes, 1,259 tests, 0 failed, 1 skipped
+  (`Mp4JoinTest.ffmpegReadsAndDecodesTheJoinOfRealTracks`: ffmpeg is not installed here, the same skip as for 0.0.19).
+  No failure at all, so nothing to compare with the earlier runs. Test review: no Lynx test was added, changed or
+  removed in this step. The Lynx pins are still there and pass: `ReportProblemFormTest` and the report-a-problem test
+  in `SettingsNavigationTest` check the Lynx issue address, `PatchListNamesTest` holds `patches-list.json` to exactly
+  the patches in the source (so a returning Trust patch would fail it), and `PatchFamilyTest` and
+  `DefaultSelectionPolicyTest` carry no Trust entry. None became redundant.
+
+## What was not tested
+
+- `--validate` of the bundle on the Threads 458.0.0.54.164 app file (not on this PC), so it is not known that every
+  default patch applies. This is the main open point: the LOW suspected risks above are decided only there.
+- The emulator start-up test, and any run on a phone.
+- The static checks on the patched app (permissions and exported components against the original, the link-handling
+  check), because there is no patched app yet.
+- Signed-in screens, and the new features in use (Hold to repost, the text file, photo stripping, notification
+  prompts, recent searches).
+- The 216 fixture tests that read the app file.
 
 ## Known problems that are not fixed
 
 - The pack makes the re-signed Threads accept its own signing key in place of Meta's, so it is only as private as
   the key Morphe Manager signs with (audit F1). Keep that key to yourself.
 - Meta may detect a patched Threads, and the Threads account is shared with Instagram, so a ban can reach both.
-- Suspected and unproven start-up risks from the audit (section 5):
+- Upstream issue #39 (P2): "Hold to repost" still opens the menu on some posts that were never reposted. Its switch
+  is off.
+- Suspected and unproven start-up risks from the audit (section 5) and the 0.0.20 review:
   - P1-1: a failure in the first call the pack makes when Threads starts is not caught and could stop Threads at launch.
-  - P1-2: two hooks every build needs are strict, so any Threads build other than 457.0.0.57.74 fails the whole patch run.
+  - P1-2: two hooks every build needs are strict, so any Threads build other than 458.0.0.54.164 fails the whole patch run.
   - P1-3: "Disable analytics" sends Threads' uploads to a dead local address, which could cause endless retries.
   - P1-4: the hook at app start could be skipped on one code path.
   - P1-5: one patch picks a scratch register in a way that ignores catch handlers.
+  - New in 0.0.20: hard anchors in the default-on "Save photos and videos" text bridges, one single point of failure
+    in TreeModels, and "Fix notification setup crash" throws if Threads' legacy notification path is missing.
 
 ## How to build
 
-In Git Bash, from `packs/threads` (JDK 21, Android SDK, a GitHub token with `read:packages`):
+In Git Bash, from `packs/threads` (JDK 21 and the Android SDK; the patcher comes from Maven Central now, so no GitHub
+token is needed any more, and the two `GITHUB_*` exports below are harmless):
 
     export JAVA_HOME="C:/Users/thoma/.jdks/temurin-21.0.13" ANDROID_HOME="C:/Users/thoma/Android/Sdk"
     export GITHUB_ACTOR=xhyxfxxc GITHUB_TOKEN="$(gh auth token)"
-    ./gradlew :patches:generatePatchesList :patches:buildAndroid -Pversion=0.0.19-lynx.1 --no-daemon
+    ./gradlew :patches:generatePatchesList :patches:buildAndroid -Pversion=0.0.20-lynx.1 --no-daemon
 
-The bundle is written to `patches/build/release/patches-0.0.19-lynx.1.mpp`.
+The bundle is written to `patches/build/release/patches-0.0.20-lynx.1.mpp`.
 
 ## How to add it to Morphe Manager
 
