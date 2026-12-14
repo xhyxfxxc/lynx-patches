@@ -205,6 +205,10 @@ Full size profile pictures	完整大小的大頭貼照
 A profile picture you open on a profile shows full size, where you can zoom in and save it, instead of the small circle.	在個人檔案中開啟的大頭貼照會以完整大小顯示，而不是小圓圈，可以放大和儲存。
 Close	關閉
 Couldn't load the picture. Try again in a moment.	無法載入圖片。請稍後再試。
+Copy username	複製用戶名稱
+Copy bio	複製個人簡介
+Username copied	已複製用戶名稱
+Bio copied	已複製個人簡介
 Turn features on or off	開啟或關閉功能
 # Fotos und Videos speichern
 %1$d saved in lower quality than on Threads.	有 %1$d 個項目以低於 Threads 的畫質儲存。
@@ -269,6 +273,20 @@ Smallest	最小
 Video file name	影片檔案名稱
 Videos are named %1$s. Photos are always named %2$s followed by the date and time.	影片名稱為 %1$s。相片一律使用 %2$s 後接日期與時間命名。
 Videos go to %1$s and photos to %2$s.	影片儲存至 %1$s，相片儲存至 %2$s。
+Save the author with a video	儲存影片時一併儲存作者
+Save the post's text with a video	儲存影片時一併儲存貼文文字
+Saving a video also writes the poster's username into a text file.	儲存影片時，也會把發文者的使用者名稱寫入文字檔。
+Saving a video also writes the post's text and caption into a text file.	儲存影片時，也會把貼文的文字和說明寫入文字檔。
+The text file goes to %1$s and takes the video's name.	文字檔會存到 %1$s，並使用影片的名稱。
+Save replies with a video	儲存影片時一併儲存回覆
+Saving a video also writes the replies Threads has already loaded into a text file. Open the post before you save it, so its replies are loaded.	儲存影片時，也會把 Threads 已載入的回覆寫入文字檔。儲存前請先開啟貼文，讓它的回覆載入。
+Needs %1$s, which isn't in this build. Patch again with it selected to save replies.	需要 %1$s，但這個版本沒有。請選取它重新修補，才能儲存回覆。
+Maximum replies	回覆數量上限
+The text file lists at most %1$s of the replies Threads has already loaded, in Threads' order.	文字檔最多列出 Threads 已載入的回覆中的 %1$s 則，依照 Threads 的順序。
+Reply depth	回覆層數
+Replies to the post only	只有貼文的回覆
+Only replies to the post go in the text file.	文字檔只會放入貼文的回覆。
+Replies to the post, and the replies under them down to level %1$s. A reply's own replies are there only if you opened it in Threads.	貼文的回覆，以及其下直到第 %1$s 層的回覆。回覆底下的回覆，只有在你於 Threads 中開啟過該回覆時才會列入。
 Version code raised	已提高版本代碼
 The version number is set as high as Android allows, so Google Play won't offer Meta's updates over this build. Threads still sees its real version. To go back to stock Threads, uninstall this one first, which deletes Threads' data on this phone. Later HushThreads builds need Change version code too, or they won't install over this one.	版本號已設為 Android 允許的最高值，因此 Google Play 不會提供 Meta 的更新來覆蓋此版本。Threads 仍會辨識其實際版本。若要回到原版 Threads，請先解除安裝此版本；這會刪除手機上的 Threads 資料。後續 HushThreads 版本也必須使用「變更版本代碼」，否則無法覆蓋安裝。
 the raised version code	已提高的版本代碼
@@ -283,8 +301,13 @@ The name under the app's icon.	應用程式圖示下方顯示的名稱。
 the new app name	新的應用程式名稱
 Hide screenshots from Threads	不讓 Threads 偵測螢幕截圖
 Threads isn't told when you take a screenshot, so it can't log it or react to it.	截圖時不會通知 Threads，因此它無法記錄或回應截圖。
+Remove location from photos	移除相片中的位置資訊
+Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.	你發布的相片上傳時不會附上其中儲存的 GPS 位置和相機資訊。相片本身不會改變。
 Spoof SIM region	偽裝 SIM 卡地區
 Threads sees your SIM and network as the region picked below. Meta can still go by your connection and your account. Restart Threads to see the change.	Threads 會把你的 SIM 卡和網路視為下方所選的地區。Meta 仍可能依你的連線和帳號判斷。重新啟動 Threads 以查看變更。
+# context: Don't save recent searches: the Privacy switch and its summary. Recent is the list of recent searches under Search's search field; it's described here, not quoted, since its live label wasn't read in this language.
+Don't save recent searches	不儲存近期搜尋
+Accounts and words you search for stay out of your Recent list, in Search and in messages. Searches already there stay until you clear them.	你搜尋的帳號和字詞不會加入「搜尋」和訊息中的近期搜尋清單。已在清單中的搜尋會保留，直到你清除為止。
 SIM region	SIM 卡地區
 Full size photos	完整尺寸相片
 Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	相片會以 Threads 提供的最大尺寸載入，而非依螢幕選擇的尺寸。畫面會更清晰，但會使用更多流量。
@@ -316,6 +339,9 @@ Holding a post's text opens Copy text, on an opened post too, so you get the who
 Copy text and exact post times	複製文字與精確發文時間
 Show the date and time	顯示日期與時間
 Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format.	貼文和回覆會顯示發布的日期與時間，而不是 3 小時或 2 天，並採用手機的 12 或 24 小時制。
+# context: Show exact post times, second switch: its title and summary, under Show the date and time. 3h and 2d stand for the short "how long ago" Threads shows on a post; say it the way this language's Threads does, or describe it.
+Keep 3h or 2d too	同時保留 3 小時或 2 天
+With the switch above on, posts from the past week show 3h or 2d next to the date and time. Older posts show just the date and time.	開啟上方開關後，過去一週的貼文會在日期與時間旁顯示 3 小時或 2 天。較舊的貼文只顯示日期與時間。
 # Report a problem: the main page row and its summary. A tap opens a new GitHub bug report in the browser.
 Report a problem	回報問題
 Opens a GitHub report with your versions and settings filled in. Add what happened.	開啟已填入你的版本與設定的 GitHub 問題回報；請補充發生的情況。
@@ -380,6 +406,9 @@ Hide the share button	隱藏分享按鈕
 Takes the share button off posts and replies. Restart Threads to see the change.	移除貼文和回覆上的分享按鈕。重新啟動 Threads 以查看變更。
 Hide the save button	隱藏儲存按鈕
 Takes the save button off posts and replies, so you can't tap it by mistake. Restart Threads to see the change.	移除貼文和回覆上的儲存按鈕，以免誤觸。重新啟動 Threads 以查看變更。
+# context: Hold to repost: the Posts switch and its summary. Holding (a long press on) the repost button under a post reposts it at once instead of opening the quote composer; a tap still opens the repost menu.
+Hold to repost	長按即轉發
+Holding the repost button reposts right away instead of starting a quote. Tapping it works as before.	長按轉發按鈕會直接轉發，而不是開始引用。點按則和以前一樣。
 # The header logo switch under Appearance, then the row under Set when you patched for the launcher icon, and the launcher icon as one item of the list of what stays while HushThreads is paused
 Use the HushThreads logo	使用 HushThreads 標誌
 Shows the HushThreads logo at the top of your feed in place of the Threads logo. It doesn't spin while the feed refreshes. Restart Threads to see the change.	在動態頂端以 HushThreads 標誌取代 Threads 標誌。重新整理動態時不會旋轉。重新啟動 Threads 以查看變更。
@@ -391,17 +420,23 @@ Custom font	自訂字型
 Shows Threads' text in the font file you pick below. Icons keep their own font. Restart Threads to see the change.	以你在下方選擇的字型檔顯示 Threads 的文字。圖示會保留原本的字型。重新啟動 Threads 以查看變更。
 Font file	字型檔
 No font picked yet. Pick a .ttf or .otf file.	尚未選擇字型。請選擇 .ttf 或 .otf 檔案。
-A font file is picked. Tap to pick another.	已選擇字型檔。點一下即可選擇其他檔案。
-%1$s is picked. Tap to pick another.	已選擇 %1$s。點一下即可選擇其他檔案。
+A font file is picked. Tap to pick another, or hold to remove it.	已選擇字型檔。點一下即可選擇其他檔案，長按即可移除。
+%1$s is picked. Tap to pick another, or hold to remove it.	已選擇 %1$s。點一下即可選擇其他檔案，長按即可移除。
 Copying the font file	正在複製字型檔
 Font file saved. Restart Threads to see it.	字型檔已儲存。重新啟動 Threads 即可看到。
 Font file saved. Turn on Custom font to use it.	字型檔已儲存。開啟「自訂字型」即可使用。
 That file is too large to be a font. Nothing was changed.	該檔案太大，不可能是字型檔。未變更任何項目。
 That isn't a font file Android can use. Nothing was changed.	這不是 Android 可以使用的字型檔。未變更任何項目。
+Font file removed. Restart Threads to see the change.	字型檔已移除。重新啟動 Threads 即可看到變更。
+Font file removed.	字型檔已移除。
+Couldn't remove the font file. Try again.	無法移除字型檔。請再試一次。
 Hide interest prompts	隱藏興趣詢問
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	移除詢問你是否對貼文有興趣，或搜尋結果是否相關的卡片。不會替你作答。
 Hide the Activity badge	隱藏動態徽章
 Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	移除「動態」分頁上的紅點或數字，新的回覆和讚就不會顯示徽章。訊息會保留自己的徽章。重新啟動 Threads 以查看變更。
+# context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
+Hide notification prompts	隱藏開啟通知的提示
+Threads stops asking you to turn on notifications, in Activity and in your messages. Your notification settings stay as they are.	Threads 不會再於「動態」和你的訊息中請你開啟通知。你的通知設定維持不變。
 Floating tab bar	浮動分頁列
 The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.	分頁列會以圓角半透明的樣式浮在動態消息上方，目前所在的分頁會醒目顯示。向下捲動時會滑開，向上捲動時會回來。重新啟動 Threads 以查看變更。
 # The settings main page, laid out like HushGram's: the notice at the top (A red ! is the mark beside some switches. Meta is the company behind Threads), its Got it button, and the group names over the category cards. App is HushThreads' own settings.
@@ -435,3 +470,8 @@ It may ask for a video selfie or a photo of your ID. That's Meta's normal check.
 Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	等待期間不要建立新帳號，也別理會任何聲稱可以收費幫你找回帳號的人。
 When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	恢復使用後，如果不想再冒險，請關閉標有紅色 ! 的開關。
 Open Threads' help page	開啟 Threads 說明頁面
+Play videos once	影片只播放一次
+Videos stop at the end instead of starting over.	影片播完會停在結尾，不會重新開始播放。
+Notification setup fix	通知設定修正
+Threads' older way of signing up for notifications could crash on Android 12 and later. This fix stops that crash.	Threads 較舊的通知註冊方式在 Android 12 以上版本可能會當機。此修正可防止當機。
+the notification setup fix	通知設定修正

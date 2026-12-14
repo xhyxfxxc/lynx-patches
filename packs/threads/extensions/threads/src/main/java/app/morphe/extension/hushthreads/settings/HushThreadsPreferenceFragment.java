@@ -57,6 +57,7 @@ import java.util.Map;
 import java.util.Set;
 
 import app.morphe.extension.hushthreads.coexist.FamilySignatureTrust;
+import app.morphe.extension.hushthreads.download.SaveFolder;
 import app.morphe.extension.hushthreads.theme.CustomFont;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
@@ -320,6 +321,7 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         if (build.contains(PatchFamily.HIDE_ADS) || build.contains(PatchFamily.HIDE_SUGGESTED_USERS)
                 || build.contains(PatchFamily.HIDE_INTEREST_PROMPTS)
                 || build.contains(PatchFamily.RETURN_REFRESH) || build.contains(PatchFamily.VIDEO_AUTOPLAY)
+                || build.contains(PatchFamily.VIDEO_LOOPING)
                 || build.contains(PatchFamily.MAX_IMAGE_QUALITY) || build.contains(PatchFamily.SWIPE_TO_SEARCH)) {
             PreferenceCategory feed = category(screen, L10n.t("Feed"));
             if (build.contains(PatchFamily.HIDE_ADS)) feed.addPreference(toggle(context, Settings.HIDE_ADS, L10n.t("Hide ads"),
@@ -357,6 +359,10 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                 feed.addPreference(toggle(context, Settings.DISABLE_VIDEO_AUTOPLAY, L10n.t("Tap to play videos"),
                         L10n.t("Videos in your feed wait for a tap instead of playing as you scroll.")));
             }
+            if (build.contains(PatchFamily.VIDEO_LOOPING)) {
+                feed.addPreference(toggle(context, Settings.DISABLE_VIDEO_LOOPING, L10n.t("Play videos once"),
+                        L10n.t("Videos stop at the end instead of starting over.")));
+            }
             if (build.contains(PatchFamily.MAX_IMAGE_QUALITY)) {
                 feed.addPreference(toggle(context, Settings.MAX_IMAGE_QUALITY, L10n.t("Full size photos"),
                         L10n.t("Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.")));
@@ -370,7 +376,8 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
 
         if (build.contains(PatchFamily.SANITIZE_SHARING_LINKS) || build.contains(PatchFamily.EXTERNAL_BROWSER)
                 || build.contains(PatchFamily.DISABLE_ANALYTICS) || build.contains(PatchFamily.SCREENSHOT_DETECTION)
-                || build.contains(PatchFamily.SPOOF_SIM_REGION)) {
+                || build.contains(PatchFamily.STRIP_PHOTO_METADATA) || build.contains(PatchFamily.SPOOF_SIM_REGION)
+                || build.contains(PatchFamily.DONT_SAVE_RECENT_SEARCHES)) {
             PreferenceCategory privacy = category(screen, L10n.t("Privacy"));
             if (build.contains(PatchFamily.SANITIZE_SHARING_LINKS)) {
                 privacy.addPreference(toggle(context, Settings.SANITIZE_SHARING_LINKS,
@@ -411,11 +418,24 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                         L10n.t("Hide screenshots from Threads"),
                         L10n.t("Threads isn't told when you take a screenshot, so it can't log it or react to it.")));
             }
+            if (build.contains(PatchFamily.STRIP_PHOTO_METADATA)) {
+                privacy.addPreference(toggle(context, Settings.STRIP_PHOTO_METADATA,
+                        L10n.t("Remove location from photos"),
+                        L10n.t("Photos you post go up without the GPS location and camera details saved in them. "
+                            + "The picture itself doesn't change.")));
+            }
             if (build.contains(PatchFamily.SPOOF_SIM_REGION)) {
                 privacy.addPreference(toggle(context, Settings.SPOOF_SIM_REGION, L10n.t("Spoof SIM region"),
                         L10n.t("Threads sees your SIM and network as the region picked below. Meta can still go by "
                             + "your connection and your account. Restart Threads to see the change.")));
                 privacy.addPreference(SimRegionRows.regionRow(context));
+            }
+            if (build.contains(PatchFamily.DONT_SAVE_RECENT_SEARCHES)) {
+                // Read on each search, so no restart line.
+                privacy.addPreference(toggle(context, Settings.DONT_SAVE_RECENT_SEARCHES,
+                        L10n.t("Don't save recent searches"),
+                        L10n.t("Accounts and words you search for stay out of your Recent list, in Search and in "
+                            + "messages. Searches already there stay until you clear them.")));
             }
         }
 
@@ -449,6 +469,27 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
             downloads.addPreference(SaveSettingsRows.qualityRow(context));
             downloads.addPreference(SaveSettingsRows.folderRow(context));
             downloads.addPreference(SaveSettingsRows.fileNameRow(context));
+            // A saved video's text file, named like the video. The folder row keeps the summaries
+            // naming its folder under Documents.
+            String leaf = SaveFolder.leaf();
+            downloads.addPreference(toggle(context, Settings.SAVE_POST_AUTHOR, L10n.t("Save the author with a video"),
+                    SaveSettingsRows.textFileSummary(Settings.SAVE_POST_AUTHOR.key, leaf)));
+            downloads.addPreference(toggle(context, Settings.SAVE_POST_TEXT, L10n.t("Save the post's text with a video"),
+                    SaveSettingsRows.textFileSummary(Settings.SAVE_POST_TEXT.key, leaf)));
+            // The replies are the ones Filter comments' hook kept, so without it the switch and
+            // its two rows stay greyed out and say why.
+            boolean replies = build.contains(PatchFamily.FILTER_COMMENTS);
+            Toggle repliesRow = (Toggle) toggle(context, Settings.SAVE_POST_REPLIES, L10n.t("Save replies with a video"),
+                    replies ? SaveSettingsRows.textFileSummary(Settings.SAVE_POST_REPLIES.key, leaf)
+                            : SaveSettingsRows.needsFilterComments());
+            repliesRow.unavailable = !replies;
+            downloads.addPreference(repliesRow);
+            ListPreference limit = SaveSettingsRows.replyLimitRow(context, replies);
+            downloads.addPreference(limit);
+            limit.setDependency(Settings.SAVE_POST_REPLIES.key);
+            ListPreference depth = SaveSettingsRows.replyDepthRow(context, replies);
+            downloads.addPreference(depth);
+            depth.setDependency(Settings.SAVE_POST_REPLIES.key);
             saves = new SaveSettingsRows.Saves(downloads);
         }
 
@@ -456,6 +497,7 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                 || build.contains(PatchFamily.CUSTOM_FONT) || build.contains(PatchFamily.HIDE_INSTAGRAM_BUTTON)
                 || build.contains(PatchFamily.HIDE_CREATE_GROUP_BUTTON)
                 || build.contains(PatchFamily.HIDE_ACTIVITY_BADGE)
+                || build.contains(PatchFamily.HIDE_NOTIFICATION_PROMPTS)
                 || build.contains(PatchFamily.FLOATING_TAB_BAR)
                 || build.contains(PatchFamily.HIDE_GHOST_POST_BUBBLES)
                 || build.contains(PatchFamily.FULL_SIZE_PROFILE_PICTURES)) {
@@ -495,6 +537,13 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                         L10n.t("Takes the red dot or number off the Activity tab, so new replies and likes don't show a "
                             + "badge. Messages keep theirs. Restart Threads to see the change.")));
             }
+            if (build.contains(PatchFamily.HIDE_NOTIFICATION_PROMPTS)) {
+                // Read each time Threads decides on a prompt, so no restart line.
+                appearance.addPreference(toggle(context, Settings.HIDE_NOTIFICATION_PROMPTS,
+                        L10n.t("Hide notification prompts"),
+                        L10n.t("Threads stops asking you to turn on notifications, in Activity and in your messages. "
+                            + "Your notification settings stay as they are.")));
+            }
             if (build.contains(PatchFamily.FLOATING_TAB_BAR)) {
                 appearance.addPreference(toggle(context, Settings.FLOATING_TAB_BAR, L10n.t("Floating tab bar"),
                         L10n.t("The tab bar floats over your feed as a rounded, see-through bar, with the tab "
@@ -524,6 +573,11 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
             posts.addPreference(toggle(context, Settings.EXACT_POST_TIMES, L10n.t("Show the date and time"),
                     L10n.t("Posts and replies show the date and time they went up instead of 3h or 2d, "
                         + "in your phone's 12 or 24-hour format.")));
+            SwitchPreference keepShort = toggle(context, Settings.EXACT_POST_TIMES_KEEP_SHORT, L10n.t("Keep 3h or 2d too"),
+                    L10n.t("With the switch above on, posts from the past week show 3h or 2d next to the date "
+                        + "and time. Older posts show just the date and time."));
+            posts.addPreference(keepShort);
+            keepShort.setDependency(Settings.EXACT_POST_TIMES.key);
         }
 
         if (build.contains(PatchFamily.HIDE_POST_BUTTONS)) {
@@ -538,6 +592,11 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
             posts.addPreference(toggle(context, Settings.HIDE_SAVE_BUTTON, L10n.t("Hide the save button"),
                     L10n.t("Takes the save button off posts and replies, so you can't tap it by mistake. "
                         + "Restart Threads to see the change.")));
+        }
+        if (build.contains(PatchFamily.HOLD_TO_REPOST)) {
+            posts.addPreference(toggle(context, Settings.HOLD_TO_REPOST, L10n.t("Hold to repost"),
+                    L10n.t("Holding the repost button reposts right away instead of starting a quote. "
+                        + "Tapping it works as before.")));
         }
 
         // In every build: Android checks Threads' links against Meta's signing key, which no
@@ -566,6 +625,7 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         ReleaseCheck.watch(this);
 
         if (build.contains(PatchFamily.REMOVE_AD_ID) || build.contains(PatchFamily.RESTORE_TRUST)
+                || build.contains(PatchFamily.PUSH_REGISTRATION)
                 || build.contains(PatchFamily.VERSION_CODE) || build.contains(PatchFamily.REMOVE_SHARE_TARGETS)
                 || build.contains(PatchFamily.CHANGE_PACKAGE_NAME) || build.contains(PatchFamily.CHANGE_APP_NAME)
                 || build.contains(PatchFamily.CUSTOM_LAUNCHER_ICON)) {
@@ -596,6 +656,12 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                 patched.addPreference(mark(info(context, L10n.t("Re-signed build fix"),
                         L10n.t("Some Threads screens check who signed the app and fail on a patched one. This fix "
                             + "makes them open again.")),
+                        SettingsIcons.BUILD));
+            }
+            if (build.contains(PatchFamily.PUSH_REGISTRATION)) {
+                patched.addPreference(mark(info(context, L10n.t("Notification setup fix"),
+                        L10n.t("Threads' older way of signing up for notifications could crash on Android 12 and "
+                            + "later. This fix stops that crash.")),
                         SettingsIcons.BUILD));
             }
             if (build.contains(PatchFamily.VERSION_CODE)) {
@@ -1072,12 +1138,15 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                 + "then Open by default."));
     }
 
-    /** What the font file row says when nothing is running: the picked file's name, or how to pick one. */
+    /**
+     * What the font file row says when nothing is running: the picked file's name and how to remove
+     * it, or how to pick one.
+     */
     static String fontFileSummary(Context context) {
         String name = CustomFont.keptName(context);
         if (name == null) return L10n.t("No font picked yet. Pick a .ttf or .otf file.");
-        if (name.isEmpty()) return L10n.t("A font file is picked. Tap to pick another.");
-        return L10n.f("%1$s is picked. Tap to pick another.", L10n.isolate(name));
+        if (name.isEmpty()) return L10n.t("A font file is picked. Tap to pick another, or hold to remove it.");
+        return L10n.f("%1$s is picked. Tap to pick another, or hold to remove it.", L10n.isolate(name));
     }
 
     /**
@@ -1143,11 +1212,13 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         return ScreenColors::recoveryAction;
     }
 
-    /** The quality row says what its choice does, where the shared page would show only its name. */
+    /** The save rows say what their choice does, where the shared page would show only its name. */
     @Override
     protected void updateListPreferenceSummary(ListPreference listPreference, Setting<?> setting) {
         if (listPreference instanceof SaveSettingsRows.QualityRow) {
             ((SaveSettingsRows.QualityRow) listPreference).showSummary();
+        } else if (listPreference instanceof SaveSettingsRows.ReplyChoiceRow) {
+            ((SaveSettingsRows.ReplyChoiceRow) listPreference).showSummary();
         } else {
             super.updateListPreferenceSummary(listPreference, setting);
         }
@@ -1180,31 +1251,40 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         else if (setting == Settings.HIDE_INTEREST_PROMPTS) icon = SettingsIcons.HELP;
         else if (setting == Settings.BLOCK_RETURN_REFRESH) icon = SettingsIcons.BOOKMARK;
         else if (setting == Settings.RETURN_REFRESH_NO_LIMIT) icon = SettingsIcons.CLOCK;
-        else if (setting == Settings.DISABLE_VIDEO_AUTOPLAY || setting == Settings.DOWNLOAD_COMPATIBLE) icon = SettingsIcons.PLAY;
+        else if (setting == Settings.DISABLE_VIDEO_AUTOPLAY || setting == Settings.DISABLE_VIDEO_LOOPING
+                || setting == Settings.DOWNLOAD_COMPATIBLE) icon = SettingsIcons.PLAY;
         else if (setting == Settings.MAX_IMAGE_QUALITY) icon = SettingsIcons.PHOTO;
         else if (setting == Settings.DISABLE_SWIPE_TO_SEARCH) icon = SettingsIcons.SEARCH;
         else if (setting == Settings.SANITIZE_SHARING_LINKS) icon = SettingsIcons.LINKS;
         else if (setting == Settings.OPEN_LINKS_EXTERNALLY) icon = SettingsIcons.OPENING;
         else if (setting == Settings.DISABLE_ANALYTICS) icon = SettingsIcons.ANALYTICS;
         else if (setting == Settings.DISABLE_SCREENSHOT_DETECTION) icon = SettingsIcons.SCREENSHOT;
+        else if (setting == Settings.STRIP_PHOTO_METADATA) icon = SettingsIcons.PHOTO;
         else if (setting == Settings.SPOOF_SIM_REGION) icon = SettingsIcons.SIM_CARD;
+        else if (setting == Settings.DONT_SAVE_RECENT_SEARCHES) icon = SettingsIcons.SEARCH;
         else if (setting == Settings.SAVE_MEDIA) icon = SettingsIcons.DOWNLOADS;
+        else if (setting == Settings.SAVE_POST_AUTHOR) icon = SettingsIcons.PERSON;
+        else if (setting == Settings.SAVE_POST_TEXT) icon = SettingsIcons.CHAT;
+        else if (setting == Settings.SAVE_POST_REPLIES) icon = SettingsIcons.CHAT;
         else if (setting == Settings.PURE_BLACK) icon = SettingsIcons.MOON;
         else if (setting == Settings.HEADER_LOGO) icon = SettingsIcons.APPEARANCE;
         else if (setting == Settings.CUSTOM_FONT) icon = SettingsIcons.APPEARANCE;
         else if (setting == Settings.HIDE_INSTAGRAM_BUTTON) icon = SettingsIcons.CAMERA;
         else if (setting == Settings.HIDE_CREATE_GROUP_BUTTON) icon = SettingsIcons.SHARE;
         else if (setting == Settings.HIDE_ACTIVITY_BADGE) icon = SettingsIcons.HEART;
+        else if (setting == Settings.HIDE_NOTIFICATION_PROMPTS) icon = SettingsIcons.BLOCK;
         else if (setting == Settings.FLOATING_TAB_BAR) icon = SettingsIcons.APPEARANCE;
         else if (setting == Settings.HIDE_GHOST_POST_BUBBLES) icon = SettingsIcons.CHAT;
         else if (setting == Settings.FULL_SIZE_PROFILE_PICTURES) icon = SettingsIcons.PERSON;
         else if (setting == Settings.COPY_TEXT) icon = SettingsIcons.CHAT;
         else if (setting == Settings.EXACT_POST_TIMES) icon = SettingsIcons.CALENDAR;
+        else if (setting == Settings.EXACT_POST_TIMES_KEEP_SHORT) icon = SettingsIcons.CLOCK;
         else if (setting == Settings.HIDE_LIKE_BUTTON) icon = SettingsIcons.HEART;
         else if (setting == Settings.HIDE_REPLY_BUTTON) icon = SettingsIcons.CHAT;
         else if (setting == Settings.HIDE_REPOST_BUTTON) icon = SettingsIcons.UPDATES;
         else if (setting == Settings.HIDE_SHARE_BUTTON) icon = SettingsIcons.SHARE;
         else if (setting == Settings.HIDE_SAVE_BUTTON) icon = SettingsIcons.BOOKMARK;
+        else if (setting == Settings.HOLD_TO_REPOST) icon = SettingsIcons.UPDATES;
         else if (setting == Settings.CHECK_FOR_RELEASES) icon = SettingsIcons.UPDATES;
         mark(preference, icon);
         return preference;
@@ -1345,8 +1425,25 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
 
     /** A switch row, which a screen reader calls a switch and reads as on or off. */
     static final class Toggle extends SwitchPreference {
+        /**
+         * Set for a switch that needs a patch this build doesn't have. The shared page enables
+         * every row it syncs, so the row answers greyed out here instead, and its summary says
+         * what it needs.
+         */
+        boolean unavailable;
+
         Toggle(Context context) {
             super(context);
+        }
+
+        /** Whether [row] is a switch greyed out for a patch this build doesn't have. */
+        static boolean unavailable(Preference row) {
+            return row instanceof Toggle && ((Toggle) row).unavailable;
+        }
+
+        @Override
+        public boolean isEnabled() {
+            return !unavailable && super.isEnabled();
         }
 
         @Override
@@ -1453,7 +1550,7 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
         }
     }
 
-    /** Export settings or Import settings. */
+    /** Export settings, Import settings or Font file. */
     static final class BackupRow extends SettingsBackupPreference {
         BackupRow(HushThreadsPreferenceFragment page, Context context, int action, String title, String summary) {
             super(page, context, action, title, summary);
@@ -1500,7 +1597,7 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                 info.setClickable(true);
                 info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
             }
-            // The list is long-clickable for the one row that hides on a press and hold, and it
+            // The list is long-clickable for the rows with a press and hold of their own, and it
             // hands that to every row it describes. Only a row with a long press keeps it.
             boolean holds = preference.isEnabled() && longPressOf(preference) != null;
             info.setLongClickable(holds);
@@ -1540,6 +1637,7 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
 
         @Nullable
         static Runnable longPressOf(Object preference) {
+            if (preference instanceof SettingsBackupPreference) return ((SettingsBackupPreference) preference).longPress();
             return preference instanceof Row ? ((Row) preference).longPress : null;
         }
 

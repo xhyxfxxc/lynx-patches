@@ -200,6 +200,10 @@ Full size profile pictures	Fotos de perfil em tamanho real
 A profile picture you open on a profile shows full size, where you can zoom in and save it, instead of the small circle.	Uma foto de perfil que você abre em um perfil aparece em tamanho real em vez do círculo pequeno, e dá para ampliar e salvar.
 Close	Fechar
 Couldn't load the picture. Try again in a moment.	Não foi possível carregar a imagem. Tente de novo daqui a pouco.
+Copy username	Copiar nome de usuário
+Copy bio	Copiar bio
+Username copied	Nome de usuário copiado
+Bio copied	Bio copiada
 Turn features on or off	Ative ou desative recursos
 # Salvar fotos e vídeos
 %1$d saved in lower quality than on Threads.	%1$d salvos com qualidade menor que no Threads.
@@ -264,6 +268,20 @@ Smallest	A menor
 Video file name	Nome do arquivo de vídeo
 Videos are named %1$s. Photos are always named %2$s followed by the date and time.	Os vídeos serão nomeados como %1$s. As fotos sempre recebem o nome %2$s seguido da data e da hora.
 Videos go to %1$s and photos to %2$s.	Os vídeos vão para %1$s e as fotos para %2$s.
+Save the author with a video	Salvar o autor com o vídeo
+Save the post's text with a video	Salvar o texto da publicação com o vídeo
+Saving a video also writes the poster's username into a text file.	Ao salvar um vídeo, o nome de usuário de quem o publicou também é gravado em um arquivo de texto.
+Saving a video also writes the post's text and caption into a text file.	Ao salvar um vídeo, o texto e a legenda da publicação também são gravados em um arquivo de texto.
+The text file goes to %1$s and takes the video's name.	O arquivo de texto vai para %1$s e recebe o nome do vídeo.
+Save replies with a video	Salvar as respostas com o vídeo
+Saving a video also writes the replies Threads has already loaded into a text file. Open the post before you save it, so its replies are loaded.	Ao salvar um vídeo, as respostas que o Threads já carregou também são gravadas em um arquivo de texto. Abra a publicação antes de salvá-la, para que as respostas sejam carregadas.
+Needs %1$s, which isn't in this build. Patch again with it selected to save replies.	Precisa de %1$s, que não está nesta build. Faça o patch de novo com ele selecionado para salvar as respostas.
+Maximum replies	Máximo de respostas
+The text file lists at most %1$s of the replies Threads has already loaded, in Threads' order.	O arquivo de texto lista no máximo %1$s das respostas que o Threads já carregou, na ordem do Threads.
+Reply depth	Profundidade das respostas
+Replies to the post only	Só as respostas à publicação
+Only replies to the post go in the text file.	Só as respostas à publicação vão para o arquivo de texto.
+Replies to the post, and the replies under them down to level %1$s. A reply's own replies are there only if you opened it in Threads.	As respostas à publicação e as que estão abaixo delas até o nível %1$s. As respostas de uma resposta só aparecem se você a abriu no Threads.
 Version code raised	Código de versão aumentado
 The version number is set as high as Android allows, so Google Play won't offer Meta's updates over this build. Threads still sees its real version. To go back to stock Threads, uninstall this one first, which deletes Threads' data on this phone. Later HushThreads builds need Change version code too, or they won't install over this one.	O número da versão está no máximo que o Android permite, então o Google Play não oferece as atualizações da Meta sobre esta versão. O Threads continua vendo sua versão real. Para voltar ao Threads original, desinstale este primeiro, o que apaga os dados do Threads neste celular. As próximas versões do HushThreads também precisam de Change version code, ou não serão instaladas sobre esta.
 the raised version code	o código de versão aumentado
@@ -278,8 +296,13 @@ The name under the app's icon.	O nome embaixo do ícone do app.
 the new app name	o novo nome do app
 Hide screenshots from Threads	Esconder capturas de tela do Threads
 Threads isn't told when you take a screenshot, so it can't log it or react to it.	O Threads não fica sabendo quando você faz uma captura de tela, então não pode registrá-la nem reagir a ela.
+Remove location from photos	Remover a localização das fotos
+Photos you post go up without the GPS location and camera details saved in them. The picture itself doesn't change.	As fotos que você publica são enviadas sem a localização GPS e os dados da câmera salvos nelas. A imagem em si não muda.
 Spoof SIM region	Falsificar região do chip
 Threads sees your SIM and network as the region picked below. Meta can still go by your connection and your account. Restart Threads to see the change.	O Threads vê seu chip e sua rede como da região escolhida abaixo. A Meta ainda pode se basear na sua conexão e na sua conta. Reinicie o Threads para ver a mudança.
+# context: Don't save recent searches: the Privacy switch and its summary. Recent is the list of recent searches under Search's search field; it's described here, not quoted, since its live label wasn't read in this language.
+Don't save recent searches	Não salvar pesquisas recentes
+Accounts and words you search for stay out of your Recent list, in Search and in messages. Searches already there stay until you clear them.	As contas e palavras que você pesquisa ficam fora da sua lista de pesquisas recentes, na pesquisa e nas mensagens. As pesquisas que já estão lá continuam até você limpá-las.
 SIM region	Região do chip
 Full size photos	Fotos em tamanho original
 Photos load at the largest size Threads has, not one picked for your screen. They look sharper and use more data.	As fotos carregam no maior tamanho que o Threads tem, não em um escolhido para a sua tela. Ficam mais nítidas e usam mais dados.
@@ -311,6 +334,9 @@ Holding a post's text opens Copy text, on an opened post too, so you get the who
 Copy text and exact post times	Copiar texto e horário exato das publicações
 Show the date and time	Mostrar a data e a hora
 Posts and replies show the date and time they went up instead of 3h or 2d, in your phone's 12 or 24-hour format.	Publicações e respostas mostram a data e a hora em que foram publicadas, em vez de há quanto tempo, no formato de 12 ou 24 horas do seu celular.
+# context: Show exact post times, second switch: its title and summary, under Show the date and time. 3h and 2d stand for the short "how long ago" Threads shows on a post; say it the way this language's Threads does, or describe it.
+Keep 3h or 2d too	Mostrar também há quanto tempo
+With the switch above on, posts from the past week show 3h or 2d next to the date and time. Older posts show just the date and time.	Com a opção acima ativada, publicações da última semana mostram há quanto tempo foram publicadas ao lado da data e da hora. As mais antigas mostram só a data e a hora.
 # Report a problem: the main page row and its summary. A tap opens a new GitHub bug report in the browser.
 Report a problem	Relatar um problema
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Abre um relato no GitHub com suas versões e configurações já preenchidas. Conte o que aconteceu.
@@ -375,6 +401,9 @@ Hide the share button	Ocultar o botão de compartilhar
 Takes the share button off posts and replies. Restart Threads to see the change.	Remove o botão de compartilhar dos posts e respostas. Reinicie o Threads para ver a mudança.
 Hide the save button	Ocultar o botão de salvar
 Takes the save button off posts and replies, so you can't tap it by mistake. Restart Threads to see the change.	Remove o botão de salvar dos posts e respostas, para você não tocar nele sem querer. Reinicie o Threads para ver a mudança.
+# context: Hold to repost: the Posts switch and its summary. Holding (a long press on) the repost button under a post reposts it at once instead of opening the quote composer; a tap still opens the repost menu.
+Hold to repost	Segurar para repostar
+Holding the repost button reposts right away instead of starting a quote. Tapping it works as before.	Segurar o botão de repostar reposta na hora em vez de começar uma citação. Tocar nele funciona como antes.
 # The header logo switch under Appearance, then the row under Set when you patched for the launcher icon, and the launcher icon as one item of the list of what stays while HushThreads is paused
 Use the HushThreads logo	Usar o logotipo do HushThreads
 Shows the HushThreads logo at the top of your feed in place of the Threads logo. It doesn't spin while the feed refreshes. Restart Threads to see the change.	Mostra o logotipo do HushThreads no topo do feed no lugar do logotipo do Threads. Ele não gira enquanto o feed atualiza. Reinicie o Threads para ver a mudança.
@@ -386,17 +415,23 @@ Custom font	Fonte personalizada
 Shows Threads' text in the font file you pick below. Icons keep their own font. Restart Threads to see the change.	Mostra o texto do Threads com o arquivo de fonte que você escolher abaixo. Os ícones mantêm a própria fonte. Reinicie o Threads para ver a mudança.
 Font file	Arquivo de fonte
 No font picked yet. Pick a .ttf or .otf file.	Nenhuma fonte escolhida ainda. Escolha um arquivo .ttf ou .otf.
-A font file is picked. Tap to pick another.	Há um arquivo de fonte escolhido. Toque para escolher outro.
-%1$s is picked. Tap to pick another.	%1$s está escolhido. Toque para escolher outro.
+A font file is picked. Tap to pick another, or hold to remove it.	Há um arquivo de fonte escolhido. Toque para escolher outro ou mantenha pressionado para remover.
+%1$s is picked. Tap to pick another, or hold to remove it.	%1$s está escolhido. Toque para escolher outro ou mantenha pressionado para remover.
 Copying the font file	Copiando o arquivo de fonte
 Font file saved. Restart Threads to see it.	Arquivo de fonte salvo. Reinicie o Threads para ver.
 Font file saved. Turn on Custom font to use it.	Arquivo de fonte salvo. Ative Fonte personalizada para usar.
 That file is too large to be a font. Nothing was changed.	Esse arquivo é grande demais para ser uma fonte. Nada foi alterado.
 That isn't a font file Android can use. Nothing was changed.	Esse não é um arquivo de fonte que o Android consiga usar. Nada foi alterado.
+Font file removed. Restart Threads to see the change.	Arquivo de fonte removido. Reinicie o Threads para ver.
+Font file removed.	Arquivo de fonte removido.
+Couldn't remove the font file. Try again.	Não foi possível remover o arquivo de fonte. Tente de novo.
 Hide interest prompts	Ocultar perguntas de interesse
 Takes away the cards that ask if you're interested in a post, or if search results were relevant. Nothing is answered for you.	Remove os cards que perguntam se você tem interesse em um post ou se os resultados da pesquisa foram relevantes. Nada é respondido por você.
 Hide the Activity badge	Ocultar o selo de Atividade
 Takes the red dot or number off the Activity tab, so new replies and likes don't show a badge. Messages keep theirs. Restart Threads to see the change.	Tira o ponto vermelho ou o número da aba Atividade, para que novas respostas e curtidas não mostrem um selo. As mensagens mantêm o delas. Reinicie o Threads para ver a mudança.
+# context: Hide notification prompts: the Appearance switch and its summary. Threads' prompts that ask you to turn on notifications ("Your notifications are off", "Turn on") stop showing in the Activity tab and in chats; the phone's notification settings and Threads' own are not changed. Activity is the tab's name as the app shows it in this language.
+Hide notification prompts	Ocultar pedidos de notificações
+Threads stops asking you to turn on notifications, in Activity and in your messages. Your notification settings stay as they are.	O Threads para de pedir que você ative as notificações, na Atividade e nas suas mensagens. Suas configurações de notificação ficam como estão.
 Floating tab bar	Barra de abas flutuante
 The tab bar floats over your feed as a rounded, see-through bar, with the tab you're on highlighted. It slides away as you scroll down and comes back when you scroll up. Restart Threads to see the change.	A barra de abas flutua sobre o seu feed como uma barra arredondada e translúcida, com a aba em que você está destacada. Ela some quando você rola para baixo e volta quando você rola para cima. Reinicie o Threads para ver a mudança.
 # The settings main page, laid out like HushGram's: the notice at the top (A red ! is the mark beside some switches. Meta is the company behind Threads), its Got it button, and the group names over the category cards. App is HushThreads' own settings.
@@ -430,3 +465,8 @@ It may ask for a video selfie or a photo of your ID. That's Meta's normal check.
 Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.	Não crie uma conta nova enquanto espera e ignore quem oferecer recuperar sua conta em troca de dinheiro.
 When you're back in, turn off the switches marked with a red ! if you'd rather not risk it again.	Quando voltar a entrar, desative as chaves marcadas com um ! vermelho se preferir não correr o risco de novo.
 Open Threads' help page	Abrir a página de ajuda do Threads
+Play videos once	Reproduzir vídeos uma vez
+Videos stop at the end instead of starting over.	Os vídeos param no fim em vez de recomeçar.
+Notification setup fix	Correção da configuração de notificações
+Threads' older way of signing up for notifications could crash on Android 12 and later. This fix stops that crash.	O jeito antigo do Threads de se registrar para notificações podia travar no Android 12 e versões mais novas. Esta correção evita isso.
+the notification setup fix	a correção da configuração de notificações

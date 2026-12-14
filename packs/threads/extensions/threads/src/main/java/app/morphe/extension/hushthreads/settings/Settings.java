@@ -80,6 +80,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushthreads_disable_video_autoplay", FALSE);
 
     /**
+     * Videos play once: a video that reaches its end stops there instead of starting over
+     * ({@link app.morphe.extension.hushthreads.feed.VideoLooping}).
+     */
+    public static final BooleanSetting DISABLE_VIDEO_LOOPING =
+            new BooleanSetting("hushthreads_disable_video_looping", FALSE);
+
+    /**
      * Photos load at the largest size the server sent instead of the one closest to the screen's
      * width ({@link app.morphe.extension.hushthreads.feed.ImageQuality}).
      */
@@ -124,6 +131,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushthreads_disable_screenshot_detection", FALSE);
 
     /**
+     * Photos you post reach Meta without the location and camera details saved in them: a JPEG is
+     * uploaded as a copy without its Exif, XMP and the rest, orientation kept, and the camera
+     * details and GPS position Threads reads when a photo is added to a post are left out
+     * ({@link app.morphe.extension.hushthreads.misc.PhotoMetadata}).
+     */
+    public static final BooleanSetting STRIP_PHOTO_METADATA =
+            new BooleanSetting("hushthreads_strip_photo_metadata", FALSE);
+
+    /**
      * Threads' reads of the SIM's and the network's country, network code and carrier answer the
      * region picked in {@link app.morphe.extension.hushthreads.misc.SimRegions#REGION}
      * ({@link app.morphe.extension.hushthreads.misc.SimRegion}). Threads keeps what it read for the
@@ -131,6 +147,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting SPOOF_SIM_REGION =
             new BooleanSetting("hushthreads_spoof_sim_region", FALSE, true);
+
+    /**
+     * A search result you open or a word you search for isn't added to Search's Recent list, in
+     * Search or in messages, and Meta's servers aren't told about it
+     * ({@link app.morphe.extension.hushthreads.search.RecentSearches}). Searches already there stay.
+     * Each search reads it, so no restart is needed.
+     */
+    public static final BooleanSetting DONT_SAVE_RECENT_SEARCHES =
+            new BooleanSetting("hushthreads_dont_save_recent_searches", FALSE);
 
     /**
      * Dark mode's background is pure black instead of Threads' dark gray. Threads builds its colors
@@ -180,6 +205,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushthreads_hide_activity_badge", FALSE, true);
 
     /**
+     * Threads' "Turn on notifications" prompts stay away, in Activity and the promotions Meta sends
+     * in chat and as sheets, without touching the notification permission or push registration
+     * ({@link app.morphe.extension.hushthreads.notifications.NotificationPrompts}). Threads asks each
+     * time it decides on one, so a change applies to the next prompt.
+     */
+    public static final BooleanSetting HIDE_NOTIFICATION_PROMPTS =
+            new BooleanSetting("hushthreads_hide_notification_prompts", FALSE);
+
+    /**
      * The bottom tab bar floats over the feed as a rounded, see-through pill, with the tab you're
      * on highlighted, and slides away while you scroll down
      * ({@link app.morphe.extension.hushthreads.tabs.FloatingTabBar}). The tabs screen keeps the
@@ -225,6 +259,26 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushthreads_download_compatible", FALSE);
 
     /**
+     * A saved video gets a text file with the poster's username, in Documents under the save
+     * folder's name and the video's own name ({@code download.PostTextFile}). Off by default, so
+     * an update writes no file nobody asked for.
+     */
+    public static final BooleanSetting SAVE_POST_AUTHOR =
+            new BooleanSetting("hushthreads_save_post_poster", FALSE);
+
+    /** The same text file holds the post's own text and its caption. Off by default. */
+    public static final BooleanSetting SAVE_POST_TEXT =
+            new BooleanSetting("hushthreads_save_post_text", FALSE);
+
+    /**
+     * The same text file lists the replies Threads already loaded for the post, kept by Filter
+     * comments' hook ({@link app.morphe.extension.hushthreads.comments.LoadedReplies}) only while
+     * this is on. Off by default. A build without Filter comments greys it out.
+     */
+    public static final BooleanSetting SAVE_POST_REPLIES =
+            new BooleanSetting("hushthreads_save_post_replies", FALSE);
+
+    /**
      * The like button under posts and replies isn't drawn
      * ({@link app.morphe.extension.hushthreads.feed.PostButtons}). Threads keeps a row it has
      * drawn, so a change waits for a restart.
@@ -265,6 +319,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushthreads_hide_save_button", FALSE, true);
 
     /**
+     * Holding the repost button under a post reposts it the way the repost menu's Repost row does,
+     * instead of starting a quote ({@link app.morphe.extension.hushthreads.feed.HoldToRepost}). The
+     * hold reads it each time, so a change applies to the next hold.
+     */
+    public static final BooleanSetting HOLD_TO_REPOST =
+            new BooleanSetting("hushthreads_hold_to_repost", FALSE);
+
+    /**
      * Holding a post's text opens Threads' Copy text sheet, on an opened post too, in place of a
      * press that does nothing or Threads' word selection
      * ({@link app.morphe.extension.hushthreads.feed.CopyText}). The settings patch carries its
@@ -281,6 +343,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting EXACT_POST_TIMES =
             new BooleanSetting("hushthreads_exact_post_times", FALSE);
+
+    /**
+     * With {@link #EXACT_POST_TIMES} on, a post from the past week keeps Threads' "3h" or "2d" in
+     * front of the date and time, and an older one shows the date and time alone
+     * ({@link app.morphe.extension.hushthreads.feed.PostTime#recent}). Read each time a header is
+     * drawn, so no restart is needed.
+     */
+    public static final BooleanSetting EXACT_POST_TIMES_KEEP_SHORT =
+            new BooleanSetting("hushthreads_exact_post_times_keep_short", FALSE);
 
     /**
      * Once a day, when Threads starts, ask api.github.com whether a newer HushThreads release is

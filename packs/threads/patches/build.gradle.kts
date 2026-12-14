@@ -222,6 +222,12 @@ fun signBundle(bundle: File, privateKey: String?, publicKey: String) {
  * way to move compressed bytes across without decoding them. That makes the output differ from
  * what the plugin first wrote, which does not matter: what matters is that two runs of this
  * produce the same bytes, and they do, because nothing here reads a clock.
+ *
+ * <p>Every entry the jar came with also gets the manifest entry's time (the identity entry keeps
+ * its own fixed one). Gradle writes all of the jar's entries at
+ * one fixed time, but the patches plugin (2.2.0 and later) adds META-INF/morphe/patch-classes to
+ * the finished jar stamped with the clock, which kept the build time in the bundle and gave two
+ * builds of one commit different hashes.
  */
 fun pinBundleTimestamp(bundle: File, epochSeconds: Long, source: BuildSourceSnapshot) {
     val stampMillis = epochSeconds * 1000L
@@ -275,13 +281,14 @@ fun pinBundleTimestamp(bundle: File, epochSeconds: Long, source: BuildSourceSnap
     contents[identityName] = "$schema\n$payloadHash\n".toByteArray(Charsets.US_ASCII)
     times[identityName] = 0L
     methods[identityName] = ZipEntry.DEFLATED
+    val entryTime = times.getValue(manifestName)
 
     val rebuilt = ByteArrayOutputStream()
     ZipOutputStream(rebuilt).use { out ->
         for (name in names) {
             val bytes = contents.getValue(name)
             val entry = ZipEntry(name)
-            entry.time = times.getValue(name)
+            entry.time = if (name == identityName) times.getValue(name) else entryTime
             entry.method = methods.getValue(name)
             if (entry.method == ZipEntry.STORED) {
                 entry.size = bytes.size.toLong()
@@ -607,9 +614,15 @@ abstract class WriteReleaseSbom : DefaultTask() {
         }
 
         // Written by the plugin itself: the manifest by the jar task, which leaves every library's
-        // own out, and classes.dex by buildAndroid. Every library jar has a manifest too, so a
-        // library would otherwise count as carried on the strength of a file that isn't its.
-        val generated = setOf("META-INF/MANIFEST.MF", "META-INF/hushthreads-build.identity", "classes.dex")
+        // own out, classes.dex by buildAndroid, and (2.2.0 and later) the index of patch classes
+        // it adds to the finished jar. Every library jar has a manifest too, so a library would
+        // otherwise count as carried on the strength of a file that isn't its.
+        val generated = setOf(
+            "META-INF/MANIFEST.MF",
+            "META-INF/hushthreads-build.identity",
+            "META-INF/morphe/patch-classes",
+            "classes.dex",
+        )
         val own = ownOutput.files.filter { it.isDirectory }.flatMap { root ->
             root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath }.toList()
         }.toSet()
@@ -893,7 +906,7 @@ dependencies {
     // exact version at run time; this puts it on the test compile classpath as well.
     testImplementation("com.android.tools.build:apksig:9.1.1")
     // Reads the resource tables of the fixtures, for the Material You theme's colour table. This is
-    // the module and commit patcher 2.8.2 brings at run time, as 2.7.0 did (2.6.0 pinned 6435903152, 2.5.0 and 2.4.0
+    // the module and commit patcher 2.9.0 brings at run time, as 2.8.2 and 2.7.0 did (2.6.0 pinned 6435903152, 2.5.0 and 2.4.0
     // 50418a07a8); it puts that copy on the test compile classpath as well. Gradle keeps whichever of
     // two commits sorts higher, and 675bed2de3 (2.3.0's) sorts above 50418a07a8, so this pin moves
     // with the patcher. REAndroid's own arsclib is a
