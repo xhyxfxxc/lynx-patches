@@ -30,12 +30,14 @@ import app.morphe.extension.facebook.download.SendLink;
 import app.morphe.extension.facebook.feed.PostWordsForTests;
 import app.morphe.extension.facebook.feed.SeenPostsForTests;
 import app.morphe.extension.facebook.media.PlaybackQuality;
+import app.morphe.extension.facebook.misc.MenuOrder;
 import app.morphe.extension.facebook.misc.PostMenuItems;
 import app.morphe.extension.facebook.misc.ShareSheetItems;
 import app.morphe.extension.facebook.media.SurfaceQuality;
 import app.morphe.extension.facebook.navigation.FeedsSubtab;
 import app.morphe.extension.facebook.navigation.HiddenTabs;
 import app.morphe.extension.facebook.navigation.StartTab;
+import app.morphe.extension.facebook.theme.MaterialYouSwitch;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.settings.BaseSettings;
@@ -190,6 +192,13 @@ public class HushfacebookPreferenceFragmentTest {
             // the downloads share.
             for (BooleanSetting setting : PatchFamily.ENTRY_SWITCHES) switchKeys.add(setting.key);
             for (BooleanSetting setting : PatchFamily.DOWNLOAD_SWITCHES) switchKeys.add(setting.key);
+            // Material You, on by default, needs the black page, so the AMOLED switch hides while it
+            // runs (#704). SettingsNavigationTest shows it with Material You out.
+            assertTrue(MaterialYouSwitch.switchedOn());
+            assertTrue(switchKeys.remove(Settings.AMOLED_BLACK.key));
+            for (Preference row : rows) {
+                assertFalse("the AMOLED switch shows while Material You runs", Settings.AMOLED_BLACK.key.equals(row.getKey()));
+            }
             Set<String> shown = new HashSet<>();
             Preference stays = null;
             for (Preference row : rows) {
@@ -1134,6 +1143,80 @@ public class HushfacebookPreferenceFragmentTest {
     }
 
     /**
+     * #705: the two 3-dot menu order rows sit under Frosted post menu only in a build with Post menu
+     * items. A tap puts a row on top, numbered, Save keeps it in that menu's own list, and As
+     * Facebook has it clears that list alone.
+     */
+    @Test
+    public void theMenuOrderRowsPutTheRowsTappedOnTopOfEachMenu() {
+        PatchFamily.inBuildForTests = EnumSet.noneOf(PatchFamily.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> without = rowsOf(controller);
+            assertEquals("the post row showed without the patch", -1, indexOfKey(without, MenuOrderRow.POST_ROW));
+            assertEquals("the reel row showed without the patch", -1, indexOfKey(without, MenuOrderRow.REEL_ROW));
+        }
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.POST_MENU_ITEMS);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(controller);
+            int frosted = indexOfKey(rows, Settings.FROSTED_POST_MENU.key);
+            assertEquals("the post menu's order isn't under Frosted post menu", frosted + 1,
+                    indexOfKey(rows, MenuOrderRow.POST_ROW));
+            assertEquals("the reel menu's order isn't under the post menu's", frosted + 2,
+                    indexOfKey(rows, MenuOrderRow.REEL_ROW));
+            Preference post = rows.get(frosted + 1);
+            Preference reel = rows.get(frosted + 2);
+            assertEquals("3-dot menu order for posts", String.valueOf(post.getTitle()));
+            assertEquals("3-dot menu order for reels", String.valueOf(reel.getTitle()));
+            String asFacebook = "As Facebook has it. Tap to pick the rows that go on top, in the order you want.";
+            assertEquals(asFacebook, String.valueOf(post.getSummary()));
+
+            ShadowAlertDialog.reset();
+            post.getOnPreferenceClickListener().onPreferenceClick(post);
+            AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
+            assertNotNull("the row opened nothing", list);
+            assertEquals("Tap a row to put it on top. Tap it again to move it up.",
+                    String.valueOf(Shadows.shadowOf(list).getTitle()));
+            assertEquals("Download, Save photo, Search photo and Open in another app",
+                    String.valueOf(list.getListView().getAdapter().getItem(0)));
+            list.getListView().performItemClick(null, MenuOrder.choices(false).indexOf("REPORT"), 0);
+            // Download is second now, the first row not on top, so a tap numbers it there.
+            list.getListView().performItemClick(null, 1, 0);
+            assertEquals("1. Report", String.valueOf(list.getListView().getAdapter().getItem(0)));
+            assertEquals("2. Download, Save photo, Search photo and Open in another app",
+                    String.valueOf(list.getListView().getAdapter().getItem(1)));
+            list.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            ShadowLooper.idleMainLooper();
+            assertFalse(list.isShowing());
+            assertEquals("REPORT,DOWNLOAD", Settings.MENU_ORDER.savedValue());
+            assertEquals("On top, in this order: Report and Download, Save photo, Search photo and Open in another "
+                    + "app. Each row moves within its own part of the menu, and the rest keep Facebook's order.",
+                    String.valueOf(post.getSummary()));
+
+            reel.getOnPreferenceClickListener().onPreferenceClick(reel);
+            AlertDialog reels = ShadowAlertDialog.getLatestAlertDialog();
+            assertEquals("Playback speed", String.valueOf(reels.getListView().getAdapter().getItem(0)));
+            reels.getListView().performItemClick(null, MenuOrder.choices(true).indexOf(MenuOrder.COPY_CAPTION), 0);
+            reels.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            ShadowLooper.idleMainLooper();
+            assertEquals("REPORT,DOWNLOAD;COPY_CAPTION", Settings.MENU_ORDER.savedValue());
+
+            post.getOnPreferenceClickListener().onPreferenceClick(post);
+            AlertDialog again = ShadowAlertDialog.getLatestAlertDialog();
+            assertEquals("the saved order shows numbered", "1. Report",
+                    String.valueOf(again.getListView().getAdapter().getItem(0)));
+            again.getButton(AlertDialog.BUTTON_NEUTRAL).performClick();
+            ShadowLooper.idleMainLooper();
+            assertFalse(again.isShowing());
+            assertEquals("the reel menu's list stays", ";COPY_CAPTION", Settings.MENU_ORDER.savedValue());
+            assertEquals(asFacebook, String.valueOf(post.getSummary()));
+            assertEquals("On top, in this order: Copy caption. Each row moves within its own part of the menu, and "
+                    + "the rest keep Facebook's order.", String.valueOf(reel.getSummary()));
+        } finally {
+            Settings.MENU_ORDER.resetToDefault();
+        }
+    }
+
+    /**
      * A Save on a word list can land as the activity goes. The button's click and the edit
      * dialog's close are posted one after the other, and when the activity's end comes between
      * them, it closes the dialog itself, which still counts as Save. The list's listener then runs
@@ -1344,8 +1427,8 @@ public class HushfacebookPreferenceFragmentTest {
             List<Preference> rows = new ArrayList<>();
             collect(page.getPreferenceScreen(), rows);
             // Right under the status card, the section jump, Switches that are on and the two backup
-            // rows (#608): the heading, the opening pause and its length, Take breaks and its two
-            // lists, the switch, then the list.
+            // rows (#608): the heading, the opening pause with its length and title, Take breaks with
+            // its two lists and its snooze, the switch, then the list.
             assertEquals("Jump to a section", String.valueOf(page.getPreferenceScreen().getPreference(1).getTitle()));
             assertEquals("Switches that are on", String.valueOf(page.getPreferenceScreen().getPreference(2).getTitle()));
             assertEquals("Export settings", String.valueOf(page.getPreferenceScreen().getPreference(3).getTitle()));
@@ -1354,14 +1437,18 @@ public class HushfacebookPreferenceFragmentTest {
             assertEquals(Settings.OPENING_PAUSE.key, rows.get(5).getKey());
             assertTrue(rows.get(6) instanceof ValueRows.PauseLengthRow);
             assertFalse("the length works with the pause off", rows.get(6).isEnabled());
-            assertEquals(Settings.TAKE_BREAKS.key, rows.get(7).getKey());
-            assertEquals(Settings.BREAK_AFTER.key, rows.get(8).getKey());
-            assertEquals(Settings.BREAK_LENGTH.key, rows.get(9).getKey());
-            assertFalse("the break lists work with Take breaks off", rows.get(8).isEnabled() || rows.get(9).isEnabled());
-            assertEquals(Settings.OPEN_ON_CHOSEN_TAB.key, rows.get(10).getKey());
-            assertEquals("Open on a chosen tab", String.valueOf(rows.get(10).getTitle()));
-            assertTrue(rows.get(11) instanceof ValueRows.StartTabRow);
-            ValueRows.StartTabRow start = (ValueRows.StartTabRow) rows.get(11);
+            assertEquals(Settings.OPENING_PAUSE_TITLE.key, rows.get(7).getKey());
+            assertFalse("the title works with the pause off", rows.get(7).isEnabled());
+            assertEquals(Settings.TAKE_BREAKS.key, rows.get(8).getKey());
+            assertEquals(Settings.BREAK_AFTER.key, rows.get(9).getKey());
+            assertEquals(Settings.BREAK_LENGTH.key, rows.get(10).getKey());
+            assertFalse("the break lists work with Take breaks off", rows.get(9).isEnabled() || rows.get(10).isEnabled());
+            assertEquals(Settings.BREAK_SNOOZE.key, rows.get(11).getKey());
+            assertFalse("the snooze works with Take breaks off", rows.get(11).isEnabled());
+            assertEquals(Settings.OPEN_ON_CHOSEN_TAB.key, rows.get(12).getKey());
+            assertEquals("Open on a chosen tab", String.valueOf(rows.get(12).getTitle()));
+            assertTrue(rows.get(13) instanceof ValueRows.StartTabRow);
+            ValueRows.StartTabRow start = (ValueRows.StartTabRow) rows.get(13);
             assertEquals(Settings.START_TAB.key, start.getKey());
             assertEquals("Tab to open on", String.valueOf(start.getTitle()));
 
@@ -1420,9 +1507,9 @@ public class HushfacebookPreferenceFragmentTest {
             controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, page).commitNow();
             List<Preference> rows = new ArrayList<>();
             collect(page.getPreferenceScreen(), rows);
-            assertTrue(rows.get(11) instanceof ValueRows.StartTabRow);
-            assertTrue(rows.get(12) instanceof ValueRows.FeedsSubtabRow);
-            ValueRows.FeedsSubtabRow subtab = (ValueRows.FeedsSubtabRow) rows.get(12);
+            assertTrue(rows.get(13) instanceof ValueRows.StartTabRow);
+            assertTrue(rows.get(14) instanceof ValueRows.FeedsSubtabRow);
+            ValueRows.FeedsSubtabRow subtab = (ValueRows.FeedsSubtabRow) rows.get(14);
             assertEquals(Settings.FEEDS_SUBTAB.key, subtab.getKey());
             assertEquals("Feeds opens on", String.valueOf(subtab.getTitle()));
 

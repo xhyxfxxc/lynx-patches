@@ -220,6 +220,13 @@ fun pinBundleTimestamp(bundle: File, epochSeconds: Long, source: BuildSourceSnap
     metadata.mainAttributes.putValue("Hushfacebook-Input-SHA256", source.inputs)
     contents[manifestName] = ByteArrayOutputStream().also { metadata.write(it) }.toByteArray()
 
+    // Every entry takes the manifest entry's time. Gradle writes the jar's entries at one fixed
+    // time, but the patches plugin (2.2.0 and later) adds META-INF/morphe/patch-classes to the
+    // finished jar stamped with the clock, which would keep the build time in the bundle and give
+    // two builds of one commit different hashes.
+    val entryTime = times.getValue(manifestName)
+    for (name in names) times[name] = entryTime
+
     // Keep this framing in agreement with BundleIdentity.payloadSha256, which verifies the
     // actual loaded bundle at patch time. Source fields are covered, only the digest is excluded.
     val identityName = "META-INF/hushfacebook-build.identity"
@@ -747,8 +754,11 @@ abstract class WriteReleaseSbom : DefaultTask() {
 
         // Written by the plugin itself: the manifest by the jar task, which leaves every library's
         // own out, and classes.dex by buildAndroid. Every library jar has a manifest too, so a
-        // library would otherwise count as carried on the strength of a file that isn't its.
-        val generated = setOf("META-INF/MANIFEST.MF", "META-INF/hushfacebook-build.identity", "classes.dex")
+        // library would otherwise count as carried on the strength of a file that isn't its. The
+        // plugin (2.2.0 and later) also writes META-INF/morphe/patch-classes, its index of this
+        // module's own patch classes, into the finished jar.
+        val generated = setOf("META-INF/MANIFEST.MF", "META-INF/hushfacebook-build.identity", "classes.dex",
+            "META-INF/morphe/patch-classes")
         val own = ownOutput.files.filter { it.isDirectory }.flatMap { root ->
             root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).invariantSeparatorsPath }.toList()
         }.toSet()
@@ -1111,7 +1121,7 @@ dependencies {
     // exact version at run time; this puts it on the test compile classpath as well.
     testImplementation("com.android.tools.build:apksig:9.1.1")
     // Reads the resource tables of the fixtures, for the Material You theme's colour table. This is
-    // the module and commit the patcher brings at run time (2.8.2, 2.8.1, 2.8.0 and 2.7.0 pin e016e76dcc, 2.6.0 pinned
+    // the module and commit the patcher brings at run time (2.9.0, 2.8.2, 2.8.1, 2.8.0 and 2.7.0 pin e016e76dcc, 2.6.0 pinned
     // 6435903152, 2.5.0 and 2.4.0 50418a07a8, 2.3.0 675bed2de3, 2.1.0 and 2.2.0 4695b583ef); it puts that copy on the test
     // compile classpath as well. Gradle keeps whichever of two commits sorts higher, so a stale pin
     // here can silently replace the patcher's: 675bed2de3 sorts above 50418a07a8, and left here it put
@@ -1412,9 +1422,13 @@ tasks {
         // itself when that is set, and pinBundleTimestamp throws its comment away. See signBundle.
         // ~/.gradle/gradle.properties reaches every build, a shell opened before the variable was set included.
         // An empty variable (Git Bash's `export X=`) still counts as set, so it falls through to the property.
+        // With neither, the maintainer's key in ~/.ssh signs, but only in a checkout that has
+        // morphe-signing.pub: one made before the key was published stays unsigned instead of failing.
+        val publishedKeyFile = rootProject.file("morphe-signing.pub")
         val signingKeyPath = providers.environmentVariable("HUSHFACEBOOK_SIGNING_KEY_FILE").filter { it.isNotBlank() }
             .orElse(providers.gradleProperty("hushfacebook.signingKeyFile")).orNull?.takeIf { it.isNotBlank() }
-        val publishedKeyFile = rootProject.file("morphe-signing.pub")
+            ?: File(System.getProperty("user.home"), ".ssh/hushfacebook_morphe_signing.key")
+                .takeIf { it.isFile && publishedKeyFile.isFile }?.path
         val repositoryRoot = rootDir
         // A key set or changed is a different bundle, never an up-to-date one.
         inputs.property("signing", listOf(signingKeyPath.orEmpty(),
@@ -1450,7 +1464,7 @@ tasks {
                 signBundle(releaseBundle, File(signingKeyPath), publishedKeyFile, repositoryRoot)
             } else if (publishedKeyFile.isFile) {
                 logger.warn("Neither HUSHFACEBOOK_SIGNING_KEY_FILE nor the hushfacebook.signingKeyFile Gradle " +
-                    "property is set, so $releaseBundleName is unsigned while " +
+                    "property is set and ~/.ssh/hushfacebook_morphe_signing.key isn't there, so $releaseBundleName is unsigned while " +
                     "morphe-signing.pub publishes a key. Manager refuses it from this source, and no release " +
                     "receipt will take it.")
             }

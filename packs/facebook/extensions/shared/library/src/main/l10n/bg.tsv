@@ -181,10 +181,8 @@ Pause Hushfacebook	Пауза на Hushfacebook
 Hides posts Facebook labels as promotions rather than ads.	Скрива публикациите, които Facebook отбелязва като промоции, а не като реклами.
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	Скрива публикациите, които Facebook добавя от хора и страници, които не следваш, и от групи, в които не членуваш.
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	Скрива публикациите, които собственото разпознаване на Facebook отбелязва като създадени с ИИ. Публикациите, отбелязани само от автора си, остават. По подразбиране е изключено, защото още не е изпробвано с истински новини.
-On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	В пачнат Facebook профилите, снимките, публикациите и някои страници от настройките не биха се отворили. Това поправя проблема.
-Profiles, photos and posts won't open	Профилите, снимките и публикациите няма да се отварят
-Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and some of Facebook's Settings pages.	Пачни отново, като избереш %1$s. Пачнатият Facebook има нужда от него, за да отваря профили, снимки, публикации и някои страници от настройките на Facebook.
-Profiles and posts work again	Профилите и публикациите работят отново
+A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this Facebook, and Instagram and Threads links open in a patched Instagram or Threads.	Messenger или Facebook Lite, пачнат в същия Morphe Manager, може да влиза през този Facebook, а връзките към Instagram и Threads се отварят в пачнат Instagram или Threads.
+Patched Meta apps work with this one	Пачнатите приложения на Meta работят с това
 Reading the settings file	Файлът с настройки се чете
 Reels and Watch	Reels и Watch
 # context: the How to block Reels map at the top of Reels and Watch; the last row's %1$s is a patch name as Morphe Manager shows it, kept in English
@@ -533,6 +531,10 @@ Comments show their replies right away, so there's no View replies to tap.	Ко�
 Load whole reply threads	Зареждане на целите нишки с отговори
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Отворената нишка с отговори продължава да се зарежда, докато превърташ, така че няма „Виж още отговори“, което да докосваш.
+# context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
+Show hidden comments	Показване на скритите коментари
+# context: summary of that switch; View hidden comments is Facebook's row (string 0x7f148383) where it folds some comments away; use Facebook's own label for that row where known
+Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to that row, the same as tapping it. Hidden replies too.	Коментарите, които Facebook крие зад „Виж скритите коментари“, се зареждат сами, когато превъртиш до този ред, все едно го докосваш. Скритите отговори също.
 Hide replies button	Бутон „Скрий отговорите“
 An open reply thread gets a Hide replies button, so you can close it again after reading.	Отворената нишка с отговори получава бутон „Скрий отговорите“, за да можеш да я затвориш отново, след като прочетеш.
 Hide replies	Скрий отговорите
@@ -839,6 +841,12 @@ Opening supported links is off for this app in Android's settings. Tap to turn i
 Android didn't say which links open here. Tap to check in Android's settings.	Android не каза кои връзки се отварят тук. Докосни, за да провериш в настройките на Android.
 Android 11 doesn't say which links open here. Tap to open this app's settings, then Open by default.	Android 11 не казва кои връзки се отварят тук. Докосни, за да отвориш настройките на това приложение, после „Отваряне по подразбиране“.
 Choose which links open here	Избери кои връзки да се отварят тук
+# context: list row title under Links and sharing; it picks which installed Instagram app (Instagram or a patched copy of it) Facebook's Instagram links open in
+Instagram links open in	Връзките от Instagram се отварят в
+# context: first choice in that list and its summary when picked: leave it to the app Android opens instagram.com links in
+The app Android picks	Приложението, което Android избира
+# context: a list entry for an app picked before that's no longer installed; %1$s is its package name
+%1$s (not installed)	%1$s (не е инсталирано)
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	Android не може да потвърди пачнат Facebook за връзките към Facebook. Ако сам избереш адресите, тези връзки ще идват тук. Другите ти настройки за връзки остават.
 Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	Настройките на Android за това приложение не се отвориха. Отвори „Информация за приложението“ от иконата на Facebook, после „Отваряне по подразбиране“.
 # context: title of a row under Links; Meta App Manager is the name of Meta's preinstalled app, keep it as is
@@ -865,6 +873,12 @@ Instagram's settings didn't open. Open App info from Instagram's icon, then Open
 facebook.com and m.me links open here now.	Връзките към facebook.com и m.me вече се отварят тук.
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
 facebook.com links open here now.	Връзките към facebook.com вече се отварят тук.
+# context: description of a row under Links titled with another installed app's name (%1$s), an app that holds some of Facebook's web addresses; "Open supported links" is Android's own switch, "Supported links" is the row above
+%1$s holds some of Facebook's web addresses for itself, which turns this app's link switches for them back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	%1$s държи някои от уеб адресите на Facebook за себе си, което изключва отново превключвателите за връзки на това приложение за тях. Докосни, изключи „Отваряне на поддържаните връзки“ там (на по-нов Android избери „Във вашия браузър“) и после провери отново „Поддържани връзки“ по-горе.
+# context: that row's description once the addresses that app (%1$s) held open in this app
+The addresses %1$s held open here now.	Адресите, които държеше %1$s, вече се отварят тук.
+# context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
+%1$s's settings didn't open. Open App info from its icon, then Open by default.	Настройките на %1$s не се отвориха. Отвори „Информация за приложението“ от иконата му, после „Отваряне по подразбиране“.
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
 Saving... To cancel, open Downloads in Hushfacebook settings.	Запазва се... За отказ отвори „Изтегляния“ в настройките на Hushfacebook.
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it
@@ -1237,6 +1251,12 @@ Watch history shortcut	Пряк път към историята на гледа
 Watch history isn't available in this build.	Историята на гледането не е налична в тази компилация.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	Добавя „История на гледането“, тоест гледаните от теб видеа и клипове, в менюто, което се отваря при задържане на иконата на Facebook, ако има място, и ред „История на гледането“ в „Настройки и поверителност“. Съществуващите преки пътища остават.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Добавя „История на гледането“, тоест гледаните от теб видеа и клипове, в менюто, което се отваря при задържане на иконата на Facebook, ако има място. Съществуващите преки пътища остават.
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	Харесвания и реакции
+Likes and reactions shortcut	Пряк път към харесванията и реакциите
+Likes and reactions isn't available in this build.	Харесванията и реакциите не са налични в тази компилация.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	Добавя „Харесвания и реакции“, тоест публикациите и коментарите, които си харесал или на които си реагирал, в менюто, което се отваря при задържане на иконата на Facebook, ако има място, и ред „Харесвания и реакции“ в „Настройки и поверителност“. Съществуващите преки пътища остават.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Добавя „Харесвания и реакции“, тоест публикациите и коментарите, които си харесал или на които си реагирал, в менюто, което се отваря при задържане на иконата на Facebook, ако има място. Съществуващите преки пътища остават.
 # context: The optional matching mode for both post word lists.
 Match whole words	Съвпадение на цели думи
 Matches whole words only, in both lists. For example, "hat" matches "hat!" but not "what" or "hats".	Съвпадат само цели думи, и в двата списъка. Например „кон“ съвпада с „кон!“, но не с „балкон“ или „коне“.
@@ -2559,10 +2579,6 @@ After the time you pick on Home, Feeds, Video and Reels, they're covered for a b
 Break after	Почивка след
 # context: a row under Take breaks that opens a list of times; it's how long a break lasts
 Break length	Продължителност на почивката
-# context: a switch under Take breaks; with it on, watching 20 different reels also starts a break
-Also after 20 reels	И след 20 клипа
-# context: that switch's summary; a reel is one of Facebook's short videos, and it counts toward the 20 once it has played for 3 seconds
-A break also starts once you've watched 20 reels, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Почивка започва и след като изгледаш 20 клипа, ако това стане по-рано. Клипът се брои, след като е вървял 3 секунди, а рекламите и видеата на живо не се броят.
 # context: a choice in those lists
 10 minutes	10 минути
 # context: a choice in those lists
@@ -2794,6 +2810,8 @@ Type a six-digit color code, like #2ECC71.	Въведи шестцифрен к�
 Pick Custom color again to change it.	Избери „Персонализиран цвят“ пак, за да го промениш.
 Switches that are on	Включени превключватели
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	Всички включени превключватели в един списък. Изключиш ли някой тук, той е изключен навсякъде.
+Switches Meta can see	Превключватели, които Meta вижда
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	Всеки превключвател с червения !, заедно със страницата, на която е. Включиш ли или изключиш някой тук, той се променя навсякъде.
 No switches are on yet.	Още няма включени превключватели.
 Turned off lately	Изключени наскоро
 # context: one of three order choices above the Switches that are on list; lists the switches in the order the settings page has them (the other two are A to Z and Newest)
@@ -2923,6 +2941,9 @@ The see-through bars keep %1$s percent of their color.	Прозрачните л
 Blur strength	Сила на размиването
 # context: message of that row's number box; %1$s is 0 (no blur), %2$s the most, %3$s the usual amount
 How much the see-through bars blur the feed behind them, in percent of the usual blur, from %1$s, no blur, to %2$s. Leave it blank for %3$s. The blur needs Android 12 or newer.	Колко размиват прозрачните ленти новините зад себе си, в проценти от обичайното размиване, от %1$s, без размиване, до %2$s. Остави празно за %3$s. Размиването изисква Android 12 или по-нов.
+# context: switch under Appearance, Screen and motion, right under Blur strength; on the Home tab the feed's posts scroll on up behind the phone's status bar (the clock and battery) instead of stopping at a strip in the top bar's color; See-through bars is a switch title, keep it as translated for that switch; frosted glass is a see-through, blurred look
+Feed behind the status bar	Новините зад лентата на състоянието
+On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock and battery instead of stopping at a strip of the top bar's color. With See-through bars on, that strip is frosted like the bars. Needs Android 15 or newer.	В Начало новините продължават нагоре зад лентата на състоянието на телефона, така че публикациите минават под часа и батерията, вместо да спират при ивица в цвета на горната лента. С Прозрачни ленти тази ивица става от матово стъкло като лентите. Изисква Android 15 или по-нов.
 # context: summary of that row while it's blank
 The see-through bars blur the feed behind them the usual amount. Type a number to change it.	Прозрачните ленти размиват новините зад себе си обичайно. Въведи число, за да го промениш.
 # context: summary of that row when it's 0
@@ -3368,12 +3389,12 @@ Takes the profile picture off the bottom of reels, so the author's name starts w
 # context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
 Square profile pictures on reels	Квадратни профилни снимки в клиповете
 Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	Рисува профилната снимка в долната част на клиповете като заоблен квадрат, формата, която Facebook дава на снимката на страница, а кръгът на историята или на живото излъчване я следва. Промяната се вижда от следващия клип.
-# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
-Hide See translation on posts	Скриване на „Виж превода“ в публикациите
-Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Премахва връзката „Виж превода“ на Facebook от публикациите на друг език, за да не я докоснете по погрешка. Когато и „Изключване на автоматичния превод“ е включено, всяка публикация се показва така, както е написана, без връзка.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post or a comment
+Hide See translation on posts and comments	Скриване на „Виж превода“ в публикациите и коментарите
+Takes Facebook's See translation link off posts and comments in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link. Translate every comment still translates comments as they load.	Премахва връзката „Виж превода“ на Facebook от публикациите и коментарите на друг език, за да не я докоснете по погрешка. Когато и „Изключване на автоматичния превод“ е включено, всяка публикация се показва така, както е написана, без връзка. „Превод на всеки коментар“ продължава да превежда коментарите, докато се зареждат.
 # context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
 Skip the Forum app offer	Пропускане на предложението за приложението Forum
-Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	Затваря предложението на Facebook да инсталирате приложението Forum, когато влизате в група, както би го затворил бутонът за затваряне. Групите работят както преди.
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would, and hides the Forum cards in the Groups tab and at the top of a group. Groups work as before.	Затваря предложението на Facebook да инсталирате приложението Forum, когато влизате в група, както би го затворил бутонът за затваряне, и скрива картите на Forum в раздела „Групи“ и в горната част на групата. Групите работят както преди.
 # context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
 Plain post text	Обикновен текст на публикациите
 Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	Публикациите показват текста си с обикновения шрифт и размер, без удебеляването, по-големите заглавия и шрифта за код, които някои публикации използват. Курсивът остава.
@@ -3543,3 +3564,114 @@ Opens each section on a page of its own. Off, a section opens under its row.	О�
 Shows the sections as tiles in two columns instead of rows.	Показва разделите като плочки в две колони вместо като редове.
 # context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Показва всеки превключвател само с името му. Докосни ? до името, за да прочетеш какво прави.
+# context: switch title on the Reels and Watch page; "Show your support" is Facebook's own label, the Stars pill under a reel's caption, so use Facebook's wording for it in this language
+Hide the "Show your support" label on reels	Скриване на етикета „Покажете подкрепата си“ в клиповете
+# context: summary of that switch; Watch videos are Facebook's long videos
+Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	Премахва етикета „Покажете подкрепата си“ под описанието на клиповете и видеоклиповете в Watch. Другите етикети остават. Промяната се вижда от следващия клип.
+# context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
+Setting name copied	Името на настройката е копирано
+# context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
+View-only comments	Коментари само за четене
+# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	Коментарите са само за четене. „Харесвам“, „Отговор“ и палецът надолу изчезват от реда под всеки коментар, полето за коментар изчезва, а при задържане на коментар вече не се предлагат реакции и „Отговор“. „Копиране“ и „Споделяне“ остават.
+# context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
+App icon in recent apps	Иконата на приложението в последните приложения
+# context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
+The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	Екранът с последните приложения показва иконата от началния ви екран върху картата на Facebook вместо сивото лого на Facebook. Вижда се от следващия екран, който Facebook отвори.
+# context: switch title on the Reels page, under Clean up Reels: reels whose like (reaction) count is under a number the user sets leave the Reels tab
+Hide reels with few likes	Скриване на Reels с малко харесвания
+# context: summary of that switch; the number below is the Fewest likes row right under it
+The Reels tab leaves out reels with fewer likes than the number below, starting with the next batch Facebook loads. Reels that come without a like count stay. Off by default.	Разделът Reels пропуска клиповете с по-малко харесвания от числото по-долу, като се започне от следващата партида, която Facebook зарежда. Клиповете без брой харесвания остават. Изключено по подразбиране.
+# context: title of the number row under Hide reels with few likes: the fewest likes a reel needs to stay on the Reels tab
+Fewest likes	Най-малко харесвания
+# context: message in the Fewest likes row's dialog; %1$s and %2$s are the smallest and largest number it takes, %3$s the number used when it's blank
+Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	Клиповете с по-малко харесвания от това число изчезват от раздела Reels, докато „Скриване на Reels с малко харесвания“ е включено, от %1$s до %2$s. Оставете празно за %3$s.
+# context: summary of the Fewest likes row; %1$s is the number of likes
+Reels with fewer than %1$s likes leave the Reels tab.	Клиповете с по-малко от %1$s харесвания изчезват от раздела Reels.
+# context: switch under Take breaks; the break screen then offers one 5 more minutes button
+Allow 5 more minutes	Разреши още 5 минути
+# context: button on the break screen that puts the break off for 5 minutes
+5 more minutes	Още 5 минути
+# context: toast after the 5 more minutes button
+Your break is back in 5 minutes.	Почивката ти се връща след 5 минути.
+# context: summary of the Allow 5 more minutes switch
+Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Добавя бутон „Още 5 минути“ на екрана за почивка. Работи веднъж на почивка, а после почивката се връща с пълната си дължина.
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	Заглавие на паузата
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	Твои думи най-горе на паузата при отваряне, до %1$d знака. Остави празно за обичайния въпрос.
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	Паузата пита дали още искаш да отвориш Facebook. Напиши свои думи, за да се показват вместо това.
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	Най-горе на паузата пише %1$s.
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	Днес си отворил Facebook %1$d път.
+You've opened Facebook %1$d times today.	Днес си отворил Facebook %1$d пъти.
+# context: a switch under Take breaks; with it on, watching the picked number of different reels also starts a break
+Also break after reels	Почивка и след клипове
+# context: summary of Also break after reels; the number is picked in Reels before a break
+A break also starts once you've watched the number of reels you pick, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Почивка започва и след като изгледаш избрания брой клипове, ако това стане по-рано. Клипът се брои, след като е вървял 3 секунди, а рекламите и видеата на живо не се броят.
+# context: list row under Also break after reels: 10, 20, 30 or 50 different reels start a break
+Reels before a break	Клипове преди почивка
+# context: summary of Reels before a break; %1$d is 10, 20, 30 or 50
+A break starts once you've watched %1$d different reels.	Почивка започва, след като изгледаш %1$d различни клипа.
+# context: a switch under Also break after reels; each break the reels start lasts one more break length than the last
+Make each reels break longer	Всяка почивка от клипове по-дълга
+# context: summary of Make each reels break longer; a break length is the Break length setting
+Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	Всяка почивка, започната от клиповете, трае с една продължителност на почивката повече от предишната, до един час. Пълното затваряне на Facebook я връща в началото.
+# context: settings file import preview; %1$d is 10, 20, 30 or 50
+With Also break after reels on, a break will start after %1$d reels.	При включено „Почивка и след клипове“ почивката ще започне след %1$d клипа.
+# context: a switch under Marketplace; it hides listings whose only delivery method is shipping
+Hide listings that only ship	Скриване на обяви само с доставка
+# context: summary of Hide listings that only ship; "Ships for" is Facebook's line under such a listing's price, described here in words since Facebook's own wording per language isn't known
+Hides listings you can only have shipped, the ones with "Ships for" under the price, from Marketplace's feed and search results. A listing you can also pick up stays.	Скрива обявите, които може да получите само с доставка (тези с цена за доставка под цената), от емисията и резултатите от търсенето в Marketplace. Обява, която можете и да вземете лично, остава.
+# context: a switch under Marketplace; it hides the listings Facebook shows from eBay (marked Partner listing on the web)
+Hide eBay listings in Marketplace	Скриване на обявите от eBay в Marketplace
+# context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
+Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Скрива обявите, които Facebook взема от eBay, от емисията и резултатите от търсенето в Marketplace. Обявите, публикувани от хора във Facebook, остават.
+# context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
+Hide the Discover button in Groups	Скриване на бутона „Откриване“ в „Групи“
+# context: summary under the Hide the Discover button in Groups switch
+Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	Премахва „Откриване“ от бутоните в горната част на раздела „Групи“. Ако разделът се отваряше на „Откриване“, ще се отваря на първия останал бутон.
+# context: toast as Save all photos starts on an album Facebook sent only part of
+Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	Запазват се %1$d снимки. Facebook не зареди другите %2$d с публикацията, затова отвори албума, за да ги запазиш.
+# context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
+Hold a video story for 2x	Задържане на видеоистория за 2x
+# context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
+Holding the right side of a video story plays it at double speed until you let go. Pull down before you let go to keep it at 2x, then tap the story to go back. A tap still changes stories, and a hold anywhere else still pauses.	Задържането на дясната страна на видеоистория я пуска с двойна скорост, докато не пуснете. Плъзнете надолу, преди да пуснете, за да остане на 2x, след това докоснете историята, за да се върнете. Докосването пак сменя историите, а задържането другаде пак ги поставя на пауза.
+# context: label of a switch on the Stories page under Pinch to zoom; zooms a reel with two fingers while it plays
+Pinch to zoom reels	Мащабиране с два пръста в Reels
+# context: summary of Pinch to zoom reels; Pinch to zoom and Fill the screen with reels are switch names and take their own translations; the pinch that shows a reel whole is Fill the screen with reels' own gesture
+With Pinch to zoom on, pinch a reel on the Reels tab or one open full screen to zoom in while it plays. It goes back when you let go, and anything you do with one finger works as before. With Fill the screen with reels on, this zoom takes over the pinch that shows a reel whole.	С включено Мащабиране с два пръста разтворете пръсти върху клип в раздела Reels или върху клип на цял екран, за да го увеличите, докато се възпроизвежда. Връща се, когато пуснете, а всичко, което правите с един пръст, работи както преди. С включено Клиповете на цял екран това увеличение заменя жеста, който показва клипа изцяло.
+# context: label of a switch on the Video and audio settings page; moves a video's sound later or earlier than its picture
+Audio delay	Закъснение на аудиото
+# context: summary of the Audio delay switch; the delay below is the Sound delay row under it
+Plays the sound of videos and reels later or earlier than the picture, by the delay below, for a video whose sound doesn't match what you see. A change shows on the video that's playing. Off by default.	Пуска звука на видеоклиповете и клиповете в Reels по-късно или по-рано от картината, със закъснението по-долу, за видео, чийто звук не съвпада с това, което виждате. Промяната се вижда във видеото, което се възпроизвежда. Изключено по подразбиране.
+# context: title of the number row under the Audio delay switch, and of its dialog; the milliseconds the sound comes after the picture
+Sound delay	Закъснение на звука
+# context: message of the Sound delay dialog; %1$s is the largest number of milliseconds it takes, 1000
+How many milliseconds the sound plays after the picture, up to %1$s. Put a minus sign in front to play the sound that much before the picture instead. Leave it blank for 0.	С колко милисекунди звукът да закъснява спрямо картината, до %1$s. Сложете минус отпред, за да тръгне звукът с толкова преди картината. Оставете празно за 0.
+# context: summary of the Sound delay row for a positive delay; %1$s is the number of milliseconds
+The sound plays %1$s ms after the picture.	Звукът върви %1$s ms след картината.
+# context: summary of the Sound delay row for a negative delay; %1$s is the number of milliseconds, without its minus sign
+The sound plays %1$s ms before the picture.	Звукът върви %1$s ms преди картината.
+# context: summary of the Sound delay row when it's blank or 0
+The sound plays with the picture.	Звукът върви заедно с картината.
+# context: summary of the AMOLED black theme switch under Appearance (#704)
+Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	Черно или избраният от теб цвят на фона в тъмния режим. Изключи го, за да се върнеш към тъмносивото на Facebook, без да пачваш отново. Рестартирай Facebook, за да видиш промяната.
+# context: title of the row under News feed that sets the order of a post's 3-dot menu (#705)
+3-dot menu order for posts	Ред на менюто с три точки за публикации
+# context: title of the row under News feed that sets the order of a reel's More sheet (#705)
+3-dot menu order for reels	Ред на менюто с три точки за клипове
+# context: summary of a 3-dot menu order row with nothing picked (#705)
+As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Както е във Facebook. Докосни, за да избереш елементите, които да са най-отгоре, в реда, който искаш.
+# context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
+On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	Най-отгоре, в този ред: %1$s. Всеки елемент се мести в своята част от менюто, а останалите запазват реда на Facebook.
+# context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
+Tap a row to put it on top. Tap it again to move it up.	Докосни елемент, за да го сложиш най-отгоре. Докосни го пак, за да го преместиш нагоре.
+# context: one row of the post menu's order list standing for Hushfacebook's own save rows; use the rows' own labels (#705)
+Download, Save photo, Search photo and Open in another app	Изтегляне, Запази снимката, Търси по снимката и Отвори в друго приложение
+# context: settings import: a file clears the 3-dot menu order (#705)
+Your 3-dot menus will keep Facebook's order.	Менютата с три точки ще запазят реда на Facebook.
+# context: settings import: a file sets a 3-dot menu order (#705)
+Your 3-dot menus will put the rows you picked on top.	Менютата с три точки ще сложат избраните от теб елементи най-отгоре.

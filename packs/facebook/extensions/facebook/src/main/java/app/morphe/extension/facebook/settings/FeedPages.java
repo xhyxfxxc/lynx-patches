@@ -8,6 +8,7 @@ package app.morphe.extension.facebook.settings;
 
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakAfterRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakLengthRow;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.breakReelsRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.category;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.commentOrderRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.commentsHeightRow;
@@ -19,6 +20,7 @@ import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragm
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.postAgeRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.info;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.pauseLengthRow;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.pauseTitleRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.reactionCeilingRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.seenKeepRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.startTabRow;
@@ -76,18 +78,22 @@ final class FeedPages {
             Set<PatchFamily> build) {
         // First: it's what happens before anything the other rows change comes on screen.
         PreferenceCategory opening = category(screen, L10n.t("Opening Facebook"));
-        // The length follows the switch and is greyed out until it's on, as the seen posts time is.
+        // The length and the title follow the switch and are greyed out until it's on, as the seen posts time is.
         SwitchPreference pause = toggle(context, Settings.OPENING_PAUSE,
                 L10n.t("Opening Facebook from its icon shows a short countdown first, so you can change your mind. "
                         + "Links, notifications and shares open it straight away, and so does coming back within a minute."));
         Preference pauseLength = pauseLengthRow(context);
+        Preference pauseTitle = pauseTitleRow(context);
         pauseLength.setEnabled(Settings.OPENING_PAUSE.savedValue());
+        pauseTitle.setEnabled(Settings.OPENING_PAUSE.savedValue());
         pause.setOnPreferenceChangeListener((preference, value) -> {
             pauseLength.setEnabled(Boolean.TRUE.equals(value));
+            pauseTitle.setEnabled(Boolean.TRUE.equals(value));
             return true;
         });
         opening.addPreference(pause);
         opening.addPreference(pauseLength);
+        opening.addPreference(pauseTitle);
         // Take breaks (#248), the settings entry's own too, with its two lists following its switch.
         SwitchPreference breaks = toggle(context, Settings.TAKE_BREAKS,
                 L10n.t("After the time you pick on Home, Feeds, Video and Reels, they're covered for a break. "
@@ -107,12 +113,22 @@ final class FeedPages {
         opening.addPreference(breaks);
         opening.addPreference(breakAfter);
         opening.addPreference(breakLength);
+        opening.addPreference(toggle(context, Settings.BREAK_SNOOZE,
+                L10n.t("Adds a 5 more minutes button to the break screen. It works once per break, and the break "
+                        + "then comes back at full length."))
+                .needs(Settings.TAKE_BREAKS));
         if (build.contains(PatchFamily.RESUME_LONG_VIDEOS)) {
             // Reels are counted from that family's player hook.
             opening.addPreference(toggle(context, Settings.BREAK_AFTER_REELS,
-                    L10n.t("A break also starts once you've watched 20 reels, if that comes first. "
+                    L10n.t("A break also starts once you've watched the number of reels you pick, if that comes first. "
                             + "A reel counts once it's played for 3 seconds, and ads and live videos don't count."))
                     .needs(Settings.TAKE_BREAKS));
+            // Greyed out by the shared page while either switch above is off.
+            opening.addPreference(breakReelsRow(context));
+            opening.addPreference(toggle(context, Settings.BREAK_REELS_LONGER,
+                    L10n.t("Each break the reels start lasts one more break length than the last, up to an hour. "
+                            + "Closing Facebook all the way starts it over."))
+                    .needs(Settings.TAKE_BREAKS, Settings.BREAK_AFTER_REELS));
         }
         if (build.contains(PatchFamily.MARKETPLACE_ONLY)) {
             // Facebook builds the tab bar once, and the hook is asked then and not again.
@@ -248,6 +264,9 @@ final class FeedPages {
                                 : L10n.t("Hides the row of groups to join between posts. Posts from groups you're in stay.")));
                 feed.addPreference(toggle(context, Settings.HIDE_GROUPS_DISCOVER,
                         L10n.t("Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.")));
+                feed.addPreference(toggle(context, Settings.HIDE_GROUPS_DISCOVER_BUTTON,
+                        L10n.t("Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, "
+                                + "it opens on the first button left.")));
                 feed.addPreference(toggle(context, Settings.HIDE_GROUP_POSTS_NOT_JOINED,
                         L10n.t("Hides posts from groups you haven't joined, like a friend's post in a public group, and a "
                                 + "group post a friend commented on or shared. Posts from your groups stay.")));
@@ -463,11 +482,12 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.TURN_OFF_AUTO_TRANSLATION,
                         L10n.t("Posts, comments and reel captions stay in the language they were written in. "
                                 + "Facebook's See translation link stays under them.")));
-                // Read as each post is drawn, the same way, so a change shows on the next ones.
+                // Read as each post or comment is drawn, the same way, so a change shows on the next ones.
                 feed.addPreference(toggle(context, Settings.HIDE_SEE_TRANSLATION,
-                        L10n.t("Takes Facebook's See translation link off posts in another language, so it's not "
-                                + "there to tap by mistake. With Turn off auto-translation on too, every post shows "
-                                + "as written with no link.")));
+                        L10n.t("Takes Facebook's See translation link off posts and comments in another language, "
+                                + "so it's not there to tap by mistake. With Turn off auto-translation on too, every "
+                                + "post shows as written with no link. Translate every comment still translates "
+                                + "comments as they load.")));
             }
             if (build.contains(PatchFamily.FEEDS_HEADER)) {
                 // Facebook settles the Feeds tab's header as the tab is built, so a change waits for a restart.
@@ -613,6 +633,9 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.FROSTED_POST_MENU,
                         L10n.t("A post's 3-dot menu turns to frosted glass, with the feed behind it blurred, in dark "
                                 + "mode and light. It uses the same Bar opacity and Blur strength as See-through bars.")));
+                // Each menu reads the order as it opens, so a change shows on the next one (#705).
+                feed.addPreference(MenuOrderRow.row(page, context, false));
+                feed.addPreference(MenuOrderRow.row(page, context, true));
             }
         }
     }
@@ -926,7 +949,8 @@ final class FeedPages {
                 || build.contains(PatchFamily.STORY_MUSIC_LENGTH) || build.contains(PatchFamily.STORIES_TRAY_CIRCLES)
                 || build.contains(PatchFamily.STORY_TAPS) || build.contains(PatchFamily.STORY_VIEWER_CLEANUP)
                 || build.contains(PatchFamily.STORY_RINGS) || build.contains(PatchFamily.PINCH_TO_ZOOM)
-                || build.contains(PatchFamily.ASK_BEFORE_LIKE) || storyNamesBoxed(build)) {
+                || build.contains(PatchFamily.ASK_BEFORE_LIKE) || build.contains(PatchFamily.REEL_HOLD)
+                || storyNamesBoxed(build)) {
             PreferenceCategory stories = category(screen, L10n.t("Stories"));
             if (build.contains(PatchFamily.SPONSORED_STORIES)) {
                 stories.addPreference(toggle(context, Settings.HIDE_SPONSORED_STORIES,
@@ -1040,6 +1064,13 @@ final class FeedPages {
                                 + "for the next. A single tap pauses or plays the story, or shows the play button when "
                                 + "that's on.")));
             }
+            if (build.contains(PatchFamily.REEL_HOLD)) {
+                // Asked as each finger lands, so a change shows from the next hold.
+                stories.addPreference(toggle(context, Settings.HOLD_STORY_FOR_2X,
+                        L10n.t("Holding the right side of a video story plays it at double speed until you let go. Pull "
+                                + "down before you let go to keep it at 2x, then tap the story to go back. A tap still "
+                                + "changes stories, and a hold anywhere else still pauses.")));
+            }
             if (build.contains(PatchFamily.ASK_BEFORE_LIKE)) {
                 // Read on each tap, so a change shows on the next one.
                 stories.addPreference(toggle(context, Settings.ASK_BEFORE_REACTING_TO_STORIES,
@@ -1130,6 +1161,13 @@ final class FeedPages {
                                 + "To zoom a story on a still frame, hold it first and then pinch. "
                                 + "With Stay zoomed on too, press and hold the zoom to pause the video, and again to play it."))
                         .needs(Settings.PINCH_TO_ZOOM));
+                // Asked as each second finger lands on a reel (#707).
+                stories.addPreference(toggle(context, Settings.PINCH_TO_ZOOM_REELS,
+                        L10n.t("With Pinch to zoom on, pinch a reel on the Reels tab or one open full screen to zoom in "
+                                + "while it plays. It goes back when you let go, and anything you do with one finger works "
+                                + "as before. With Fill the screen with reels on, this zoom takes over the pinch that shows "
+                                + "a reel whole."))
+                        .needs(Settings.PINCH_TO_ZOOM));
             }
         }
     }
@@ -1197,6 +1235,11 @@ final class FeedPages {
         if (options) {
             comments.addPreference(toggle(context, Settings.LIKE_ONLY,
                     L10n.t("A long press on Like doesn't open the reactions. A tap still likes.")));
+            // Read wherever the switches it stands for are read, so a change shows on the next comments drawn (#694).
+            comments.addPreference(toggle(context, Settings.VIEW_ONLY_COMMENTS,
+                    L10n.t("Comments are for reading only. Like, Reply and the thumbs-down leave the row under each "
+                            + "comment, the comment box goes away, and holding a comment no longer offers reactions or "
+                            + "Reply. Copy and Share stay.")));
             if (build.contains(PatchFamily.REEL_GESTURES)) {
                 // Read at each finger-down, which only Reel gestures' touch hook sees, so a change
                 // shows on the next hold (#657).
@@ -1248,6 +1291,9 @@ final class FeedPages {
                     L10n.t("Comments show their replies right away, so there's no View replies to tap.")));
             comments.addPreference(toggle(context, Settings.LOAD_WHOLE_REPLY_THREADS,
                     L10n.t("An open reply thread keeps loading as you scroll, so there's no View more replies to tap.")));
+            comments.addPreference(toggle(context, Settings.SHOW_HIDDEN_COMMENTS,
+                    L10n.t("Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to "
+                            + "that row, the same as tapping it. Hidden replies too.")));
             comments.addPreference(toggle(context, Settings.HIDE_REPLIES_BUTTON,
                     L10n.t("An open reply thread gets a Hide replies button, so you can close it again after reading.")));
             comments.addPreference(toggle(context, Settings.TAP_ANYWHERE_ON_VIEW_MORE_REPLIES,

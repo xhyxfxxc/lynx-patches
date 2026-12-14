@@ -881,6 +881,19 @@ public final class TapToPlay {
     }
 
     /**
+     * Whether a PlayerOrigin's text, "origin::subOrigin" or just "origin", is a reel viewer's (#707):
+     * either half names one, as fb_shorts_viewer, fb_shorts_profile_viewer or a search's
+     * fb_shorts_viewer origin do, wherever the reel was opened from. A reel unit in the feed isn't one.
+     */
+    public static boolean isReelViewerOrigin(@Nullable String origin) {
+        if (origin == null) return false;
+        int split = origin.indexOf("::");
+        String main = split < 0 ? origin : origin.substring(0, split);
+        String sub = split < 0 ? null : origin.substring(split + 2);
+        return QualityChoice.reelViewer(main) || QualityChoice.reelViewer(sub);
+    }
+
+    /**
      * The story rule, with the clock passed in. A story's start goes ahead when its player is
      * armed, for a media control, or when it's the player last held for a story and a tap ended
      * after that hold, no more than {@link #TAP_WINDOW_MS} ago. The tap that opened the story, or
@@ -896,10 +909,15 @@ public final class TapToPlay {
         boolean tapped = waiting && sinceTap >= 0 && sinceTap <= TAP_WINDOW_MS && now - sinceTap > heldStoryAt;
         boolean allowed = armed || control || tapped;
         if (allowed && (!armed || control)) ARMED.arm(player, now);
-        if (allowed && waiting) heldStory = new WeakReference<>(null);
+        if (allowed && waiting) {
+            heldStory = new WeakReference<>(null);
+            StoryPicturePrompt.played(player);
+        }
         if (!allowed && !waiting) {
             heldStory = new WeakReference<>(player);
             heldStoryAt = now;
+            // A profile picture that opened this story shows its prompt next time (#651).
+            StoryPicturePrompt.held(player, now);
         }
         logDecision(allowed, trigger, sinceTap, armed, path + (tapped ? " (a story you tapped)" : " (a story)"));
         return allowed;
@@ -1114,6 +1132,7 @@ public final class TapToPlay {
         reelRun = false;
         heldStory = new WeakReference<>(null);
         heldStoryAt = 0;
+        StoryPicturePrompt.forget();
         origins = FeedVideoControls::playerOrigin;
         views = FeedVideoControls::playerView;
         forgetWindow();

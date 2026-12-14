@@ -71,6 +71,7 @@ import app.morphe.extension.facebook.media.SurfaceQuality;
 import app.morphe.extension.facebook.notifications.QuietHour;
 import app.morphe.extension.facebook.misc.AppLock;
 import app.morphe.extension.facebook.misc.BreakTimer;
+import app.morphe.extension.facebook.misc.MenuOrder;
 import app.morphe.extension.facebook.misc.OpeningPause;
 import app.morphe.extension.facebook.misc.PostMenuItems;
 import app.morphe.extension.facebook.misc.RefreshRate;
@@ -482,6 +483,7 @@ public class SettingsBackupPreference extends Preference {
             if (snapshot.postAgeChange() != null) parts.add(postAgeSentence(snapshot.postAgeChange()));
             if (snapshot.shareItemsChange() != null) parts.add(shareItemsSentence(snapshot.shareItemsChange()));
             if (snapshot.postMenuItemsChange() != null) parts.add(postMenuItemsSentence(snapshot.postMenuItemsChange()));
+            if (snapshot.menuOrderChange() != null) parts.add(menuOrderSentence(snapshot.menuOrderChange()));
             if (snapshot.menuTilesChange() != null) parts.add(menuTilesSentence(snapshot.menuTilesChange()));
             if (snapshot.feedTypesChange() != null) parts.add(feedTypesSentence(snapshot.feedTypesChange()));
             if (snapshot.tabOrderChange() != null) parts.add(tabOrderSentence(snapshot.tabOrderChange()));
@@ -531,6 +533,9 @@ public class SettingsBackupPreference extends Preference {
             }
             if (snapshot.breakLength != null && snapshot.changes().containsKey(SettingsBackup.BREAK_LENGTH)) {
                 parts.add(breakLengthSentence(snapshot.breakLength));
+            }
+            if (snapshot.breakReels != null && snapshot.changes().containsKey(SettingsBackup.BREAK_REELS)) {
+                parts.add(breakReelsSentence(snapshot.breakReels));
             }
             if (snapshot.watchedKeep != null && snapshot.changes().containsKey(SettingsBackup.WATCHED_KEEP)) {
                 parts.add(watchedKeepSentence(snapshot.watchedKeep));
@@ -828,6 +833,11 @@ public class SettingsBackupPreference extends Preference {
                 HushfacebookPreferenceFragment.minutesLabel(length.minutes));
     }
 
+    /** The sentence that says how many reels start a break, after an import. */
+    static String breakReelsSentence(BreakTimer.Reels reels) {
+        return L10n.f("With Also break after reels on, a break will start after %1$d reels.", reels.count);
+    }
+
     /** The sentence that says how long Recently watched keeps an entry, after an import. */
     static String watchedKeepSentence(RecentlyWatched.Keep keep) {
         if (keep == RecentlyWatched.Keep.UNTIL_CLEARED) {
@@ -934,7 +944,7 @@ public class SettingsBackupPreference extends Preference {
 
     /**
      * The sentence that says what a row taking a typed number ({@link SettingsBackup#NUMBERS}) will hold
-     * after an import, [value] blank or digits (#589).
+     * after an import, [value] blank or digits, with a minus sign for Sound delay (#589, #696).
      */
     static String numberSentence(StringSetting row, String value) {
         String title = numberTitle(row);
@@ -945,6 +955,7 @@ public class SettingsBackupPreference extends Preference {
     /** The title of [row], one of {@link SettingsBackup#NUMBERS}, as its settings screen shows it. */
     static String numberTitle(StringSetting row) {
         if (row == SettingsBackup.TRAY_SIZE) return L10n.t("Round picture size");
+        if (row == SettingsBackup.LIKE_FLOOR) return L10n.t("Fewest likes");
         if (row == SettingsBackup.DIM_TO) return L10n.t("Dim to");
         if (row == SettingsBackup.OPACITY) return L10n.t("Bar opacity");
         if (row == SettingsBackup.BLUR) return L10n.t("Blur strength");
@@ -954,6 +965,7 @@ public class SettingsBackupPreference extends Preference {
         if (row == SettingsBackup.COMMENT_PICTURE_SIZE) return L10n.t("Picture size on comments");
         if (row == SettingsBackup.REEL_PICTURE_SIZE) return L10n.t("Picture size on reels");
         if (row == SettingsBackup.BOX_DARKNESS) return L10n.t("Box darkness");
+        if (row == SettingsBackup.SOUND_DELAY) return L10n.t("Sound delay");
         throw new IllegalArgumentException("Not a number row: " + row.key);
     }
 
@@ -1066,6 +1078,12 @@ public class SettingsBackupPreference extends Preference {
         if (items == 0) return L10n.t("Your list of 3-dot menu items to hide will be empty.");
         return L10n.quantity(items, "Your list of 3-dot menu items to hide will hold %1$d item.",
                 "Your list of 3-dot menu items to hide will hold %1$d items.", items);
+    }
+
+    /** The sentence that says what the 3-dot menu order will be after an import (#705). */
+    static String menuOrderSentence(String order) {
+        if (MenuOrder.count(order) == 0) return L10n.t("Your 3-dot menus will keep Facebook's order.");
+        return L10n.t("Your 3-dot menus will put the rows you picked on top.");
     }
 
     /** The sentence that says how many Menu tiles will be hidden after an import. */
@@ -1306,6 +1324,7 @@ public class SettingsBackupPreference extends Preference {
                     + (snapshot.postAgeChange() == null ? "" : " " + postAgeSentence(snapshot.postAgeChange()))
                     + (snapshot.shareItemsChange() == null ? "" : " " + shareItemsSentence(snapshot.shareItemsChange()))
                     + (snapshot.postMenuItemsChange() == null ? "" : " " + postMenuItemsSentence(snapshot.postMenuItemsChange()))
+                    + (snapshot.menuOrderChange() == null ? "" : " " + menuOrderSentence(snapshot.menuOrderChange()))
                     + (snapshot.menuTilesChange() == null ? "" : " " + menuTilesSentence(snapshot.menuTilesChange()))
                     + (snapshot.feedTypesChange() == null ? "" : " " + feedTypesSentence(snapshot.feedTypesChange()))
                     + (snapshot.tabOrderChange() == null ? "" : " " + tabOrderSentence(snapshot.tabOrderChange()))
@@ -1342,6 +1361,8 @@ public class SettingsBackupPreference extends Preference {
                             : " " + breakAfterSentence(snapshot.breakAfter))
                     + (snapshot.breakLength == null || !snapshot.changes().containsKey(SettingsBackup.BREAK_LENGTH) ? ""
                             : " " + breakLengthSentence(snapshot.breakLength))
+                    + (snapshot.breakReels == null || !snapshot.changes().containsKey(SettingsBackup.BREAK_REELS) ? ""
+                            : " " + breakReelsSentence(snapshot.breakReels))
                     + (snapshot.watchedKeep == null || !snapshot.changes().containsKey(SettingsBackup.WATCHED_KEEP) ? ""
                             : " " + watchedKeepSentence(snapshot.watchedKeep));
             accepted =Utils.runOnBackgroundThread(() -> {

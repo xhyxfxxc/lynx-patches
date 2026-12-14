@@ -181,10 +181,8 @@ Pause Hushfacebook	หยุดการทำงานของ Hushfacebook �
 Hides posts Facebook labels as promotions rather than ads.	ซ่อนโพสต์ที่ Facebook ระบุว่าเป็นโปรโมชันแทนที่จะเป็นโฆษณา
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	ซ่อนโพสต์ที่ Facebook เพิ่มเข้ามาจากบุคคลและเพจที่คุณไม่ได้ติดตาม รวมถึงกลุ่มที่คุณไม่ได้เข้าร่วม
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	ซ่อนโพสต์ที่ระบบตรวจจับของ Facebook เองระบุว่าสร้างด้วย AI โพสต์ที่มีเพียงผู้สร้างระบุไว้จะยังคงอยู่ ปิดใช้งานตามค่าเริ่มต้นเนื่องจากยังไม่ได้ทดสอบกับฟีดจริง
-On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	บน Facebook ที่ได้รับการแพตช์ โปรไฟล์ รูปภาพ โพสต์ และหน้าการตั้งค่าบางหน้าอาจเปิดไม่ได้ ตัวเลือกนี้จะแก้ไขปัญหานั้น
-Profiles, photos and posts won't open	โปรไฟล์ รูปภาพ และโพสต์เปิดไม่ได้
-Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and some of Facebook's Settings pages.	แพตช์ใหม่อีกครั้งโดยเลือก %1$s แอป Facebook ที่ได้รับการแพตช์จำเป็นต้องใช้ตัวเลือกนี้เพื่อเปิดโปรไฟล์ รูปภาพ โพสต์ และหน้าการตั้งค่าบางหน้าของ Facebook
-Profiles and posts work again	โปรไฟล์และโพสต์กลับมาใช้งานได้ตามปกติ
+A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this Facebook, and Instagram and Threads links open in a patched Instagram or Threads.	Messenger หรือ Facebook Lite ที่แพตช์ใน Morphe Manager เดียวกันลงชื่อเข้าใช้ผ่าน Facebook นี้ได้ และลิงก์ Instagram กับ Threads จะเปิดใน Instagram หรือ Threads ที่แพตช์แล้ว
+Patched Meta apps work with this one	แอป Meta ที่แพตช์แล้วใช้งานร่วมกับแอปนี้ได้
 Reading the settings file	กำลังอ่านไฟล์การตั้งค่า
 Reels and Watch	Reels และ Watch
 # context: the How to block Reels map at the top of Reels and Watch; the last row's %1$s is a patch name as Morphe Manager shows it, kept in English
@@ -533,6 +531,10 @@ Comments show their replies right away, so there's no View replies to tap.	ค�
 Load whole reply threads	โหลดเธรดการตอบกลับทั้งหมด
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	เธรดการตอบกลับที่เปิดอยู่จะโหลดอย่างต่อเนื่องเมื่อคุณเลื่อนดู จึงไม่ต้องแตะ "ดูการตอบกลับเพิ่มเติม"
+# context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
+Show hidden comments	แสดงความคิดเห็นที่ซ่อนอยู่
+# context: summary of that switch; View hidden comments is Facebook's row (string 0x7f148383) where it folds some comments away; use Facebook's own label for that row where known
+Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to that row, the same as tapping it. Hidden replies too.	ความคิดเห็นที่ Facebook ซ่อนไว้หลัง "ดูความคิดเห็นที่ซ่อนอยู่" จะโหลดเองเมื่อคุณเลื่อนมาถึงแถวนั้น เหมือนกับการแตะ รวมถึงการตอบกลับที่ซ่อนอยู่ด้วย
 Hide replies button	ปุ่มซ่อนการตอบกลับ
 An open reply thread gets a Hide replies button, so you can close it again after reading.	เธรดการตอบกลับที่เปิดอยู่จะมีปุ่มซ่อนการตอบกลับ เพื่อให้คุณสามารถปิดได้หลังจากอ่านเสร็จ
 Hide replies	ซ่อนการตอบกลับ
@@ -839,6 +841,12 @@ Opening supported links is off for this app in Android's settings. Tap to turn i
 Android didn't say which links open here. Tap to check in Android's settings.	Android ไม่ได้ระบุว่าลิงก์ใดจะเปิดที่นี่ แตะเพื่อตรวจสอบในการตั้งค่าของ Android
 Android 11 doesn't say which links open here. Tap to open this app's settings, then Open by default.	Android 11 ไม่ได้ระบุว่าลิงก์ใดจะเปิดที่นี่ แตะเพื่อเปิดการตั้งค่าของแอพนี้ จากนั้นเลือก "เปิดตามค่าเริ่มต้น"
 Choose which links open here	เลือกลิงก์ที่จะเปิดที่นี่
+# context: list row title under Links and sharing; it picks which installed Instagram app (Instagram or a patched copy of it) Facebook's Instagram links open in
+Instagram links open in	เปิดลิงก์ Instagram ใน
+# context: first choice in that list and its summary when picked: leave it to the app Android opens instagram.com links in
+The app Android picks	แอปที่ Android เลือก
+# context: a list entry for an app picked before that's no longer installed; %1$s is its package name
+%1$s (not installed)	%1$s (ไม่ได้ติดตั้ง)
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	Android ไม่สามารถยืนยัน Facebook ที่ได้รับการแพตช์สำหรับลิงก์ Facebook ได้ การเลือกที่อยู่เว็บด้วยตนเองจะส่งลิงก์เหล่านั้นมาเปิดที่นี่ การตั้งค่าลิงก์อื่นๆ ของคุณจะยังคงเดิม
 Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	ไม่สามารถเปิดการตั้งค่า Android สำหรับแอพนี้ได้ ให้เปิด "ข้อมูลแอพ" จากไอคอน Facebook จากนั้นเลือก "เปิดตามค่าเริ่มต้น"
 # context: title of a row under Links; Meta App Manager is the name of Meta's preinstalled app, keep it as is
@@ -865,6 +873,12 @@ Instagram's settings didn't open. Open App info from Instagram's icon, then Open
 facebook.com and m.me links open here now.	ลิงก์ facebook.com และ m.me จะเปิดที่นี่แล้ว
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
 facebook.com links open here now.	ลิงก์ facebook.com จะเปิดที่นี่แล้ว
+# context: description of a row under Links titled with another installed app's name (%1$s), an app that holds some of Facebook's web addresses; "Open supported links" is Android's own switch, "Supported links" is the row above
+%1$s holds some of Facebook's web addresses for itself, which turns this app's link switches for them back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	%1$s อ้างสิทธิ์ที่อยู่เว็บบางส่วนของ Facebook ไว้เอง ซึ่งจะทำให้สวิตช์ลิงก์ของแอพนี้สำหรับที่อยู่เหล่านั้นปิดลงอีกครั้ง แตะเพื่อปิด "เปิดลิงก์ที่รองรับ" ที่นั่น (ใน Android รุ่นใหม่กว่า ให้เลือก "ในเบราว์เซอร์ของคุณ") จากนั้นตรวจสอบ "ลิงก์ที่รองรับ" ด้านบนอีกครั้ง
+# context: that row's description once the addresses that app (%1$s) held open in this app
+The addresses %1$s held open here now.	ที่อยู่ที่ %1$s เคยอ้างสิทธิ์ไว้จะเปิดที่นี่แล้ว
+# context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
+%1$s's settings didn't open. Open App info from its icon, then Open by default.	ไม่สามารถเปิดการตั้งค่าของ %1$s ได้ ให้เปิด "ข้อมูลแอพ" จากไอคอนของแอพนั้น จากนั้นเลือก "เปิดตามค่าเริ่มต้น"
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
 Saving... To cancel, open Downloads in Hushfacebook settings.	กำลังบันทึก... หากต้องการยกเลิก ให้เปิด "ดาวน์โหลด" ในการตั้งค่า Hushfacebook
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it
@@ -1237,6 +1251,12 @@ Watch history shortcut	ทางลัดประวัติการรับ
 Watch history isn't available in this build.	ประวัติการรับชมไม่พร้อมใช้งานในเวอร์ชันบิลด์นี้
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	เพิ่มประวัติการรับชม (วิดีโอและ Reels ที่คุณเคยดู) ในเมนูเมื่อแตะไอคอน Facebook ค้างไว้ หากยังมีพื้นที่ว่าง และเพิ่มแถวประวัติการรับชมในการตั้งค่าและความเป็นส่วนตัว ทางลัดเดิมจะยังคงอยู่
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	เพิ่มประวัติการรับชม (วิดีโอและ Reels ที่คุณเคยดู) ในเมนูเมื่อแตะไอคอน Facebook ค้างไว้ หากยังมีพื้นที่ว่าง ทางลัดเดิมจะยังคงอยู่
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	การกดถูกใจและการแสดงความรู้สึก
+Likes and reactions shortcut	ทางลัดการกดถูกใจและการแสดงความรู้สึก
+Likes and reactions isn't available in this build.	การกดถูกใจและการแสดงความรู้สึกไม่พร้อมใช้งานในเวอร์ชันบิลด์นี้
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	เพิ่มการกดถูกใจและการแสดงความรู้สึก (โพสต์และความคิดเห็นที่คุณกดถูกใจหรือแสดงความรู้สึก) ในเมนูเมื่อแตะไอคอน Facebook ค้างไว้ หากยังมีพื้นที่ว่าง และเพิ่มแถวการกดถูกใจและการแสดงความรู้สึกในการตั้งค่าและความเป็นส่วนตัว ทางลัดเดิมจะยังคงอยู่
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	เพิ่มการกดถูกใจและการแสดงความรู้สึก (โพสต์และความคิดเห็นที่คุณกดถูกใจหรือแสดงความรู้สึก) ในเมนูเมื่อแตะไอคอน Facebook ค้างไว้ หากยังมีพื้นที่ว่าง ทางลัดเดิมจะยังคงอยู่
 # context: The optional matching mode for both post word lists.
 Match whole words	จับคู่ทั้งคำ
 Matches whole words only, in both lists. For example, "hat" matches "hat!" but not "what" or "hats".	จับคู่เฉพาะทั้งคำในทั้งสองรายการ ตัวอย่างเช่น "hat" จะตรงกับ "hat!" แต่ไม่ตรงกับ "what" หรือ "hats"
@@ -2559,10 +2579,6 @@ After the time you pick on Home, Feeds, Video and Reels, they're covered for a b
 Break after	พักการใช้งานหลังจาก
 # context: a row under Take breaks that opens a list of times; it's how long a break lasts
 Break length	ระยะเวลาการพัก
-# context: a switch under Take breaks; with it on, watching 20 different reels also starts a break
-Also after 20 reels	พักหลังจากดูครบ 20 Reels ด้วยเช่นกัน
-# context: that switch's summary; a reel is one of Facebook's short videos, and it counts toward the 20 once it has played for 3 seconds
-A break also starts once you've watched 20 reels, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	การพักจะเริ่มขึ้นเมื่อคุณดูครบ 20 Reels เช่นกันหากถึงเกณฑ์นี้ก่อน โดย Reel จะถูกนับเมื่อเล่นไปแล้ว 3 วินาที ส่วนโฆษณาและวิดีโอถ่ายทอดสดจะไม่ถูกนับ
 # context: a choice in those lists
 10 minutes	10 นาที
 # context: a choice in those lists
@@ -2794,6 +2810,8 @@ Type a six-digit color code, like #2ECC71.	พิมพ์รหัสสี 6 �
 Pick Custom color again to change it.	เลือกสีที่กำหนดเองอีกครั้งเพื่อเปลี่ยน
 Switches that are on	สวิตช์ที่เปิดใช้งานอยู่
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	สวิตช์ทั้งหมดที่คุณเปิดใช้งาน รวมอยู่ในรายการเดียว ปิดสวิตช์ที่นี่แล้วสวิตช์นั้นจะปิดทุกที่
+Switches Meta can see	สวิตช์ที่ Meta มองเห็นได้
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	สวิตช์ทุกตัวที่มีเครื่องหมาย ! สีแดง พร้อมหน้าที่สวิตช์นั้นอยู่ เปิดหรือปิดที่นี่แล้วจะเปลี่ยนทุกที่
 No switches are on yet.	ยังไม่มีสวิตช์ใดเปิดใช้งานอยู่
 Turned off lately	ปิดไปเมื่อเร็วๆ นี้
 # context: one of three order choices above the Switches that are on list; lists the switches in the order the settings page has them (the other two are A to Z and Newest)
@@ -2923,6 +2941,9 @@ The see-through bars keep %1$s percent of their color.	แถบโปร่ง�
 Blur strength	ความแรงของความเบลอ
 # context: message of that row's number box; %1$s is 0 (no blur), %2$s the most, %3$s the usual amount
 How much the see-through bars blur the feed behind them, in percent of the usual blur, from %1$s, no blur, to %2$s. Leave it blank for %3$s. The blur needs Android 12 or newer.	แถบโปร่งแสงจะเบลอฟีดด้านหลังมากแค่ไหน เป็นเปอร์เซ็นต์ของความเบลอปกติ ตั้งแต่ %1$s คือไม่เบลอ ถึง %2$s เว้นว่างไว้สำหรับ %3$s ความเบลอต้องใช้ Android 12 ขึ้นไป
+# context: switch under Appearance, Screen and motion, right under Blur strength; on the Home tab the feed's posts scroll on up behind the phone's status bar (the clock and battery) instead of stopping at a strip in the top bar's color; See-through bars is a switch title, keep it as translated for that switch; frosted glass is a see-through, blurred look
+Feed behind the status bar	ฟีดด้านหลังแถบสถานะ
+On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock and battery instead of stopping at a strip of the top bar's color. With See-through bars on, that strip is frosted like the bars. Needs Android 15 or newer.	ในหน้าหลัก ฟีดจะเลื่อนต่อขึ้นไปด้านหลังแถบสถานะของโทรศัพท์ โพสต์จึงเลื่อนผ่านใต้เวลาและแบตเตอรี่แทนที่จะหยุดอยู่ที่แถบสีเดียวกับแถบด้านบน เมื่อเปิดแถบแบบโปร่งใส แถบนั้นจะกลายเป็นกระจกฝ้าเหมือนแถบอื่นๆ ต้องใช้ Android 15 ขึ้นไป
 # context: summary of that row while it's blank
 The see-through bars blur the feed behind them the usual amount. Type a number to change it.	แถบโปร่งแสงเบลอฟีดด้านหลังตามปกติ พิมพ์ตัวเลขเพื่อเปลี่ยน
 # context: summary of that row when it's 0
@@ -3368,12 +3389,12 @@ Takes the profile picture off the bottom of reels, so the author's name starts w
 # context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
 Square profile pictures on reels	รูปโปรไฟล์ทรงสี่เหลี่ยมบน Reels
 Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	วาดรูปโปรไฟล์ที่ด้านล่างของ Reels เป็นสี่เหลี่ยมขอบมน ซึ่งเป็นรูปทรงที่ Facebook ใช้กับรูปของเพจ และวงแหวนสตอรี่หรือ LIVE จะเปลี่ยนตามไปด้วย การเปลี่ยนแปลงจะแสดงตั้งแต่ Reel ถัดไป
-# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
-Hide See translation on posts	ซ่อน "ดูคำแปล" ในโพสต์
-Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	เอาลิงก์ "ดูคำแปล" ของ Facebook ออกจากโพสต์ที่เป็นภาษาอื่น จะได้ไม่เผลอแตะ เมื่อเปิด "ปิดการแปลภาษาอัตโนมัติ" ด้วย ทุกโพสต์จะแสดงตามที่เขียนไว้โดยไม่มีลิงก์
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post or a comment
+Hide See translation on posts and comments	ซ่อน "ดูคำแปล" ในโพสต์และความคิดเห็น
+Takes Facebook's See translation link off posts and comments in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link. Translate every comment still translates comments as they load.	เอาลิงก์ "ดูคำแปล" ของ Facebook ออกจากโพสต์และความคิดเห็นที่เป็นภาษาอื่น จะได้ไม่เผลอแตะ เมื่อเปิด "ปิดการแปลภาษาอัตโนมัติ" ด้วย ทุกโพสต์จะแสดงตามที่เขียนไว้โดยไม่มีลิงก์ "แปลทุกความคิดเห็น" ยังคงแปลความคิดเห็นตอนที่โหลด
 # context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
 Skip the Forum app offer	ข้ามข้อเสนอแอป Forum
-Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	ปิดข้อเสนอของ Facebook ให้ติดตั้งแอป Forum เมื่อคุณเข้าไปในกลุ่ม เหมือนกับที่ปุ่มปิดของมันทำ กลุ่มยังใช้งานได้เหมือนเดิม
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would, and hides the Forum cards in the Groups tab and at the top of a group. Groups work as before.	ปิดข้อเสนอของ Facebook ให้ติดตั้งแอป Forum เมื่อคุณเข้าไปในกลุ่ม เหมือนกับที่ปุ่มปิดของมันทำ และซ่อนการ์ด Forum ในแท็บกลุ่มและที่ด้านบนของกลุ่ม กลุ่มยังใช้งานได้เหมือนเดิม
 # context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
 Plain post text	ข้อความโพสต์แบบธรรมดา
 Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	โพสต์จะแสดงข้อความด้วยฟอนต์และขนาดปกติ โดยไม่มีตัวหนา หัวข้อขนาดใหญ่ และฟอนต์โค้ดที่บางโพสต์ใช้ ตัวเอียงยังคงอยู่
@@ -3543,3 +3564,114 @@ Opens each section on a page of its own. Off, a section opens under its row.	เ
 Shows the sections as tiles in two columns instead of rows.	แสดงส่วนต่างๆ เป็นไทล์สองคอลัมน์แทนแถว
 # context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	แสดงสวิตช์แต่ละตัวด้วยชื่อเพียงอย่างเดียว แตะเครื่องหมาย ? ข้างชื่อเพื่ออ่านรายละเอียดการทำงาน
+# context: switch title on the Reels and Watch page; "Show your support" is Facebook's own label, the Stars pill under a reel's caption, so use Facebook's wording for it in this language
+Hide the "Show your support" label on reels	ซ่อนป้าย "แสดงการสนับสนุน" บน Reels
+# context: summary of that switch; Watch videos are Facebook's long videos
+Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	นำป้าย "แสดงการสนับสนุน" ใต้คำบรรยายของ Reels และวิดีโอ Watch ออก ป้ายอื่นยังอยู่ การเปลี่ยนแปลงจะแสดงตั้งแต่ Reel ถัดไป
+# context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
+Setting name copied	คัดลอกชื่อการตั้งค่าแล้ว
+# context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
+View-only comments	ความคิดเห็นแบบอ่านอย่างเดียว
+# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	ความคิดเห็นมีไว้อ่านอย่างเดียว ปุ่มถูกใจ ตอบกลับ และนิ้วโป้งคว่ำจะหายไปจากแถวใต้แต่ละความคิดเห็น ช่องแสดงความคิดเห็นจะหายไป และการกดค้างที่ความคิดเห็นจะไม่มีการแสดงความรู้สึกหรือ "ตอบกลับ" ให้เลือกอีก ส่วน "คัดลอก" และ "แชร์" ยังคงอยู่
+# context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
+App icon in recent apps	ไอคอนแอปในแอปล่าสุด
+# context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
+The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	หน้าจอแอปล่าสุดจะแสดงไอคอนหน้าจอหลักของคุณบนการ์ดของ Facebook แทนโลโก้สีเทาของ Facebook โดยจะเห็นตั้งแต่หน้าจอถัดไปที่ Facebook เปิด
+# context: switch title on the Reels page, under Clean up Reels: reels whose like (reaction) count is under a number the user sets leave the Reels tab
+Hide reels with few likes	ซ่อนคลิป Reels ที่มีคนถูกใจน้อย
+# context: summary of that switch; the number below is the Fewest likes row right under it
+The Reels tab leaves out reels with fewer likes than the number below, starting with the next batch Facebook loads. Reels that come without a like count stay. Off by default.	แท็บ Reels จะข้ามคลิปที่มีคนถูกใจน้อยกว่าตัวเลขด้านล่าง เริ่มจากชุดถัดไปที่ Facebook โหลด คลิปที่มาโดยไม่มีจำนวนถูกใจจะยังอยู่ ปิดไว้เป็นค่าเริ่มต้น
+# context: title of the number row under Hide reels with few likes: the fewest likes a reel needs to stay on the Reels tab
+Fewest likes	จำนวนถูกใจขั้นต่ำ
+# context: message in the Fewest likes row's dialog; %1$s and %2$s are the smallest and largest number it takes, %3$s the number used when it's blank
+Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	คลิปที่มีคนถูกใจน้อยกว่าตัวเลขนี้จะออกจากแท็บ Reels ขณะที่เปิดซ่อนคลิป Reels ที่มีคนถูกใจน้อย ตั้งได้ตั้งแต่ %1$s ถึง %2$s เว้นว่างไว้เพื่อใช้ %3$s
+# context: summary of the Fewest likes row; %1$s is the number of likes
+Reels with fewer than %1$s likes leave the Reels tab.	คลิปที่มีคนถูกใจน้อยกว่า %1$s ครั้งจะออกจากแท็บ Reels
+# context: switch under Take breaks; the break screen then offers one 5 more minutes button
+Allow 5 more minutes	อนุญาตให้ใช้ต่ออีก 5 นาที
+# context: button on the break screen that puts the break off for 5 minutes
+5 more minutes	ขออีก 5 นาที
+# context: toast after the 5 more minutes button
+Your break is back in 5 minutes.	การหยุดพักจะกลับมาในอีก 5 นาที
+# context: summary of the Allow 5 more minutes switch
+Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	เพิ่มปุ่มขออีก 5 นาทีในหน้าจอหยุดพัก ใช้ได้ครั้งเดียวต่อการหยุดพักหนึ่งครั้ง แล้วการหยุดพักจะกลับมาเต็มเวลา
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	หัวข้อของการหยุดพัก
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	ข้อความของคุณเองที่ด้านบนของการหยุดพักก่อนเปิด ยาวได้ถึง %1$d ตัวอักษร เว้นว่างไว้เพื่อใช้คำถามตามปกติ
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	การหยุดพักจะถามว่าคุณยังต้องการเปิด Facebook หรือไม่ พิมพ์ข้อความของคุณเองเพื่อแสดงแทน
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	การหยุดพักจะแสดง %1$s ที่ด้านบน
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	วันนี้คุณเปิด Facebook ไปแล้ว %1$d ครั้ง
+You've opened Facebook %1$d times today.	วันนี้คุณเปิด Facebook ไปแล้ว %1$d ครั้ง
+# context: a switch under Take breaks; with it on, watching the picked number of different reels also starts a break
+Also break after reels	พักหลังดู Reels ด้วย
+# context: summary of Also break after reels; the number is picked in Reels before a break
+A break also starts once you've watched the number of reels you pick, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	การพักจะเริ่มขึ้นเมื่อคุณดู Reels ครบตามจำนวนที่เลือกเช่นกันหากถึงเกณฑ์นี้ก่อน โดย Reel จะถูกนับเมื่อเล่นไปแล้ว 3 วินาที ส่วนโฆษณาและวิดีโอถ่ายทอดสดจะไม่ถูกนับ
+# context: list row under Also break after reels: 10, 20, 30 or 50 different reels start a break
+Reels before a break	จำนวน Reels ก่อนพัก
+# context: summary of Reels before a break; %1$d is 10, 20, 30 or 50
+A break starts once you've watched %1$d different reels.	การพักจะเริ่มเมื่อคุณดู Reels ที่ต่างกันครบ %1$d รายการ
+# context: a switch under Also break after reels; each break the reels start lasts one more break length than the last
+Make each reels break longer	พักจาก Reels นานขึ้นทุกครั้ง
+# context: summary of Make each reels break longer; a break length is the Break length setting
+Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	การพักแต่ละครั้งที่เริ่มจาก Reels จะนานกว่าครั้งก่อนเท่ากับระยะเวลาการพักหนึ่งครั้ง สูงสุดหนึ่งชั่วโมง การปิด Facebook จนสุดจะเริ่มนับใหม่
+# context: settings file import preview; %1$d is 10, 20, 30 or 50
+With Also break after reels on, a break will start after %1$d reels.	เมื่อเปิดใช้งาน "พักหลังดู Reels ด้วย" การพักจะเริ่มหลังจากดู %1$d Reels
+# context: a switch under Marketplace; it hides listings whose only delivery method is shipping
+Hide listings that only ship	ซ่อนรายการที่จัดส่งเท่านั้น
+# context: summary of Hide listings that only ship; "Ships for" is Facebook's line under such a listing's price, described here in words since Facebook's own wording per language isn't known
+Hides listings you can only have shipped, the ones with "Ships for" under the price, from Marketplace's feed and search results. A listing you can also pick up stays.	ซ่อนรายการที่รับได้ด้วยการจัดส่งเท่านั้น (รายการที่แสดงค่าจัดส่งใต้ราคา) จากฟีดและผลการค้นหาของ Marketplace รายการที่คุณไปรับเองได้ด้วยจะยังแสดงอยู่
+# context: a switch under Marketplace; it hides the listings Facebook shows from eBay (marked Partner listing on the web)
+Hide eBay listings in Marketplace	ซ่อนรายการจาก eBay ใน Marketplace
+# context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
+Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	ซ่อนรายการที่ Facebook นำมาจาก eBay จากฟีดและผลการค้นหาของ Marketplace รายการที่ผู้คนโพสต์บน Facebook จะยังแสดงอยู่
+# context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
+Hide the Discover button in Groups	ซ่อนปุ่มค้นพบในกลุ่ม
+# context: summary under the Hide the Discover button in Groups switch
+Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	เอาค้นพบออกจากปุ่มด้านบนของแท็บกลุ่ม ถ้าแท็บเคยเปิดที่ค้นพบ จะเปิดที่ปุ่มแรกที่เหลืออยู่แทน
+# context: toast as Save all photos starts on an album Facebook sent only part of
+Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	กำลังบันทึกรูปภาพ %1$d รูป Facebook ไม่ได้โหลดอีก %2$d รูปมาพร้อมกับโพสต์ โปรดเปิดอัลบั้มเพื่อบันทึกรูปเหล่านั้น
+# context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
+Hold a video story for 2x	แตะค้างที่สตอรี่วิดีโอเพื่อเล่น 2x
+# context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
+Holding the right side of a video story plays it at double speed until you let go. Pull down before you let go to keep it at 2x, then tap the story to go back. A tap still changes stories, and a hold anywhere else still pauses.	การแตะค้างที่ด้านขวาของสตอรี่วิดีโอจะเล่นด้วยความเร็วสองเท่าจนกว่าคุณจะปล่อยมือ ลากลงก่อนปล่อยมือเพื่อคงไว้ที่ 2x แล้วแตะสตอรี่เพื่อกลับ การแตะยังคงเปลี่ยนสตอรี่ และการแตะค้างที่อื่นยังคงหยุดชั่วคราว
+# context: label of a switch on the Stories page under Pinch to zoom; zooms a reel with two fingers while it plays
+Pinch to zoom reels	จีบนิ้วเพื่อซูม Reels
+# context: summary of Pinch to zoom reels; Pinch to zoom and Fill the screen with reels are switch names and take their own translations; the pinch that shows a reel whole is Fill the screen with reels' own gesture
+With Pinch to zoom on, pinch a reel on the Reels tab or one open full screen to zoom in while it plays. It goes back when you let go, and anything you do with one finger works as before. With Fill the screen with reels on, this zoom takes over the pinch that shows a reel whole.	เมื่อเปิด จีบนิ้วเพื่อซูม ให้จีบนิ้วบนคลิปในแท็บ Reels หรือคลิปที่เปิดเต็มหน้าจอเพื่อซูมเข้าขณะที่เล่นอยู่ คลิปจะกลับเป็นเหมือนเดิมเมื่อคุณปล่อยนิ้ว และทุกอย่างที่ทำด้วยนิ้วเดียวยังใช้ได้เหมือนเดิม เมื่อเปิด ให้ Reels เต็มหน้าจอ การซูมนี้จะใช้แทนการจีบนิ้วที่แสดงคลิปทั้งหมด
+# context: label of a switch on the Video and audio settings page; moves a video's sound later or earlier than its picture
+Audio delay	หน่วงเวลาเสียง
+# context: summary of the Audio delay switch; the delay below is the Sound delay row under it
+Plays the sound of videos and reels later or earlier than the picture, by the delay below, for a video whose sound doesn't match what you see. A change shows on the video that's playing. Off by default.	เล่นเสียงของวิดีโอและ Reels ช้ากว่าหรือเร็วกว่าภาพตามค่าหน่วงด้านล่าง สำหรับวิดีโอที่เสียงไม่ตรงกับภาพ การเปลี่ยนแปลงจะเห็นได้ในวิดีโอที่กำลังเล่น ปิดไว้ตามค่าเริ่มต้น
+# context: title of the number row under the Audio delay switch, and of its dialog; the milliseconds the sound comes after the picture
+Sound delay	ค่าหน่วงเสียง
+# context: message of the Sound delay dialog; %1$s is the largest number of milliseconds it takes, 1000
+How many milliseconds the sound plays after the picture, up to %1$s. Put a minus sign in front to play the sound that much before the picture instead. Leave it blank for 0.	จำนวนมิลลิวินาทีที่เสียงจะเล่นหลังภาพ สูงสุด %1$s ใส่เครื่องหมายลบไว้ข้างหน้าเพื่อให้เสียงเล่นก่อนภาพเท่านั้นแทน เว้นว่างไว้สำหรับ 0
+# context: summary of the Sound delay row for a positive delay; %1$s is the number of milliseconds
+The sound plays %1$s ms after the picture.	เสียงเล่นหลังภาพ %1$s ms
+# context: summary of the Sound delay row for a negative delay; %1$s is the number of milliseconds, without its minus sign
+The sound plays %1$s ms before the picture.	เสียงเล่นก่อนภาพ %1$s ms
+# context: summary of the Sound delay row when it's blank or 0
+The sound plays with the picture.	เสียงเล่นพร้อมภาพ
+# context: summary of the AMOLED black theme switch under Appearance (#704)
+Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	ใช้สีดำหรือสีพื้นหลังที่คุณเลือกในโหมดมืด ปิดเพื่อกลับไปใช้สีเทาเข้มของ Facebook โดยไม่ต้องแพตช์ใหม่ เริ่มต้น Facebook ใหม่อีกครั้งเพื่อดูการเปลี่ยนแปลง
+# context: title of the row under News feed that sets the order of a post's 3-dot menu (#705)
+3-dot menu order for posts	ลำดับเมนูจุดสามจุดของโพสต์
+# context: title of the row under News feed that sets the order of a reel's More sheet (#705)
+3-dot menu order for reels	ลำดับเมนูจุดสามจุดของ Reels
+# context: summary of a 3-dot menu order row with nothing picked (#705)
+As Facebook has it. Tap to pick the rows that go on top, in the order you want.	ตามที่ Facebook กำหนด แตะเพื่อเลือกรายการที่จะอยู่ด้านบน ตามลำดับที่คุณต้องการ
+# context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
+On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	อยู่ด้านบนตามลำดับนี้: %1$s แต่ละรายการจะย้ายได้เฉพาะในส่วนของตัวเองในเมนู และรายการที่เหลือจะคงลำดับของ Facebook ไว้
+# context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
+Tap a row to put it on top. Tap it again to move it up.	แตะรายการเพื่อวางไว้ด้านบน แตะอีกครั้งเพื่อเลื่อนขึ้น
+# context: one row of the post menu's order list standing for Hushfacebook's own save rows; use the rows' own labels (#705)
+Download, Save photo, Search photo and Open in another app	ดาวน์โหลด บันทึกรูปภาพ ค้นหารูปภาพ และเปิดในแอปอื่น
+# context: settings import: a file clears the 3-dot menu order (#705)
+Your 3-dot menus will keep Facebook's order.	เมนูจุดสามจุดของคุณจะคงลำดับของ Facebook ไว้
+# context: settings import: a file sets a 3-dot menu order (#705)
+Your 3-dot menus will put the rows you picked on top.	เมนูจุดสามจุดของคุณจะวางรายการที่คุณเลือกไว้ด้านบน

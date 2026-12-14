@@ -160,6 +160,18 @@ final class AppPages {
             return true;
         });
         menu.addPreference(watched);
+        SwitchPreference likes = toggle(context, Settings.LIKES_SHORTCUT, build.contains(PatchFamily.MENU_SETTINGS_ROW)
+                ? L10n.t("Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you "
+                        + "get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings "
+                        + "and privacy. Existing shortcuts stay.")
+                : L10n.t("Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you "
+                        + "get by holding Facebook's icon, if there's room. Existing shortcuts stay."));
+        likes.setOnPreferenceChangeListener((preference, value) -> {
+            Settings.LIKES_SHORTCUT.save((Boolean) value);
+            LikesShortcut.changed(context);
+            return true;
+        });
+        menu.addPreference(likes);
         // Beside the other Menu rows, though Resume long videos owns it, so a pause takes it too (#529).
         // The Menu asks for its rows each time it builds them, so no restart is needed.
         if (build.contains(PatchFamily.MENU_SETTINGS_ROW) && build.contains(PatchFamily.RESUME_LONG_VIDEOS)) {
@@ -268,7 +280,8 @@ final class AppPages {
                             + "it has one.")));
             upsells.addPreference(toggle(context, Settings.HIDE_FORUM_OFFER,
                     L10n.t("Closes Facebook's offer to install the Forum app when you go into a group, the way its close "
-                            + "button would. Groups work as before.")));
+                            + "button would, and hides the Forum cards in the Groups tab and at the top of a group. "
+                            + "Groups work as before.")));
         }
     }
 
@@ -353,6 +366,14 @@ final class AppPages {
             marketplace.addPreference(toggle(context, Settings.HIDE_MARKETPLACE_FEED,
                     L10n.t("Marketplace opens without the feed of listings it picks for you, so you go straight to "
                             + "searching. Search results still show.")));
+            // Read as each answer of the feed or a search starts, so a change shows the next time one loads (D#31).
+            marketplace.addPreference(toggle(context, Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS,
+                    L10n.t("Hides listings you can only have shipped, the ones with \"Ships for\" under the price, from "
+                            + "Marketplace's feed and search results. A listing you can also pick up stays.")));
+            // Read as each answer of the feed or a search starts, so a change shows the next time one loads (#699).
+            marketplace.addPreference(toggle(context, Settings.HIDE_EBAY_MARKETPLACE_LISTINGS,
+                    L10n.t("Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. "
+                            + "Listings people post on Facebook stay.")));
         }
         if (build.contains(PatchFamily.SELLER_VIEW_PROFILE)) {
             // Read as a seller's page opens, so a change shows on the next one.
@@ -539,6 +560,8 @@ final class AppPages {
                     L10n.t("Takes the row of profile pictures off the share sheet, the people Facebook suggests sending a post "
                             + "to. The search box and the other ways to share stay.")));
         }
+        // Instagram links go to the Instagram picked here, or the one Android picks (#679).
+        if (build.contains(PatchFamily.RESTORE_TRUST)) links.addPreference(InstagramAppRow.of(context));
         links.addPreference(page.supportedLinksRow(context));
         for (Preference holder : page.linkHolderRows(context)) links.addPreference(holder);
         links.addPreference(info(context, L10n.t("Choose which links open here"),

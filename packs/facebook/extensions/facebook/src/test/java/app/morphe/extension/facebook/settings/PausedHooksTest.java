@@ -21,6 +21,7 @@ import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.StyleSpan;
+import android.util.SparseArray;
 import android.view.View;
 import android.widget.FrameLayout;
 
@@ -130,6 +131,7 @@ import app.morphe.extension.facebook.comments.LiveCommentBar;
 import app.morphe.extension.facebook.comments.MetaAiSummaries;
 import app.morphe.extension.facebook.comments.ReactorBlock;
 import app.morphe.extension.facebook.composer.TagSuggestionsForTests;
+import app.morphe.extension.facebook.media.AudioDelay;
 import app.morphe.extension.facebook.media.HdrBrightnessForTests;
 import app.morphe.extension.facebook.media.BackgroundPlayForTests;
 import app.morphe.extension.facebook.media.PictureInPictureForTests;
@@ -358,6 +360,20 @@ public class PausedHooksTest {
         return answer != null || screen.getActivity().isFinishing();
     }
 
+    /** Stands in for a Bloks node, which keeps its attributes in a SparseArray. */
+    static final class BloksNode {
+        private final SparseArray<Object> attributes = new SparseArray<>();
+    }
+
+    /** Stands in for the Bloks layout of the Groups tab's Forum card: its root node holds the card's line. */
+    public static final class ForumCard {
+        private final BloksNode root = new BloksNode();
+
+        public ForumCard() {
+            root.attributes.put(1, "Dedicated app for going deeper on your groups and interests");
+        }
+    }
+
     /** Stands in for Facebook's icon enum, whose constants the reel sidebar walks one button each. */
     private enum SidebarIcon { LIKE, BOOKMARK, APP_WHATSAPP }
 
@@ -395,6 +411,7 @@ public class PausedHooksTest {
         probes.put(Settings.CHECK_FOR_RELEASES, ReleaseCheckForTests::aStartAsksGitHub);
         probes.put(Settings.SAVED_SHORTCUT, SavedShortcutTest::aStartPublishes);
         probes.put(Settings.WATCH_HISTORY_SHORTCUT, WatchHistoryShortcutTest::aStartPublishes);
+        probes.put(Settings.LIKES_SHORTCUT, LikesShortcutTest::aStartPublishes);
         probes.put(Settings.FREE_STUFF_SHORTCUT, FreeStuffShortcutTest::aStartPublishes);
         // A start puts the Hushfacebook settings shortcut in the launcher icon's menu.
         probes.put(Settings.SETTINGS_SHORTCUT, SettingsEntryTest::aStartPublishes);
@@ -415,6 +432,8 @@ public class PausedHooksTest {
         probes.put(Settings.OPENING_PAUSE, app.morphe.extension.facebook.misc.OpeningPauseForTests::aLaunchCovers);
         // An hour of feed browsing puts a break over the feed.
         probes.put(Settings.TAKE_BREAKS, app.morphe.extension.facebook.misc.BreakTimerForTests::aBreakCovers);
+        // That break's cover offers 5 more minutes.
+        probes.put(Settings.BREAK_SNOOZE, app.morphe.extension.facebook.misc.BreakTimerForTests::aBreakOffersASnooze);
         // The pictures on Facebook's Blocking page go.
         probes.put(Settings.HIDE_BLOCKED_LIST_PICTURES,
                 app.morphe.extension.facebook.misc.BlockedListPicturesTest::aBlockingPageHides);
@@ -834,6 +853,8 @@ public class PausedHooksTest {
                 ReelDeclutter::hideEditsLabel,
                 // A reel's "AI info" label, left out of its attributions (#574).
                 () -> ReelDeclutter.filterAiLabel(Arrays.asList(new TypedFeedUnit("XFBFBShortsGenAITransparencyAttribution"))) != null,
+                // And the "Show your support" label, the Stars attribution, in the same lists (#689).
+                () -> ReelDeclutter.filterAiLabel(Arrays.asList(new TypedFeedUnit("XFBFBShortsSendStarsAttribution"))) != null,
                 // And its words on the line under the author.
                 () -> ReelDeclutter.aiLabelWords("AI content") == null,
                 // And the button on that line, built from the reel's own AI fields.
@@ -1211,6 +1232,8 @@ public class PausedHooksTest {
                 CommentSheetOptions::skipReactionPicker,
                 () -> CommentSheetOptions.openReplyThreads(false),
                 () -> new FakeReplyPager(1).layOut() > 0,
+                // View hidden comments under a post loads as it's laid out (#678).
+                () -> new FakeReplyPager(new Object(), 0, true).layOut() > 0,
                 () -> CommentSheetOptions.drawsHideRepliesRow(true, false, null, null),
                 () -> !CommentSheetOptions.viewMoreRepliesTextOnly(true),
                 () -> CommentSheetOptions.holdsBottomContent(CommentSheetOptions.RELATED_GROUPS),
@@ -1333,7 +1356,7 @@ public class PausedHooksTest {
         // Edits' header flag and both shapes of its pill request, the Threads cross-posting
         // onboarding and the share sheet's Threads and Muse items, the Meta Verified sheet and label, an avatar
         // sticker upsell, Imagine's post button, composer capability and Create story tile, and the
-        // other Meta AI post buttons, with the deep dive under a caption.
+        // other Meta AI post buttons, with the deep dive under a caption, and Forum's offer screen and cards.
         probes.put(PatchFamily.META_UPSELLS, Arrays.asList(
                 () -> !MetaUpsells.editsHeader(true),
                 () -> !MetaUpsells.fetchEditsPill(true),
@@ -1348,7 +1371,8 @@ public class PausedHooksTest {
                 () -> MetaUpsells.storyTools(Arrays.asList(StoryTool.values())).size() == 1,
                 () -> MetaUpsells.hidesImagineCta(MetaUpsells.META_AI_POST_PLUGINS.get(0)),
                 MetaUpsells::hidesDeepDiveBelowCaption,
-                PausedHooksTest::forumOfferSkipped));
+                PausedHooksTest::forumOfferSkipped,
+                () -> MetaUpsells.hidesForumCard(new ForumCard())));
         // The share sheet's footer is built without Send to group, and a new-group entry answers off.
         probes.put(PatchFamily.SHARE_SHEET_ITEMS, Arrays.asList(
                 () -> ShareSheetGroups.sendToGroupButton(new Object()) == null,
@@ -1429,6 +1453,15 @@ public class PausedHooksTest {
                 HdrBrightnessForTests::drawsVideosWithTheScreen));
         // A sink's sound starts with its silent parts skipped.
         probes.put(PatchFamily.SKIP_SILENCE, Collections.singletonList(() -> SkipSilence.skipSilence(false)));
+        // An audio renderer's clock read comes back moved by the delay.
+        probes.put(PatchFamily.AUDIO_DELAY, Collections.singletonList(() -> {
+            Settings.AUDIO_DELAY_MS.save("100");
+            try {
+                return AudioDelay.shift(5_000_000L) != 5_000_000L;
+            } finally {
+                Settings.AUDIO_DELAY_MS.resetToDefault();
+            }
+        }));
         // A new session starts muted, a sound-on that isn't the user's keeps the feed muted, and an
         // opened video's long watch with sound puts the feed's own sound back.
         probes.put(PatchFamily.KEEP_FEED_VIDEOS_MUTED, Arrays.asList(() -> !FeedSound.sessionSound(true),
@@ -1444,6 +1477,9 @@ public class PausedHooksTest {
                 PausedHooksTest::letsALiveSeekThrough, ProgressBarForTests::rewindsForTheBarsSeek));
         // A tab asked for shows without its slide.
         probes.put(PatchFamily.SCREEN_TRANSITIONS, Collections.singletonList(() -> !ScreenTransitionsForTests.slides()));
+        // Facebook's task picture in recent apps becomes the home screen icon.
+        probes.put(PatchFamily.APP_ICON, Collections.singletonList(
+                app.morphe.extension.facebook.misc.AppIconRecentsTest::aTaskTakesTheHomeScreenIcon));
         // A window's secure flag comes out.
         probes.put(PatchFamily.SCREENSHOTS, Collections.singletonList(
                 () -> Screenshots.layoutFlags(0x2000) == 0));

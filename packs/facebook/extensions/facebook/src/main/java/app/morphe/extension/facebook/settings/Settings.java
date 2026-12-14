@@ -115,6 +115,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_groups_discover", FALSE);
 
     /**
+     * The Discover button in the row at the top of the Groups tab, left out of the sub-tabs the tab
+     * is built with ({@link app.morphe.extension.facebook.feed.SuggestedGroupsCard#groupsSubtabs},
+     * #701). A tab that opened on Discover opens on the first button left. Starts off. Read each
+     * time the Groups tab loads its sub-tabs.
+     */
+    public static final BooleanSetting HIDE_GROUPS_DISCOVER_BUTTON =
+            new BooleanSetting("hushfacebook_hide_groups_discover_button", FALSE);
+
+    /**
      * Posts from groups you aren't in, such as a friend's post in a public group, found by the join
      * state Facebook's own Join button reads off the group the story was posted to (#195), or off
      * the group of the post it wraps when a friend commented on or shared a group post. Posts from
@@ -893,6 +902,25 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_marketplace_feed", FALSE);
 
     /**
+     * Listings that can only be shipped, the ones with "Ships for" under the price, leave
+     * Marketplace's home feed and search results (D#31): a listing whose delivery types are all
+     * shipping ({@link app.morphe.extension.facebook.ads.MarketplaceSearchAds#shipsOnly}). One that
+     * also offers pickup or a meetup stays. Read as each answer starts, so a change shows the next
+     * time the feed or a search loads. Off by default.
+     */
+    public static final BooleanSetting HIDE_SHIPPED_MARKETPLACE_LISTINGS =
+            new BooleanSetting("hushfacebook_hide_shipped_marketplace_listings", FALSE);
+
+    /**
+     * eBay's listings, the ones Facebook shows in Marketplace as partner listings, leave its home
+     * feed and search results (#699), known by
+     * {@link app.morphe.extension.facebook.ads.MarketplaceSearchAds#fromEbay}. Read as each answer
+     * starts, so a change shows the next time the feed or a search loads. Off by default.
+     */
+    public static final BooleanSetting HIDE_EBAY_MARKETPLACE_LISTINGS =
+            new BooleanSetting("hushfacebook_hide_ebay_marketplace_listings", FALSE);
+
+    /**
      * A seller's Marketplace page always offers View profile, which opens the seller's regular
      * Facebook profile ({@link app.morphe.extension.facebook.navigation.MarketplaceSellerProfile}).
      * Off or paused, the page asks Facebook's experiment flag again, which shows it to some accounts.
@@ -992,6 +1020,22 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting FOLLOWED_REELS_ONLY =
             new BooleanSetting("hushfacebook_followed_reels_only", FALSE);
+
+    /**
+     * Hide reels with few likes on the Reels tab ({@link app.morphe.extension.facebook.reels.ReelLikes},
+     * #693): a reel whose story says it has fewer likes than {@link #REEL_LIKE_FLOOR} comes off each
+     * batch as it arrives. A reel whose story carries no like count stays. Off by default.
+     */
+    public static final BooleanSetting HIDE_FEW_LIKE_REELS =
+            new BooleanSetting("hushfacebook_hide_few_like_reels", FALSE);
+
+    /**
+     * The fewest likes a reel keeps under Hide reels with few likes (#693), digits only, blank for
+     * {@link app.morphe.extension.facebook.reels.ReelLikes#DEFAULT_FLOOR}. Not a switch. Read as each
+     * batch of reels arrives.
+     */
+    public static final StringSetting REEL_LIKE_FLOOR =
+            new StringSetting("hushfacebook_reel_like_floor", "");
 
     /**
      * Reels and the videos that open in the same viewer start in Facebook's own Clean mode, the
@@ -1304,6 +1348,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_REEL_AI_LABEL =
             new BooleanSetting("hushfacebook_hide_reel_ai_label", FALSE);
+
+    /**
+     * The "Show your support" label, Facebook's Stars chip, isn't drawn under the caption of reels and
+     * Watch videos ({@link app.morphe.extension.facebook.reels.ReelDeclutter#filterChips} and
+     * {@link app.morphe.extension.facebook.reels.ReelDeclutter#filterAiLabel}, #689). Other chips stay.
+     * Off by default. A change shows from the next reel.
+     */
+    public static final BooleanSetting HIDE_REEL_SUPPORT_LABEL =
+            new BooleanSetting("hushfacebook_hide_reel_support_label", FALSE);
 
     /**
      * A reel caption's runs of hashtags aren't drawn: the ones ending it, on lines of their own or two
@@ -1844,6 +1897,17 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hold_feed_video_for_2x", FALSE);
 
     /**
+     * A video story plays at double speed while you hold the right third of the story viewer, and
+     * goes back to its speed when you let go; a pull down before the lift keeps it at 2x until a tap
+     * on the story (#700). A tap still changes stories and a hold anywhere else still pauses, as
+     * Facebook does. Same hold as {@link #HOLD_FEED_VIDEO_FOR_2X}
+     * ({@link app.morphe.extension.facebook.reels.FeedVideoHold}), and works without it. Starts off.
+     * Off or paused, a hold on a story is Facebook's.
+     */
+    public static final BooleanSetting HOLD_STORY_FOR_2X =
+            new BooleanSetting("hushfacebook_hold_story_for_2x", FALSE);
+
+    /**
      * The 2x pill a held video shows stays the plain 2x pill, without Facebook's "Pull down to lock
      * 2x speed" hint and its unlock and first-time versions
      * ({@link app.morphe.extension.facebook.reels.LockHint}). Pulling down still locks 2x. Works
@@ -1887,6 +1951,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting LIKE_ONLY =
             new BooleanSetting("hushfacebook_like_only", FALSE);
+
+    /**
+     * Comments are for reading (#694): one switch that does what Hide Like, Hide Reply and Hide
+     * dislike on comments, Hide the comment box and Hide reactions and Hide Reply on a held comment
+     * do, whichever of those is off ({@link app.morphe.extension.facebook.comments.CommentSheetOptions#hides}).
+     * Copy and Share on a held comment stay. Off by default. A change shows on the next comments drawn.
+     */
+    public static final BooleanSetting VIEW_ONLY_COMMENTS =
+            new BooleanSetting("hushfacebook_view_only_comments", FALSE);
 
     /**
      * A hold whose finger stopped the feed mid-scroll, or dragged it, opens no reactions: neither
@@ -2032,6 +2105,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting LOAD_WHOLE_REPLY_THREADS =
             new BooleanSetting("hushfacebook_load_whole_reply_threads", FALSE);
+
+    /**
+     * The comments Facebook folds behind a View hidden comments row load as the row comes into
+     * view, the way a tap on it loads them, and hidden replies too
+     * ({@link app.morphe.extension.facebook.comments.CommentSheetOptions}, #678). Off by default. A
+     * change shows on the next comments drawn.
+     */
+    public static final BooleanSetting SHOW_HIDDEN_COMMENTS =
+            new BooleanSetting("hushfacebook_show_hidden_comments", FALSE);
 
     /**
      * A reply thread a tap opened gets a Hide replies row over it, with its arrow up, that closes it
@@ -2619,6 +2701,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_pinch_to_zoom_live", FALSE, Setting.parent(PINCH_TO_ZOOM));
 
     /**
+     * Pinch to zoom's sixth switch (#707): two fingers on a reel in a reel viewer, the Reels tab's or
+     * a reel open full screen, zoom it while it plays, and it springs back when they lift. A hold for
+     * 2x, swipes and taps stay Facebook's, and Fill the screen with reels' pinch steps aside. Starts
+     * off. Asked as each second finger lands.
+     */
+    public static final BooleanSetting PINCH_TO_ZOOM_REELS =
+            new BooleanSetting("hushfacebook_pinch_to_zoom_reels", FALSE, Setting.parent(PINCH_TO_ZOOM));
+
+    /**
      * Videos, reels and video stories start at the quality in {@link #PLAYBACK_QUALITY}, through
      * the same per-video choice Facebook's own quality menu makes
      * ({@link app.morphe.extension.facebook.media.QualityChoice}). A pick in that menu still wins
@@ -2803,6 +2894,13 @@ public class Settings extends BaseSettings {
     /** Web links leave Facebook's in-app browser for the default browser. */
     public static final BooleanSetting OPEN_LINKS_EXTERNALLY =
             new BooleanSetting("hushfacebook_open_links_externally", TRUE);
+
+    /**
+     * The package of the Instagram that Instagram links Facebook opens go to (#679), picked from the
+     * installed apps that take instagram.com links. Empty, the default, follows the app Android opens
+     * instagram.com links in ({@link app.morphe.extension.facebook.coexist.InstagramApp}).
+     */
+    public static final StringSetting INSTAGRAM_APP = new StringSetting("hushfacebook_instagram_app", "");
 
     /**
      * Facebook's own browser builds neither of its link history writers
@@ -3038,6 +3136,15 @@ public class Settings extends BaseSettings {
      */
     public static final StringSetting SEEN_POST_MENU_ITEMS =
             new StringSetting("hushfacebook_seen_post_menu_items", "");
+
+    /**
+     * 3-dot menu order (#705): the rows a person puts on top of a post's three-dot menu, then after a
+     * semicolon the ones for a reel's More sheet, each list as kinds separated by commas in the order
+     * picked. Rides on Post menu items' hooks. Empty, or paused, and every menu keeps Facebook's
+     * order ({@link app.morphe.extension.facebook.misc.MenuOrder}).
+     */
+    public static final StringSetting MENU_ORDER =
+            new StringSetting("hushfacebook_menu_order", "");
 
     /**
      * A post's three-dot menu opens whole, with the rows Facebook keeps behind More options under
@@ -3311,6 +3418,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_watch_history_shortcut", FALSE);
 
     /**
+     * A launcher shortcut and a Menu row to your likes and reactions (Facebook's Activity log, Likes
+     * and reactions), added only when the shortcut won't displace an existing entry (#677).
+     */
+    public static final BooleanSetting LIKES_SHORTCUT =
+            new BooleanSetting("hushfacebook_likes_shortcut", FALSE);
+
+    /**
      * A launcher shortcut and a Menu row to Marketplace's free listings (the web's Free Stuff
      * category, which Facebook's link handler opens in Marketplace), added only when the shortcut
      * won't displace an existing entry (Discussion #52).
@@ -3430,12 +3544,29 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_take_breaks", FALSE);
 
     /**
-     * {@link #TAKE_BREAKS} also starts a break once 20 different reels have each played on for
-     * three seconds, whichever comes first (#248). Counted from Resume long videos' player hook, so
-     * it's in that family. Off by default.
+     * {@link #TAKE_BREAKS} also starts a break once {@link #BREAK_REELS} different reels (20 unless
+     * picked) have each played on for three seconds, whichever comes first (#248). Counted from
+     * Resume long videos' player hook, so it's in that family. Off by default.
      */
     public static final BooleanSetting BREAK_AFTER_REELS =
             new BooleanSetting("hushfacebook_break_after_reels", FALSE, Setting.parent(TAKE_BREAKS));
+
+    /**
+     * {@link #TAKE_BREAKS}'s cover offers "5 more minutes" once a break: the cover goes, and the
+     * break comes back 5 minutes later with no snooze on it. The settings entry's own, like Take
+     * breaks. Off by default.
+     */
+    public static final BooleanSetting BREAK_SNOOZE =
+            new BooleanSetting("hushfacebook_break_snooze", FALSE, Setting.parent(TAKE_BREAKS));
+
+    /**
+     * Each break {@link #BREAK_AFTER_REELS} starts lasts one more {@link #BREAK_LENGTH} than the
+     * last one it started since Facebook's cold start, up to an hour. In Resume long videos' family
+     * with the reel count. Off by default.
+     */
+    public static final BooleanSetting BREAK_REELS_LONGER =
+            new BooleanSetting("hushfacebook_break_reels_longer", FALSE,
+                    Setting.parentsAll(TAKE_BREAKS, BREAK_AFTER_REELS));
 
     static {
         // The crash handler is the shared library's, which can't name this class.
@@ -3859,6 +3990,16 @@ public class Settings extends BaseSettings {
             new StringSetting("hushfacebook_see_through_blur", "");
 
     /**
+     * Home's feed runs on up behind the status bar, where Facebook 588 paints a plain strip of the
+     * top bar's color on Android 15 and newer, and that strip goes clear over the posts, or frosted
+     * with See-through bars on (discussion #674, {@link app.morphe.extension.facebook.navigation.FeedReach}).
+     * Off by default. Asked as each frame of the main screen draws, so a change shows right away;
+     * every other tab, Reels and a paused Facebook get Facebook's own layout back.
+     */
+    public static final BooleanSetting FEED_BEHIND_STATUS_BAR =
+            new BooleanSetting("hushfacebook_feed_behind_status_bar", FALSE);
+
+    /**
      * A color of your own for the top bar on Home, the bar with the Facebook logo and the search
      * and Messenger buttons, as {@code #RRGGBB} (#671, {@link app.morphe.extension.facebook.navigation.TopBarColor}).
      * The strip behind the status bar above it takes it too. Blank keeps Facebook's own, and so do a
@@ -4005,6 +4146,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_amoled_flat_cards", FALSE, true);
 
     /**
+     * With the AMOLED black theme in the build, whether it runs (#704). Off, dark mode keeps
+     * Facebook's own dark gray with no new patch ({@link app.morphe.extension.facebook.theme.AmoledSwitch}),
+     * and light mode's Light background color still works. Its resources go back as Facebook starts,
+     * so a change brings up the restart row. Starts on: picking the patch in Manager asked for the
+     * theme. A pause leaves it as saved, as the theme stayed in while paused before it had a switch.
+     */
+    public static final BooleanSetting AMOLED_BLACK =
+            new BooleanSetting("hushfacebook_amoled_black", TRUE, true);
+
+    /**
      * With the Material You theme in the build, whether it runs (D#527). Off, Facebook keeps the
      * colours it has without the theme, AMOLED's with that one in the build, with no new patch
      * ({@link app.morphe.extension.facebook.theme.MaterialYouSwitch}). Its resources go back as
@@ -4091,6 +4242,16 @@ public class Settings extends BaseSettings {
      */
     public static final EnumSetting<app.morphe.extension.facebook.misc.AppIconChoice> APP_ICON =
             new EnumSetting<>("hushfacebook_app_icon", app.morphe.extension.facebook.misc.AppIconChoice.AS_PATCHED);
+
+    /**
+     * The recent apps screen shows the home screen icon on Facebook's card, in place of Facebook's
+     * gray logo ({@link app.morphe.extension.facebook.misc.AppIcon#taskIcon}, #697): the icon of the
+     * launcher entry that's on, so the one picked under App icon or the one Morphe drew. Off by
+     * default. Read each time Facebook makes its task's description, so a change shows from the next
+     * screen it opens.
+     */
+    public static final BooleanSetting APP_ICON_IN_RECENTS =
+            new BooleanSetting("hushfacebook_recent_apps_icon", FALSE);
 
     /**
      * The strip some posts carry ("Are you interested in this post?", "Show less", who recently
@@ -4501,8 +4662,9 @@ public class Settings extends BaseSettings {
     /**
      * Posts in another language show without Facebook's See translation link under them, through the
      * same translation type ({@link app.morphe.extension.facebook.feed.AutoTranslation}, #638). With
-     * the switch above on too, they keep their own text and get no link. A change shows on the posts
-     * drawn after it.
+     * the switch above on too, they keep their own text and get no link. Comments lose the link too,
+     * unless {@link #TRANSLATE_EVERY_COMMENT} is on, which taps it as they load. A change shows on the
+     * posts and comments drawn after it.
      */
     public static final BooleanSetting HIDE_SEE_TRANSLATION =
             new BooleanSetting("hushfacebook_hide_see_translation", FALSE);
@@ -4717,6 +4879,20 @@ public class Settings extends BaseSettings {
             new EnumSetting<>("hushfacebook_video_buffer", BufferSize.FACEBOOK);
 
     /**
+     * Audio delay (#696, {@link app.morphe.extension.facebook.media.AudioDelay}): plays the sound of
+     * videos and reels {@link #AUDIO_DELAY_MS} later or earlier than the picture. Off by default.
+     */
+    public static final BooleanSetting AUDIO_DELAY = new BooleanSetting("hushfacebook_audio_delay", FALSE);
+
+    /**
+     * Audio delay's Sound delay row: how many milliseconds the sound plays after the picture, with a
+     * minus sign for before it, as {@link app.morphe.extension.facebook.media.AudioDelay#clean} keeps
+     * it. Blank for none. It isn't a switch.
+     */
+    public static final StringSetting AUDIO_DELAY_MS =
+            new StringSetting("hushfacebook_audio_delay_ms", "");
+
+    /**
      * The hour quiet hours start while {@link #NOTIFICATION_QUIET_HOURS} is on, 10 PM until someone
      * picks another. It isn't a switch.
      */
@@ -4739,6 +4915,14 @@ public class Settings extends BaseSettings {
             new EnumSetting<>("hushfacebook_opening_pause_length", OpeningPause.Length.FIVE_SECONDS,
                     Setting.parent(OPENING_PAUSE));
 
+    /**
+     * Your own words at the top of {@link #OPENING_PAUSE}'s cover, in place of "Still want to open
+     * Facebook?", which blank keeps ({@link OpeningPause#title}). It stays on this phone, out of
+     * settings files. It isn't a switch.
+     */
+    public static final StringSetting OPENING_PAUSE_TITLE =
+            new StringSetting("hushfacebook_opening_pause_title", "", Setting.parent(OPENING_PAUSE));
+
     /** How long {@link #TAKE_BREAKS} lets browsing go before a break. It isn't a switch. */
     public static final EnumSetting<BreakTimer.Use> BREAK_AFTER =
             new EnumSetting<>("hushfacebook_break_after", BreakTimer.Use.THIRTY_MINUTES,
@@ -4748,6 +4932,11 @@ public class Settings extends BaseSettings {
     public static final EnumSetting<BreakTimer.Length> BREAK_LENGTH =
             new EnumSetting<>("hushfacebook_break_length", BreakTimer.Length.FIVE_MINUTES,
                     Setting.parent(TAKE_BREAKS));
+
+    /** How many different reels start a {@link #BREAK_AFTER_REELS} break. It isn't a switch. */
+    public static final EnumSetting<BreakTimer.Reels> BREAK_REELS =
+            new EnumSetting<>("hushfacebook_break_reels", BreakTimer.Reels.TWENTY,
+                    Setting.parentsAll(TAKE_BREAKS, BREAK_AFTER_REELS));
 
     static {
         // The lock guards the phone's owner rather than changing Facebook, so no pause opens it: not

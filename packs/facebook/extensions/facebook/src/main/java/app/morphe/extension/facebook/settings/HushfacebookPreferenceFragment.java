@@ -47,6 +47,7 @@ import app.morphe.extension.facebook.comments.CommentsHeight;
 import app.morphe.extension.facebook.reels.BurnInGuard;
 import app.morphe.extension.facebook.reels.BurnInMode;
 import app.morphe.extension.facebook.reels.BurnInWait;
+import app.morphe.extension.facebook.reels.ReelLikes;
 import app.morphe.extension.facebook.reels.CleanReturn;
 import app.morphe.extension.facebook.reels.GrayOver;
 import app.morphe.extension.facebook.reels.HoldReaction;
@@ -71,6 +72,7 @@ import app.morphe.extension.facebook.feed.ReactionCeiling;
 import app.morphe.extension.facebook.feed.TopicPacks;
 import app.morphe.extension.facebook.feed.TranslateLanguages;
 import app.morphe.extension.facebook.feed.SeenPosts;
+import app.morphe.extension.facebook.media.AudioDelay;
 import app.morphe.extension.facebook.media.BufferSize;
 import app.morphe.extension.facebook.media.PlaybackQuality;
 import app.morphe.extension.facebook.media.RecentlyWatched;
@@ -194,8 +196,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     static final String CHECK_NOW = "action_check_for_release";
     /** The Supported links row's key. It stores nothing either. */
     static final String SUPPORTED_LINKS = "action_supported_links";
-    /** The key of the overview row explaining a missing re-signed build fix. */
-    static final String MISSING_RESTORE_TRUST = "action_missing_restore_trust";
+    /** The start of the key of each row for another app holding Facebook's addresses, numbered (#644). */
+    static final String OTHER_LINK_HOLDER = "action_link_holder_";
     /** The key of the overview row saying which download has sharp icons for this screen (#365). */
     static final String SOFT_ICONS = "action_soft_icons";
     /** The key of the row naming the default patches this build lacks. It stores nothing either. */
@@ -213,6 +215,9 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     /** The row that asks GitHub for the newest release now, and says what the last try found. */
     @Nullable
     private Preference checkNowRow;
+
+    /** Each row for another app holding Facebook's addresses, by key, as the page was built (#644). */
+    private final Map<String, SupportedLinks.OtherHolder> otherLinkHolders = new HashMap<>();
 
     /** Where a settings file waiting on the person's answer is kept across the page being rebuilt. */
     static final String PENDING_IMPORT_STATE = "hushfacebook_pending_import";
@@ -402,7 +407,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         screen.addPreference(jumpRow(context));
         // It sits among the section rows, which all lead with a mark.
         screen.addPreference(mark(FavoriteSwitchesScreen.row(this, context), SettingsIcons.SWITCHES));
-        // The list shows them above Switches that are on (SettingsNavigation.rebuild).
+        // The list shows them near its end, after Switches that are on (SettingsNavigation.addBottom).
         HushfacebookPages.backup(this, screen, context);
 
         // The sections in the order they come on the page, each in its category page's class.
@@ -429,12 +434,14 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         dropEmptySubheadings(screen);
 
         // The overview shows these under the card by key. Last in the model, they move no other row.
-        Preference restore = missingRestoreTrustRow(context, build);
-        if (restore != null) screen.addPreference(restore);
         Preference soft = softIconsRow(context);
         if (soft != null) screen.addPreference(soft);
         Preference lacking = missingDefaultsRow(context, build);
         if (lacking != null) screen.addPreference(lacking);
+        // The list shows it after Switches that are on (SettingsNavigation.addBottom). It reads the
+        // sections above, so it comes once they're built, and it's left out when none is marked.
+        Preference metaSees = MetaSeesScreen.row(this, screen, context);
+        if (metaSees != null) screen.addPreference(metaSees);
     }
 
     /**
@@ -651,7 +658,12 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     @Nullable
     private static Preference missingDefaultsRow(Context context, Set<PatchFamily> build) {
         List<String> missing = PatchFamily.missingDefaults(build);
-        missing.remove(PatchFamily.RESTORE_TRUST.patchName);
+        // Every build opens profiles, posts and Marketplace listings without Restore screens (#676), so
+        // it's listed like any other default. A Root Mount install carries Meta's key and has nothing
+        // for it to do.
+        if (missing.contains(PatchFamily.RESTORE_TRUST.patchName) && FamilySignatureTrust.thisBuildCarriesMetaKey(context)) {
+            missing.remove(PatchFamily.RESTORE_TRUST.patchName);
+        }
         if (missing.isEmpty()) return null;
         List<String> names = new ArrayList<>();
         for (String name : missing) names.add(L10n.isolate(name));
@@ -682,26 +694,6 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             p.setSummary(closed.contentEquals(p.getSummary()) ? open : closed);
             return true;
         });
-        return row;
-    }
-
-    /**
-     * A missing Restore screens patch breaks profiles, photos and posts on ordinary re-signed
-     * installs (#68, #97). Pull it out of the generic missing-defaults list so the overview says
-     * exactly what fails. Root Mount installs still carry Meta's key and do not need this patch.
-     */
-    @Nullable
-    private static Preference missingRestoreTrustRow(Context context, Set<PatchFamily> build) {
-        if (build.contains(PatchFamily.RESTORE_TRUST)) return null;
-        if (FamilySignatureTrust.thisBuildCarriesMetaKey(context)) {
-            Logger.printDebug(() -> "Restore screens: not in this build, no warning since this install carries Meta's key");
-            return null;
-        }
-        Logger.printDebug(() -> "Restore screens: not in this build, warning shown on the settings page");
-        Preference row = info(context, L10n.t("Profiles, photos and posts won't open"),
-                L10n.f("Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and "
-                        + "some of Facebook's Settings pages.", L10n.isolate(FamilyNames.RESTORE_TRUST)));
-        row.setKey(MISSING_RESTORE_TRUST);
         return row;
     }
 
@@ -851,6 +843,25 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             });
             rows.add(row);
         }
+        // Any other app holding an address that doesn't open here, Facebook Lite among them (#644),
+        // under its own name on the phone.
+        otherLinkHolders.clear();
+        List<SupportedLinks.OtherHolder> others = SupportedLinks.otherHolders(context, snapshot);
+        for (int i = 0; i < others.size(); i++) {
+            SupportedLinks.OtherHolder other = others.get(i);
+            String key = OTHER_LINK_HOLDER + i;
+            Row row = new Row(context);
+            row.setKey(key);
+            row.setTitle(other.label);
+            row.setPersistent(false);
+            row.setSummary(SupportedLinks.otherHolderSummary(other, snapshot));
+            row.setOnPreferenceClickListener(p -> {
+                openLinkPage(SupportedLinks.otherHolderIntents(other), "link holder", SupportedLinks.otherHolderNotOpened(other));
+                return true;
+            });
+            otherLinkHolders.put(key, other);
+            rows.add(row);
+        }
         return rows;
     }
 
@@ -863,6 +874,10 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         for (SupportedLinks.Holder holder : SupportedLinks.Holder.values()) {
             Preference holderRow = findPreference(holder.rowKey);
             if (holderRow != null) holderRow.setSummary(SupportedLinks.holderSummary(holder, snapshot));
+        }
+        for (Map.Entry<String, SupportedLinks.OtherHolder> other : otherLinkHolders.entrySet()) {
+            Preference otherRow = findPreference(other.getKey());
+            if (otherRow != null) otherRow.setSummary(SupportedLinks.otherHolderSummary(other.getValue(), snapshot));
         }
     }
 
@@ -960,7 +975,11 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         for (TabBarChoices.Pair pair : TabBarChoices.Pair.values()) {
             if (getPreferenceScreen() != null) TabBarChoices.showSaved(findPreference(pair.rowKey), pair);
         }
-        if (getPreferenceScreen() != null) TabOrderRow.showSaved(findPreference(TabOrderRow.ROW));
+        if (getPreferenceScreen() != null) {
+            TabOrderRow.showSaved(findPreference(TabOrderRow.ROW));
+            MenuOrderRow.showSaved(findPreference(MenuOrderRow.POST_ROW), false);
+            MenuOrderRow.showSaved(findPreference(MenuOrderRow.REEL_ROW), true);
+        }
         if (refreshWaysIn != null) refreshWaysIn.run();
     }
 
@@ -1764,6 +1783,41 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         return L10n.f("Open now works after %1$s.", pauseLengthLabel(length));
     }
 
+    /**
+     * Your own line at the top of the opening pause. Like the header text row, what's typed is kept
+     * as the cover shows it: one line, trimmed, at most {@link OpeningPause#TITLE_MOST} characters.
+     */
+    static HeaderTextRow pauseTitleRow(Context context) {
+        HeaderTextRow row = new HeaderTextRow(context, HushfacebookPreferenceFragment::pauseTitleSummary);
+        row.setKey(Settings.OPENING_PAUSE_TITLE.key);
+        String title = L10n.t("Pause title");
+        row.setTitle(title);
+        row.setDialogTitle(title);
+        row.setDialogMessage(L10n.f("Your own words at the top of the opening pause, up to %1$d characters. "
+                + "Leave it blank for the usual question.", OpeningPause.TITLE_MOST));
+        row.setPositiveButtonText(L10n.t("Save"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        EditText field = row.getEditText();
+        keepEditorInDialog(field, false);
+        field.setHint(L10n.t("Still want to open Facebook?"));
+        row.setText(Settings.OPENING_PAUSE_TITLE.savedValue());
+        row.setOnPreferenceChangeListener((preference, typed) -> {
+            String raw = typed == null ? "" : typed.toString();
+            String clean = OpeningPause.cleanTitle(raw);
+            if (clean.equals(raw)) return true;
+            ((HeaderTextRow) preference).setText(clean);
+            return false;
+        });
+        return row;
+    }
+
+    /** What the Pause title row says for [text]. */
+    static String pauseTitleSummary(String text) {
+        String shown = OpeningPause.cleanTitle(text);
+        if (shown.isEmpty()) return L10n.t("The pause asks if you still want to open Facebook. Type your own words to show them instead.");
+        return L10n.f("The pause says %1$s at the top.", L10n.isolate(shown));
+    }
+
     /** How long Take breaks lets browsing go. Its values are the setting's own names. */
     static BreakRow breakAfterRow(Context context) {
         BreakRow row = new BreakRow(context, value -> breakAfterSummary(breakAfter(value)));
@@ -1802,6 +1856,44 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         row.setEntryValues(values);
         row.setValue(Settings.BREAK_LENGTH.savedValue().name());
         return row;
+    }
+
+    /** How many reels start a reels break, under Also break after reels. Its values are the setting's own names. */
+    static BreakRow breakReelsRow(Context context) {
+        BreakRow row = new BreakRow(context, value -> breakReelsSummary(breakReels(value)),
+                Settings.TAKE_BREAKS, Settings.BREAK_AFTER_REELS);
+        row.setKey(Settings.BREAK_REELS.key);
+        row.setTitle(L10n.t("Reels before a break"));
+        row.setDialogTitle(L10n.t("Reels before a break"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        BreakTimer.Reels[] choices = BreakTimer.Reels.values();
+        CharSequence[] entries = new CharSequence[choices.length];
+        CharSequence[] values = new CharSequence[choices.length];
+        for (int i = 0; i < choices.length; i++) {
+            entries[i] = reelsLabel(choices[i]);
+            values[i] = choices[i].name();
+        }
+        row.setEntries(entries);
+        row.setEntryValues(values);
+        row.setValue(Settings.BREAK_REELS.savedValue().name());
+        return row;
+    }
+
+    private static BreakTimer.Reels breakReels(@Nullable String name) {
+        for (BreakTimer.Reels reels : BreakTimer.Reels.values()) {
+            if (reels.name().equals(name)) return reels;
+        }
+        return BreakTimer.Reels.TWENTY;
+    }
+
+    /** What the reels list calls [reels]. */
+    static String reelsLabel(BreakTimer.Reels reels) {
+        return L10n.f("%1$d reels", reels.count);
+    }
+
+    /** What the reel count does, for its row's summary. */
+    static String breakReelsSummary(BreakTimer.Reels reels) {
+        return L10n.f("A break starts once you've watched %1$d different reels.", reels.count);
     }
 
     private static BreakTimer.Use breakAfter(@Nullable String name) {
@@ -3219,6 +3311,56 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             return false;
         });
         return row;
+    }
+
+    /** Hide reels with few likes' Fewest likes row (#693). */
+    static ValueRows.PercentRow likeFloorRow(Context context) {
+        ValueRows.PercentRow row = percentRow(context, Settings.REEL_LIKE_FLOOR, L10n.t("Fewest likes"),
+                L10n.f("Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, "
+                                + "from %1$s to %2$s. Leave it blank for %3$s.",
+                        1, ReelLikes.MAX_FLOOR, ReelLikes.DEFAULT_FLOOR),
+                ReelLikes.DEFAULT_FLOOR, HushfacebookPreferenceFragment::likeFloorSummary);
+        // A count of likes, so more digits than a percent row's three.
+        row.getEditText().setFilters(new InputFilter[] {new InputFilter.LengthFilter(SettingsBackup.LIKE_FLOOR_DIGITS)});
+        return row;
+    }
+
+    /** What the Fewest likes row says for [text], the digits typed there. */
+    static String likeFloorSummary(String text) {
+        return L10n.f("Reels with fewer than %1$s likes leave the Reels tab.", ReelLikes.floor(text));
+    }
+
+    /**
+     * Audio delay's Sound delay row (#696): milliseconds, with a minus sign for a sound that comes
+     * first, blank for none. What's typed is kept the way {@link AudioDelay#clean} keeps it, and a
+     * number past {@link AudioDelay#MAX_MS} is saved as that.
+     */
+    static ValueRows.PercentRow audioDelayRow(Context context) {
+        ValueRows.PercentRow row = percentRow(context, Settings.AUDIO_DELAY_MS, L10n.t("Sound delay"),
+                L10n.f("How many milliseconds the sound plays after the picture, up to %1$s. Put a minus sign in "
+                        + "front to play the sound that much before the picture instead. Leave it blank for 0.",
+                        AudioDelay.MAX_MS),
+                0, HushfacebookPreferenceFragment::audioDelaySummary);
+        EditText field = row.getEditText();
+        field.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED);
+        field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(AudioDelay.MAX_CHARS)});
+        row.setOnPreferenceChangeListener((preference, typed) -> {
+            String raw = typed == null ? "" : typed.toString().trim();
+            String clean = AudioDelay.clean(raw);
+            if (!clean.isEmpty()) clean = String.valueOf(AudioDelay.ms(clean));
+            if (clean.equals(raw)) return true;
+            ((ValueRows.PercentRow) preference).setText(clean);
+            return false;
+        });
+        return row;
+    }
+
+    /** What the Sound delay row says for [text], the number typed there. */
+    static String audioDelaySummary(String text) {
+        int ms = AudioDelay.ms(text);
+        if (ms > 0) return L10n.f("The sound plays %1$s ms after the picture.", ms);
+        if (ms < 0) return L10n.f("The sound plays %1$s ms before the picture.", -ms);
+        return L10n.t("The sound plays with the picture.");
     }
 
     /** See-through bars' Bar opacity row (#425). */

@@ -477,7 +477,7 @@ public class PatchFamilyTest {
                         + "reel watch history, Newest reels first, Turn off double tap to like, Ask before a like, Double tap to skip, Tap shows the controls, Open comments with a gesture, Keep the reel speed, Hold a reel for 2x, "
                         + "Default comment order, Hide Meta AI comment summaries, Comment sheet options, Open comments "
                         + "at full height, Tag suggestions only after @, Tap to play, Resume long videos, Frame step, Default playback quality, "
-                        + "Picture-in-picture, Keep playing in the background, Turn off HDR brightness, Skip silent parts, Video buffer, Keep feed videos muted, Keep the progress bar, Use the system font, "
+                        + "Picture-in-picture, Keep playing in the background, Turn off HDR brightness, Skip silent parts, Video buffer, Audio delay, Keep feed videos muted, Keep the progress bar, Use the system font, "
                         + "Use the phone's emoji, Turn off haptics, Hide carrier data banners, Turn off screen transitions, Home header text, Pick the app icon, Open links in "
                         + "external browser, Sanitize sharing links, Stop update prompts, Download any story, "
                         + "Download any reel, Download any video, Download any photo, Save files to Downloads, Open on a chosen tab, Following "
@@ -501,7 +501,7 @@ public class PatchFamilyTest {
                         + "prompts, Don't send reel watch history, Newest reels first, Turn off double tap to like, Ask before a like, Double tap to skip, Tap shows the controls, Open comments with a gesture, Keep the reel speed, "
                         + "Hold a reel for 2x, Default comment order, Hide Meta AI comment summaries, Comment sheet "
                         + "options, Open comments at full height, Tag suggestions only after @, Tap to play, Resume long videos, Frame step, Default playback "
-                        + "quality, Picture-in-picture, Keep playing in the background, Turn off HDR brightness, Skip silent parts, Video buffer, Keep feed videos muted, Keep the progress bar, Use the "
+                        + "quality, Picture-in-picture, Keep playing in the background, Turn off HDR brightness, Skip silent parts, Video buffer, Audio delay, Keep feed videos muted, Keep the progress bar, Use the "
                         + "system font, Use the phone's emoji, Turn off haptics, Hide carrier data banners, Turn off screen transitions, Home header text, Pick the app icon, Open "
                         + "links in external browser, Sanitize sharing links, Stop update prompts, Download any "
                         + "story, Download any reel, Download any video, Download any photo, Save files to Downloads, Open on a chosen tab, "
@@ -519,7 +519,7 @@ public class PatchFamilyTest {
         Settings.HIDE_REEL_FOLLOW_BUTTON.save(true);
         assertEquals("Clean up Reels: on (hushfacebook_hide_reel_chips=off, hushfacebook_hide_reel_follow_button=on, "
                         + "hushfacebook_hide_video_subscribe_button=off, hushfacebook_hide_reel_social_footer=off, hushfacebook_hide_reel_threads_cards=off, "
-                        + "hushfacebook_hide_reel_post_cards=off, hushfacebook_followed_reels_only=off, hushfacebook_reel_clean_mode=off, hushfacebook_reel_clean_button=off, "
+                        + "hushfacebook_hide_reel_post_cards=off, hushfacebook_followed_reels_only=off, hushfacebook_hide_few_like_reels=off, hushfacebook_reel_clean_mode=off, hushfacebook_reel_clean_button=off, "
                         + "hushfacebook_reel_clean_return=OFF, hushfacebook_reel_clean_exit_faint=off, hushfacebook_play_reels_once=off, "
                         + "hushfacebook_original_audio=off, hushfacebook_hide_reel_search_pill=off, "
                         + "hushfacebook_hide_viewer_top_buttons=off, hushfacebook_hide_reels_tab_title=off, "
@@ -534,7 +534,7 @@ public class PatchFamilyTest {
                         + "hushfacebook_show_reel_post_date=off, "
                         + "hushfacebook_reel_post_date_style=AGO, hushfacebook_reel_post_date_after_caption=off, hushfacebook_hide_reel_new_for_you=off, "
                         + "hushfacebook_hide_reel_sound_button=off, hushfacebook_reel_speaker_above_menu=off, "
-                        + "hushfacebook_hide_reel_audio_line=off, hushfacebook_hide_reel_ai_label=off, "
+                        + "hushfacebook_hide_reel_audio_line=off, hushfacebook_hide_reel_ai_label=off, hushfacebook_hide_reel_support_label=off, "
                         + "hushfacebook_hide_video_button_circles=off, hushfacebook_hide_video_skip_buttons=off, "
                         + "hushfacebook_video_speaker_above_play=off, hushfacebook_hide_reel_hashtags=off, "
                         + "hushfacebook_hide_slow_connection_message=off, hushfacebook_hide_up_next=off, "
@@ -555,10 +555,14 @@ public class PatchFamilyTest {
                         + "hushfacebook_hide_share_group_buttons=on, hushfacebook_hide_share_people_row=off)",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.SHARE_SHEET_ITEMS), true).get(0));
         Settings.HIDE_SHARE_GROUP_BUTTONS.resetToDefault();
-        // Post menu items is set by its list, and Open the full post menu and Frosted post menu are saved beside it (#629, #641).
+        // Post menu items is set by its list, and 3-dot menu order, Open the full post menu and Frosted post menu are
+        // saved beside it (#705, #629, #641).
+        Settings.MENU_ORDER.save("DOWNLOAD;COPY_CAPTION");
         assertEquals("Post menu items: set by its list (hushfacebook_hidden_post_menu_items=, "
+                        + "hushfacebook_menu_order=DOWNLOAD;COPY_CAPTION, "
                         + "hushfacebook_full_post_menu=off, hushfacebook_frosted_post_menu=off)",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.POST_MENU_ITEMS), false).get(0));
+        Settings.MENU_ORDER.resetToDefault();
         // Fold long text is set by its lists, and the comments' and reel captions' lists are saved beside the posts' (#497, #506).
         assertEquals("Fold long text: set by its list (hushfacebook_fold_post_text=FACEBOOK, hushfacebook_fold_comments=FACEBOOK, "
                         + "hushfacebook_fold_reel_captions=FACEBOOK)",
@@ -578,14 +582,22 @@ public class PatchFamilyTest {
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.VIDEO_BUFFER), true).get(0));
         Settings.VIDEO_BUFFER.resetToDefault();
         // The theme runs with its switches off, and paused: only Black cards and the lines step back.
-        assertEquals("AMOLED black theme: on (hushfacebook_amoled_flat_cards=off, hushfacebook_amoled_feed_gaps=off); "
-                        + "stays in while paused: AMOLED black theme",
+        assertEquals("AMOLED black theme: on (hushfacebook_amoled_black=on, hushfacebook_amoled_flat_cards=off, "
+                        + "hushfacebook_amoled_feed_gaps=off); stays in while paused: AMOLED black theme",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.AMOLED_THEME), false).get(0));
         Settings.AMOLED_FLAT_CARDS.save(true);
-        assertEquals("AMOLED black theme: on, its switches off while paused (saved hushfacebook_amoled_flat_cards=on, "
-                        + "hushfacebook_amoled_feed_gaps=off); stays in while paused: AMOLED black theme",
+        assertEquals("AMOLED black theme: on, its other switches off while paused (saved hushfacebook_amoled_black=on, "
+                        + "hushfacebook_amoled_flat_cards=on, hushfacebook_amoled_feed_gaps=off); stays in while paused: "
+                        + "AMOLED black theme",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.AMOLED_THEME), true).get(0));
         Settings.AMOLED_FLAT_CARDS.resetToDefault();
+        // Its own switch gives Facebook's dark gray back at the next start (#704), paused or not.
+        Settings.AMOLED_BLACK.save(false);
+        assertEquals("AMOLED black theme: disabled by its switch (hushfacebook_amoled_black=off, "
+                        + "hushfacebook_amoled_flat_cards=off, hushfacebook_amoled_feed_gaps=off); stays in while paused: "
+                        + "AMOLED black theme",
+                PatchFamily.reportLines(EnumSet.of(PatchFamily.AMOLED_THEME), false).get(0));
+        Settings.AMOLED_BLACK.resetToDefault();
         // The reel button has a switch now, so the report says what it's set to.
         assertEquals("Download any reel: on (hushfacebook_download_reels=on, hushfacebook_show_reel_download_button=on, "
                         + "hushfacebook_reel_cast_button=off, hushfacebook_copy_reel_caption=on, "

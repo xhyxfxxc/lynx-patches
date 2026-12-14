@@ -181,10 +181,8 @@ Pause Hushfacebook	Tạm dừng Hushfacebook
 Hides posts Facebook labels as promotions rather than ads.	Ẩn bài viết mà Facebook gắn nhãn là quảng bá thay vì quảng cáo.
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	Ẩn bài viết Facebook chèn vào từ những người và Trang bạn không theo dõi, cũng như nhóm bạn chưa tham gia.
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	Ẩn bài viết mà hệ thống nhận diện của Facebook đánh dấu là tạo bằng AI. Bài viết chỉ được người tạo gắn nhãn vẫn giữ lại. Mặc định tắt vì chưa được thử trên bảng tin thật.
-On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	Trên Facebook đã vá, trang cá nhân, ảnh, bài viết và một số trang Cài đặt sẽ không mở được. Bản vá này khắc phục điều đó.
-Profiles, photos and posts won't open	Trang cá nhân, ảnh và bài viết không mở được
-Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and some of Facebook's Settings pages.	Hãy vá lại với %1$s được chọn. Facebook đã vá cần bản vá này để mở trang cá nhân, ảnh, bài viết và một số trang Cài đặt của Facebook.
-Profiles and posts work again	Trang cá nhân và bài viết hoạt động trở lại
+A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this Facebook, and Instagram and Threads links open in a patched Instagram or Threads.	Messenger hoặc Facebook Lite được vá trong cùng Morphe Manager có thể đăng nhập qua Facebook này, và liên kết Instagram và Threads mở trong Instagram hoặc Threads đã vá.
+Patched Meta apps work with this one	Các ứng dụng Meta đã vá hoạt động cùng ứng dụng này
 Reading the settings file	Đang đọc tệp cài đặt
 Reels and Watch	Reels và Watch
 # context: the How to block Reels map at the top of Reels and Watch; the last row's %1$s is a patch name as Morphe Manager shows it, kept in English
@@ -533,6 +531,10 @@ Comments show their replies right away, so there's no View replies to tap.	Bình
 Load whole reply threads	Tải toàn bộ chuỗi phản hồi
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Chuỗi phản hồi đang mở tiếp tục tải khi bạn cuộn, nên không cần nhấn Xem thêm phản hồi.
+# context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
+Show hidden comments	Hiện bình luận bị ẩn
+# context: summary of that switch; View hidden comments is Facebook's row (string 0x7f148383) where it folds some comments away; use Facebook's own label for that row where known
+Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to that row, the same as tapping it. Hidden replies too.	Bình luận Facebook giấu sau Xem bình luận bị ẩn sẽ tự tải khi bạn cuộn tới hàng đó, giống như khi nhấn vào. Cả phản hồi bị ẩn nữa.
 Hide replies button	Nút Ẩn phản hồi
 An open reply thread gets a Hide replies button, so you can close it again after reading.	Chuỗi phản hồi đang mở sẽ có nút Ẩn phản hồi để bạn đóng lại sau khi đọc.
 Hide replies	Ẩn phản hồi
@@ -839,6 +841,12 @@ Opening supported links is off for this app in Android's settings. Tap to turn i
 Android didn't say which links open here. Tap to check in Android's settings.	Android không cho biết liên kết nào mở ở đây. Nhấn để kiểm tra trong cài đặt Android.
 Android 11 doesn't say which links open here. Tap to open this app's settings, then Open by default.	Android 11 không cho biết liên kết nào mở ở đây. Nhấn để mở cài đặt của ứng dụng này, rồi chọn Mở theo mặc định.
 Choose which links open here	Chọn liên kết sẽ mở ở đây
+# context: list row title under Links and sharing; it picks which installed Instagram app (Instagram or a patched copy of it) Facebook's Instagram links open in
+Instagram links open in	Mở liên kết Instagram bằng
+# context: first choice in that list and its summary when picked: leave it to the app Android opens instagram.com links in
+The app Android picks	Ứng dụng Android chọn
+# context: a list entry for an app picked before that's no longer installed; %1$s is its package name
+%1$s (not installed)	%1$s (chưa cài đặt)
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	Android không thể xác minh Facebook đã vá cho liên kết Facebook. Tự chọn các địa chỉ sẽ đưa những liên kết đó về đây. Các cài đặt liên kết khác của bạn vẫn giữ nguyên.
 Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	Không mở được cài đặt Android cho ứng dụng này. Hãy mở Thông tin ứng dụng từ biểu tượng Facebook, rồi chọn Mở theo mặc định.
 # context: title of a row under Links; Meta App Manager is the name of Meta's preinstalled app, keep it as is
@@ -865,6 +873,12 @@ Instagram's settings didn't open. Open App info from Instagram's icon, then Open
 facebook.com and m.me links open here now.	Liên kết facebook.com và m.me giờ mở ở đây.
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
 facebook.com links open here now.	Liên kết facebook.com giờ mở ở đây.
+# context: description of a row under Links titled with another installed app's name (%1$s), an app that holds some of Facebook's web addresses; "Open supported links" is Android's own switch, "Supported links" is the row above
+%1$s holds some of Facebook's web addresses for itself, which turns this app's link switches for them back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	%1$s giành một số địa chỉ web của Facebook cho riêng nó, khiến công tắc liên kết của ứng dụng này cho các địa chỉ đó tắt lại. Nhấn vào đây, tắt Mở đường liên kết được hỗ trợ ở đó (trên Android mới hơn, chọn Trong trình duyệt), rồi kiểm tra lại Đường liên kết được hỗ trợ ở trên.
+# context: that row's description once the addresses that app (%1$s) held open in this app
+The addresses %1$s held open here now.	Các địa chỉ %1$s từng giành giờ mở ở đây.
+# context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
+%1$s's settings didn't open. Open App info from its icon, then Open by default.	Không mở được cài đặt của %1$s. Hãy mở Thông tin ứng dụng từ biểu tượng của nó, rồi chọn Mở theo mặc định.
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
 Saving... To cancel, open Downloads in Hushfacebook settings.	Đang lưu... Để hủy, hãy mở Tải xuống trong cài đặt Hushfacebook.
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it
@@ -1237,6 +1251,12 @@ Watch history shortcut	Lối tắt Lịch sử xem
 Watch history isn't available in this build.	Lịch sử xem không có trong bản dựng này.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	Thêm Lịch sử xem (các video và reel bạn đã xem) vào menu hiện ra khi nhấn giữ biểu tượng Facebook, nếu còn chỗ, và thêm dòng Lịch sử xem trong Cài đặt & quyền riêng tư. Các lối tắt hiện có vẫn giữ nguyên.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Thêm Lịch sử xem (các video và reel bạn đã xem) vào menu hiện ra khi nhấn giữ biểu tượng Facebook, nếu còn chỗ. Các lối tắt hiện có vẫn giữ nguyên.
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	Lượt thích và cảm xúc
+Likes and reactions shortcut	Lối tắt Lượt thích và cảm xúc
+Likes and reactions isn't available in this build.	Lượt thích và cảm xúc không có trong bản dựng này.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	Thêm Lượt thích và cảm xúc (các bài viết và bình luận bạn đã thích hoặc bày tỏ cảm xúc) vào menu hiện ra khi nhấn giữ biểu tượng Facebook, nếu còn chỗ, và thêm dòng Lượt thích và cảm xúc trong Cài đặt & quyền riêng tư. Các lối tắt hiện có vẫn giữ nguyên.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Thêm Lượt thích và cảm xúc (các bài viết và bình luận bạn đã thích hoặc bày tỏ cảm xúc) vào menu hiện ra khi nhấn giữ biểu tượng Facebook, nếu còn chỗ. Các lối tắt hiện có vẫn giữ nguyên.
 # context: The optional matching mode for both post word lists.
 Match whole words	Khớp nguyên từ
 Matches whole words only, in both lists. For example, "hat" matches "hat!" but not "what" or "hats".	Chỉ khớp nguyên từ, trong cả hai danh sách. Ví dụ, "an" khớp với "an!" nhưng không khớp với "ban" hay "anh".
@@ -2559,10 +2579,6 @@ After the time you pick on Home, Feeds, Video and Reels, they're covered for a b
 Break after	Nghỉ sau
 # context: a row under Take breaks that opens a list of times; it's how long a break lasts
 Break length	Thời lượng nghỉ
-# context: a switch under Take breaks; with it on, watching 20 different reels also starts a break
-Also after 20 reels	Cả sau 20 reel
-# context: that switch's summary; a reel is one of Facebook's short videos, and it counts toward the 20 once it has played for 3 seconds
-A break also starts once you've watched 20 reels, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Một lần nghỉ cũng bắt đầu khi bạn đã xem 20 reel, nếu điều đó đến trước. Một reel được tính sau khi phát 3 giây, quảng cáo và video trực tiếp không được tính.
 # context: a choice in those lists
 10 minutes	10 phút
 # context: a choice in those lists
@@ -2794,6 +2810,8 @@ Type a six-digit color code, like #2ECC71.	Nhập mã màu sáu chữ số, ví 
 Pick Custom color again to change it.	Chọn lại Màu tùy chỉnh để thay đổi.
 Switches that are on	Công tắc đang bật
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	Mọi công tắc bạn đang bật, trong một danh sách. Tắt một công tắc ở đây thì nó tắt ở mọi nơi.
+Switches Meta can see	Công tắc Meta có thể thấy
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	Mọi công tắc có dấu ! màu đỏ, kèm trang chứa nó. Bật hoặc tắt một công tắc ở đây thì nó thay đổi ở mọi nơi.
 No switches are on yet.	Chưa có công tắc nào được bật.
 Turned off lately	Mới tắt gần đây
 # context: one of three order choices above the Switches that are on list; lists the switches in the order the settings page has them (the other two are A to Z and Newest)
@@ -2923,6 +2941,9 @@ The see-through bars keep %1$s percent of their color.	Thanh trong suốt giữ 
 Blur strength	Độ mạnh của lớp làm mờ
 # context: message of that row's number box; %1$s is 0 (no blur), %2$s the most, %3$s the usual amount
 How much the see-through bars blur the feed behind them, in percent of the usual blur, from %1$s, no blur, to %2$s. Leave it blank for %3$s. The blur needs Android 12 or newer.	Thanh trong suốt làm mờ bảng tin phía sau nhiều đến đâu, tính theo phần trăm mức làm mờ thường, từ %1$s, không làm mờ, đến %2$s. Để trống để dùng %3$s. Lớp làm mờ cần Android 12 trở lên.
+# context: switch under Appearance, Screen and motion, right under Blur strength; on the Home tab the feed's posts scroll on up behind the phone's status bar (the clock and battery) instead of stopping at a strip in the top bar's color; See-through bars is a switch title, keep it as translated for that switch; frosted glass is a see-through, blurred look
+Feed behind the status bar	Bảng tin sau thanh trạng thái
+On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock and battery instead of stopping at a strip of the top bar's color. With See-through bars on, that strip is frosted like the bars. Needs Android 15 or newer.	Ở Trang chủ, bảng tin chạy tiếp lên phía sau thanh trạng thái của điện thoại, nên bài viết cuộn qua dưới giờ và pin thay vì dừng ở một dải mang màu của thanh trên cùng. Khi bật Thanh trong suốt, dải đó thành kính mờ giống các thanh. Cần Android 15 trở lên.
 # context: summary of that row while it's blank
 The see-through bars blur the feed behind them the usual amount. Type a number to change it.	Thanh trong suốt làm mờ bảng tin phía sau ở mức thường. Nhập một số để thay đổi.
 # context: summary of that row when it's 0
@@ -3368,12 +3389,12 @@ Takes the profile picture off the bottom of reels, so the author's name starts w
 # context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
 Square profile pictures on reels	Ảnh đại diện vuông trên reel
 Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	Vẽ ảnh đại diện ở cuối reel thành hình vuông bo góc, hình dạng Facebook dùng cho ảnh của Trang, và vòng tin hoặc vòng TRỰC TIẾP cũng đổi theo. Thay đổi hiện từ reel tiếp theo.
-# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
-Hide See translation on posts	Ẩn Xem bản dịch trên bài viết
-Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	Bỏ liên kết Xem bản dịch của Facebook khỏi các bài viết bằng ngôn ngữ khác để bạn không chạm nhầm. Khi bật cả Tắt tự động dịch, mọi bài viết hiển thị đúng như khi được viết, không có liên kết.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post or a comment
+Hide See translation on posts and comments	Ẩn Xem bản dịch trên bài viết và bình luận
+Takes Facebook's See translation link off posts and comments in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link. Translate every comment still translates comments as they load.	Bỏ liên kết Xem bản dịch của Facebook khỏi các bài viết và bình luận bằng ngôn ngữ khác để bạn không chạm nhầm. Khi bật cả Tắt tự động dịch, mọi bài viết hiển thị đúng như khi được viết, không có liên kết. Dịch mọi bình luận vẫn dịch bình luận khi tải.
 # context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
 Skip the Forum app offer	Bỏ qua lời mời cài ứng dụng Forum
-Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	Đóng lời mời cài đặt ứng dụng Forum của Facebook khi bạn vào một nhóm, giống như nút đóng của nó. Các nhóm vẫn hoạt động như trước.
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would, and hides the Forum cards in the Groups tab and at the top of a group. Groups work as before.	Đóng lời mời cài đặt ứng dụng Forum của Facebook khi bạn vào một nhóm, giống như nút đóng của nó, và ẩn các thẻ Forum trong tab Nhóm và ở đầu một nhóm. Các nhóm vẫn hoạt động như trước.
 # context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
 Plain post text	Chữ bài viết bình thường
 Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	Bài viết hiện chữ bằng phông và cỡ chữ thường, bỏ chữ đậm, tiêu đề lớn hơn và phông mã mà một số bài viết dùng. Chữ nghiêng vẫn giữ.
@@ -3543,3 +3564,114 @@ Opens each section on a page of its own. Off, a section opens under its row.	M�
 Shows the sections as tiles in two columns instead of rows.	Hiện các mục dạng ô trong hai cột thay vì từng hàng.
 # context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	Chỉ hiện tên của từng công tắc. Nhấn dấu ? cạnh tên để đọc công dụng.
+# context: switch title on the Reels and Watch page; "Show your support" is Facebook's own label, the Stars pill under a reel's caption, so use Facebook's wording for it in this language
+Hide the "Show your support" label on reels	Ẩn nhãn "Thể hiện sự ủng hộ" trên reel
+# context: summary of that switch; Watch videos are Facebook's long videos
+Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	Bỏ nhãn "Thể hiện sự ủng hộ" bên dưới chú thích của reel và video Watch. Các nhãn khác vẫn giữ. Thay đổi hiện từ reel tiếp theo.
+# context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
+Setting name copied	Đã sao chép tên cài đặt
+# context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
+View-only comments	Bình luận chỉ để đọc
+# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	Bình luận chỉ để đọc. Thích, Trả lời và nút ngón cái hướng xuống biến khỏi hàng dưới mỗi bình luận, ô bình luận biến mất, và nhấn giữ bình luận sẽ không còn có cảm xúc hay Trả lời. Sao chép và Chia sẻ vẫn giữ nguyên.
+# context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
+App icon in recent apps	Biểu tượng ứng dụng trong ứng dụng gần đây
+# context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
+The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	Màn hình ứng dụng gần đây hiển thị biểu tượng màn hình chính của bạn trên thẻ của Facebook, thay cho logo màu xám của Facebook. Thay đổi hiển thị từ màn hình tiếp theo mà Facebook mở.
+# context: switch title on the Reels page, under Clean up Reels: reels whose like (reaction) count is under a number the user sets leave the Reels tab
+Hide reels with few likes	Ẩn thước phim có ít cảm xúc
+# context: summary of that switch; the number below is the Fewest likes row right under it
+The Reels tab leaves out reels with fewer likes than the number below, starting with the next batch Facebook loads. Reels that come without a like count stay. Off by default.	Tab Reels bỏ qua những thước phim có ít cảm xúc hơn con số bên dưới, bắt đầu từ đợt tiếp theo mà Facebook tải. Thước phim không kèm số cảm xúc vẫn được giữ. Tắt theo mặc định.
+# context: title of the number row under Hide reels with few likes: the fewest likes a reel needs to stay on the Reels tab
+Fewest likes	Số cảm xúc tối thiểu
+# context: message in the Fewest likes row's dialog; %1$s and %2$s are the smallest and largest number it takes, %3$s the number used when it's blank
+Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	Thước phim có ít cảm xúc hơn con số này sẽ rời tab Reels khi bật Ẩn thước phim có ít cảm xúc, từ %1$s đến %2$s. Để trống để dùng %3$s.
+# context: summary of the Fewest likes row; %1$s is the number of likes
+Reels with fewer than %1$s likes leave the Reels tab.	Thước phim có ít hơn %1$s cảm xúc sẽ rời tab Reels.
+# context: switch under Take breaks; the break screen then offers one 5 more minutes button
+Allow 5 more minutes	Cho phép thêm 5 phút
+# context: button on the break screen that puts the break off for 5 minutes
+5 more minutes	Thêm 5 phút
+# context: toast after the 5 more minutes button
+Your break is back in 5 minutes.	Giờ nghỉ sẽ quay lại sau 5 phút.
+# context: summary of the Allow 5 more minutes switch
+Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	Thêm nút Thêm 5 phút vào màn hình nghỉ. Nút chỉ dùng được một lần mỗi lần nghỉ, sau đó giờ nghỉ quay lại đủ thời lượng.
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	Tiêu đề tạm dừng
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	Chữ của riêng bạn ở đầu màn hình tạm dừng khi mở, tối đa %1$d ký tự. Để trống để giữ câu hỏi thường lệ.
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	Màn hình tạm dừng hỏi bạn có còn muốn mở Facebook không. Nhập chữ của riêng bạn để hiện thay vào đó.
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	Màn hình tạm dừng hiện %1$s ở đầu.
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	Hôm nay bạn đã mở Facebook %1$d lần.
+You've opened Facebook %1$d times today.	Hôm nay bạn đã mở Facebook %1$d lần.
+# context: a switch under Take breaks; with it on, watching the picked number of different reels also starts a break
+Also break after reels	Nghỉ cả sau reel
+# context: summary of Also break after reels; the number is picked in Reels before a break
+A break also starts once you've watched the number of reels you pick, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	Một lần nghỉ cũng bắt đầu khi bạn đã xem số reel bạn chọn, nếu điều đó đến trước. Một reel được tính sau khi phát 3 giây, quảng cáo và video trực tiếp không được tính.
+# context: list row under Also break after reels: 10, 20, 30 or 50 different reels start a break
+Reels before a break	Số reel trước khi nghỉ
+# context: summary of Reels before a break; %1$d is 10, 20, 30 or 50
+A break starts once you've watched %1$d different reels.	Một lần nghỉ bắt đầu khi bạn đã xem %1$d reel khác nhau.
+# context: a switch under Also break after reels; each break the reels start lasts one more break length than the last
+Make each reels break longer	Mỗi lần nghỉ do reel dài hơn
+# context: summary of Make each reels break longer; a break length is the Break length setting
+Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	Mỗi lần nghỉ do reel bắt đầu kéo dài hơn lần trước thêm một thời lượng nghỉ, tối đa một giờ. Đóng hẳn Facebook sẽ tính lại từ đầu.
+# context: settings file import preview; %1$d is 10, 20, 30 or 50
+With Also break after reels on, a break will start after %1$d reels.	Khi bật Nghỉ cả sau reel, một lần nghỉ sẽ bắt đầu sau %1$d reel.
+# context: a switch under Marketplace; it hides listings whose only delivery method is shipping
+Hide listings that only ship	Ẩn tin chỉ giao hàng
+# context: summary of Hide listings that only ship; "Ships for" is Facebook's line under such a listing's price, described here in words since Facebook's own wording per language isn't known
+Hides listings you can only have shipped, the ones with "Ships for" under the price, from Marketplace's feed and search results. A listing you can also pick up stays.	Ẩn các tin chỉ nhận được qua giao hàng (những tin có phí giao hàng dưới giá) khỏi bảng feed và kết quả tìm kiếm của Marketplace. Tin bạn cũng có thể đến lấy trực tiếp vẫn được giữ lại.
+# context: a switch under Marketplace; it hides the listings Facebook shows from eBay (marked Partner listing on the web)
+Hide eBay listings in Marketplace	Ẩn tin từ eBay trong Marketplace
+# context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
+Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Ẩn các tin Facebook lấy từ eBay khỏi bảng feed và kết quả tìm kiếm của Marketplace. Tin mọi người đăng trên Facebook vẫn được giữ lại.
+# context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
+Hide the Discover button in Groups	Ẩn nút Khám phá trong Nhóm
+# context: summary under the Hide the Discover button in Groups switch
+Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	Bỏ Khám phá khỏi các nút ở đầu tab Nhóm. Nếu tab từng mở ở Khám phá, tab sẽ mở ở nút đầu tiên còn lại.
+# context: toast as Save all photos starts on an album Facebook sent only part of
+Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	Đang lưu %1$d ảnh. Facebook không tải %2$d ảnh còn lại cùng bài viết, hãy mở album để lưu những ảnh đó.
+# context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
+Hold a video story for 2x	Giữ tin video để phát 2x
+# context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
+Holding the right side of a video story plays it at double speed until you let go. Pull down before you let go to keep it at 2x, then tap the story to go back. A tap still changes stories, and a hold anywhere else still pauses.	Giữ phía bên phải của tin video sẽ phát tin với tốc độ gấp đôi cho đến khi bạn thả tay. Kéo xuống trước khi thả tay để giữ ở 2x, rồi chạm vào tin để quay lại. Chạm vẫn chuyển tin, và giữ ở chỗ khác vẫn tạm dừng.
+# context: label of a switch on the Stories page under Pinch to zoom; zooms a reel with two fingers while it plays
+Pinch to zoom reels	Chụm để thu phóng Reels
+# context: summary of Pinch to zoom reels; Pinch to zoom and Fill the screen with reels are switch names and take their own translations; the pinch that shows a reel whole is Fill the screen with reels' own gesture
+With Pinch to zoom on, pinch a reel on the Reels tab or one open full screen to zoom in while it plays. It goes back when you let go, and anything you do with one finger works as before. With Fill the screen with reels on, this zoom takes over the pinch that shows a reel whole.	Khi bật Chụm để thu phóng, hãy chụm trên một thước phim ở tab Reels hoặc thước phim đang mở toàn màn hình để phóng to khi nó vẫn phát. Thước phim trở lại như cũ khi bạn thả tay, và mọi thao tác bằng một ngón tay vẫn như trước. Khi bật Cho Reels lấp đầy màn hình, thao tác thu phóng này thay cho thao tác chụm để xem toàn bộ thước phim.
+# context: label of a switch on the Video and audio settings page; moves a video's sound later or earlier than its picture
+Audio delay	Độ trễ âm thanh
+# context: summary of the Audio delay switch; the delay below is the Sound delay row under it
+Plays the sound of videos and reels later or earlier than the picture, by the delay below, for a video whose sound doesn't match what you see. A change shows on the video that's playing. Off by default.	Phát âm thanh của video và thước phim muộn hơn hoặc sớm hơn hình ảnh theo độ trễ bên dưới, dành cho video có âm thanh không khớp với hình. Thay đổi áp dụng ngay cho video đang phát. Tắt theo mặc định.
+# context: title of the number row under the Audio delay switch, and of its dialog; the milliseconds the sound comes after the picture
+Sound delay	Độ lệch âm thanh
+# context: message of the Sound delay dialog; %1$s is the largest number of milliseconds it takes, 1000
+How many milliseconds the sound plays after the picture, up to %1$s. Put a minus sign in front to play the sound that much before the picture instead. Leave it blank for 0.	Số mili giây âm thanh phát sau hình ảnh, tối đa %1$s. Thêm dấu trừ ở đầu để âm thanh phát trước hình ảnh chừng ấy. Để trống để dùng 0.
+# context: summary of the Sound delay row for a positive delay; %1$s is the number of milliseconds
+The sound plays %1$s ms after the picture.	Âm thanh phát sau hình ảnh %1$s ms.
+# context: summary of the Sound delay row for a negative delay; %1$s is the number of milliseconds, without its minus sign
+The sound plays %1$s ms before the picture.	Âm thanh phát trước hình ảnh %1$s ms.
+# context: summary of the Sound delay row when it's blank or 0
+The sound plays with the picture.	Âm thanh phát cùng lúc với hình ảnh.
+# context: summary of the AMOLED black theme switch under Appearance (#704)
+Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	Màu đen, hoặc màu nền bạn chọn, trong chế độ tối. Tắt đi để quay về màu xám đậm của Facebook mà không cần vá lại. Khởi động lại Facebook để thấy thay đổi.
+# context: title of the row under News feed that sets the order of a post's 3-dot menu (#705)
+3-dot menu order for posts	Thứ tự menu ba chấm của bài viết
+# context: title of the row under News feed that sets the order of a reel's More sheet (#705)
+3-dot menu order for reels	Thứ tự menu ba chấm của thước phim
+# context: summary of a 3-dot menu order row with nothing picked (#705)
+As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Như Facebook mặc định. Nhấn để chọn các mục nằm trên cùng, theo thứ tự bạn muốn.
+# context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
+On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	Trên cùng, theo thứ tự này: %1$s. Mỗi mục chỉ di chuyển trong phần của nó trong menu, các mục còn lại giữ thứ tự của Facebook.
+# context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
+Tap a row to put it on top. Tap it again to move it up.	Nhấn vào một mục để đưa nó lên trên cùng. Nhấn lần nữa để đưa nó lên trên.
+# context: one row of the post menu's order list standing for Hushfacebook's own save rows; use the rows' own labels (#705)
+Download, Save photo, Search photo and Open in another app	Tải xuống, Lưu ảnh, Tìm bằng ảnh và Mở trong ứng dụng khác
+# context: settings import: a file clears the 3-dot menu order (#705)
+Your 3-dot menus will keep Facebook's order.	Menu ba chấm của bạn sẽ giữ thứ tự của Facebook.
+# context: settings import: a file sets a 3-dot menu order (#705)
+Your 3-dot menus will put the rows you picked on top.	Menu ba chấm của bạn sẽ đưa các mục bạn chọn lên trên cùng.

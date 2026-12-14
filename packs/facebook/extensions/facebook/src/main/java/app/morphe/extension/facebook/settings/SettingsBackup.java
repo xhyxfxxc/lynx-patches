@@ -50,6 +50,7 @@ import app.morphe.extension.facebook.feed.FeedTypeNames;
 import app.morphe.extension.facebook.feed.PostSources;
 import app.morphe.extension.facebook.feed.PostWords;
 import app.morphe.extension.facebook.menu.MenuTiles;
+import app.morphe.extension.facebook.media.AudioDelay;
 import app.morphe.extension.facebook.media.BufferSize;
 import app.morphe.extension.facebook.media.PlaybackQuality;
 import app.morphe.extension.facebook.media.RecentlyWatched;
@@ -58,6 +59,7 @@ import app.morphe.extension.facebook.misc.AppLock;
 import app.morphe.extension.facebook.misc.BreakTimer;
 import app.morphe.extension.facebook.misc.HeaderText;
 import app.morphe.extension.facebook.misc.LogoEmoji;
+import app.morphe.extension.facebook.misc.MenuOrder;
 import app.morphe.extension.facebook.profile.LocalProfileCounts;
 import app.morphe.extension.facebook.misc.OpeningPause;
 import app.morphe.extension.facebook.misc.PostMenuItems;
@@ -120,13 +122,13 @@ import app.morphe.extension.shared.settings.StringSetting;
  */
 public final class SettingsBackup {
     /**
-     * Far more than a settings file needs: one is a few hundred bytes, or about 96 KB at most with
+     * Far more than a settings file needs: one is a few hundred bytes, or about 104 KB at most with
      * both word lists filling the room they share, the sources list filling its own and every
      * other value at its longest, switches and the 2 KB of share sheet items included. That leaves
      * about 8 KB for switches to come. SettingsBackupTest's longest-file check fails once they've
      * used it; raise this then.
      */
-    public static final int MAX_BYTES = 104 * 1024;
+    public static final int MAX_BYTES = 112 * 1024;
     public static final String FORMAT = "hushfacebook-settings";
     /** The file shape this build writes and the newest it reads. A file declaring more is refused. */
     static final int SCHEMA = 1;
@@ -148,6 +150,7 @@ public final class SettingsBackup {
             Settings.HIDE_PEOPLE_YOU_MAY_KNOW,
             Settings.HIDE_SUGGESTED_GROUPS,
             Settings.HIDE_GROUPS_DISCOVER,
+            Settings.HIDE_GROUPS_DISCOVER_BUTTON,
             Settings.HIDE_GROUP_POSTS_NOT_JOINED,
             Settings.HIDE_GROUP_POSTS,
             Settings.HIDE_STORIES_YOU_MIGHT_LIKE,
@@ -259,6 +262,7 @@ public final class SettingsBackup {
             Settings.STORIES_TRAY_CIRCLES,
             Settings.STORY_PLAY_BUTTON,
             Settings.STORY_DOUBLE_TAP,
+            Settings.HOLD_STORY_FOR_2X,
             Settings.HIDE_STORY_CREDITS,
             Settings.HIDE_STORY_REPLY_SUGGESTIONS,
             Settings.HIDE_STORY_SUBSCRIBE,
@@ -278,6 +282,7 @@ public final class SettingsBackup {
             Settings.PINCH_TO_ZOOM_DOUBLE_TAP,
             Settings.PINCH_TO_ZOOM_DIM,
             Settings.PINCH_TO_ZOOM_LIVE,
+            Settings.PINCH_TO_ZOOM_REELS,
             Settings.HIDE_SPONSORED_REELS,
             Settings.HIDE_SPONSORED_SEARCH_RESULTS,
             Settings.HIDE_SPONSORED_PROFILE_POSTS,
@@ -306,6 +311,8 @@ public final class SettingsBackup {
             Settings.MARKETPLACE_FILTERS_BUTTON,
             Settings.MARKETPLACE_LISTING_DATE,
             Settings.HIDE_MARKETPLACE_FEED,
+            Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS,
+            Settings.HIDE_EBAY_MARKETPLACE_LISTINGS,
             Settings.SHOW_SELLER_VIEW_PROFILE,
             Settings.REMOVE_LISTING_GAP,
             Settings.BLOCK_GAME_ADS,
@@ -319,6 +326,7 @@ public final class SettingsBackup {
             Settings.HIDE_REEL_THREADS_CARDS,
             Settings.HIDE_REEL_POST_CARDS,
             Settings.FOLLOWED_REELS_ONLY,
+            Settings.HIDE_FEW_LIKE_REELS,
             Settings.REEL_CLEAN_MODE,
             Settings.REEL_CLEAN_BUTTON,
             Settings.REEL_CLEAN_EXIT_FAINT,
@@ -352,6 +360,7 @@ public final class SettingsBackup {
             Settings.VIDEO_SPEAKER_ABOVE_PLAY,
             Settings.HIDE_REEL_AUDIO_LINE,
             Settings.HIDE_REEL_AI_LABEL,
+            Settings.HIDE_REEL_SUPPORT_LABEL,
             Settings.HIDE_REEL_HASHTAGS,
             Settings.HIDE_SLOW_CONNECTION_MESSAGE,
             Settings.HIDE_UP_NEXT,
@@ -420,6 +429,7 @@ public final class SettingsBackup {
             Settings.DEFAULT_COMMENT_ORDER,
             Settings.HIDE_META_AI_SUMMARIES,
             Settings.LIKE_ONLY,
+            Settings.VIEW_ONLY_COMMENTS,
             Settings.SKIP_HOLD_THAT_STOPS_SCROLL,
             Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS,
             Settings.PLAIN_COMMENT_EMOJI,
@@ -438,6 +448,7 @@ public final class SettingsBackup {
             Settings.HIDE_COMMENT_BOX,
             Settings.OPEN_REPLY_THREADS,
             Settings.LOAD_WHOLE_REPLY_THREADS,
+            Settings.SHOW_HIDDEN_COMMENTS,
             Settings.HIDE_REPLIES_BUTTON,
             Settings.TAP_ANYWHERE_ON_VIEW_MORE_REPLIES,
             Settings.HIDE_POST_COMMENT_PREVIEWS,
@@ -502,6 +513,7 @@ public final class SettingsBackup {
             Settings.PREFER_SDR_RENDITIONS,
             Settings.DRAW_VIDEOS_WITH_THE_SCREEN,
             Settings.SKIP_SILENT_PARTS,
+            Settings.AUDIO_DELAY,
             Settings.KEEP_FEED_VIDEOS_MUTED,
             Settings.MUTE_STORIES,
             Settings.RESTORE_FEED_SOUND,
@@ -546,6 +558,7 @@ public final class SettingsBackup {
             Settings.FOLLOWING_FEED_HOME,
             Settings.SAVED_SHORTCUT,
             Settings.WATCH_HISTORY_SHORTCUT,
+            Settings.LIKES_SHORTCUT,
             Settings.FREE_STUFF_SHORTCUT,
             Settings.SETTINGS_SHORTCUT,
             Settings.SETTINGS_LOGO_PRESS,
@@ -559,6 +572,8 @@ public final class SettingsBackup {
             Settings.OPENING_PAUSE,
             Settings.TAKE_BREAKS,
             Settings.BREAK_AFTER_REELS,
+            Settings.BREAK_SNOOZE,
+            Settings.BREAK_REELS_LONGER,
             Settings.HIDE_BLOCKED_LIST_PICTURES,
             Settings.MARKETPLACE_ONLY,
             Settings.EVENTS_ONLY,
@@ -574,6 +589,7 @@ public final class SettingsBackup {
             Settings.HIDE_GROUPS_TAB_BADGE,
             Settings.HIDE_OTHER_TAB_BADGES,
             Settings.HIDE_APP_ICON_COUNT,
+            Settings.APP_ICON_IN_RECENTS,
             Settings.HIDE_FEEDS_TAB,
             Settings.HIDE_FRIENDS_TAB,
             Settings.HIDE_MARKETPLACE_TAB,
@@ -600,6 +616,7 @@ public final class SettingsBackup {
             Settings.HOME_TAB_SETTINGS,
             Settings.HOME_TAB_POST_AGE,
             Settings.TRANSLUCENT_BARS,
+            Settings.FEED_BEHIND_STATUS_BAR,
             Settings.ROUNDED_TAB_BAR,
             Settings.GLASS_TAB_BAR,
             Settings.HIDE_STATUS_BAR,
@@ -613,6 +630,7 @@ public final class SettingsBackup {
             Settings.HIDE_SEARCH_BUTTON,
             Settings.SEARCH_WITH_PICTURE,
             Settings.FORCE_DARK_MODE,
+            Settings.AMOLED_BLACK,
             Settings.AMOLED_FLAT_CARDS,
             Settings.AMOLED_FEED_GAPS,
             Settings.MATERIAL_YOU,
@@ -901,12 +919,14 @@ public final class SettingsBackup {
     static final EnumSetting<OpeningPause.Length> PAUSE_LENGTH = Settings.OPENING_PAUSE_LENGTH;
 
     /**
-     * How long Take breaks lets browsing go and how long a break lasts, held in a file as their
-     * {@link BreakTimer.Use#fileValue} and {@link BreakTimer.Length#fileValue}. Anything else refuses
-     * the whole file, as a pause length does. The time used and a break under way never go in a file.
+     * How long Take breaks lets browsing go, how long a break lasts and how many reels start one,
+     * held in a file as their {@link BreakTimer.Use#fileValue}, {@link BreakTimer.Length#fileValue}
+     * and {@link BreakTimer.Reels#fileValue}. Anything else refuses the whole file, as a pause length
+     * does. The time used, the reels counted and a break under way never go in a file.
      */
     static final EnumSetting<BreakTimer.Use> BREAK_AFTER = Settings.BREAK_AFTER;
     static final EnumSetting<BreakTimer.Length> BREAK_LENGTH = Settings.BREAK_LENGTH;
+    static final EnumSetting<BreakTimer.Reels> BREAK_REELS = Settings.BREAK_REELS;
 
     /**
      * How long a Recently watched entry stays, held in a file as its
@@ -1005,6 +1025,13 @@ public final class SettingsBackup {
     static final StringSetting POST_MENU_ITEMS = Settings.HIDDEN_POST_MENU_ITEMS;
 
     /**
+     * The 3-dot menu order (#705), held in a file exactly as its rows store it: the post menu's
+     * kinds, a semicolon, the reel menu's, commas between kinds. A value {@link MenuOrder#clean}
+     * would change refuses the whole file, as a list of 3-dot menu rows to hide does.
+     */
+    static final StringSetting MENU_ORDER = Settings.MENU_ORDER;
+
+    /**
      * The Menu tiles to hide, held in a file exactly as their row stores them: the first word of each
      * tile's deep link, commas between. A key this build doesn't list is carried like any other. A list
      * {@link MenuTiles#clean} would change refuses the whole file, as a share items list does.
@@ -1033,6 +1060,7 @@ public final class SettingsBackup {
      * reinstall gets every one back.
      */
     static final StringSetting TRAY_SIZE = Settings.STORIES_TRAY_SIZE;
+    static final StringSetting LIKE_FLOOR = Settings.REEL_LIKE_FLOOR;
     static final StringSetting DIM_TO = Settings.BURN_IN_LEVEL;
     static final StringSetting OPACITY = Settings.SEE_THROUGH_OPACITY;
     static final StringSetting BLUR = Settings.SEE_THROUGH_BLUR;
@@ -1042,26 +1070,45 @@ public final class SettingsBackup {
     static final StringSetting COMMENT_PICTURE_SIZE = Settings.COMMENT_PICTURE_SIZE;
     static final StringSetting REEL_PICTURE_SIZE = Settings.REEL_PICTURE_SIZE;
     static final StringSetting BOX_DARKNESS = Settings.TEXT_BOX_DARKNESS;
+    /** Audio delay's Sound delay (#696), the one number row that takes a minus sign, as {@link AudioDelay#clean} keeps it. */
+    static final StringSetting SOUND_DELAY = Settings.AUDIO_DELAY_MS;
 
     /** Those number rows, in the order Settings declares them. */
     static final List<StringSetting> NUMBERS = Collections.unmodifiableList(
-            Arrays.asList(TRAY_SIZE, DIM_TO, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, POST_PICTURE_SIZE,
-                    COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, BOX_DARKNESS));
+            Arrays.asList(TRAY_SIZE, LIKE_FLOOR, DIM_TO, OPACITY, BLUR, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, POST_PICTURE_SIZE,
+                    COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, BOX_DARKNESS, SOUND_DELAY));
 
     /** The most digits a number row's field takes. */
     static final int MAX_NUMBER_DIGITS = 3;
 
-    /** Whether [value] is a number as its row stores it: blank, or digits with no leading zero. */
-    static boolean isNumber(@Nullable Object value) {
-        if (!(value instanceof String)) return false;
-        String text = (String) value;
-        return text.length() <= MAX_NUMBER_DIGITS && text.equals(LocalProfileCounts.clean(text));
+    /** The most digits Fewest likes takes, a count of likes and not a size (#693). */
+    static final int LIKE_FLOOR_DIGITS = 6;
+
+    /** The most characters [number]'s row takes, Sound delay's minus sign included. */
+    static int digitsOf(StringSetting number) {
+        if (number == SOUND_DELAY) return AudioDelay.MAX_CHARS;
+        return number == LIKE_FLOOR ? LIKE_FLOOR_DIGITS : MAX_NUMBER_DIGITS;
     }
 
-    /** [saved] the way a file holds it, blank for one no number row would store. */
-    static String fileNumber(@Nullable String saved) {
-        String clean = LocalProfileCounts.clean(saved);
-        return clean.length() <= MAX_NUMBER_DIGITS ? clean : "";
+    /** [text] as [number]'s row would store it: Sound delay keeps a minus sign, every other row digits only. */
+    private static String cleanFor(StringSetting number, @Nullable String text) {
+        return number == SOUND_DELAY ? AudioDelay.clean(text) : LocalProfileCounts.clean(text);
+    }
+
+    /**
+     * Whether [value] is a number as [number]'s row stores it: blank, or digits with no leading zero,
+     * after a minus sign for Sound delay.
+     */
+    static boolean isNumber(StringSetting number, @Nullable Object value) {
+        if (!(value instanceof String)) return false;
+        String text = (String) value;
+        return text.length() <= digitsOf(number) && text.equals(cleanFor(number, text));
+    }
+
+    /** [saved] the way a file holds it for [number], blank for one its row wouldn't store. */
+    static String fileNumber(StringSetting number, @Nullable String saved) {
+        String clean = cleanFor(number, saved);
+        return clean.length() <= digitsOf(number) ? clean : "";
     }
 
     /** The number row a file names [name], or null for any other name. */
@@ -1075,9 +1122,9 @@ public final class SettingsBackup {
 
     /** The settings a file carries that aren't switches, in the order Settings declares them. */
     static final List<Setting<?>> VALUES = Collections.unmodifiableList(
-            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
-                    FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER,
-                    QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
+            Arrays.<Setting<?>>asList(HIDDEN, KEPT, SOURCES, FEED_TYPES, CEILING, AGE, TRAY_SIZE, LIKE_FLOOR, CLEAN_RETURN, BURN_IN, BURN_IN_WAIT, DIM_TO, GRAY_OVER, DATE_STYLE, REELS_ORDER, HOLD_REACTION, COMMENTS_HEIGHT, WATCHED_KEEP, CHAT_BACKGROUND, SHARE_ITEMS, POST_MENU_ITEMS, MENU_ORDER, MENU_TILES, HOME_FEED, TAB_ORDER, OPACITY, BLUR, TOP_BAR, TOP_BAR_SECOND, TAB_BAR_WIDTH, TAB_BAR_HEIGHT, BACKGROUND, LIGHT_BACKGROUND, HEADER_TEXT, HEADER_FONT, POST_PICTURE_SIZE, COMMENT_PICTURE_SIZE, REEL_PICTURE_SIZE, SEEN_KEEP, FOLD_POSTS, FOLD_COMMENTS, FOLD_REEL_CAPTIONS, BOX_DARKNESS, TO, FOLDER, VIDEO_SUBFOLDER, PHOTO_SUBFOLDER, QUALITY,
+                    FILE_NAME, PHOTO_NAME, ACTION, APP, START, SUBTAB, ORDER, PLAYBACK, REELS_QUALITY, STORIES_QUALITY, VIDEO_BUFFER, SOUND_DELAY,
+                    QUIET_FROM, QUIET_UNTIL, LOCK_AFTER, PAUSE_LENGTH, BREAK_AFTER, BREAK_LENGTH, BREAK_REELS, TEXT_SIZE, REELS_TEXT_SIZE, REFRESH_RATE, NEW_ROW_MARK, ACCENT, ACCENT_CUSTOM, LOGO_EMOJI,
                     BADGE, LOGO, TAB));
 
     /** The longest name or value a file holds that isn't a word list, far past a package name. */
@@ -1183,6 +1230,7 @@ public final class SettingsBackup {
         private static final String PAUSE_LENGTH_NAME = "opening_pause_length";
         private static final String BREAK_AFTER_NAME = "break_after";
         private static final String BREAK_LENGTH_NAME = "break_length";
+        private static final String BREAK_REELS_NAME = "break_reels";
         private static final String WATCHED_KEEP_NAME = "recently_watched_keep";
         private static final String TEXT_SIZE_NAME = "text_size";
         private static final String ACCENT_NAME = "accent_color";
@@ -1190,6 +1238,7 @@ public final class SettingsBackup {
         private static final String POST_AGE_NAME = "hide_posts_older_than";
         private static final String SHARE_ITEMS_NAME = "hidden_share_items";
         private static final String POST_MENU_ITEMS_NAME = "hidden_post_menu_items";
+        private static final String MENU_ORDER_NAME = "menu_order";
         private static final String MENU_TILES_NAME = "hidden_menu_tiles";
         private static final String FEED_TYPES_NAME = "hidden_feed_types";
         private static final String TAB_ORDER_NAME = "tab_order";
@@ -1309,6 +1358,9 @@ public final class SettingsBackup {
         /** How long the file says a break lasts, or null when it names none. Set once, as it's read. */
         @Nullable
         BreakTimer.Length breakLength;
+        /** How many reels the file says start a break, or null when it names none. Set once, as it's read. */
+        @Nullable
+        BreakTimer.Reels breakReels;
         /** How long the file says a Recently watched entry stays, or null when it names none. Set once, as it's read. */
         @Nullable
         RecentlyWatched.Keep watchedKeep;
@@ -1318,6 +1370,9 @@ public final class SettingsBackup {
         /** The clean list of 3-dot menu rows to hide the file holds, or null when it names none. Set once, as it's read. */
         @Nullable
         String postMenuItems;
+        /** The clean 3-dot menu order the file holds, or null when it names none. Set once, as it's read. */
+        @Nullable
+        String menuOrder;
         /** The clean list of Menu tiles to hide the file holds, or null when it names none. Set once, as it's read. */
         @Nullable
         String menuTiles;
@@ -1615,6 +1670,7 @@ public final class SettingsBackup {
             if (pauseLength != null && pauseLength != PAUSE_LENGTH.savedValue()) changes.put(PAUSE_LENGTH, pauseLength);
             if (breakAfter != null && breakAfter != BREAK_AFTER.savedValue()) changes.put(BREAK_AFTER, breakAfter);
             if (breakLength != null && breakLength != BREAK_LENGTH.savedValue()) changes.put(BREAK_LENGTH, breakLength);
+            if (breakReels != null && breakReels != BREAK_REELS.savedValue()) changes.put(BREAK_REELS, breakReels);
             if (watchedKeep != null && watchedKeep != WATCHED_KEEP.savedValue()) changes.put(WATCHED_KEEP, watchedKeep);
             TextSize.Scale textSizeChange = textSizeChange();
             if (textSizeChange != null) changes.put(TEXT_SIZE, textSizeChange);
@@ -1628,6 +1684,8 @@ public final class SettingsBackup {
             if (shareItemsChange != null) changes.put(SHARE_ITEMS, shareItemsChange);
             String postMenuItemsChange = postMenuItemsChange();
             if (postMenuItemsChange != null) changes.put(POST_MENU_ITEMS, postMenuItemsChange);
+            String menuOrderChange = menuOrderChange();
+            if (menuOrderChange != null) changes.put(MENU_ORDER, menuOrderChange);
             String menuTilesChange = menuTilesChange();
             if (menuTilesChange != null) changes.put(MENU_TILES, menuTilesChange);
             String feedTypesChange = feedTypesChange();
@@ -1895,6 +1953,13 @@ public final class SettingsBackup {
             return postMenuItems.equals(PostMenuItems.clean(POST_MENU_ITEMS.savedValue())) ? null : postMenuItems;
         }
 
+        /** The 3-dot menu order this file sets, or null when it names none or the one already set. */
+        @Nullable
+        String menuOrderChange() {
+            if (menuOrder == null) return null;
+            return menuOrder.equals(MenuOrder.clean(MENU_ORDER.savedValue())) ? null : menuOrder;
+        }
+
         /** The Menu tiles to hide this file sets, or null when it names none or the ones already set. */
         @Nullable
         String menuTilesChange() {
@@ -2144,9 +2209,11 @@ public final class SettingsBackup {
             if (pauseLength != null) state.putString(PAUSE_LENGTH_NAME, pauseLength.fileValue);
             if (breakAfter != null) state.putString(BREAK_AFTER_NAME, breakAfter.fileValue);
             if (breakLength != null) state.putString(BREAK_LENGTH_NAME, breakLength.fileValue);
+            if (breakReels != null) state.putString(BREAK_REELS_NAME, breakReels.fileValue);
             if (watchedKeep != null) state.putString(WATCHED_KEEP_NAME, watchedKeep.fileValue);
             if (shareItems != null) state.putString(SHARE_ITEMS_NAME, shareItems);
             if (postMenuItems != null) state.putString(POST_MENU_ITEMS_NAME, postMenuItems);
+            if (menuOrder != null) state.putString(MENU_ORDER_NAME, menuOrder);
             if (menuTiles != null) state.putString(MENU_TILES_NAME, menuTiles);
             if (feedTypes != null) state.putString(FEED_TYPES_NAME, feedTypes);
             if (tabOrder != null) state.putString(TAB_ORDER_NAME, tabOrder);
@@ -2235,6 +2302,7 @@ public final class SettingsBackup {
             read.pauseLength = OpeningPause.Length.fromFile(state.get(PAUSE_LENGTH_NAME));
             read.breakAfter = BreakTimer.Use.fromFile(state.get(BREAK_AFTER_NAME));
             read.breakLength = BreakTimer.Length.fromFile(state.get(BREAK_LENGTH_NAME));
+            read.breakReels = BreakTimer.Reels.fromFile(state.get(BREAK_REELS_NAME));
             read.watchedKeep = RecentlyWatched.Keep.fromFile(state.get(WATCHED_KEEP_NAME));
             Object shareItems = state.get(SHARE_ITEMS_NAME);
             read.shareItems = shareItems instanceof String && ShareSheetItems.isClean((String) shareItems)
@@ -2242,6 +2310,9 @@ public final class SettingsBackup {
             Object postMenuItems = state.get(POST_MENU_ITEMS_NAME);
             read.postMenuItems = postMenuItems instanceof String && PostMenuItems.isClean((String) postMenuItems)
                     ? (String) postMenuItems : null;
+            Object menuOrder = state.get(MENU_ORDER_NAME);
+            read.menuOrder = menuOrder instanceof String && MenuOrder.isClean((String) menuOrder)
+                    ? (String) menuOrder : null;
             Object menuTiles = state.get(MENU_TILES_NAME);
             read.menuTiles = menuTiles instanceof String && MenuTiles.isClean((String) menuTiles)
                     ? (String) menuTiles : null;
@@ -2288,7 +2359,7 @@ public final class SettingsBackup {
                     ? (String) logoEmoji : null;
             for (StringSetting number : NUMBERS) {
                 Object value = state.get(number.key);
-                if (isNumber(value)) read.numbers.put(number, (String) value);
+                if (isNumber(number, value)) read.numbers.put(number, (String) value);
             }
             for (StringSetting colour : TOP_BAR_COLORS) {
                 Object value = state.get(colour.key);
@@ -2368,6 +2439,7 @@ public final class SettingsBackup {
             switches.put(PAUSE_LENGTH.key, of(PAUSE_LENGTH).fileValue);
             switches.put(BREAK_AFTER.key, of(BREAK_AFTER).fileValue);
             switches.put(BREAK_LENGTH.key, of(BREAK_LENGTH).fileValue);
+            switches.put(BREAK_REELS.key, of(BREAK_REELS).fileValue);
             switches.put(WATCHED_KEEP.key, of(WATCHED_KEEP).fileValue);
             switches.put(SEEN_KEEP.key, of(SEEN_KEEP).fileValue);
             switches.put(TEXT_SIZE.key, of(TEXT_SIZE).fileValue);
@@ -2386,6 +2458,7 @@ public final class SettingsBackup {
             switches.put(SOURCES.key, PostSources.clean(of(SOURCES)));
             switches.put(SHARE_ITEMS.key, ShareSheetItems.clean(of(SHARE_ITEMS)));
             switches.put(POST_MENU_ITEMS.key, PostMenuItems.clean(of(POST_MENU_ITEMS)));
+            switches.put(MENU_ORDER.key, MenuOrder.clean(of(MENU_ORDER)));
             switches.put(MENU_TILES.key, MenuTiles.clean(of(MENU_TILES)));
             switches.put(FEED_TYPES.key, FeedTypeNames.clean(of(FEED_TYPES)));
             switches.put(TAB_ORDER.key, TabOrder.clean(of(TAB_ORDER)));
@@ -2405,7 +2478,7 @@ public final class SettingsBackup {
             switches.put(HEADER_TEXT.key, HeaderText.clean(of(HEADER_TEXT)));
             switches.put(HEADER_FONT.key, of(HEADER_FONT).fileValue);
             switches.put(LOGO_EMOJI.key, LogoEmoji.clean(of(LOGO_EMOJI)));
-            for (StringSetting number : NUMBERS) switches.put(number.key, fileNumber(of(number)));
+            for (StringSetting number : NUMBERS) switches.put(number.key, fileNumber(number, of(number)));
             for (StringSetting colour : TOP_BAR_COLORS) {
                 String stored = MarkColors.stored(of(colour));
                 switches.put(colour.key, stored == null ? "" : stored);
@@ -2541,6 +2614,7 @@ public final class SettingsBackup {
         OpeningPause.Length pauseLength = null;
         BreakTimer.Use breakAfter = null;
         BreakTimer.Length breakLength = null;
+        BreakTimer.Reels breakReels = null;
         RecentlyWatched.Keep watchedKeep = null;
         TextSize.Scale textSize = null;
         AccentColor.Preset accent = null;
@@ -2548,6 +2622,7 @@ public final class SettingsBackup {
         PostAge postAge = null;
         String shareItems = null;
         String postMenuItems = null;
+        String menuOrder = null;
         String menuTiles = null;
         String feedTypes = null;
         String tabOrder = null;
@@ -2715,7 +2790,7 @@ public final class SettingsBackup {
             StringSetting number = numberNamed(name);
             if (number != null) {
                 Object value = values.opt(name);
-                if (!isNumber(value)) throw new Rejected(Reason.VALUE, "Not a number its row takes: " + name);
+                if (!isNumber(number, value)) throw new Rejected(Reason.VALUE, "Not a number its row takes: " + name);
                 numbers.put(number, (String) value);
                 continue;
             }
@@ -2856,6 +2931,11 @@ public final class SettingsBackup {
                 if (breakLength == null) throw new Rejected(Reason.VALUE, "Not a break length: " + name);
                 continue;
             }
+            if (BREAK_REELS.key.equals(name)) {
+                breakReels = BreakTimer.Reels.fromFile(values.opt(name));
+                if (breakReels == null) throw new Rejected(Reason.VALUE, "Not a reel count before a break: " + name);
+                continue;
+            }
             if (WATCHED_KEEP.key.equals(name)) {
                 watchedKeep = RecentlyWatched.Keep.fromFile(values.opt(name));
                 if (watchedKeep == null) throw new Rejected(Reason.VALUE, "Not a watched entries time: " + name);
@@ -2933,6 +3013,14 @@ public final class SettingsBackup {
                     throw new Rejected(Reason.VALUE, "Not one clean list of 3-dot menu items: " + name);
                 }
                 postMenuItems = (String) value;
+                continue;
+            }
+            if (MENU_ORDER.key.equals(name)) {
+                Object value = values.opt(name);
+                if (!(value instanceof String) || !MenuOrder.isClean((String) value)) {
+                    throw new Rejected(Reason.VALUE, "Not one clean 3-dot menu order: " + name);
+                }
+                menuOrder = (String) value;
                 continue;
             }
             if (MENU_TILES.key.equals(name)) {
@@ -3014,9 +3102,11 @@ public final class SettingsBackup {
         read.pauseLength = pauseLength;
         read.breakAfter = breakAfter;
         read.breakLength = breakLength;
+        read.breakReels = breakReels;
         read.watchedKeep = watchedKeep;
         read.shareItems = shareItems;
         read.postMenuItems = postMenuItems;
+        read.menuOrder = menuOrder;
         read.menuTiles = menuTiles;
         read.feedTypes = feedTypes;
         read.tabOrder = tabOrder;

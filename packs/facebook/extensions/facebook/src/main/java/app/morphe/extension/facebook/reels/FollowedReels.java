@@ -106,6 +106,8 @@ public final class FollowedReels {
     /** What the page routes count a reel the word lists or the link rule took off under. */
     static final String WORDS_REASON = "your words";
     static final String LINKS_REASON = "website link";
+    /** What the page routes count a reel Hide reels with few likes took off under (#693). */
+    static final String FEW_LIKES_REASON = "few likes";
 
     /**
      * Pages in a row a viewer may have emptied of reels before it stops being filtered. Facebook
@@ -235,6 +237,45 @@ public final class FollowedReels {
         String id = idOf(model);
         synchronized (VIEWERS) {
             return OPENED_MODELS.contains(model) || (id != null && OPENED_IDS.contains(id));
+        }
+    }
+
+    /**
+     * For another rule's page of reels (#710): while a player opened lately, keeps [page]'s first
+     * reel as the one it opened on, the same record this rule's own pages fill, counted on [route].
+     * Whichever rule sees the opening's page first records it, and both spare it through
+     * {@link #isOpenedReel}. Never throws.
+     */
+    public static void noteOpening(@Nullable Collection<?> page, String modelClassName, String route) {
+        try {
+            if (page != null && !page.isEmpty() && playerOpenedLately()) {
+                keepOpeningReel(firstReel(page, modelClassName), modelClassName, route);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel a player opened on", failure);
+        }
+    }
+
+    /** {@link #noteOpening} for a page of sections, with the first reel of any section. Never throws. */
+    public static void noteOpeningSections(@Nullable List<?> page, String modelClassName, String route) {
+        try {
+            if (page != null && !page.isEmpty() && playerOpenedLately()) {
+                keepOpeningReel(ReelSections.firstItem(page, reels(modelClassName)), modelClassName, route);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel a player opened on", failure);
+        }
+    }
+
+    /**
+     * Whether [item] holds a reel a player lately opened on, from a link, a chat, Saved or a feed
+     * tap, so a page rule leaves it where Facebook put it. Never throws.
+     */
+    public static boolean isOpenedReel(@Nullable Object item, String modelClassName) {
+        try {
+            return openedOn(item, modelClassName);
+        } catch (Throwable failure) {
+            return false;
         }
     }
 
@@ -516,13 +557,17 @@ public final class FollowedReels {
     /**
      * One page's run of the rules switched on: this followed-only rule, Hide posts in other
      * languages ({@link ReelLanguages}), and Hide posts with words you choose and Hide link posts
-     * ({@link ReelWords}), with how many items each took off.
+     * ({@link ReelWords}), and Hide reels with few likes ({@link ReelLikes}), with how many items each
+     * took off.
      */
     private static final class Pass {
         private final boolean followedOnly;
         private final boolean languages;
         private final boolean words;
         private final boolean links;
+        private final boolean fewLikes;
+        /** The fewest likes a reel keeps, read once per page. */
+        private final int floor;
         private final String modelClassName;
         private final Statuses statuses;
         private final ReelWords.Readers readers;
@@ -532,13 +577,16 @@ public final class FollowedReels {
         private int otherLanguage;
         private int withWords;
         private int withLinks;
+        private int withFewLikes;
 
-        private Pass(boolean followedOnly, boolean languages, boolean words, boolean links, String modelClassName,
-                Statuses statuses, ReelWords.Readers readers, boolean countItems) {
+        private Pass(boolean followedOnly, boolean languages, boolean words, boolean links, boolean fewLikes,
+                int floor, String modelClassName, Statuses statuses, ReelWords.Readers readers, boolean countItems) {
             this.followedOnly = followedOnly;
             this.languages = languages;
             this.words = words;
             this.links = links;
+            this.fewLikes = fewLikes;
+            this.floor = floor;
             this.modelClassName = modelClassName;
             this.statuses = statuses;
             this.readers = readers;
@@ -552,8 +600,11 @@ public final class FollowedReels {
             boolean languages = ReelLanguages.switchedOn();
             boolean words = ReelWords.WORDS.switchedOn();
             boolean links = ReelWords.LINKS.switchedOn();
-            if (!followedOnly && !languages && !words && !links) return null;
-            return new Pass(followedOnly, languages, words, links, modelClassName, statuses, readers, countItems);
+            boolean fewLikes = ReelLikes.switchedOn();
+            if (!followedOnly && !languages && !words && !links && !fewLikes) return null;
+            int floor = fewLikes ? ReelLikes.floor() : ReelLikes.DEFAULT_FLOOR;
+            return new Pass(followedOnly, languages, words, links, fewLikes, floor, modelClassName, statuses, readers,
+                    countItems);
         }
 
         /**
@@ -582,6 +633,12 @@ public final class FollowedReels {
                 withLinks++;
                 return true;
             }
+            // Last, so a reel a caption rule takes is never read for its likes.
+            if (fewLikes && (countItems ? ReelLikes.drops(item, modelClassName, readers.likes, floor)
+                    : ReelLikes.hides(ReelLikes.kindOf(item, modelClassName, readers.likes, floor)))) {
+                withFewLikes++;
+                return true;
+            }
             return false;
         }
 
@@ -592,7 +649,7 @@ public final class FollowedReels {
         }
 
         int dropped() {
-            return notFollowed + otherLanguage + withWords + withLinks;
+            return notFollowed + otherLanguage + withWords + withLinks + withFewLikes;
         }
 
         /** What came off the page, on [route] under each rule's reason. */
@@ -601,6 +658,7 @@ public final class FollowedReels {
             if (otherLanguage > 0) FeedFilterCounters.removed(route, otherLanguage, PostLanguages.REASON);
             if (withWords > 0) FeedFilterCounters.removed(route, withWords, WORDS_REASON);
             if (withLinks > 0) FeedFilterCounters.removed(route, withLinks, LINKS_REASON);
+            if (withFewLikes > 0) FeedFilterCounters.removed(route, withFewLikes, FEW_LIKES_REASON);
         }
     }
 

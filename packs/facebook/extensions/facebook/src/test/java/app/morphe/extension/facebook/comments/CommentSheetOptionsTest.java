@@ -78,6 +78,7 @@ public class CommentSheetOptionsTest {
     public void restore() {
         PauseForTests.resume();
         Settings.LIKE_ONLY.resetToDefault();
+        Settings.VIEW_ONLY_COMMENTS.resetToDefault();
         Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS.resetToDefault();
         Settings.HIDE_COMMENT_EMOJI_ROW.resetToDefault();
         Settings.KEEP_COMMENT_KEYBOARD_CLOSED.resetToDefault();
@@ -88,6 +89,7 @@ public class CommentSheetOptionsTest {
         Settings.HIDE_LIVE_COMMENT_BAR.resetToDefault();
         Settings.OPEN_REPLY_THREADS.resetToDefault();
         Settings.LOAD_WHOLE_REPLY_THREADS.resetToDefault();
+        Settings.SHOW_HIDDEN_COMMENTS.resetToDefault();
         Settings.HIDE_REPLIES_BUTTON.resetToDefault();
         Settings.TAP_ANYWHERE_ON_VIEW_MORE_REPLIES.resetToDefault();
         Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS.resetToDefault();
@@ -518,6 +520,62 @@ public class CommentSheetOptionsTest {
     }
 
     @Test
+    public void onAViewHiddenCommentsRowLoadsOnceWithoutATapAndIsCounted() {
+        Settings.SHOW_HIDDEN_COMMENTS.save(true);
+        Object page = new Object();
+        FakeReplyPager hidden = new FakeReplyPager(page, 0, true);
+        CommentSheetOptions.loadRestOfThread(hidden);
+        assertEquals("hidden comments were loaded off the main thread, where Facebook lays the row out", 0, hidden.runs());
+        assertEquals("View hidden comments under a post waited for a tap", 1, hidden.layOut());
+        assertEquals("the row laid out again before its comments came in asked for them again", 1, hidden.layOut());
+        assertEquals("the row drawn again over the same page asked for it again",
+                0, new FakeReplyPager(page, 0, true).layOut());
+        assertEquals("hidden replies in a thread waited for a tap", 1, new FakeReplyPager(new Object(), 1, true).layOut());
+        assertEquals("View more comments under a post loaded without a tap", 0, new FakeReplyPager(0).layOut());
+        assertEquals("View more replies loaded without a tap with only hidden comments on",
+                0, new FakeReplyPager(1).layOut());
+        assertEquals(FamilyNames.COMMENT_SHEET_OPTIONS + ": invoked 7, 1 found, 0 missing. Counted: "
+                + CommentSheetOptions.HIDDEN_LOADED + " 2", statusLine());
+    }
+
+    @Test
+    public void offPausedOrColdAViewHiddenCommentsRowWaitsForATap() {
+        assertFalse("Show hidden comments doesn't start off", Settings.SHOW_HIDDEN_COMMENTS.get());
+        assertEquals("off, hidden comments loaded without a tap", 0, new FakeReplyPager(new Object(), 0, true).layOut());
+
+        Settings.SHOW_HIDDEN_COMMENTS.save(true);
+        for (HushfacebookPause.Reason reason : new HushfacebookPause.Reason[] {
+                HushfacebookPause.Reason.SWITCH, HushfacebookPause.Reason.CRASH_LOOP,
+                HushfacebookPause.Reason.MARKER_FILE}) {
+            PauseForTests.pause(reason);
+            assertEquals("a Hushfacebook paused by " + reason + " loaded hidden comments without a tap",
+                    0, new FakeReplyPager(new Object(), 0, true).layOut());
+            PauseForTests.resume();
+        }
+        SettingsContextRule.withoutContext(() -> assertEquals(
+                "hidden comments loaded before the settings were ready",
+                0, new FakeReplyPager(new Object(), 0, true).layOut()));
+
+        String line = statusLine();
+        assertFalse("a row left to Facebook was counted: " + line, line != null && line.contains("Counted"));
+        assertEquals("on again after the pause, hidden comments waited for a tap",
+                1, new FakeReplyPager(new Object(), 0, true).layOut());
+    }
+
+    @Test
+    public void loadingWholeThreadsLeavesHiddenCommentsUnderAPostToATap() {
+        Settings.LOAD_WHOLE_REPLY_THREADS.save(true);
+        assertEquals("Load whole reply threads opened View hidden comments under a post",
+                0, new FakeReplyPager(new Object(), 0, true).layOut());
+        assertEquals("Load whole reply threads skipped hidden replies in a thread it loads",
+                1, new FakeReplyPager(new Object(), 1, true).layOut());
+        Settings.SHOW_HIDDEN_COMMENTS.save(true);
+        assertEquals("with both on, View hidden comments waited for a tap",
+                1, new FakeReplyPager(new Object(), 0, true).layOut());
+        assertEquals("with both on, a thread's page waited for a tap", 1, new FakeReplyPager(1).layOut());
+    }
+
+    @Test
     public void onOnlyAThreadTheFlagAloneHoldsOpenGetsAHideRepliesRow() {
         Settings.HIDE_REPLIES_BUTTON.save(true);
         assertTrue("a thread a tap opened got no row", CommentSheetOptions.drawsHideRepliesRow(true, false, null, null));
@@ -667,6 +725,61 @@ public class CommentSheetOptionsTest {
                 CommentSheetOptions.holdsBottomContent(CommentSheetOptions.RELATED_GROUPS));
         assertEquals(FamilyNames.COMMENT_SHEET_OPTIONS + ": invoked 4, 3 found, 0 missing. Counted: "
                 + CommentSheetOptions.DOWNVOTE_HIDDEN + " 2", statusLine());
+    }
+
+    /**
+     * View-only comments (#694): on, with each part's own switch off, Like, both Reply plugins and the
+     * dislike are held under every comment and the comment box goes and stays gone. The rest of the
+     * row and the sockets under a post stay, and Block on comments still wins over the dislike. Off
+     * or paused, all of it is Facebook's again.
+     */
+    @Test
+    public void viewOnlyCommentsHoldsLikeReplyTheDislikeAndTheCommentBox() {
+        Settings.VIEW_ONLY_COMMENTS.save(true);
+        assertTrue("Like stayed", CommentSheetOptions.holdsCommentLike());
+        assertTrue("Reply stayed", CommentSheetOptions.holdsCommentReply(CommentSheetOptions.REPLY_PLUGIN));
+        assertTrue("the Pages Reply button stayed",
+                CommentSheetOptions.holdsCommentReply(CommentSheetOptions.REPLY_BUTTON_PLUGIN));
+        assertTrue("the dislike stayed", CommentSheetOptions.holdsCommentDislike());
+        assertFalse("view-only held the reaction icons",
+                CommentSheetOptions.holdsCommentReply("com.facebook.feedback.comments.plugins.commentufi.like.LikePlugin"));
+        assertFalse("view-only held the comments under a post",
+                CommentSheetOptions.holdsPostComments(CommentSheetOptions.INLINE_COMMENTS));
+        assertFalse("view-only held Related groups",
+                CommentSheetOptions.holdsBottomContent(CommentSheetOptions.RELATED_GROUPS));
+        Settings.COMMENT_BLOCK_BUTTON.save(true);
+        assertFalse("view-only took the Block button away", CommentSheetOptions.holdsCommentDislike());
+        Settings.COMMENT_BLOCK_BUTTON.save(false);
+
+        android.app.Activity activity = Robolectric.buildActivity(android.app.Activity.class).setup().get();
+        FrameLayout sheet = new FrameLayout(activity);
+        activity.setContentView(sheet);
+        View box = new View(activity);
+        CommentSheetOptions.flattenCommentBox(box);
+        assertEquals("the comment box stayed", View.GONE, box.getVisibility());
+        sheet.addView(box);
+        box.setVisibility(View.VISIBLE);
+        sheet.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals("the comment box came back", View.GONE, box.getVisibility());
+
+        Settings.VIEW_ONLY_COMMENTS.save(false);
+        box.setVisibility(View.VISIBLE);
+        sheet.getViewTreeObserver().dispatchOnPreDraw();
+        assertEquals("off, the comment box was held", View.VISIBLE, box.getVisibility());
+        assertFalse("off, Like was held", CommentSheetOptions.holdsCommentLike());
+        assertFalse("off, Reply was held", CommentSheetOptions.holdsCommentReply(CommentSheetOptions.REPLY_PLUGIN));
+        assertFalse("off, the dislike was held", CommentSheetOptions.holdsCommentDislike());
+
+        Settings.VIEW_ONLY_COMMENTS.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse("paused, Like was held", CommentSheetOptions.holdsCommentLike());
+        assertFalse("paused, Reply was held", CommentSheetOptions.holdsCommentReply(CommentSheetOptions.REPLY_PLUGIN));
+        View paused = new View(activity);
+        CommentSheetOptions.flattenCommentBox(paused);
+        assertEquals("paused, the comment box went", View.VISIBLE, paused.getVisibility());
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertFalse("Like was held before the settings were ready",
+                CommentSheetOptions.holdsCommentLike()));
     }
 
     @Test
@@ -913,8 +1026,8 @@ public class CommentSheetOptionsTest {
     public void theSwitchesNeedNoRestartAndTravelWithTheirFamily() {
         for (app.morphe.extension.shared.settings.BooleanSetting setting : new app.morphe.extension.shared.settings.BooleanSetting[] {
                 Settings.LIKE_ONLY, Settings.SKIP_HOLD_THAT_STOPS_SCROLL, Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS,
-                Settings.OPEN_REPLY_THREADS, Settings.LOAD_WHOLE_REPLY_THREADS, Settings.HIDE_REPLIES_BUTTON,
-                Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS, Settings.HIDE_SHOP_LINK_COMMENTS,
+                Settings.OPEN_REPLY_THREADS, Settings.LOAD_WHOLE_REPLY_THREADS, Settings.SHOW_HIDDEN_COMMENTS,
+                Settings.HIDE_REPLIES_BUTTON, Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS, Settings.HIDE_SHOP_LINK_COMMENTS,
                 Settings.HIDE_COMMENTS_WITH_WORDS, Settings.HIDE_INCOMING_COMMENT_TYPING, Settings.HIDE_NEW_COMMENTS_PILL,
                 Settings.TAP_ANYWHERE_ON_VIEW_MORE_REPLIES, Settings.HIDE_POST_COMMENT_PREVIEWS,
                 Settings.HIDE_COMMENT_DOWNVOTE_BUTTON, Settings.HIDE_COMMENT_LIKE_BUTTON, Settings.HIDE_COMMENT_REPLY_BUTTON,

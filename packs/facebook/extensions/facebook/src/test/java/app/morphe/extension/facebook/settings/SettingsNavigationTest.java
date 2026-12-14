@@ -109,9 +109,9 @@ public class SettingsNavigationTest {
 
     @Test public void homeAndEveryCategoryAreReachableWithoutRemovingTheModel() {
         assertNotNull(page.navigation);
-        // The chips, five group names, every category, the nine rows that end the page and compact
+        // The chips, five group names, every category, the ten rows that end the page and compact
         // build details stay on the main list.
-        assertEquals(37, home);
+        assertEquals(38, home);
         assertEquals(21, page.sections().size());
         int total = page.getPreferenceScreen().getRootAdapter().getCount();
         Map<String, Object> before = savedValues();
@@ -194,6 +194,7 @@ public class SettingsNavigationTest {
         for (int i = report; i < home - 1; i++) bottom.add(((Preference) list().getItemAtPosition(i)).getKey());
         assertEquals(Arrays.asList(SettingsNavigation.REPORT, SettingsNavigation.RESTART_NOW,
                 SettingsNavigation.LIST_TOGGLE, SettingsNavigation.GRID_TOGGLE, FavoriteSwitchesScreen.ROW,
+                "action_meta_sees_switches",
                 "action_export_settings", "action_import_settings", SettingsNavigation.SUSPENDED,
                 HushfacebookPages.SUPPORT), bottom);
         for (String key : new String[]{"action_export_settings", "action_import_settings"}) {
@@ -845,14 +846,58 @@ public class SettingsNavigationTest {
         }
     }
 
-    /** Quick setups are gone (Reset to defaults on each page took their place), and no long press hides a row. */
+    /** Quick setups are gone (Reset to defaults on each page took their place). */
     @Test public void homeHasNoQuickSetupsOrHiddenLongPressAction() {
         Map<String, Object> before = savedValues();
         assertFalse(contains("action_quick_setups"));
         assertNull(page.findPreference("action_quick_setups_home"));
-        assertNull(list().getOnItemLongClickListener());
         assertEquals(before, savedValues());
         assertFalse(restartShown());
+    }
+
+    /**
+     * A long press on a row copies the setting's name with a short toast (#689), in search results
+     * and on the main page, and changes nothing: the switch keeps its value and no restart waits.
+     * The search's empty result is no setting and takes no long press.
+     */
+    @Test public void aLongPressOnARowCopiesItsNameAndChangesNothing() {
+        Map<String, Object> before = savedValues();
+        EditText search = findSearch(dialog.getView());
+        search.setText("tap to play");
+        ShadowLooper.idleMainLooper();
+        assertTrue(longPress(Settings.TAP_TO_PLAY.key));
+        assertEquals("Tap to play", clipboardText());
+        assertEquals("Setting name copied", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
+        assertEquals(before, savedValues());
+        assertFalse(restartShown());
+
+        search.setText("noSuchSetting987654");
+        ShadowLooper.idleMainLooper();
+        View none = list().getAdapter().getView(0, null, list());
+        assertFalse(list().getOnItemLongClickListener().onItemLongClick(list(), none, 0, list().getAdapter().getItemId(0)));
+        assertEquals("Tap to play", clipboardText());
+
+        assertTrue(page.navigation.back());
+        int copied = 0;
+        for (int i = 0; i < list().getCount() && copied == 0; i++) {
+            Preference item = (Preference) list().getItemAtPosition(i);
+            if (!list().getAdapter().isEnabled(i) || item.getTitle() == null || item.getTitle().length() == 0) continue;
+            View row = list().getAdapter().getView(i, null, list());
+            assertTrue(item.getTitle().toString(),
+                    list().getOnItemLongClickListener().onItemLongClick(list(), row, i, list().getAdapter().getItemId(i)));
+            assertEquals(item.getTitle().toString().trim(), clipboardText());
+            copied++;
+        }
+        assertEquals(1, copied);
+        assertEquals(before, savedValues());
+        assertFalse(restartShown());
+    }
+
+    private String clipboardText() {
+        android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
+                controller.get().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+        android.content.ClipData clip = clipboard.getPrimaryClip();
+        return clip == null ? null : clip.getItemAt(0).getText().toString();
     }
 
     /** The restore row shows up in the settings search. */
@@ -1357,7 +1402,6 @@ public class SettingsNavigationTest {
      */
     @Test public void theOverviewNamesTheDefaultPatchesABuildLacks() {
         assertFalse(contains(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
-        assertFalse(contains(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST));
         controller.close();
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
@@ -1392,7 +1436,12 @@ public class SettingsNavigationTest {
                 + "them selected to get what they do.", String.valueOf(row.getSummary()));
     }
 
-    @Test public void theOverviewExplainsMissingRestoreScreensOnReSignedBuilds() {
+    /**
+     * #676: every build trusts its own package, so one patched without Restore screens on re-signed
+     * builds opens profiles, posts and Marketplace listings, and the patch is one more default the
+     * build lacks, with no warning that those won't open.
+     */
+    @Test public void aReSignedBuildWithoutRestoreScreensListsItWithTheOtherDefaults() {
         controller.close();
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
@@ -1402,35 +1451,13 @@ public class SettingsNavigationTest {
         page = page(dialog);
 
         assertEquals(home + 1, list().getCount());
-        assertEquals(0, position(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST));
-        assertFalse(contains(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
+        assertFalse("warned that profiles and posts won't open", contains("action_missing_restore_trust"));
+        assertEquals(0, position(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
         Preference row = (Preference) list().getItemAtPosition(0);
-        assertEquals("Profiles, photos and posts won't open", String.valueOf(row.getTitle()));
-        assertEquals("Patch again with " + L10n.isolate("Restore screens on re-signed builds")
-                + " selected. A patched Facebook needs it to open profiles, photos, posts and some of Facebook's Settings pages.",
-                String.valueOf(row.getSummary()));
-        assertFalse(list().getAdapter().isEnabled(0));
-    }
-
-    @Test public void missingRestoreScreensComesBeforeOtherMissingDefaults() {
-        controller.close();
-        PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
-        PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
-        PatchFamily.inBuildForTests.remove(PatchFamily.RESTORE_TRUST);
-        PatchFamily.inBuildForTests.remove(PatchFamily.SPONSORED_REELS);
-        controller = Robolectric.buildActivity(Activity.class).setup().visible();
-        dialog = SettingsL10nTest.show(controller.get());
-        page = page(dialog);
-
-        assertEquals(home + 2, list().getCount());
-        assertEquals(0, position(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST));
-        assertEquals(1, position(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
-        Preference defaults = (Preference) list().getItemAtPosition(1);
-        assertEquals("1 default patch isn't in this build", String.valueOf(defaults.getTitle()));
+        assertEquals("1 default patch isn't in this build", String.valueOf(row.getTitle()));
         tap(HushfacebookPreferenceFragment.MISSING_DEFAULTS);
-        assertEquals("Not in this build: " + L10n.isolate("Hide sponsored reels")
-                + ". Morphe Manager selects it by default. Patch again with it selected to get what it does.",
-                String.valueOf(defaults.getSummary()));
+        assertEquals("Not in this build: " + L10n.isolate("Restore screens on re-signed builds") + ". Morphe Manager "
+                + "selects it by default. Patch again with it selected to get what it does.", String.valueOf(row.getSummary()));
     }
 
     @Test public void rootMountInstallDoesNotWarnAboutMissingRestoreScreens() {
@@ -1444,7 +1471,6 @@ public class SettingsNavigationTest {
         page = page(dialog);
 
         assertEquals(home, list().getCount());
-        assertFalse(contains(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST));
         assertFalse(contains(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
     }
 
@@ -1460,15 +1486,15 @@ public class SettingsNavigationTest {
         try {
             dialog = SettingsL10nTest.show(clone.get());
             page = page(dialog);
-            assertEquals(0, position(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST));
+            assertEquals(0, position(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
         } finally {
             clone.close();
         }
         controller = Robolectric.buildActivity(Activity.class).setup().visible();
     }
 
-    /** Pausing turns the controls off, but the build still needs patching again, so the warning stays. */
-    @Test public void pauseLeavesTheMissingRestoreScreensWarningUp() {
+    /** Pausing turns the controls off, but the build still needs patching again, so the row stays. */
+    @Test public void pauseLeavesTheMissingDefaultsRowUp() {
         controller.close();
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
@@ -1479,10 +1505,10 @@ public class SettingsNavigationTest {
         page = page(dialog);
 
         // Paused with the switch off, the next start turns Hushfacebook back on: the green button
-        // comes up under the page, and the warning stays right under the card.
+        // comes up under the page, and the row stays right under the card.
         assertTrue(restartShown());
-        assertEquals(1, position(HushfacebookPreferenceFragment.MISSING_RESTORE_TRUST));
-        assertEquals("Profiles, photos and posts won't open",
+        assertEquals(1, position(HushfacebookPreferenceFragment.MISSING_DEFAULTS));
+        assertEquals("1 default patch isn't in this build",
                 String.valueOf(((Preference) list().getItemAtPosition(1)).getTitle()));
     }
 
@@ -2479,6 +2505,32 @@ public class SettingsNavigationTest {
         } finally {
             Settings.AMOLED_LIGHT_BACKGROUND.resetToDefault();
         }
+    }
+
+    /**
+     * Issue #704: with AMOLED in the build, Appearance has its switch, on by default, so going back
+     * to Facebook's own dark gray needs no new patch. Material You keeps the theme on and hides the
+     * switch, and a build without the theme has none.
+     */
+    @Test
+    public void appearanceHasTheAmoledSwitchWithoutMaterialYou() {
+        page.navigation.navigate("Appearance");
+        Preference amoled = page.findPreference(Settings.AMOLED_BLACK.key);
+        assertNotNull("the AMOLED switch", amoled);
+        assertEquals("AMOLED black theme", amoled.getTitle().toString());
+        assertTrue(amoled.getSummary().toString(), amoled.getSummary().toString().contains("Facebook's own dark gray"));
+        assertTrue("on by default", ((SwitchPreference) amoled).isChecked());
+
+        PatchFamily.inBuildForTests.add(PatchFamily.MATERIAL_YOU_THEME);
+        recreate();
+        page.navigation.navigate("Appearance");
+        assertNull("Material You keeps the theme on", page.findPreference(Settings.AMOLED_BLACK.key));
+
+        PatchFamily.inBuildForTests.remove(PatchFamily.MATERIAL_YOU_THEME);
+        PatchFamily.inBuildForTests.remove(PatchFamily.AMOLED_THEME);
+        recreate();
+        page.navigation.navigate("Appearance");
+        assertNull("a build without the theme", page.findPreference(Settings.AMOLED_BLACK.key));
     }
 
     private void recreate() {

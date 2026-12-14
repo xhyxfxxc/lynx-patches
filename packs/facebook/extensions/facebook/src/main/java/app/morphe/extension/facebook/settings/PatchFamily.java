@@ -48,8 +48,8 @@ public enum PatchFamily {
             Settings.HIDE_SPONSORED_POSTS, Settings.HIDE_PROMOTED_POSTS),
     SUGGESTED_POSTS(FamilyNames.SUGGESTED_POSTS, "suggestedPosts", null,
             Settings.HIDE_SUGGESTED_POSTS, Settings.HIDE_SUGGESTED_FOR_YOU, Settings.HIDE_PEOPLE_YOU_MAY_KNOW,
-            Settings.HIDE_SUGGESTED_GROUPS, Settings.HIDE_GROUPS_DISCOVER, Settings.HIDE_GROUP_POSTS_NOT_JOINED,
-            Settings.HIDE_GROUP_POSTS,
+            Settings.HIDE_SUGGESTED_GROUPS, Settings.HIDE_GROUPS_DISCOVER, Settings.HIDE_GROUPS_DISCOVER_BUTTON,
+            Settings.HIDE_GROUP_POSTS_NOT_JOINED, Settings.HIDE_GROUP_POSTS,
             Settings.HIDE_STORIES_YOU_MIGHT_LIKE,
             Settings.HIDE_FEED_MEMORIES, Settings.HIDE_FEED_FRIEND_REQUESTS, Settings.HIDE_FRIENDS_LOCATIONS,
             Settings.HIDE_NOTIFICATION_POST_FOOTER, Settings.HIDE_FIND_FRIENDS_CARD, Settings.HIDE_SEARCH_FOR_YOU,
@@ -134,7 +134,7 @@ public enum PatchFamily {
             Settings.HIDE_FEED_STORY_RINGS, Settings.HIDE_COMMENT_STORY_RINGS, Settings.HIDE_PROFILE_STORY_RINGS),
     PINCH_TO_ZOOM(FamilyNames.PINCH_TO_ZOOM, "pinchToZoom", null,
             Settings.PINCH_TO_ZOOM, Settings.PINCH_TO_ZOOM_KEEP, Settings.PINCH_TO_ZOOM_DOUBLE_TAP,
-            Settings.PINCH_TO_ZOOM_DIM, Settings.PINCH_TO_ZOOM_LIVE),
+            Settings.PINCH_TO_ZOOM_DIM, Settings.PINCH_TO_ZOOM_LIVE, Settings.PINCH_TO_ZOOM_REELS),
     SPONSORED_REELS(FamilyNames.SPONSORED_REELS, "sponsoredReels", "Part of the Reels ad blocking",
             Settings.HIDE_SPONSORED_REELS),
     SPONSORED_SEARCH(FamilyNames.SPONSORED_SEARCH, "sponsoredSearch", null,
@@ -156,7 +156,8 @@ public enum PatchFamily {
             Settings.HIDE_POST_SEND_MESSAGE, Settings.IGNORE_POST_ROW_TAPS),
     SPONSORED_MARKETPLACE(FamilyNames.SPONSORED_MARKETPLACE, "sponsoredMarketplace", null,
             Settings.HIDE_SPONSORED_MARKETPLACE_LISTINGS, Settings.MARKETPLACE_ADVANCED_SEARCH,
-            Settings.MARKETPLACE_FILTERS_BUTTON, Settings.MARKETPLACE_LISTING_DATE, Settings.HIDE_MARKETPLACE_FEED),
+            Settings.MARKETPLACE_FILTERS_BUTTON, Settings.MARKETPLACE_LISTING_DATE, Settings.HIDE_MARKETPLACE_FEED,
+            Settings.HIDE_SHIPPED_MARKETPLACE_LISTINGS, Settings.HIDE_EBAY_MARKETPLACE_LISTINGS),
     GAME_ADS(FamilyNames.GAME_ADS, "gameAds", null,
             Settings.BLOCK_GAME_ADS, Settings.ANSWER_REWARDED_GAME_ADS),
     AFFILIATE_LINKS(FamilyNames.AFFILIATE_LINKS, "affiliateLinks", null,
@@ -164,7 +165,7 @@ public enum PatchFamily {
     REEL_DECLUTTER(FamilyNames.REEL_DECLUTTER, "reelDeclutter", null,
             Settings.HIDE_REEL_CHIPS, Settings.HIDE_REEL_FOLLOW_BUTTON, Settings.HIDE_VIDEO_SUBSCRIBE_BUTTON,
             Settings.HIDE_REEL_SOCIAL_FOOTER, Settings.HIDE_REEL_THREADS_CARDS, Settings.HIDE_REEL_POST_CARDS,
-            Settings.FOLLOWED_REELS_ONLY,
+            Settings.FOLLOWED_REELS_ONLY, Settings.HIDE_FEW_LIKE_REELS,
             Settings.REEL_CLEAN_MODE, Settings.REEL_CLEAN_BUTTON, Settings.REEL_CLEAN_EXIT_FAINT, Settings.PLAY_REELS_ONCE,
             Settings.ORIGINAL_AUDIO, Settings.HIDE_REEL_SEARCH_PILL, Settings.HIDE_VIEWER_TOP_BUTTONS, Settings.HIDE_REELS_TAB_TITLE,
             Settings.HIDE_VIEWER_BACK_BUTTON, Settings.BURN_IN_STAY_DIM, Settings.BURN_IN_TAP_BACK, Settings.BURN_IN_FADE,
@@ -174,6 +175,7 @@ public enum PatchFamily {
             Settings.SHOW_REEL_COMMENT_BUTTON, Settings.LONG_VIDEO_BUTTONS,
             Settings.SHOW_REEL_POST_DATE, Settings.REEL_POST_DATE_AFTER_CAPTION, Settings.HIDE_REEL_NEW_FOR_YOU,
             Settings.HIDE_REEL_SOUND_BUTTON, Settings.REEL_SPEAKER_ABOVE_MENU, Settings.HIDE_REEL_AUDIO_LINE, Settings.HIDE_REEL_AI_LABEL,
+            Settings.HIDE_REEL_SUPPORT_LABEL,
             Settings.HIDE_VIDEO_BUTTON_CIRCLES, Settings.HIDE_VIDEO_SKIP_BUTTONS, Settings.VIDEO_SPEAKER_ABOVE_PLAY,
             Settings.HIDE_REEL_HASHTAGS,
             Settings.HIDE_SLOW_CONNECTION_MESSAGE, Settings.HIDE_UP_NEXT, Settings.HIDE_REEL_FULLSCREEN_PILL, Settings.HIDE_FEED_VIDEO_BUTTONS,
@@ -208,16 +210,17 @@ public enum PatchFamily {
             Settings.POST_MENU_SPEED_ON_TOP),
     REEL_HOLD(FamilyNames.HOLD_REEL_FOR_2X, "reelHold", null,
             Settings.HOLD_REEL_FOR_2X, Settings.HOLD_REEL_RIGHT_EDGE, Settings.HOLD_FEED_VIDEO_FOR_2X,
-            Settings.HIDE_2X_LOCK_HINT, Settings.HIDE_2X_POPUPS),
+            Settings.HOLD_STORY_FOR_2X, Settings.HIDE_2X_LOCK_HINT, Settings.HIDE_2X_POPUPS),
     DEFAULT_COMMENT_ORDER(FamilyNames.DEFAULT_COMMENT_ORDER, "defaultCommentOrder", null,
             Settings.DEFAULT_COMMENT_ORDER),
     META_AI_SUMMARIES(FamilyNames.META_AI_SUMMARIES, "metaAiSummaries", null,
             Settings.HIDE_META_AI_SUMMARIES),
     COMMENT_SHEET_OPTIONS(FamilyNames.COMMENT_SHEET_OPTIONS, "commentSheetOptions", null,
-            Settings.LIKE_ONLY, Settings.SKIP_HOLD_THAT_STOPS_SCROLL, Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS,
+            Settings.LIKE_ONLY, Settings.VIEW_ONLY_COMMENTS, Settings.SKIP_HOLD_THAT_STOPS_SCROLL, Settings.HIDE_COMMENT_GIF_STICKER_BUTTONS,
             Settings.PLAIN_COMMENT_EMOJI,
             Settings.HIDE_COMMENT_STICKERS, Settings.OPEN_REPLY_THREADS,
-            Settings.LOAD_WHOLE_REPLY_THREADS, Settings.HIDE_REPLIES_BUTTON, Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS,
+            Settings.LOAD_WHOLE_REPLY_THREADS, Settings.SHOW_HIDDEN_COMMENTS, Settings.HIDE_REPLIES_BUTTON,
+            Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS,
             Settings.HIDE_SHOP_LINK_COMMENTS, Settings.HIDE_COMMENTS_WITH_WORDS,
             Settings.HIDE_INCOMING_COMMENT_TYPING, Settings.HIDE_NEW_COMMENTS_PILL, Settings.SHOW_EVERY_COMMENT_REACTION,
             Settings.HIDE_VIDEO_COMMENT_COMPOSER, Settings.HIDE_LIVE_COMMENT_BAR, Settings.TAP_ANYWHERE_ON_VIEW_MORE_REPLIES,
@@ -250,7 +253,7 @@ public enum PatchFamily {
             Settings.STORY_SEEK_BAR_TIMES),
     RESUME_LONG_VIDEOS(FamilyNames.RESUME_LONG_VIDEOS, "resumeLongVideos", null,
             Settings.RESUME_LONG_VIDEOS, Settings.RECENTLY_WATCHED, Settings.RECENTLY_WATCHED_MENU_ROW,
-            Settings.BREAK_AFTER_REELS),
+            Settings.BREAK_AFTER_REELS, Settings.BREAK_REELS_LONGER),
     FRAME_STEP(FamilyNames.FRAME_STEP, "frameStep", null,
             Settings.FRAME_STEP),
     PLAYBACK_QUALITY(FamilyNames.PLAYBACK_QUALITY, "defaultPlaybackQuality", null,
@@ -266,6 +269,8 @@ public enum PatchFamily {
             Settings.SKIP_SILENT_PARTS),
     /** Set by its list, which starts at Facebook's choice (#526). */
     VIDEO_BUFFER(FamilyNames.VIDEO_BUFFER, "videoBuffer", Settings.VIDEO_BUFFER),
+    AUDIO_DELAY(FamilyNames.AUDIO_DELAY, "audioDelay", null,
+            Settings.AUDIO_DELAY),
     KEEP_FEED_VIDEOS_MUTED(FamilyNames.KEEP_FEED_VIDEOS_MUTED, "keepFeedVideosMuted", null,
             Settings.KEEP_FEED_VIDEOS_MUTED, Settings.MUTE_STORIES, Settings.RESTORE_FEED_SOUND),
     PROGRESS_BAR(FamilyNames.PROGRESS_BAR, "keepProgressBar", null,
@@ -282,8 +287,9 @@ public enum PatchFamily {
             Settings.TURN_OFF_SCREEN_TRANSITIONS),
     // No switch: the typed text is the choice, and Pause makes it read blank, Facebook's wordmark.
     HEADER_TEXT(FamilyNames.HEADER_TEXT, "headerText", Settings.HEADER_TEXT),
-    // No switch: a pause leaves the home screen icon as it was picked, like the one Morphe drew.
-    APP_ICON(FamilyNames.APP_ICON, "appIcon", FamilyNames.APP_ICON),
+    // A pause leaves the home screen icon as it was picked, like the one Morphe drew; App icon in
+    // recent apps goes back to Facebook's logo.
+    APP_ICON(FamilyNames.APP_ICON, "appIcon", FamilyNames.APP_ICON, Settings.APP_ICON_IN_RECENTS),
     EXTERNAL_BROWSER(FamilyNames.EXTERNAL_BROWSER, "externalBrowser", null,
             Settings.OPEN_LINKS_EXTERNALLY, Settings.HOLD_LINK_HISTORY),
     SANITIZE_SHARING_LINKS(FamilyNames.SANITIZE_SHARING_LINKS, "sanitizeSharingLinks", null,
@@ -332,7 +338,8 @@ public enum PatchFamily {
     BOTTOM_TAB_BAR(FamilyNames.BOTTOM_TAB_BAR, "bottomTabBar", null,
             Settings.BOTTOM_TAB_BAR, Settings.TOP_TAB_BAR, Settings.TAB_BAR_SCROLL_AWAY, Settings.KEEP_TAB_BAR,
             Settings.KEEP_TOP_BAR,
-            Settings.PHONE_LAYOUT_ON_BIG_SCREENS, Settings.TRANSLUCENT_BARS, Settings.ROUNDED_TAB_BAR, Settings.GLASS_TAB_BAR,
+            Settings.PHONE_LAYOUT_ON_BIG_SCREENS, Settings.TRANSLUCENT_BARS, Settings.FEED_BEHIND_STATUS_BAR,
+            Settings.ROUNDED_TAB_BAR, Settings.GLASS_TAB_BAR,
             Settings.HIDE_STATUS_BAR,
             Settings.CENTER_FEED_ON_BIG_SCREENS, Settings.LIGHT_REELS_TAB_BARS, Settings.LIGHT_TAB_BAR_IN_DARK_MODE,
             Settings.HIDE_REELS_TAB_BAR, Settings.HIDE_TAB_BAR_LINE,
@@ -398,16 +405,17 @@ public enum PatchFamily {
     AD_PREFETCH(FamilyNames.AD_PREFETCH, "adPrefetch", "No ads downloaded in advance"),
     AD_TELEMETRY(FamilyNames.AD_TELEMETRY, "adTelemetry", "No ad tracking"),
     AUDIENCE_NETWORK(FamilyNames.AUDIENCE_NETWORK, "audienceNetwork", "No Facebook ads in other apps"),
-    // The theme is written into the APK and stays; Pause takes Black cards back to near black and the lines away.
-    AMOLED_THEME(FamilyNames.AMOLED_THEME, "amoledTheme", FamilyNames.AMOLED_THEME, Settings.AMOLED_FLAT_CARDS,
-            Settings.AMOLED_FEED_GAPS),
+    // Written into the APK; its switch puts Facebook's dark gray back at the next start (#704), but a
+    // pause keeps it as saved. Pause takes Black cards back to near black and the lines away.
+    AMOLED_THEME(FamilyNames.AMOLED_THEME, "amoledTheme", FamilyNames.AMOLED_THEME, Settings.AMOLED_BLACK,
+            Settings.AMOLED_FLAT_CARDS, Settings.AMOLED_FEED_GAPS),
     // Written into the APK too, but its switch puts Facebook's colours back at the next start (D#527), and Pause with it.
     MATERIAL_YOU_THEME(FamilyNames.MATERIAL_YOU_THEME, "materialYouTheme", null, Settings.MATERIAL_YOU),
     // No switch: a list picks the accent, and Pause makes it read Facebook's blue, so nothing stays in.
     ACCENT_COLOR(FamilyNames.ACCENT_COLOR, "accentColor", Settings.ACCENT_COLOR),
     // No switch: three color codes pick the colors, and Pause makes them read Facebook's own.
     MARK_COLORS(FamilyNames.MARK_COLORS, "markColors", Settings.BADGE_COLOR),
-    RESTORE_TRUST(FamilyNames.RESTORE_TRUST, "restoreTrust", "Profiles and posts work again"),
+    RESTORE_TRUST(FamilyNames.RESTORE_TRUST, "restoreTrust", "Patched Meta apps work with this one"),
     // Runs while the application is built, before a switch can be read, and keeps Facebook starting.
     TRANSLATED_START(FamilyNames.TRANSLATED_START, "translatedStart", "Start-up fix for x86 phones"),
     // A manifest can't be switched at run time: the permissions are renamed in the APK, and Facebook's
@@ -458,21 +466,21 @@ public enum PatchFamily {
 
     /**
      * The switches of the settings entry itself, which no family owns: every build with this screen
-     * carries them. These are the release check, the Saved, Watch history, Free stuff and settings
-     * shortcuts, the logo press and Menu row that open the settings, Lock Facebook, the crash file,
-     * Close Facebook when you leave it, the Opening pause, Take breaks and the two looks of this
+     * carries them. These are the release check, the Saved, Watch history, Likes and reactions, Free
+     * stuff and settings shortcuts, the logo press and Menu row that open the settings, Lock Facebook, the crash file,
+     * Close Facebook when you leave it, the Opening pause, Take breaks and its snooze, the two looks of this
      * screen (tiles, descriptions behind an "i"). Pause turns them off like a family's switches, so
      * the screen draws them above the Pause row with the rest, but for Lock Facebook, the three ways
      * into the settings and the two looks, which a pause leaves as they are.
      */
     static final List<BooleanSetting> ENTRY_SWITCHES = Collections.unmodifiableList(
             java.util.Arrays.asList(Settings.CHECK_FOR_RELEASES, Settings.SAVED_SHORTCUT,
-                    Settings.WATCH_HISTORY_SHORTCUT, Settings.FREE_STUFF_SHORTCUT, Settings.SETTINGS_SHORTCUT,
-                    Settings.SETTINGS_LOGO_PRESS,
+                    Settings.WATCH_HISTORY_SHORTCUT, Settings.LIKES_SHORTCUT, Settings.FREE_STUFF_SHORTCUT,
+                    Settings.SETTINGS_SHORTCUT, Settings.SETTINGS_LOGO_PRESS,
                     Settings.SETTINGS_MENU_ROW, Settings.CATEGORY_GRID, Settings.CATEGORY_OWN_PAGE, Settings.DESCRIPTIONS_BEHIND_INFO,
                     Settings.APP_LOCK,
                     Settings.SAVE_CRASH_FILE, Settings.CLOSE_WHEN_LEFT, Settings.OPENING_PAUSE,
-                    Settings.TAKE_BREAKS, Settings.HIDE_BLOCKED_LIST_PICTURES));
+                    Settings.TAKE_BREAKS, Settings.BREAK_SNOOZE, Settings.HIDE_BLOCKED_LIST_PICTURES));
 
     /**
      * The switches the download patches share and none of them owns: each shapes what every
@@ -638,8 +646,8 @@ public enum PatchFamily {
     /**
      * "on", "disabled by its switch" or "disabled while paused", then the saved switches. A
      * family with independent switches is on while either is. Options need their main switch. A
-     * family set by its list says so, with its switches saved beside the list. The AMOLED theme is
-     * on either way, its switches being options on it.
+     * family set by its list says so, with its switches saved beside the list. The AMOLED theme
+     * follows its own switch alone, paused or not, its other switches being options on it.
      */
     private String reportLine(boolean paused) {
         StringBuilder line = new StringBuilder(patchName).append(": ");
@@ -650,6 +658,10 @@ public enum PatchFamily {
                 saved.append(", ").append(Settings.FOLD_COMMENTS.key).append('=').append(Settings.FOLD_COMMENTS.savedValue());
                 saved.append(", ").append(Settings.FOLD_REEL_CAPTIONS.key).append('=')
                         .append(Settings.FOLD_REEL_CAPTIONS.savedValue());
+            }
+            // Post menu items has a second list, 3-dot menu order (#705).
+            if (this == POST_MENU_ITEMS) {
+                saved.append(", ").append(Settings.MENU_ORDER.key).append('=').append(Settings.MENU_ORDER.savedValue());
             }
             for (BooleanSetting setting : switches) {
                 saved.append(", ").append(setting.key).append(setting.savedValue() ? "=on" : "=off");
@@ -704,9 +716,11 @@ public enum PatchFamily {
         if (this == BOTTOM_TAB_BAR) {
             anyOn |= !Settings.TOP_BAR_COLOR.savedValue().isEmpty() || !Settings.HOME_FEED_PICTURE.savedValue().isEmpty();
         }
-        // The theme runs with its switches off and while paused: they only flatten the cards and draw the lines.
+        // The theme runs while paused and with its other switches off: they only flatten the cards and
+        // draw the lines. Its own switch gives Facebook's dark gray back, paused or not (#704).
         if (this == AMOLED_THEME) {
-            line.append(paused ? "on, its switches off while paused (saved " : "on (");
+            line.append(!Settings.AMOLED_BLACK.savedValue() ? "disabled by its switch ("
+                    : paused ? "on, its other switches off while paused (saved " : "on (");
         } else {
             line.append(paused ? "disabled while paused (saved " : anyOn ? "on (" : "disabled by its switch (");
         }
@@ -768,7 +782,8 @@ public enum PatchFamily {
         LogBufferManager.registerReportSection(NetworkUsage.REPORT);
         LogBufferManager.registerReportSection(VideoStarts.REPORT);
         for (PatchFamily family : values()) {
-            // The theme's hooks run paused too: only Black cards, its one switch, steps back.
+            // The theme's hooks run paused too: only Black cards and the lines step back, and its own
+            // switch keeps what was saved (#704).
             if ((family.switches.isEmpty() && family.choice == null) || family == AMOLED_THEME) {
                 HookStatus.runsWhilePaused(family.patchName);
             }

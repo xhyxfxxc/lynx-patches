@@ -472,7 +472,8 @@ def index(root: Path, version: str, created: str, bundle_summary: str, readme_su
         fail("patches-bundle.json publishes a signing key and morphe-signing.pub is gone. A Manager that installed a "
              "signed bundle pinned that key and refuses a bundle without it, so put the file back.")
 
-    first = f"Hushfacebook v{version} targets Facebook {newest} ({PACKAGE}), the newest release"
+    # No "newest release" claim: Facebook can ship a newer build before the retarget does (590 did for 0.28.0).
+    first = f"Hushfacebook v{version} targets Facebook {newest} ({PACKAGE})"
     first += f", and {spoken(older)} still work." if older else "."
     patch_line = f"Patch the arm64-v8a bundle of Facebook {newest}"
     if "ARM64_V8A" in codes:
@@ -511,6 +512,9 @@ def index(root: Path, version: str, created: str, bundle_summary: str, readme_su
         **signing,
     })
     readme_path = root / "README.md"
+    # The summary is the list alone; 0.27.0's held the whole sentence, and the README read it twice.
+    readme_summary = re.sub(r"^\s*It includes all changes since v\d+\.\d+\.\d+, among them\s+", "", readme_summary)
+    readme_summary = re.sub(r",?\s*as the \[changelog\]\(CHANGELOG\.md\) describes\.?\s*$", "", readme_summary)
     sentence = (f"The latest release is [v{version}](https://github.com/{REPOSITORY}/releases/tag/v{version}), with "
                 f"{count} patches. It includes all changes since v{previous}, among them {readme_summary.rstrip('.')}, "
                 "as the [changelog](CHANGELOG.md) describes.")

@@ -87,6 +87,7 @@ import app.morphe.extension.facebook.reels.FeedVideoAlone;
 import app.morphe.extension.facebook.reels.GrayReels;
 import app.morphe.extension.facebook.reels.LandscapeFill;
 import app.morphe.extension.facebook.reels.SavedChain;
+import app.morphe.extension.facebook.reels.SpeakerSpot;
 import app.morphe.extension.facebook.reels.ViewerTopBar;
 import app.morphe.extension.facebook.stories.StorySeenButton;
 import app.morphe.extension.facebook.stories.StoryTaps;
@@ -199,6 +200,8 @@ public final class SettingsEntry {
             if (SettingsStatus.returnRefresh()) HomeBack.watch(context);
             // Keep feed videos muted: a sound left on goes off again when Facebook comes back (#465).
             if (SettingsStatus.keepFeedVideosMuted()) FeedSound.watch(context);
+            // The speaker over a paused video, lined up with its buttons (#665, #594), once the patch is in.
+            SpeakerSpot.watch(context);
             // Video buffer: a paused video still loading rests while no Facebook screen is started (#548).
             if (SettingsStatus.videoBuffer()) VideoBuffer.watch(context);
             // Hide the video comment box: the seek bar goes down only in the Shorts viewer's screen (#552).
@@ -267,6 +270,7 @@ public final class SettingsEntry {
             publishShortcutNow(app);
             SavedShortcut.refreshNow(app);
             WatchHistoryShortcut.refreshNow(app);
+            LikesShortcut.refreshNow(app);
             FreeStuffShortcut.refreshNow(app);
         });
     }
@@ -539,6 +543,7 @@ public final class SettingsEntry {
                 keepFirstNow(app);
                 SavedShortcut.refreshNow(app);
                 WatchHistoryShortcut.refreshNow(app);
+                LikesShortcut.refreshNow(app);
                 FreeStuffShortcut.refreshNow(app);
             });
             if (!queued) keepFirstQueued.set(false);
@@ -865,6 +870,7 @@ public final class SettingsEntry {
             relabelIfStale(activity);
             SavedShortcut.refresh(activity);
             WatchHistoryShortcut.refresh(activity);
+            LikesShortcut.refresh(activity);
             FreeStuffShortcut.refresh(activity);
             if (SettingsStatus.sponsoredMarketplace()) MarketplaceFilterButton.activityResumed(activity);
             if (SettingsStatus.bottomTabBar()) ReelsTabBarHidden.activityShown(activity);

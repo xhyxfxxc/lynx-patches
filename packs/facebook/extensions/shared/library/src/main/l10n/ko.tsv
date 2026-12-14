@@ -181,10 +181,8 @@ Pause Hushfacebook	Hushfacebook 일시 정지
 Hides posts Facebook labels as promotions rather than ads.	Facebook이 광고가 아닌 홍보로 표시하는 게시물을 숨겨요.
 Hides posts Facebook adds from people and Pages you don't follow and groups you haven't joined.	팔로우하지 않는 사람과 페이지, 가입하지 않은 그룹에서 Facebook이 추가하는 게시물을 숨겨요.
 Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled stay. Off by default, since it hasn't been tried on a real feed yet.	Facebook 자체 감지에서 AI로 만들었다고 표시한 게시물을 숨겨요. 작성자만 표시한 게시물은 그대로 남아요. 아직 실제 피드에서 테스트하지 않아서 기본적으로 꺼져 있어요.
-On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes that.	패치된 Facebook에서 프로필, 사진, 게시물, 일부 설정 페이지가 열리지 않았어요. 이 문제를 해결해요.
-Profiles, photos and posts won't open	프로필, 사진, 게시물이 열리지 않음
-Patch again with %1$s selected. A patched Facebook needs it to open profiles, photos, posts and some of Facebook's Settings pages.	%1$s 패치를 선택하고 다시 패치하세요. 패치된 Facebook에서 프로필, 사진, 게시물, 일부 Facebook 설정 페이지를 열려면 이 패치가 필요해요.
-Profiles and posts work again	프로필과 게시물이 다시 작동함
+A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this Facebook, and Instagram and Threads links open in a patched Instagram or Threads.	같은 Morphe Manager로 패치한 Messenger나 Facebook Lite가 이 Facebook으로 로그인할 수 있고, Instagram과 Threads 링크는 패치된 Instagram이나 Threads에서 열려요.
+Patched Meta apps work with this one	패치된 Meta 앱이 이 앱과 함께 작동함
 Reading the settings file	설정 파일 읽는 중
 Reels and Watch	릴스 및 Watch
 # context: the How to block Reels map at the top of Reels and Watch; the last row's %1$s is a patch name as Morphe Manager shows it, kept in English
@@ -533,6 +531,10 @@ Comments show their replies right away, so there's no View replies to tap.	댓�
 Load whole reply threads	답글 전체 불러오기
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	펼친 답글이 스크롤할 때 계속 불러와져서 "답글 더 보기"를 탭할 필요가 없어요.
+# context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
+Show hidden comments	숨겨진 댓글 표시
+# context: summary of that switch; View hidden comments is Facebook's row (string 0x7f148383) where it folds some comments away; use Facebook's own label for that row where known
+Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to that row, the same as tapping it. Hidden replies too.	Facebook이 "숨겨진 댓글 보기" 뒤에 숨겨 둔 댓글이 그 줄까지 스크롤하면 탭한 것처럼 저절로 불러와져요. 숨겨진 답글도요.
 Hide replies button	답글 숨기기 버튼
 An open reply thread gets a Hide replies button, so you can close it again after reading.	펼친 답글에 "답글 숨기기" 버튼이 생겨서 다 읽은 뒤 다시 닫을 수 있어요.
 Hide replies	답글 숨기기
@@ -839,6 +841,12 @@ Opening supported links is off for this app in Android's settings. Tap to turn i
 Android didn't say which links open here. Tap to check in Android's settings.	Android에서 어떤 링크가 여기에서 열리는지 알려 주지 않았어요. Android 설정에서 확인하려면 탭하세요.
 Android 11 doesn't say which links open here. Tap to open this app's settings, then Open by default.	Android 11에서는 어떤 링크가 여기에서 열리는지 알려 주지 않아요. 탭하여 이 앱의 설정을 연 다음 "기본으로 열기"를 여세요.
 Choose which links open here	여기에서 열 링크 선택
+# context: list row title under Links and sharing; it picks which installed Instagram app (Instagram or a patched copy of it) Facebook's Instagram links open in
+Instagram links open in	Instagram 링크를 열 앱
+# context: first choice in that list and its summary when picked: leave it to the app Android opens instagram.com links in
+The app Android picks	Android가 고르는 앱
+# context: a list entry for an app picked before that's no longer installed; %1$s is its package name
+%1$s (not installed)	%1$s (설치되지 않음)
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	Android는 패치된 Facebook을 Facebook 링크용으로 인증할 수 없어요. 주소를 직접 선택하면 해당 링크가 여기로 와요. 다른 링크 설정은 그대로 유지돼요.
 Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	이 앱의 Android 설정이 열리지 않았어요. Facebook 아이콘에서 앱 정보를 연 다음 "기본으로 열기"를 여세요.
 # context: title of a row under Links; Meta App Manager is the name of Meta's preinstalled app, keep it as is
@@ -865,6 +873,12 @@ Instagram's settings didn't open. Open App info from Instagram's icon, then Open
 facebook.com and m.me links open here now.	이제 facebook.com과 m.me 링크가 여기에서 열려요.
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
 facebook.com links open here now.	이제 facebook.com 링크가 여기에서 열려요.
+# context: description of a row under Links titled with another installed app's name (%1$s), an app that holds some of Facebook's web addresses; "Open supported links" is Android's own switch, "Supported links" is the row above
+%1$s holds some of Facebook's web addresses for itself, which turns this app's link switches for them back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	%1$s 앱이 Facebook 웹 주소 일부를 가져가서 그 주소에 대한 이 앱의 링크 스위치가 다시 꺼져요. 탭한 다음 거기에서 "지원되는 링크 열기"를 끄고(최신 Android에서는 "브라우저에서" 선택), 위의 "지원되는 링크"를 다시 확인하세요.
+# context: that row's description once the addresses that app (%1$s) held open in this app
+The addresses %1$s held open here now.	이제 %1$s 앱이 가져갔던 주소가 여기에서 열려요.
+# context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
+%1$s's settings didn't open. Open App info from its icon, then Open by default.	%1$s 설정이 열리지 않았어요. 앱 아이콘에서 앱 정보를 연 다음 "기본으로 열기"를 여세요.
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
 Saving... To cancel, open Downloads in Hushfacebook settings.	저장하는 중… 취소하려면 Hushfacebook 설정에서 다운로드를 여세요.
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it
@@ -1237,6 +1251,12 @@ Watch history shortcut	시청 기록 바로가기
 Watch history isn't available in this build.	이 빌드에서는 시청 기록을 사용할 수 없어요.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	공간이 있으면 Facebook 아이콘을 길게 눌렀을 때 나오는 메뉴에 내가 본 동영상과 릴스를 모아 둔 시청 기록을 추가하고, 설정 및 개인정보에 시청 기록 항목도 추가해요. 기존 바로가기는 그대로 남아요.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	공간이 있으면 Facebook 아이콘을 길게 눌렀을 때 나오는 메뉴에 내가 본 동영상과 릴스를 모아 둔 시청 기록을 추가해요. 기존 바로가기는 그대로 남아요.
+# context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
+Likes and reactions	좋아요 및 감정 표현
+Likes and reactions shortcut	좋아요 및 감정 표현 바로가기
+Likes and reactions isn't available in this build.	이 빌드에서는 좋아요 및 감정 표현을 사용할 수 없어요.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	공간이 있으면 Facebook 아이콘을 길게 눌렀을 때 나오는 메뉴에 내가 좋아요를 누르거나 감정을 표현한 게시물과 댓글을 모아 둔 좋아요 및 감정 표현을 추가하고, 설정 및 개인정보에 좋아요 및 감정 표현 항목도 추가해요. 기존 바로가기는 그대로 남아요.
+Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	공간이 있으면 Facebook 아이콘을 길게 눌렀을 때 나오는 메뉴에 내가 좋아요를 누르거나 감정을 표현한 게시물과 댓글을 모아 둔 좋아요 및 감정 표현을 추가해요. 기존 바로가기는 그대로 남아요.
 # context: The optional matching mode for both post word lists.
 Match whole words	단어 단위로 일치
 Matches whole words only, in both lists. For example, "hat" matches "hat!" but not "what" or "hats".	두 목록 모두에서 단어 전체가 일치할 때만 적용돼요. 예를 들어 "hat"은 "hat!"과 일치하지만 "what"이나 "hats"와는 일치하지 않아요.
@@ -2559,10 +2579,6 @@ After the time you pick on Home, Feeds, Video and Reels, they're covered for a b
 Break after	휴식 시작 시간
 # context: a row under Take breaks that opens a list of times; it's how long a break lasts
 Break length	휴식 시간
-# context: a switch under Take breaks; with it on, watching 20 different reels also starts a break
-Also after 20 reels	릴스 20개 후에도
-# context: that switch's summary; a reel is one of Facebook's short videos, and it counts toward the 20 once it has played for 3 seconds
-A break also starts once you've watched 20 reels, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	릴스 20개를 먼저 시청하면 그때도 휴식이 시작돼요. 릴스는 3초 이상 재생되어야 계산되며, 광고와 라이브 방송은 계산되지 않아요.
 # context: a choice in those lists
 10 minutes	10분
 # context: a choice in those lists
@@ -2794,6 +2810,8 @@ Type a six-digit color code, like #2ECC71.	#2ECC71처럼 6자리 색상 코드�
 Pick Custom color again to change it.	바꾸려면 사용자 지정 색상을 다시 선택하세요.
 Switches that are on	켜져 있는 스위치
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	켜 둔 모든 스위치를 한 목록으로 보여 줘요. 여기서 끄면 모든 곳에서 꺼져요.
+Switches Meta can see	Meta가 볼 수 있는 스위치
+Every switch with the red !, and the page it's on. Turn one on or off here and it changes everywhere.	빨간색 !가 붙은 모든 스위치와 그 스위치가 있는 페이지를 보여 줘요. 여기서 켜거나 끄면 모든 곳에서 바뀌어요.
 No switches are on yet.	아직 켜진 스위치가 없어요.
 Turned off lately	최근에 끈 스위치
 # context: one of three order choices above the Switches that are on list; lists the switches in the order the settings page has them (the other two are A to Z and Newest)
@@ -2923,6 +2941,9 @@ The see-through bars keep %1$s percent of their color.	반투명 바가 색의 %
 Blur strength	흐림 강도
 # context: message of that row's number box; %1$s is 0 (no blur), %2$s the most, %3$s the usual amount
 How much the see-through bars blur the feed behind them, in percent of the usual blur, from %1$s, no blur, to %2$s. Leave it blank for %3$s. The blur needs Android 12 or newer.	반투명 바가 뒤의 피드를 얼마나 흐리게 할지 평소 흐림의 퍼센트로 입력하세요. %1$s(흐림 없음)부터 %2$s까지예요. 비워 두면 %3$s(으)로 설정돼요. 흐림 효과는 Android 12 이상에서 작동해요.
+# context: switch under Appearance, Screen and motion, right under Blur strength; on the Home tab the feed's posts scroll on up behind the phone's status bar (the clock and battery) instead of stopping at a strip in the top bar's color; See-through bars is a switch title, keep it as translated for that switch; frosted glass is a see-through, blurred look
+Feed behind the status bar	상태 표시줄 뒤까지 피드 표시
+On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock and battery instead of stopping at a strip of the top bar's color. With See-through bars on, that strip is frosted like the bars. Needs Android 15 or newer.	홈에서 피드가 휴대폰 상태 표시줄 뒤까지 이어져서, 게시물이 상단 바 색의 띠에서 멈추지 않고 시간과 배터리 아래로 지나가요. 반투명 바를 켜면 그 띠가 바처럼 반투명 유리가 돼요. Android 15 이상에서 작동해요.
 # context: summary of that row while it's blank
 The see-through bars blur the feed behind them the usual amount. Type a number to change it.	반투명 바가 뒤의 피드를 평소만큼 흐리게 해요. 바꾸려면 숫자를 입력하세요.
 # context: summary of that row when it's 0
@@ -3368,12 +3389,12 @@ Takes the profile picture off the bottom of reels, so the author's name starts w
 # context: switch under Reels and Watch, below Hide profile pictures on reels; LIVE is the red ring Facebook draws around someone who is live, a Page is a business or public figure's Facebook page
 Square profile pictures on reels	릴스의 네모난 프로필 사진
 Draws the profile picture at the bottom of reels as a rounded square, the shape Facebook gives a Page's picture, with its story or LIVE ring to match. A change shows from the next reel.	릴스 하단의 프로필 사진을 Facebook이 페이지 사진에 쓰는 둥근 네모 모양으로 그리고, 스토리나 라이브 테두리도 같은 모양으로 맞춰요. 변경 사항은 다음 릴스부터 적용돼요.
-# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post
-Hide See translation on posts	게시물의 "번역 보기" 숨기기
-Takes Facebook's See translation link off posts in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link.	다른 언어로 된 게시물 아래의 Facebook "번역 보기" 링크를 없애서 실수로 누르지 않게 해요. "자동 번역 끄기"도 켜면 모든 게시물이 링크 없이 작성된 그대로 표시돼요.
+# context: switch under News feed, right under Turn off auto-translation; See translation is Facebook's own link under a post or a comment
+Hide See translation on posts and comments	게시물과 댓글의 "번역 보기" 숨기기
+Takes Facebook's See translation link off posts and comments in another language, so it's not there to tap by mistake. With Turn off auto-translation on too, every post shows as written with no link. Translate every comment still translates comments as they load.	다른 언어로 된 게시물과 댓글 아래의 Facebook "번역 보기" 링크를 없애서 실수로 누르지 않게 해요. "자동 번역 끄기"도 켜면 모든 게시물이 링크 없이 작성된 그대로 표시돼요. "모든 댓글 번역"이 켜져 있으면 댓글은 불러올 때 계속 번역돼요.
 # context: switch under Meta's other products; Forum is Meta's separate app for groups, keep the name as is
 Skip the Forum app offer	Forum 앱 제안 건너뛰기
-Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would. Groups work as before.	그룹에 들어갈 때 나오는 Facebook의 Forum 앱 설치 제안을 닫기 버튼처럼 닫아요. 그룹은 그대로 작동해요.
+Closes Facebook's offer to install the Forum app when you go into a group, the way its close button would, and hides the Forum cards in the Groups tab and at the top of a group. Groups work as before.	그룹에 들어갈 때 나오는 Facebook의 Forum 앱 설치 제안을 닫기 버튼처럼 닫고, 그룹 탭과 그룹 맨 위의 Forum 카드를 숨겨요. 그룹은 그대로 작동해요.
 # context: switch under News feed, below Show full post text; takes bold, bigger sizes and the code font off a post's text
 Plain post text	게시물 텍스트를 기본 서식으로
 Posts show their text in the regular font and size, without the bold, the bigger headings and the code font some posts use. Italics stay.	게시물 텍스트가 기본 글꼴과 크기로 표시되어, 일부 게시물에 쓰인 굵은 글씨, 큰 제목, 코드 글꼴이 빠져요. 기울임꼴은 그대로예요.
@@ -3543,3 +3564,114 @@ Opens each section on a page of its own. Off, a section opens under its row.	각
 Shows the sections as tiles in two columns instead of rows.	섹션을 행 대신 두 열의 타일로 표시합니다.
 # context: summary of the switch under Appearance that puts each switch's description behind a ? next to its name
 Shows each switch by its name alone. Tap the ? next to a name to read what it does.	각 스위치를 이름만으로 표시합니다. 이름 옆의 ?를 탭하면 기능 설명을 볼 수 있습니다.
+# context: switch title on the Reels and Watch page; "Show your support" is Facebook's own label, the Stars pill under a reel's caption, so use Facebook's wording for it in this language
+Hide the "Show your support" label on reels	릴스의 "응원 보내기" 라벨 숨기기
+# context: summary of that switch; Watch videos are Facebook's long videos
+Takes the "Show your support" label off reels and Watch videos, under the caption. Other labels stay. A change shows from the next reel.	릴스와 Watch 동영상의 설명 아래에 있는 "응원 보내기" 라벨을 없애요. 다른 라벨은 그대로예요. 변경 사항은 다음 릴스부터 적용돼요.
+# context: short toast after a long press on a Hushfacebook settings row copies that setting's name; keep it short
+Setting name copied	설정 이름을 복사했어요
+# context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
+View-only comments	댓글 읽기 전용
+# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	댓글은 읽기만 할 수 있어요. 각 댓글 아래 줄에서 좋아요, 답글 달기, 싫어요(엄지 아래)가 사라지고, 댓글 입력란도 사라지며, 댓글을 길게 눌러도 반응과 답글 달기가 더 이상 나오지 않아요. 복사와 공유는 그대로 남아요.
+# context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
+App icon in recent apps	최근 앱에 앱 아이콘 표시
+# context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
+The recent apps screen shows your home screen icon on Facebook's card, in place of Facebook's gray logo. It shows from the next screen Facebook opens.	최근 앱 화면의 Facebook 카드에 Facebook의 회색 로고 대신 홈 화면 아이콘이 표시돼요. Facebook이 다음 화면을 열 때부터 적용돼요.
+# context: switch title on the Reels page, under Clean up Reels: reels whose like (reaction) count is under a number the user sets leave the Reels tab
+Hide reels with few likes	좋아요가 적은 릴스 숨기기
+# context: summary of that switch; the number below is the Fewest likes row right under it
+The Reels tab leaves out reels with fewer likes than the number below, starting with the next batch Facebook loads. Reels that come without a like count stay. Off by default.	릴스 탭에서 좋아요 수가 아래 숫자보다 적은 릴스를 Facebook이 불러오는 다음 묶음부터 뺍니다. 좋아요 수 없이 오는 릴스는 그대로 둡니다. 기본값은 꺼짐입니다.
+# context: title of the number row under Hide reels with few likes: the fewest likes a reel needs to stay on the Reels tab
+Fewest likes	최소 좋아요 수
+# context: message in the Fewest likes row's dialog; %1$s and %2$s are the smallest and largest number it takes, %3$s the number used when it's blank
+Reels with fewer likes than this leave the Reels tab while Hide reels with few likes is on, from %1$s to %2$s. Leave it blank for %3$s.	좋아요가 적은 릴스 숨기기가 켜져 있으면 좋아요 수가 이 숫자보다 적은 릴스가 릴스 탭에서 빠집니다. %1$s부터 %2$s까지 입력하세요. 비워 두면 %3$s입니다.
+# context: summary of the Fewest likes row; %1$s is the number of likes
+Reels with fewer than %1$s likes leave the Reels tab.	좋아요가 %1$s개 미만인 릴스는 릴스 탭에서 빠집니다.
+# context: switch under Take breaks; the break screen then offers one 5 more minutes button
+Allow 5 more minutes	5분 더 허용
+# context: button on the break screen that puts the break off for 5 minutes
+5 more minutes	5분 더
+# context: toast after the 5 more minutes button
+Your break is back in 5 minutes.	5분 뒤에 휴식이 다시 시작돼요.
+# context: summary of the Allow 5 more minutes switch
+Adds a 5 more minutes button to the break screen. It works once per break, and the break then comes back at full length.	휴식 화면에 5분 더 버튼을 추가해요. 휴식마다 한 번만 쓸 수 있고, 그 뒤 휴식이 처음 길이 그대로 다시 시작돼요.
+# context: row under Opening pause; your own words at the top of the pause screen
+Pause title	멈춤 화면 제목
+# context: dialog message of the Pause title row; %1$d is the most characters
+Your own words at the top of the opening pause, up to %1$d characters. Leave it blank for the usual question.	열기 전 잠시 멈춤 화면 맨 위에 표시할 문구예요. 최대 %1$d자까지 입력할 수 있어요. 비워 두면 기본 질문이 표시돼요.
+# context: summary of the Pause title row while it's blank
+The pause asks if you still want to open Facebook. Type your own words to show them instead.	멈춤 화면에서 그래도 Facebook을 열지 물어봐요. 원하는 문구를 입력하면 대신 표시돼요.
+# context: summary of the Pause title row; %1$s is the typed title
+The pause says %1$s at the top.	멈춤 화면 맨 위에 %1$s 문구가 표시돼요.
+# context: line under the opening pause's title; %1$d is today's opens, this one included
+You've opened Facebook %1$d time today.	오늘 Facebook을 %1$d번 열었어요.
+You've opened Facebook %1$d times today.	오늘 Facebook을 %1$d번 열었어요.
+# context: a switch under Take breaks; with it on, watching the picked number of different reels also starts a break
+Also break after reels	릴스 시청 후에도 휴식
+# context: summary of Also break after reels; the number is picked in Reels before a break
+A break also starts once you've watched the number of reels you pick, if that comes first. A reel counts once it's played for 3 seconds, and ads and live videos don't count.	선택한 개수만큼 릴스를 먼저 시청하면 그때도 휴식이 시작돼요. 릴스는 3초 이상 재생되어야 계산되며, 광고와 라이브 방송은 계산되지 않아요.
+# context: list row under Also break after reels: 10, 20, 30 or 50 different reels start a break
+Reels before a break	휴식 전 릴스 개수
+# context: summary of Reels before a break; %1$d is 10, 20, 30 or 50
+A break starts once you've watched %1$d different reels.	서로 다른 릴스 %1$d개를 시청하면 휴식이 시작돼요.
+# context: a switch under Also break after reels; each break the reels start lasts one more break length than the last
+Make each reels break longer	릴스 휴식마다 더 길게
+# context: summary of Make each reels break longer; a break length is the Break length setting
+Each break the reels start lasts one more break length than the last, up to an hour. Closing Facebook all the way starts it over.	릴스로 시작된 휴식은 매번 이전보다 휴식 시간만큼 더 길어지며, 최대 1시간이에요. Facebook을 완전히 닫으면 처음부터 다시 시작돼요.
+# context: settings file import preview; %1$d is 10, 20, 30 or 50
+With Also break after reels on, a break will start after %1$d reels.	"릴스 시청 후에도 휴식"이 켜져 있으면 릴스 %1$d개 후에 휴식이 시작돼요.
+# context: a switch under Marketplace; it hides listings whose only delivery method is shipping
+Hide listings that only ship	배송만 되는 상품 숨기기
+# context: summary of Hide listings that only ship; "Ships for" is Facebook's line under such a listing's price, described here in words since Facebook's own wording per language isn't known
+Hides listings you can only have shipped, the ones with "Ships for" under the price, from Marketplace's feed and search results. A listing you can also pick up stays.	배송으로만 받을 수 있는 상품(가격 아래에 배송비가 표시된 상품)을 Marketplace 피드와 검색 결과에서 숨깁니다. 직접 가져갈 수도 있는 상품은 그대로 표시됩니다.
+# context: a switch under Marketplace; it hides the listings Facebook shows from eBay (marked Partner listing on the web)
+Hide eBay listings in Marketplace	Marketplace에서 eBay 상품 숨기기
+# context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
+Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Facebook이 eBay에서 가져오는 상품을 Marketplace 피드와 검색 결과에서 숨깁니다. 사람들이 Facebook에 올린 상품은 그대로 표시됩니다.
+# context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
+Hide the Discover button in Groups	그룹의 둘러보기 버튼 숨기기
+# context: summary under the Hide the Discover button in Groups switch
+Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	그룹 탭 위쪽 버튼에서 둘러보기를 없애요. 탭이 둘러보기로 열렸다면 남은 첫 번째 버튼으로 열려요.
+# context: toast as Save all photos starts on an album Facebook sent only part of
+Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	사진 %1$d장을 저장하는 중이에요. Facebook이 나머지 %2$d장은 게시물과 함께 불러오지 않았으니 앨범을 열어 저장하세요.
+# context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
+Hold a video story for 2x	동영상 스토리를 길게 눌러 2배속
+# context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
+Holding the right side of a video story plays it at double speed until you let go. Pull down before you let go to keep it at 2x, then tap the story to go back. A tap still changes stories, and a hold anywhere else still pauses.	동영상 스토리의 오른쪽을 누르고 있는 동안 2배속으로 재생해요. 손을 떼기 전에 아래로 당기면 2배속이 유지되고, 원래대로 돌아가려면 스토리를 탭하세요. 탭하면 여전히 스토리가 바뀌고, 다른 곳을 길게 누르면 여전히 일시정지돼요.
+# context: label of a switch on the Stories page under Pinch to zoom; zooms a reel with two fingers while it plays
+Pinch to zoom reels	릴스 두 손가락으로 확대
+# context: summary of Pinch to zoom reels; Pinch to zoom and Fill the screen with reels are switch names and take their own translations; the pinch that shows a reel whole is Fill the screen with reels' own gesture
+With Pinch to zoom on, pinch a reel on the Reels tab or one open full screen to zoom in while it plays. It goes back when you let go, and anything you do with one finger works as before. With Fill the screen with reels on, this zoom takes over the pinch that shows a reel whole.	두 손가락으로 확대가 켜져 있으면 릴스 탭이나 전체 화면으로 연 릴스를 두 손가락으로 벌려 재생 중에 확대할 수 있어요. 손을 떼면 원래대로 돌아가고, 한 손가락으로 하는 동작은 모두 그대로예요. 릴스로 화면 채우기가 켜져 있으면 이 확대가 릴스를 전체로 보여 주는 동작을 대신해요.
+# context: label of a switch on the Video and audio settings page; moves a video's sound later or earlier than its picture
+Audio delay	오디오 지연
+# context: summary of the Audio delay switch; the delay below is the Sound delay row under it
+Plays the sound of videos and reels later or earlier than the picture, by the delay below, for a video whose sound doesn't match what you see. A change shows on the video that's playing. Off by default.	아래 지연 시간만큼 동영상과 릴스의 소리를 화면보다 늦게 또는 빠르게 재생해요. 소리가 화면과 맞지 않는 동영상에 쓰세요. 재생 중인 동영상에 바로 적용돼요. 기본값은 꺼짐이에요.
+# context: title of the number row under the Audio delay switch, and of its dialog; the milliseconds the sound comes after the picture
+Sound delay	소리 지연
+# context: message of the Sound delay dialog; %1$s is the largest number of milliseconds it takes, 1000
+How many milliseconds the sound plays after the picture, up to %1$s. Put a minus sign in front to play the sound that much before the picture instead. Leave it blank for 0.	소리가 화면보다 몇 밀리초 늦게 나올지 정해요. 최대 %1$s까지예요. 앞에 빼기 기호를 넣으면 그만큼 소리가 화면보다 먼저 나와요. 비워 두면 0이에요.
+# context: summary of the Sound delay row for a positive delay; %1$s is the number of milliseconds
+The sound plays %1$s ms after the picture.	소리가 화면보다 %1$s ms 늦게 나와요.
+# context: summary of the Sound delay row for a negative delay; %1$s is the number of milliseconds, without its minus sign
+The sound plays %1$s ms before the picture.	소리가 화면보다 %1$s ms 먼저 나와요.
+# context: summary of the Sound delay row when it's blank or 0
+The sound plays with the picture.	소리가 화면과 함께 나와요.
+# context: summary of the AMOLED black theme switch under Appearance (#704)
+Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray without patching again. Restart Facebook to see the change.	다크 모드를 검은색이나 직접 고른 배경색으로 바꿔요. 끄면 다시 패치하지 않고도 Facebook의 짙은 회색으로 돌아가요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+# context: title of the row under News feed that sets the order of a post's 3-dot menu (#705)
+3-dot menu order for posts	게시물 점 3개 메뉴 순서
+# context: title of the row under News feed that sets the order of a reel's More sheet (#705)
+3-dot menu order for reels	릴스 점 3개 메뉴 순서
+# context: summary of a 3-dot menu order row with nothing picked (#705)
+As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Facebook 기본값. 탭해서 맨 위에 둘 항목을 원하는 순서로 고르세요.
+# context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
+On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	맨 위, 이 순서로: %1$s. 각 항목은 메뉴의 자기 영역 안에서만 옮겨지고, 나머지는 Facebook 순서를 유지해요.
+# context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
+Tap a row to put it on top. Tap it again to move it up.	항목을 탭하면 맨 위로 가요. 다시 탭하면 한 칸 위로 옮겨져요.
+# context: one row of the post menu's order list standing for Hushfacebook's own save rows; use the rows' own labels (#705)
+Download, Save photo, Search photo and Open in another app	다운로드, 사진 저장, 사진 검색, 다른 앱에서 열기
+# context: settings import: a file clears the 3-dot menu order (#705)
+Your 3-dot menus will keep Facebook's order.	점 3개 메뉴가 Facebook 기본 순서를 유지해요.
+# context: settings import: a file sets a 3-dot menu order (#705)
+Your 3-dot menus will put the rows you picked on top.	점 3개 메뉴에서 고른 항목이 맨 위에 와요.

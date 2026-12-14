@@ -45,6 +45,7 @@ import app.morphe.extension.facebook.settings.SettingsRows.ExportRow;
 import app.morphe.extension.facebook.settings.SettingsRows.FontRow;
 import app.morphe.extension.facebook.settings.SettingsRows.PictureRow;
 import app.morphe.extension.facebook.settings.SettingsRows.Row;
+import app.morphe.extension.facebook.theme.AmoledSwitch;
 import app.morphe.extension.facebook.theme.AmoledTheme;
 import app.morphe.extension.facebook.theme.MarkColors;
 import app.morphe.extension.facebook.theme.MaterialYouSwitch;
@@ -256,6 +257,13 @@ final class HushfacebookPages {
                             + "switch. Restart Facebook to see the change.")));
         }
         if (build.contains(PatchFamily.AMOLED_THEME)) {
+            // Its resources go back as Facebook starts, which needs Android 11's resource loaders, and
+            // Material You running keeps it on, as it recolours the same greys (#704).
+            if (!materialYou && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                appearance.addPreference(toggle(context, Settings.AMOLED_BLACK,
+                        L10n.t("Black, or your Background color, in dark mode. Turn it off for Facebook's own dark gray "
+                                + "without patching again. Restart Facebook to see the change.")));
+            }
             // Read once as Facebook starts (#214). Material You recolours the same greys, light mode's too,
             // so it has neither row while it's switched on.
             if (!materialYou) {
@@ -290,6 +298,11 @@ final class HushfacebookPages {
             // Asked as each frame draws too, so a new number shows when these settings close (#425).
             appearance.addPreference(HushfacebookPreferenceFragment.opacityRow(context));
             appearance.addPreference(HushfacebookPreferenceFragment.blurRow(context));
+            // Asked as each frame of the main screen draws, with See-through bars on or off (discussion #674).
+            appearance.addPreference(toggle(context, Settings.FEED_BEHIND_STATUS_BAR,
+                    L10n.t("On Home, the feed runs on up behind the phone's status bar, so posts scroll under the clock "
+                            + "and battery instead of stopping at a strip of the top bar's color. With See-through bars "
+                            + "on, that strip is frosted like the bars. Needs Android 15 or newer.")));
             // Asked as each frame of the main screen draws, with See-through bars on or off (#671).
             ValueRows.TopBarColorRow topBarColor = page.topBarColorRow(context, false);
             ValueRows.TopBarColorRow topBarSecondColor = page.topBarColorRow(context, true);
@@ -349,6 +362,11 @@ final class HushfacebookPages {
         if (build.contains(PatchFamily.APP_ICON)) {
             // Asked as Facebook goes to the background, so a change shows once you leave it (#467).
             appearance.addPreference(HushfacebookPreferenceFragment.appIconRow(context));
+            // Asked each time Facebook makes its task's description, so a change shows on the next
+            // screen it opens (#697).
+            appearance.addPreference(toggle(context, Settings.APP_ICON_IN_RECENTS,
+                    L10n.t("The recent apps screen shows your home screen icon on Facebook's card, in place of "
+                            + "Facebook's gray logo. It shows from the next screen Facebook opens.")));
         }
         if (build.contains(PatchFamily.HEADER_TEXT)) {
             // Facebook builds the Home header once, so a change waits for a restart.
@@ -391,7 +409,8 @@ final class HushfacebookPages {
     static void patched(HushfacebookPreferenceFragment page, PreferenceScreen screen, Context context,
             Set<PatchFamily> build) {
         if (build.contains(PatchFamily.AD_PREFETCH) || build.contains(PatchFamily.AD_TELEMETRY)
-                || build.contains(PatchFamily.AUDIENCE_NETWORK) || build.contains(PatchFamily.AMOLED_THEME)
+                || build.contains(PatchFamily.AUDIENCE_NETWORK)
+                || (build.contains(PatchFamily.AMOLED_THEME) && !AmoledSwitch.off())
                 || build.contains(PatchFamily.RESTORE_TRUST)
                 || build.contains(PatchFamily.INSTALL_BESIDE_META_APPS) || build.contains(PatchFamily.OPEN_IN_FACEBOOK)) {
             PreferenceCategory patched = category(screen, L10n.t("Built-in changes"));
@@ -407,14 +426,15 @@ final class HushfacebookPages {
                 patched.addPreference(mark(info(context, L10n.t(PatchFamily.AUDIENCE_NETWORK.staysWhilePaused),
                         L10n.t("Facebook doesn't show its ads inside other apps on this phone.")), SettingsIcons.NETWORK));
             }
-            if (build.contains(PatchFamily.AMOLED_THEME)) {
+            // Switched off for this start, the theme isn't a change in effect (#704).
+            if (build.contains(PatchFamily.AMOLED_THEME) && !AmoledSwitch.off()) {
                 patched.addPreference(mark(info(context, L10n.t(PatchFamily.AMOLED_THEME.staysWhilePaused),
                         amoledSummary(AmoledTheme.background())), SettingsIcons.MOON));
             }
             if (build.contains(PatchFamily.RESTORE_TRUST)) {
                 patched.addPreference(mark(info(context, L10n.t(PatchFamily.RESTORE_TRUST.staysWhilePaused),
-                        L10n.t("On a patched Facebook, profiles, photos, posts and some Settings pages wouldn't open. This fixes "
-                                + "that.")),
+                        L10n.t("A Messenger or Facebook Lite patched in the same Morphe Manager can sign in through this "
+                                + "Facebook, and Instagram and Threads links open in a patched Instagram or Threads.")),
                         SettingsIcons.BUILD));
             }
             if (build.contains(PatchFamily.INSTALL_BESIDE_META_APPS)) {
@@ -434,8 +454,9 @@ final class HushfacebookPages {
     }
 
     /**
-     * Export settings and Import settings, rows of the page itself right under the search box, so a
-     * backup before trying a new switch is one tap from opening the settings (#608).
+     * Export settings and Import settings, rows of the main page itself, so a backup before trying
+     * a new switch is one tap from it (#608). The list shows them near its end, after Switches that
+     * are on (SettingsNavigation.addBottom). They sat under the search box until 0.27.0.
      */
     static void backup(HushfacebookPreferenceFragment page, PreferenceScreen screen, Context context) {
         // Morphe Manager can export the patch choices and the signing key, not these switches.
@@ -457,7 +478,7 @@ final class HushfacebookPages {
         // Named for its rows: the screen's own title already says Hushfacebook.
         PreferenceCategory hushfacebook = category(screen, L10n.t("Pause, backup and diagnostics"));
         String stays = PatchFamily.staysWhilePausedSummary(build);
-        // Export and Import lead the main list (backup() below). Reset and its undo stay here.
+        // Export and Import are rows of the main list (backup() above). Reset and its undo stay here.
         subheading(hushfacebook, L10n.t("Backup and restore"));
         // At once and with no dialog, since Undo the reset right below takes it back.
         hushfacebook.addPreference(mark(new BackupRow(page, context, SettingsBackupPreference.RESET,

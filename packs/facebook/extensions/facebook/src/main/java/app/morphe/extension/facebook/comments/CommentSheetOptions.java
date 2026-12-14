@@ -10,13 +10,20 @@ import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.ViewTreeObserver;
+import android.view.Window;
 
 import androidx.annotation.Nullable;
 
@@ -26,8 +33,10 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.morphe.extension.facebook.feed.PostWords;
 import app.morphe.extension.facebook.reels.ReactionHold;
@@ -185,6 +194,9 @@ public final class CommentSheetOptions {
     /** Counted each time a reply thread's next page is loaded without a tap on View more replies. */
     static final String THREAD_LOADS_IN_FULL = "Reply page loaded without a tap";
 
+    /** Counted each time comments behind View hidden comments are loaded without a tap on it. */
+    static final String HIDDEN_LOADED = "Hidden comments loaded without a tap";
+
     /** Counted each time a View more replies row is built to take a tap anywhere on it. */
     static final String WHOLE_ROW_TAPS = "View more replies row takes a tap anywhere";
 
@@ -263,6 +275,12 @@ public final class CommentSheetOptions {
     /** Counted each time that video and its seek bar take only part of the band, leaving room for the kept bar and a reel's time. */
     static final String TIME_ROOM = "Video left room for the reel's time";
 
+    /** Counted each time that video keeps the band for UP NEXT and a little more, so the kept time clears the caption (#585). */
+    static final String TIME_OVER_UP_NEXT = "Video lifted its caption over the reel's time beside Up next";
+
+    /** Counted each time a Shorts viewer's list gets black under its reels in the band Up next keeps (#585). */
+    static final String UP_NEXT_BACKDROP = "Next reel kept out of Up next's band";
+
     /**
      * How much of the band, in dp, a Shorts viewer video and its seek bar both take while a reel's
      * time stays up (Keep the progress bar with Show a reel's time). Facebook rests the caption on
@@ -340,6 +358,9 @@ public final class CommentSheetOptions {
     /** The class of the screen created or resumed last, or null before the first. */
     @Nullable
     private static volatile String screenInFront;
+
+    /** The screen created or resumed last, held weakly, for {@link UpNextBackdrop}. */
+    private static volatile WeakReference<Activity> frontScreen = new WeakReference<>(null);
 
     /**
      * How long, in milliseconds, an UP NEXT pill seen in the Shorts viewer keeps the band there
@@ -829,12 +850,25 @@ public final class CommentSheetOptions {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, BOX_LINE);
             if (box == null || !Utils.settingsReady()) return;
-            if (Settings.HIDE_COMMENT_BOX.get() && holdGone(box)) HookStatus.counted(FAMILY, BOX_HIDDEN);
+            if (hides(Settings.HIDE_COMMENT_BOX) && holdGone(box)) HookStatus.counted(FAMILY, BOX_HIDDEN);
             if (!Settings.HIDE_COMMENT_BOX_LINE.get()) return;
             if (flatten(box.getBackground(), "box")) HookStatus.counted(FAMILY, BOX_LINE_HIDDEN);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, BOX_LINE, failure);
         }
+    }
+
+    /**
+     * Whether [setting] is on, or View-only comments is on and [setting] is one of the switches it
+     * stands for (#694): Hide Like, Hide Reply and Hide dislike on comments, Hide the comment box,
+     * and Hide reactions and Hide Reply on a held comment. False while paused, as each switch is.
+     */
+    static boolean hides(BooleanSetting setting) {
+        if (setting.get()) return true;
+        if (!Settings.VIEW_ONLY_COMMENTS.get()) return false;
+        return setting == Settings.HIDE_COMMENT_LIKE_BUTTON || setting == Settings.HIDE_COMMENT_REPLY_BUTTON
+                || setting == Settings.HIDE_COMMENT_DOWNVOTE_BUTTON || setting == Settings.HIDE_COMMENT_BOX
+                || setting == Settings.HIDE_HELD_COMMENT_REACTIONS || setting == Settings.HIDE_HELD_COMMENT_REPLY;
     }
 
     /**
@@ -900,7 +934,7 @@ public final class CommentSheetOptions {
                     stop();
                     return true;
                 }
-                if (box.getVisibility() == View.GONE || !Utils.settingsReady() || !setting.get()) return true;
+                if (box.getVisibility() == View.GONE || !Utils.settingsReady() || !hides(setting)) return true;
                 box.setVisibility(View.GONE);
                 return false;
             } catch (Throwable failure) {
@@ -1038,6 +1072,12 @@ public final class CommentSheetOptions {
         screenInFront = screen;
     }
 
+    /** Records [screen] as the one in front, or none with null. */
+    static void shown(@Nullable Activity screen) {
+        frontScreen = new WeakReference<>(screen);
+        inFront(screen == null ? null : screen.getClass().getName());
+    }
+
     /** Whether the screen in front is a full-screen player, where the Shorts viewer runs. */
     static boolean shortsScreenInFront() {
         String screen = screenInFront;
@@ -1066,10 +1106,12 @@ public final class CommentSheetOptions {
     /**
      * Called by Clean up Reels each time Facebook shows its UP NEXT pill rather than Hide Up next
      * hiding it (#585). With a full-screen player in front that's written down, at most once a
-     * minute, so the Shorts viewer keeps the band the pill sits in from its next video list on.
+     * minute, so the Shorts viewer keeps the band the pill sits in from its next video list on. The
+     * pill's container, [pill], is held weakly for {@link UpNextBackdrop}.
      */
-    public static void upNextPillShown() {
+    public static void upNextPillShown(@Nullable View pill) {
         try {
+            if (pill != null) UpNextBackdrop.pill = new WeakReference<>(pill);
             if (!Utils.settingsReady() || !shortsScreenInFront()) return;
             long now = now();
             long seen = UpNextSeen.AT.get();
@@ -1115,16 +1157,212 @@ public final class CommentSheetOptions {
         return Math.min(band, timeRoomBand(band) + TIME_ROOM_GAP_DP);
     }
 
+    /**
+     * The band, in dp, the video keeps while the UP NEXT pill keeps Facebook's band and a kept seek
+     * bar shows a reel's time (#585): Facebook's band and {@link #TIME_ROOM_GAP_DP} more. The seek
+     * bar and the pill stay in Facebook's band, and with the video's bottom level with the seek
+     * bar's band the time drew over the caption's second line (S22 589, 2026-12-06, "0:53 / 3:02"
+     * across "Here's what's up"), the 13 px overlap the gap clears where no pill keeps the band. The
+     * caption moves up with the video's edge alone.
+     */
+    static int upNextTimeBand(int band) {
+        return band + TIME_ROOM_GAP_DP;
+    }
+
+    /**
+     * Black under the band the UP NEXT pill keeps in the Shorts viewer, in place of the next reel
+     * (#585). The list takes the band off each reel's row once, before any pill shows, and Facebook
+     * draws its comment bar over the top of the next row there. With the bar dropped, a reel without
+     * the pill showed the next reel in that band above the navigation buttons, and the pill's reel
+     * showed 17 px of it above the pill (S22 589, 2026-12-06: rows of 2012 in a list of 2181). This
+     * goes on the list's overlay, which draws over its rows and under what Facebook draws after the
+     * list: the seek bar, a reel's time and the pill. It paints only under a reel at rest at the
+     * list's top, so the next one slides in as it is during a swipe, and only a band no taller than
+     * the one Facebook took off the row plus {@link #SLACK_DP}, so a page that isn't a reel is left
+     * alone. Facebook makes the rows off the main thread, so the list is looked for on it, a few times
+     * while the viewer lays itself out.
+     */
+    static final class UpNextBackdrop extends Drawable {
+        /** How many times, {@link #LOOK_EVERY_MS} apart, the viewer's list is looked for. */
+        static final int LOOKS = 10;
+        static final long LOOK_EVERY_MS = 150L;
+
+        /**
+         * How much more than the band taken off the row, in dp, the band painted may run: a row grown
+         * to three-button navigation is up to 48 dp from it, and a list running behind it more.
+         */
+        static final int SLACK_DP = 48;
+
+        /** How many view levels down the screen the list is looked for. */
+        static final int DEPTH = 24;
+
+        /** A box larger than any list, for the overlay's bounds. */
+        private static final int BIG = 1 << 15;
+
+        private static final Map<View, UpNextBackdrop> ON = new WeakHashMap<>();
+        private static final AtomicBoolean LOOKING = new AtomicBoolean();
+
+        /** The band, in dp, the list last took off its rows for Up next. */
+        private static volatile int owedDp;
+
+        /** The UP NEXT pill's container last shown, held weakly. */
+        static volatile WeakReference<View> pill = new WeakReference<>(null);
+
+        private final WeakReference<View> list;
+        private final int mostPx;
+        private final Paint paint = new Paint();
+        private final Rect band = new Rect();
+
+        private UpNextBackdrop(View list, int mostPx) {
+            this.list = new WeakReference<>(list);
+            this.mostPx = mostPx;
+            paint.setColor(0xFF000000);
+            setBounds(0, 0, BIG, BIG);
+        }
+
+        /**
+         * Called from {@link #shortsVideoBand} as a list in the Shorts viewer takes [dp] off each row
+         * for Up next with the comment bar dropped: the list is looked for on the main thread and
+         * gets the black once.
+         */
+        static void owed(int dp) {
+            owedDp = dp;
+            if (!LOOKING.compareAndSet(false, true)) return;
+            Utils.runOnMainThread(() -> look(1));
+        }
+
+        private static void look(int tries) {
+            boolean done = true;
+            try {
+                done = attach() || tries >= LOOKS;
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, VIDEO_HEIGHT, failure);
+            } finally {
+                if (done) LOOKING.set(false);
+            }
+            if (!done) Utils.runOnMainThreadDelayed(() -> look(tries + 1), LOOK_EVERY_MS);
+        }
+
+        /** Puts the black on the Shorts viewer's list in the screen in front, true once it's on. */
+        static boolean attach() {
+            Activity screen = frontScreen.get();
+            if (screen == null || !SHORTS_SCREENS.contains(screen.getClass().getName())) return false;
+            Window window = screen.getWindow();
+            View decor = window == null ? null : window.peekDecorView();
+            if (decor == null) return false;
+            View list = tallestList(decor, decor.getHeight() / 2, DEPTH);
+            if (list == null) return false;
+            int most = Math.round((owedDp + SLACK_DP) * list.getResources().getDisplayMetrics().density);
+            synchronized (ON) {
+                if (ON.containsKey(list)) return true;
+                UpNextBackdrop black = new UpNextBackdrop(list, most);
+                ON.put(list, black);
+                list.getOverlay().add(black);
+            }
+            HookStatus.counted(FAMILY, UP_NEXT_BACKDROP);
+            Logger.printDebug(() -> "Hide the video comment box: black under the band Up next keeps, up to " + most
+                    + " px, in a list of " + list.getHeight());
+            return true;
+        }
+
+        /** The tallest shown list under [view], within [depth] levels, at least [least] tall, or null. */
+        @Nullable
+        static View tallestList(View view, int least, int depth) {
+            if (!view.isShown()) return null;
+            View best = CommentSearch.isList(view) && view.getHeight() >= least ? view : null;
+            if (depth <= 0 || !(view instanceof ViewGroup)) return best;
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = tallestList(group.getChildAt(i), least, depth - 1);
+                if (found != null && (best == null || found.getHeight() > best.getHeight())) best = found;
+            }
+            return best;
+        }
+
+        /**
+         * Whether [list] shows a reel at rest at its top that ends short of the list's bottom by 1 to
+         * [most] px, with that band, in the list's own coordinates, in [out]. A reel mid-swipe, a page
+         * under half the list, a taller band or a pill drawn inside the list leave it be.
+         */
+        static boolean band(ViewGroup list, int most, Rect out, @Nullable View pill) {
+            int top = list.getPaddingTop();
+            int bottom = list.getHeight() - list.getPaddingBottom();
+            int inner = bottom - top;
+            if (inner <= 0) return false;
+            View page = null;
+            for (int i = 0; i < list.getChildCount() && page == null; i++) {
+                View child = list.getChildAt(i);
+                int at = child.getTop() + Math.round(child.getTranslationY());
+                if (child.getVisibility() == View.VISIBLE && Math.abs(at - top) <= 1) page = child;
+            }
+            if (page == null || page.getHeight() * 2 < inner) return false;
+            int end = page.getTop() + Math.round(page.getTranslationY()) + page.getHeight();
+            int gap = bottom - end;
+            if (gap <= 0 || gap > most) return false;
+            if (pill != null && pill.isShown() && inside(pill, list)) return false;
+            out.set(0, end, list.getWidth(), bottom);
+            return true;
+        }
+
+        private static boolean inside(View view, View list) {
+            for (ViewParent up = view.getParent(); up != null; up = up.getParent()) {
+                if (up == list) return true;
+            }
+            return false;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            try {
+                View view = list.get();
+                if (!(view instanceof ViewGroup) || !Utils.settingsReady() || Setting.isPaused()
+                        || !Settings.HIDE_VIDEO_COMMENT_COMPOSER.get() || Settings.HIDE_UP_NEXT.get()) {
+                    return;
+                }
+                if (band((ViewGroup) view, mostPx, band, pill.get())) canvas.drawRect(band, paint);
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, VIDEO_HEIGHT, failure);
+            }
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter filter) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+
+        /** Every list's black off, for a test that starts over. */
+        static void forgetForTests() {
+            synchronized (ON) {
+                for (Map.Entry<View, UpNextBackdrop> each : ON.entrySet()) {
+                    if (each.getKey() != null) each.getKey().getOverlay().remove(each.getValue());
+                }
+                ON.clear();
+            }
+            LOOKING.set(false);
+            owedDp = 0;
+            pill = new WeakReference<>(null);
+            shown(null);
+        }
+    }
+
     /** Keeps the screen in front up to date. */
     static final class Screens implements Application.ActivityLifecycleCallbacks {
         @Override
         public void onActivityCreated(Activity activity, @Nullable Bundle state) {
-            inFront(activity.getClass().getName());
+            shown(activity);
         }
 
         @Override
         public void onActivityResumed(Activity activity) {
-            inFront(activity.getClass().getName());
+            shown(activity);
         }
 
         @Override
@@ -1183,11 +1421,14 @@ public final class CommentSheetOptions {
      * (#375), with the viewer's config. It sizes the videos before any of their roots has picked a
      * bar, so while Hide the video comment box is on the video keeps its full height and 0 comes back,
      * unless the config's root kept a bar ({@link #keptShortsBar}) or the UP NEXT pill keeps the band
-     * ({@link #bandKeptForUpNext}). While the seek bar is kept the video takes only part of it
+     * ({@link #bandKeptForUpNext}), a little more of it while the kept seek bar shows a reel's time
+     * there ({@link #upNextTimeBand}). While the seek bar is kept the video takes only part of it
      * ({@link #barRoomKept}). A list handed no config keeps Facebook's band, and so does the scroller
      * a video tapped in Home opens in the main screen: {@link #shortsSeekBarBand} leaves its seek bar
      * in Facebook's band, and on some phones its caption and side buttons follow the video's bottom,
-     * so a video given the band took them down onto the seek bar (#469).
+     * so a video given the band took them down onto the seek bar (#469). A band kept for Up next
+     * alone owes the list its black backdrop ({@link UpNextBackdrop}), so the next reel Facebook
+     * draws there with its comment bar gone doesn't show under a reel at rest (#585).
      */
     public static int shortsVideoBand(int band, @Nullable Object config) {
         try {
@@ -1199,9 +1440,18 @@ public final class CommentSheetOptions {
                 return band;
             }
             boolean keeps = keepsBar(config);
+            if (!keeps && bandKeptForUpNext() && barRoomKept() && Settings.KEEP_PROGRESS_BAR_TIME.get()) {
+                HookStatus.counted(FAMILY, TIME_OVER_UP_NEXT);
+                int kept = upNextTimeBand(band);
+                bandLine(VIDEO_LINE, "video band " + band + " dp, " + kept + " kept for Up next and the reel's time (in front "
+                        + screenInFront + ")");
+                UpNextBackdrop.owed(kept);
+                return kept;
+            }
             if (keeps || bandKeptForUpNext()) {
                 bandLine(VIDEO_LINE, "video band " + band + " dp kept (" + (keeps ? "its root kept a bar" : "Up next")
                         + ", in front " + screenInFront + ")");
+                if (!keeps) UpNextBackdrop.owed(band);
                 return band;
             }
             if (barRoomKept()) {
@@ -1308,7 +1558,7 @@ public final class CommentSheetOptions {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, COMMENT_DISLIKE);
-            if (!Utils.settingsReady() || !Settings.HIDE_COMMENT_DOWNVOTE_BUTTON.get()
+            if (!Utils.settingsReady() || !hides(Settings.HIDE_COMMENT_DOWNVOTE_BUTTON)
                     || Settings.COMMENT_BLOCK_BUTTON.get()) {
                 return false;
             }
@@ -1329,7 +1579,7 @@ public final class CommentSheetOptions {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, COMMENT_LIKE);
-            if (!Utils.settingsReady() || !Settings.HIDE_COMMENT_LIKE_BUTTON.get()) return false;
+            if (!Utils.settingsReady() || !hides(Settings.HIDE_COMMENT_LIKE_BUTTON)) return false;
             HookStatus.counted(FAMILY, LIKE_HIDDEN);
             return true;
         } catch (Throwable failure) {
@@ -1349,7 +1599,7 @@ public final class CommentSheetOptions {
             HookStatus.invoked(FAMILY);
             if (!REPLY_PLUGIN.equals(plugin) && !REPLY_BUTTON_PLUGIN.equals(plugin)) return false;
             HookStatus.bound(FAMILY, COMMENT_REPLY);
-            if (!Utils.settingsReady() || !Settings.HIDE_COMMENT_REPLY_BUTTON.get()) return false;
+            if (!Utils.settingsReady() || !hides(Settings.HIDE_COMMENT_REPLY_BUTTON)) return false;
             HookStatus.counted(FAMILY, REPLY_HIDDEN);
             return true;
         } catch (Throwable failure) {
@@ -1434,6 +1684,12 @@ public final class CommentSheetOptions {
      * again before the page arrives, and never for a pager under a post's own comments, which
      * stays a tap away. Off, paused or cold, the pager is left to Facebook.
      *
+     * <p>Facebook draws its View hidden comments row with the same pager, its loader marked folded
+     * (588 {@code LX/0VmA}'s {@code $isFoldedPager}), and a tap on it loads the hidden comments
+     * through that loader like any other page. While Show hidden comments is on, a folded pager's
+     * loader runs the same way, under a post's own comments too, so the hidden comments come in
+     * as the row is reached (#678). View more comments and the All comments button stay a tap away.
+     *
      * <p>Up to 0.24.0 this switch made the list page on by itself instead, but on Facebook 588 a
      * reply list told to do that drops the pager and never loads its next page, so a long thread
      * stopped after its first page with nothing to tap (#536).
@@ -1442,10 +1698,12 @@ public final class CommentSheetOptions {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, REPLY_PAGERS);
-            if (pager == null || !Utils.settingsReady() || !Settings.LOAD_WHOLE_REPLY_THREADS.get()) return;
-            Runnable nextPage = nextPage(pager);
+            if (pager == null || !Utils.settingsReady()) return;
+            boolean wholeThreads = Settings.LOAD_WHOLE_REPLY_THREADS.get();
+            boolean hiddenComments = Settings.SHOW_HIDDEN_COMMENTS.get();
+            if (!wholeThreads && !hiddenComments) return;
+            Runnable nextPage = nextPage(pager, wholeThreads, hiddenComments);
             if (nextPage == null) return;
-            HookStatus.counted(FAMILY, THREAD_LOADS_IN_FULL);
             Utils.runOnMainThread(nextPage);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "reply pager", failure);
@@ -1462,11 +1720,13 @@ public final class CommentSheetOptions {
      * through in {@code $modelAdapter}, with an {@code invoke()} that loads one page. The pager's
      * other lambda, which logs that it was seen (588 {@code LX/0Vm6}), names the list and depth
      * too but loads nothing, so it has no model adapter. Depth 0 is a post's own comments, which are left to
-     * the pager. Null too once that list's page was asked for, so a pager laid out again before
-     * its page arrives asks nothing more.
+     * the pager unless it's folded ({@code $isFoldedPager}, View hidden comments) and
+     * {@code hiddenComments} is on; a reply thread's pager runs while {@code wholeThreads} or,
+     * folded, {@code hiddenComments} is on. Null too once that list's page was asked for, so a
+     * pager laid out again before its page arrives asks nothing more. A page it answers is counted.
      */
     @Nullable
-    static Runnable nextPage(Object pager) throws ReflectiveOperationException {
+    static Runnable nextPage(Object pager, boolean wholeThreads, boolean hiddenComments) throws ReflectiveOperationException {
         for (Class<?> type = pager.getClass(); type != null && type != Object.class; type = type.getSuperclass()) {
             for (java.lang.reflect.Field field : type.getDeclaredFields()) {
                 if (field.getType().isPrimitive() || java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
@@ -1478,11 +1738,16 @@ public final class CommentSheetOptions {
                 if (list == null || depth == null || depth.getType() != int.class) continue;
                 if (capture(loader.getClass(), "$modelAdapter") == null) continue;
                 java.lang.reflect.Method invoke = loader.getClass().getMethod("invoke");
-                if (depth.getInt(loader) < 1) return null;
+                java.lang.reflect.Field foldedCapture = capture(loader.getClass(), "$isFoldedPager");
+                boolean folded = foldedCapture != null && foldedCapture.getType() == boolean.class
+                        && foldedCapture.getBoolean(loader);
+                boolean hidden = hiddenComments && folded;
+                if (!hidden && !(wholeThreads && depth.getInt(loader) >= 1)) return null;
                 Object page = list.get(loader);
                 synchronized (pagesAsked) {
                     if (!pagesAsked.add(page == null ? loader : page)) return null;
                 }
+                HookStatus.counted(FAMILY, hidden ? HIDDEN_LOADED : THREAD_LOADS_IN_FULL);
                 return () -> {
                     try {
                         invoke.invoke(loader);
