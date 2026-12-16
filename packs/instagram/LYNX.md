@@ -84,7 +84,9 @@ The same six changes as in 0.0.22 to 0.0.24. Each was checked in the files after
 6. Build only: the dependency checksum list also accepts the Linux build of the Android resource tool aapt2
    (Google's own checksum), because upstream builds only on Windows. File: gradle/verification-metadata.xml,
    lines 537 to 539 (aapt2 9.1.0, from before) and lines 548 to 550 (aapt2 9.5.3, new for 0.0.26: the value
-   fa1014cb...d08f, the same one the Facebook and Threads packs carry).
+   fa1014cb...d08f, the same one the Facebook and Threads packs carry). On 2026-12-17 two more checksums that the
+   Linux CI build needs were added (bc-jdk18on-bom 1.80.2 .module and guava-parent 33.8.0-jre .pom), both equal to
+   the SHA-256 that Maven Central publishes for the file.
 0.0.26 needed that one new Lynx change (the aapt2 9.5.3 line in change 6) and the NOTICE version in change 3.
 No upstream default was changed. packs.json says 0.0.26-lynx.1, and the build wrote the same version into
 patches-list.json (v0.0.26-lynx.1), which stays in the repository.
