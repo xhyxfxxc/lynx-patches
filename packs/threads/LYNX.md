@@ -10,17 +10,20 @@ built pack (a `.mpp` file) that Morphe Manager downloads. The pack is GPL-3.0; i
 
 ## Status
 
-Prepared on 2026-12-15 by the scheduled check as 0.0.20-lynx.1. NOT published. It waits for the original app file
-Threads 458.0.0.54.164, arm64-v8a, 480dpi, build 512814873 (APKMirror; upstream's README gives its SHA-256 as
-343f74e044f2ac08dd40f17c45fbc68b3faa194335c318c5f1f67f0ff8a45f31). The run could not fetch that file, so the bundle
-has not been applied to it: `--validate` and the emulator start-up test are still to do (see "What was tested" and
-"What was not tested"). The published release stays 0.0.19-lynx.1, which patches Threads 457.0.0.57.74 and keeps
-working for people who stay on 457.
+Prepared on 2026-12-15 by the scheduled check as 0.0.20-lynx.1, validated and start-up tested on 2026-12-17 by the
+scheduled check, and published by that check as 0.0.20-lynx.1. On 2026-12-17 the check fetched the original app file
+Threads 458.0.0.54.164 (build 512814873, from APKMirror), applied the bundle to it with `--validate` (all 34 default
+patches applied, none failed), ran the static checks on the patched app and the emulator start-up test (passed, signed
+out). Details are in "What was tested". Not tested: signed-in screens and the new features in use, any run on a phone,
+and the link-handling comparison; see "What was not tested". Those are left to the owner's session.
 
 Needs Morphe Manager 2.11.0 or newer (patcher 2.9.0; Morphe Desktop 2.7.0 or newer on a PC), so update Manager on the
 phone first. Patcher 2.9.0 now comes from Maven Central. Supports only Threads 458.0.0.54.164 (all ten APKMirror
 variants are declared; the arm64-v8a builds are 512814858, 512814862, 512814873 and 512814883, and 512814873 is the
 reference). Threads 457 is no longer supported by this version.
+
+People on Threads 457 must install Threads 458.0.0.54.164 before patching with this version. The 0.0.19-lynx.1 release
+(for Threads 457.0.0.57.74) stays on GitHub, but Morphe Manager offers the newest version of a source.
 
 ## Why it is here
 
@@ -129,7 +132,9 @@ and the main session; 171 files, +15,112 / -1,970). Verdict: safe, no critical o
   network or process. Suspected, unproven risks (LOW): new hard anchors in the default-on "Save photos and videos"
   (the text bridges), one single point of failure in TreeModels, a looser feed-cache discriminator, a relaxed
   register check, an unguarded read of the inline share-link field, and "Fix notification setup crash" throws if the
-  legacy path is missing. Only `--validate` on the real app file decides these.
+  legacy path is missing. Only `--validate` on the real app file decides these. That ran on 2026-12-17: all 34
+  default patches applied on Threads 458 (see "What was tested"); a patch that applies can still misbehave at run
+  time, which is not tested signed in.
 - Tests, scripts, docs, metadata, issues (reviewer C): no build-time script, download or secret; the dependency
   checksum list gained 147 artifacts (Google 96, Maven Central 45, Plugin Portal 3, and the unused GitHub Packages
   plugin app.morphe 2.2.0), no trust entry, verification stays on; the build blocker was the missing Linux aapt2 checksum (Lynx item 6).
@@ -180,16 +185,48 @@ files are in C:/Users/thoma/Morpheapp/out/threads/lynx-0.0.20/ (local, not in gi
   the patches in the source (so a returning Trust patch would fail it), and `PatchFamilyTest` and
   `DefaultSelectionPolicyTest` carry no Trust entry. None became redundant.
 
+Done on 2026-12-17 by the scheduled check (nobody at the PC, no phone, an emulator with no account). Evidence files
+are in the same folder (local, not in git).
+- The app file. The scheduled check fetched it from APKMirror (section D2 of `packs/PROCESS.md`):
+  `com.instagram.barcelona_458.0.0.54.164-512814873_1arch_2dpi_f55adf38753419124b690aa0823c584f_apkmirror.com.apkm`,
+  111,534,830 bytes, SHA-256 5bcc5d1d0d04950a8fe05b4a24d9e8324eafa73c01edf5306687c7d98292f709. That is APKMirror's
+  value. It differs from the 343f74e0... in upstream's README because APKMirror repacks the pieces of the app into one
+  bundle file, so what counts are the signatures. aapt2 (Android's package reader) reports package
+  com.instagram.barcelona, versionName 458.0.0.54.164, versionCode 512814873. apksigner (Android's signature checker)
+  on all four APKs in the file: signer 5367570b...b432 (Android 7 to 12) and rotated signer 8f38da6b...0500 (Android
+  13 and newer). Both equal the pack's THREADS_SIGNER_SHA256 and THREADS_ROTATED_SIGNER_SHA256, and both equal the
+  signers of the Threads 457 file.
+- `--validate` (a dry run that applies the patches and reports which ones fail) with Morphe Desktop 2.7.0 (patcher
+  2.9.0) on that file: success, 34 patches applied, 0 failed. The 34 are the default patches; the five that are off by
+  default were not selected. New against 0.0.19-lynx.1's 28: Disable video looping, Don't save recent searches, Fix
+  notification setup crash, Hide notification prompts, Hold to repost, Strip photo location and camera data. None of
+  the 28 is missing. `validate.log` has no SEVERE, Exception, failed, WARN or error line.
+- Static checks of the patched app. Permissions: identical to those of 0.0.19-lynx.1's patched app. Components (the
+  screens and services of the app): every difference against 0.0.19's patched app comes from Threads 458 itself, the
+  same lines as original 457 against original 458. Removed by Threads: BaselShareHandlerActivity and
+  BaselShareHandlerActivityAlias (exported share targets), SelfieDataInformationActivity, the
+  com.amazon.device.messaging service and HatchFileProvider. Added by Threads: BcnMuseFileProvider,
+  IabShareChosenComponentReceiver and IgPushRegistrationService (all exported=false, so other apps cannot call them).
+  BarcelonaUrlHandlerActivity gains one data entry, host=maisa_native_chat scheme=barcelona (it was already exported,
+  and the original has the same). What the patches change against the original 458 is the same in kind as in 0.0.19:
+  the AD_ID permission removed, SettingsFilePicker (exported=false) added, and an OpenSettings alias (exported,
+  APPLICATION_PREFERENCES) added. No new permission and no new exported component comes from the patches.
+- Network security config (the file that says which certificates the app trusts) of the patched app is identical to
+  the original 458's (`xml/fb_network_security_config`). Its base config trusts only system certificates, so the Lynx
+  removal of "Trust user-added certificates" holds.
+- Emulator start-up test (`tools/emu_smoke.py`, emulator `lynx_packs`, Android 15, no account): passed on the first
+  run. The original and the patched app both show the signed-out Threads welcome screen ("Log in with Instagram").
+  Patched: no fatal error, no ANR (app not responding), no class-loading error, and 3 info lines from the pack at
+  start-up (the same as 0.0.19).
+
 ## What was not tested
 
-- `--validate` of the bundle on the Threads 458.0.0.54.164 app file (not on this PC), so it is not known that every
-  default patch applies. This is the main open point: the LOW suspected risks above are decided only there.
-- The emulator start-up test, and any run on a phone.
-- The static checks on the patched app (permissions and exported components against the original, the link-handling
-  check), because there is no patched app yet.
 - Signed-in screens, and the new features in use (Hold to repost, the text file, photo stripping, notification
   prompts, recent searches).
-- The 216 fixture tests that read the app file.
+- Any run on a phone.
+- The 216 fixture tests that read the app file (not run).
+- The link-handling manifest comparison of "Link handling of the Meta packs" in `packs/PROCESS.md` (left for the
+  owner's session).
 
 ## Known problems that are not fixed
 
@@ -198,7 +235,8 @@ files are in C:/Users/thoma/Morpheapp/out/threads/lynx-0.0.20/ (local, not in gi
 - Meta may detect a patched Threads, and the Threads account is shared with Instagram, so a ban can reach both.
 - Upstream issue #39 (P2): "Hold to repost" still opens the menu on some posts that were never reposted. Its switch
   is off.
-- Suspected and unproven start-up risks from the audit (section 5) and the 0.0.20 review:
+- Suspected and unproven start-up risks from the audit (section 5) and the 0.0.20 review (the signed-out emulator
+  start-up test of 2026-12-17 passed; signed-in use is not tested):
   - P1-1: a failure in the first call the pack makes when Threads starts is not caught and could stop Threads at launch.
   - P1-2: two hooks every build needs are strict, so any Threads build other than 458.0.0.54.164 fails the whole patch run.
   - P1-3: "Disable analytics" sends Threads' uploads to a dead local address, which could cause endless retries.
