@@ -118,8 +118,8 @@ Worth knowing:
    - A "Don't suggest" tap in the reel menu is remembered for 15 seconds, so a "Not interested" tapped on another
      reel within those 15 seconds can turn into "Don't suggest this account"
      (download/ReelDontSuggest.java:40). Both rows only act on your own tap through Instagram's own handlers.
-   - Importing a settings file puts back to default every setting that the file leaves out (taken from the upgrade
-     review notes; not rechecked by Lynx).
+   - Restoring a settings file puts back to default every setting that the file leaves out, where it used to keep
+     what you had changed since (upstream's 0.0.25 changelog, #1091).
    - Smaller: a feature that reads the tapped reel (liked grid) may walk the screen for up to 250 ms on a tap (its
      switch is off); a font lookup keeps a negative cache; a blur check runs once for 100 ms (switch off).
 5. Lynx's own changes (the six above) are all still in place; the new code did not touch them.
