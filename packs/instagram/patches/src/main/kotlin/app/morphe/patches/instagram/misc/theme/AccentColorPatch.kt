@@ -108,6 +108,11 @@ private val GET_COLOR = listOf(listOf("I"), listOf("I", THEME))
  * reads it, and each button's filter as the column builds the button ([tintReelButtons]), which answers
  * the picked color with its own switch on (#187).
  *
+ * A reel's author name and caption are text the reel viewer builds itself, in a color it resolves
+ * from its own theme for the video, which the accent never reaches. That color goes through the
+ * extension right before the text or its style takes it ([tintReelText]), which answers the picked
+ * color with its own switch on (#1005).
+ *
  * A screen's top bar lays Instagram's text and icon color on its back arrow and buttons, and a
  * profile's tabs are told that color or a gray, so the icon style never reached them. Their colors go
  * through the extension as the bar makes its filters and as a tab is told its colors, and the Search
@@ -163,6 +168,7 @@ val accentColorPatch = bytecodePatch(
         tintHeaderIcons()
         tintTabIcons()
         tintReelButtons()
+        tintReelText()
         tintBarIcons()
         tintTextIcons()
         tintMenuIcons()
@@ -211,7 +217,8 @@ internal class AccentReads(
  * its one static `(Context, int, int)int` calling the resolver, or holding it inlined, and asking
  * for no color, and the
  * fallback reads are the statics of that shape ending the way the color reads do with it, two in
- * every 451 build. The value read is its one static `(Context, int)int` that resolves its own
+ * every 451 build: one beside the fallback resolver and one elsewhere, which 459's 386513438 keeps
+ * two identical copies of (three in all there). The value read is its one static `(Context, int)int` that resolves its own
  * attribute against the theme and returns TypedValue.data straight from the TypedValue it filled.
  */
 internal fun BytecodePatchContext.findAccentReads(): AccentReads {
@@ -248,8 +255,16 @@ internal fun BytecodePatchContext.findAccentReads(): AccentReads {
     val fallbackReads = classesCalling(fallbackResolver.definingClass, fallbackResolver.name).flatMap { classDef ->
         classDef.methods.filter { it.readsColorThrough(fallbackResolver) }
     }.distinctBy { it.where() }
-    if (fallbackReads.size != 2) {
-        refuse("expected two statics reading a theme color with a fallback, found ${fallbackReads.size}: ${fallbackReads.joinToString { it.where() }}")
+    // One beside the fallback resolver and one elsewhere. 459's 386513438 keeps two copies of the one
+    // elsewhere, the same code in two classes Redex didn't merge (0C1b.A0B and 0AtC.A00), and both are read.
+    val besideFallback = fallbackReads.filter { it.definingClass == fallbackResolver.definingClass }
+    val elsewhere = fallbackReads.filter { it.definingClass != fallbackResolver.definingClass }
+    val copies = elsewhere.map { read -> read.code().map { "${it.opcode} ${(it as? ReferenceInstruction)?.reference}" } }.distinct()
+    if (besideFallback.size != 1 || elsewhere.size !in 1..2 || copies.size != 1) {
+        refuse(
+            "expected two statics reading a theme color with a fallback, one beside ${fallbackResolver.definingClass} and one " +
+                "elsewhere or two copies of it, found ${fallbackReads.size}: ${fallbackReads.joinToString { it.where() }}",
+        )
     }
 
     val valueReads = resolverClass.methods.filter { it.readsThemeValue() }

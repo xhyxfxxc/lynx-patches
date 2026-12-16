@@ -10,13 +10,14 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.reels.live.REELS_ADD_ITEM
 import app.morphe.patches.instagram.reels.live.REELS_INSERT_TRACE
 import app.morphe.patches.instagram.reels.live.findReelsItemInserts
 import app.morphe.patches.instagram.reels.partnership.ReelsPageSites
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.isA
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -28,6 +29,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -65,8 +67,8 @@ class FriendLanePicksFixtureTest {
 
     /**
      * #503: a list that leaves the Friends tab no reel has the viewer asked for its next page. On every
-     * build the registry hands out the viewer on screen, the viewer's toString names its data source
-     * and load, the load is what Instagram's own trigger runs, and the stubs read those same fields.
+     * build the registry hands out the viewer on screen, the viewer holds its data source as an
+     * interface, the load is what Instagram's own trigger runs, and the stubs read those same fields.
      */
     @Test
     fun eachBuildAsksTheFriendsTabForItsNextPage() {
@@ -92,8 +94,18 @@ class FriendLanePicksFixtureTest {
             }
             assertTrue("$label: the lookup reads the viewer on screen", lookup.code().any { it.fieldText() == pages.current.toString() })
 
-            // Instagram's own trigger runs the same load when you near the end.
+            // The viewer holds its data source as an interface. The other field the data source is
+            // (458's toString named it the listener registry) is a class, which the rule leaves out.
+            assertTrue("$label: the data source is an interface", AccessFlags.INTERFACE.isSet(context.classDefBy(pages.items.type).accessFlags))
+            val asSource = context.classDefBy(pages.context).fields.filter { context.isA(inserts.dataSource, it.type) }
+            for (other in asSource.filter { it.name != pages.items.name }) {
+                assertTrue("$label: ${other.name} is a class", !AccessFlags.INTERFACE.isSet(context.classDefBy(other.type).accessFlags))
+            }
+
+            // Instagram's own trigger runs the same load when you near the end. 458 purged its marker, so
+            // there it's found by the shape it has had since: LX/0oo2;->A01 on 386421780.
             val trigger = classes.flatMap { it.methods }.filter { method -> method.code().any { it.stringText() == TRIGGER } }
+                .ifEmpty { unmarkedTriggers(bundle, pages.registry, pages.context) }
             if (trigger.isNotEmpty()) witnessed++
             for (method in trigger) {
                 val code = method.code()
@@ -134,10 +146,19 @@ class FriendLanePicksFixtureTest {
                 ExtensionDex.classDef(FRIEND_LANE_PICKS) + ExtensionDex.classDef(REELS_ADDS),
         )
         val failure = assertThrows(PatchException::class.java) { bare.findReelsViewerPages(inserts) }
-        assertTrue(failure.message, failure.message!!.startsWith("Clean up Reels: expected one registry holding a $type"))
+        assertTrue(failure.message, failure.message!!.startsWith("Clean up Reels: expected one registry of Reels viewers"))
         assertNull(bare.findReelsViewerPagesOrWarn(inserts))
         val named = assertThrows(PatchException::class.java) { bare.findReelsViewerPages(inserts, LOW_VIEWS) }
-        assertTrue(named.message, named.message!!.startsWith("$LOW_VIEWS: expected one registry holding a $type"))
+        assertTrue(named.message, named.message!!.startsWith("$LOW_VIEWS: expected one registry of Reels viewers"))
+
+        // Without Instagram's trigger nothing runs a Function0 of the viewer straight from a read, so
+        // which one is the load can't be told, and the viewer isn't asked.
+        val untriggered = PatchContexts.of(
+            classes.filter { classDef -> classDef.methods.none { it.runsAFunctionOf(type) } } +
+                ExtensionDex.classDef(FRIEND_LANE_PICKS) + ExtensionDex.classDef(REELS_ADDS),
+        )
+        val unrun = assertThrows(PatchException::class.java) { untriggered.findReelsViewerPages(inserts) }
+        assertTrue(unrun.message, unrun.message!!.startsWith("Clean up Reels: expected one $FUNCTION0 of $type read and run straight away"))
 
         // A filter on such a build goes in, and an add it empties asks nothing.
         bare.askForReelsPages(inserts, LOW_VIEWS)
@@ -198,7 +219,7 @@ class FriendLanePicksFixtureTest {
     fun eachOtherBuildReadsThemToo() {
         val builds = Fixtures.otherBuilds()
         for (apk in builds) readsTheFriends(apk, apk.parentFile.name)
-        assertTrue("no other build was read", builds.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, builds.size)
     }
 
     @Test
@@ -218,6 +239,8 @@ class FriendLanePicksFixtureTest {
     }
 
     private fun readsTheFriends(bundle: File, label: String) {
+        val MEDIA = FixtureDex.models(bundle).media
+        val USER = FixtureDex.models(bundle).user
         val context = PatchContexts.of(picksClasses(bundle))
         val reads = context.findFriendPicks()
         context.fillFriendPicks(PAGE, reads)
@@ -237,21 +260,33 @@ class FriendLanePicksFixtureTest {
         val getter = model.methods.single { it.name == faces.name && it.parameterTypes.isEmpty() }
         val field = getter.code().filter { it.opcode == Opcode.IGET_OBJECT }
             .map { (it as ReferenceInstruction).reference as FieldReference }.single()
-        val filler = model.methods.single { method ->
-            method.parameterTypes.size == 1 && method.returnType == "Ljava/util/List;" &&
-                method.code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == FACEPILE_KEY.hashCode() }
+        fun Instruction.loadsFaces() = (this as? NarrowLiteralInstruction)?.narrowLiteral == FACEPILE_KEY.hashCode()
+        val filler = model.methods.singleOrNull { method ->
+            method.parameterTypes.size == 1 && method.returnType == "Ljava/util/List;" && method.code().any { it.loadsFaces() }
         }
-        val fills = model.methods.flatMap { method ->
-            method.code().zipWithNext().zipWithNext().mapNotNull { (first, third) ->
-                val call = (first.first as? ReferenceInstruction)?.reference as? MethodReference
-                val put = (third.second as? ReferenceInstruction)?.reference as? FieldReference
-                if (call?.name == filler.name && call.definingClass == filler.definingClass &&
-                    third.second.opcode == Opcode.IPUT_OBJECT
-                ) {
-                    put?.name
-                } else {
-                    null
+        val fills = if (filler != null) {
+            model.methods.flatMap { method ->
+                method.code().zipWithNext().zipWithNext().mapNotNull { (first, third) ->
+                    val call = (first.first as? ReferenceInstruction)?.reference as? MethodReference
+                    val put = (third.second as? ReferenceInstruction)?.reference as? FieldReference
+                    if (call?.name == filler.name && call.definingClass == filler.definingClass &&
+                        third.second.opcode == Opcode.IPUT_OBJECT
+                    ) {
+                        put?.name
+                    } else {
+                        null
+                    }
                 }
+            }
+        } else {
+            // 458 builds the faces in the model's fill step itself (A1f(LX/06de;)V on 386421780): the
+            // first list it writes after asking for their key is the field.
+            model.methods.filter { method -> method.code().any { it.loadsFaces() } }.map { method ->
+                val code = method.code()
+                code.drop(code.indexOfFirst { it.loadsFaces() }).first { instruction ->
+                    instruction.opcode == Opcode.IPUT_OBJECT &&
+                        ((instruction as ReferenceInstruction).reference as FieldReference).type == "Ljava/util/List;"
+                }.let { ((it as ReferenceInstruction).reference as FieldReference).name }
             }
         }
         assertEquals("$label: the getter reads the field its filler's answer goes into", listOf(field.name), fills)
@@ -264,14 +299,17 @@ class FriendLanePicksFixtureTest {
             .single { it.definingClass == type }
     }
 
-    /** Whether [this], a getter on [type], holds the hash of [field] as a constant. */
+    /**
+     * Whether [this], a getter on [type], holds the hash of [field] as a constant. Read off the patched class, since on 458
+     * Media holds social_context and top_likers and the getter is one the patch wrote.
+     */
     private fun MethodReference.loads(context: BytecodePatchContext, type: String, field: String): Boolean =
-        context.classDefBy(type).methods.single { it.name == name && it.parameterTypes.isEmpty() && it.returnType == returnType }
+        context.mutableClassDefBy(type).methods.single { it.name == name && it.parameterTypes.isEmpty() && it.returnType == returnType }
             .code().any { (it as? NarrowLiteralInstruction)?.narrowLiteral == field.hashCode() }
 
     private fun picksClasses(bundle: File): List<ClassDef> =
         (
-            FixtureDex.classes(bundle, setOf(MEDIA, USER, SOCIAL_CONTEXT_INFO, PANDO_SOCIAL_CONTEXT)).values +
+            FixtureDex.classes(bundle, setOf(FixtureDex.models(bundle).media, FixtureDex.models(bundle).user, SOCIAL_CONTEXT_INFO, PANDO_SOCIAL_CONTEXT)).values +
                 FixtureDex.classesLoading(bundle, FACEPILE_KEY) +
                 ExtensionDex.classDef(FRIEND_LANE_PICKS)
             ).associateBy { it.type }.values.toList()
@@ -284,25 +322,82 @@ class FriendLanePicksFixtureTest {
 
     private fun Instruction.stringText() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
-    /** The viewer context's type among [classes]: the one whose toString prints its label. */
-    private fun contextType(classes: List<ClassDef>): String =
-        classes.single { classDef -> classDef.methods.any { m -> m.name == "toString" && m.code().any { it.stringText() == VIEWER_CONTEXT_LABEL } } }.type
+    /**
+     * Instagram's trigger for the next page in [bundle] when no method holds its marker: a static method of its own class
+     * taking it and two ints, which asks [registry] for the [viewer] by session twice (once for how near the end the next
+     * page starts, once for the load it then runs).
+     */
+    private fun unmarkedTriggers(bundle: File, registry: String, viewer: String): List<Method> {
+        val found = mutableListOf<Method>()
+        FixtureDex.forEach(bundle) { dex ->
+            for (classDef in dex.classes) {
+                for (method in classDef.methods) {
+                    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "V") continue
+                    if (method.parameterTypes.map(Any::toString) != listOf(classDef.type, "I", "I")) continue
+                    val asks = method.code().count { instruction ->
+                        ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                            it.definingClass == registry && it.returnType == viewer && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;")
+                        } == true
+                    }
+                    if (asks == 2) found += ImmutableMethod.of(method)
+                }
+            }
+        }
+        return found
+    }
+
+    /** The viewer context's type among [classes]: what the one registry's lookup by viewer session answers. */
+    private fun contextType(classes: List<ClassDef>): String = classes.mapNotNull { it.viewerLookup() }.single()
 
     /**
-     * What finding the next page load reads off [bundle]: the Reels data source and the viewer context
-     * by their strings, Instagram's trigger, every class holding a context (the registry among them),
-     * and the data source's supertypes, which say it's what the context shows.
+     * What [this] class's lookup by viewer session answers, when it has a registry's shape: one static
+     * Map and one static Object, a static getter taking the session and answering the class, and the
+     * lookup answering the type of one of its own fields. Null for any other class.
+     */
+    private fun ClassDef.viewerLookup(): String? {
+        val statics = fields.filter { AccessFlags.STATIC.isSet(it.accessFlags) }
+        if (statics.count { it.type == "Ljava/util/Map;" } != 1 || statics.count { it.type == "Ljava/lang/Object;" } != 1) return null
+        val getter = methods.any {
+            AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf(SESSION) && it.returnType == type
+        }
+        if (!getter) return null
+        return methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.map(Any::toString) == listOf("Ljava/lang/String;") }
+            .map { it.returnType }.distinct()
+            .singleOrNull { held -> fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) && it.type == held } == 1 }
+    }
+
+    /** Whether [this] method reads a [FUNCTION0] field of [context] and runs it straight away. */
+    private fun Method.runsAFunctionOf(context: String): Boolean = code().zipWithNext().any { (read, run) ->
+        val field = (read as? ReferenceInstruction)?.reference as? FieldReference
+        read.opcode == Opcode.IGET_OBJECT && field?.definingClass == context && field.type == FUNCTION0 &&
+            run.methodText() == "$FUNCTION0->invoke()Ljava/lang/Object;"
+    }
+
+    /**
+     * What finding the next page load reads off [bundle]: the Reels data source by its strings,
+     * Instagram's trigger, the registry by its shape, the viewer context it hands out, every class
+     * holding a context or reading a [FUNCTION0] of one, and the data source's supertypes, which say
+     * it's what the context shows.
      */
     private fun pagesClasses(bundle: File): List<ClassDef> {
-        val loading = FixtureDex.classesLoadingAny(bundle, setOf(REELS_INSERT_TRACE, REELS_ADD_ITEM, VIEWER_CONTEXT_LABEL, TRIGGER))
-        val context = contextType(loading)
+        val loading = FixtureDex.classesLoadingAny(bundle, setOf(REELS_INSERT_TRACE, REELS_ADD_ITEM, TRIGGER))
         val dataSource = loading.single { classDef -> classDef.methods.any { m -> m.code().any { it.stringText() == REELS_INSERT_TRACE } } }
         val supers = HashMap<String, List<String>>()
-        val holders = mutableListOf<ClassDef>()
+        val registries = mutableListOf<ClassDef>()
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
                 supers[classDef.type] = listOfNotNull(classDef.superclass) + classDef.interfaces
-                if (classDef.type != context && classDef.fields.any { it.type == context }) holders += ImmutableClassDef.of(classDef)
+                if (classDef.viewerLookup() != null) registries += ImmutableClassDef.of(classDef)
+            }
+        }
+        val context = contextType(registries)
+        val holders = mutableListOf<ClassDef>()
+        FixtureDex.forEach(bundle) { dex ->
+            for (classDef in dex.classes) {
+                val reads = classDef.methods.any { method ->
+                    method.code().any { ((it as? ReferenceInstruction)?.reference as? FieldReference)?.let { field -> field.definingClass == context && field.type == FUNCTION0 } == true }
+                }
+                if (classDef.type == context || classDef.fields.any { it.type == context } || reads) holders += ImmutableClassDef.of(classDef)
             }
         }
         val chain = mutableSetOf<String>()
@@ -312,11 +407,13 @@ class FriendLanePicksFixtureTest {
             next = next.flatMap { supers[it].orEmpty() }.filter { it !in chain && it.startsWith("LX/") }
         }
         val above = FixtureDex.classes(bundle, chain.filter { it.startsWith("LX/") }.toSet()).values
-        return (loading + holders + above).associateBy { it.type }.values.toList()
+        return (loading + registries + holders + above).associateBy { it.type }.values.toList()
     }
 
     private companion object {
         const val PANDO_SOCIAL_CONTEXT = "Lcom/instagram/api/schemas/ImmutablePandoSocialContextInfo;"
+        const val SESSION = "Lcom/instagram/common/session/UserSession;"
+        const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 
         /** A Reels tab filter that asks for the viewer stubs, as its warnings name it. */
         const val LOW_VIEWS = "Hide reels with few views"

@@ -11,7 +11,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
-import app.morphe.patches.instagram.download.USER
+import app.morphe.patches.instagram.misc.extension.NAMED_USER as USER
 import app.morphe.patches.instagram.misc.extension.PatchLogCapture
 import app.morphe.patches.instagram.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -48,6 +48,15 @@ class CopyCommentHookTest {
         }
     }
 
+    /** 459's v7a build merges the stock callback with others; it dismisses for every tag but the one it compares. */
+    @Test fun aMergedCallbackThatDismissesForTheStockRowsTagIsAccepted() {
+        val native = CommentWorld.nativeClasses("First", mergedTagKept = 2)
+        val patch = PatchContexts.of(native + extension())
+        val menu = patch.findCommentMenu()
+        patch.applyCommentMenu(menu)
+        assertWiring(patch, menu)
+    }
+
     @Test fun missingAmbiguousPrivateOrChangedBoundariesRefuseBeforeAnyMutation() {
         val valid = CommentWorld.nativeClasses("First")
         val select = valid.single { it.type.endsWith("Controller;") }
@@ -62,6 +71,8 @@ class CopyCommentHookTest {
             "private resource wrapper" to CommentWorld.nativeClasses("First", labelFlags = AccessFlags.PRIVATE.value),
             "private style base" to CommentWorld.nativeClasses("First", styleTypeFlags = AccessFlags.ABSTRACT.value),
             "non-dismissing callback" to CommentWorld.nativeClasses("First", dismiss = 0),
+            // The stock rows are made with tag 0, which this merged callback keeps open.
+            "merged callback keeping the stock tag open" to CommentWorld.nativeClasses("First", mergedTagKept = 0),
             "missing popup guards" to CommentWorld.nativeClasses("First", guards = false),
             // The selected comment's register is counted back from the list, so a wide value between them moves it.
             "wide renderer parameter" to CommentWorld.nativeClasses("First", wideState = true),
@@ -210,6 +221,7 @@ class CopyCommentHookTest {
     }
 
     private fun builds(bundle: File, label: String) {
+        val USER = FixtureDex.models(bundle).user
         val anchors = (FixtureDex.classesHolding(bundle, COMMENT_SELECT) +
             FixtureDex.classesHolding(bundle, JSON_ROOT_FIELD) +
             FixtureDex.classesHolding(bundle, "CopyText") + FixtureDex.classesHolding(bundle, COMMENT_LEGACY))
@@ -230,8 +242,10 @@ class CopyCommentHookTest {
         assertEquals("fixture raw interfaces: ${raws.map { it.type }}", 1, raws.size)
         val raw = raws.single().type
         val parts = mutableListOf<ClassDef>()
+        val parents = mutableMapOf<String, String>()
         FixtureDex.forEach(bundle) { dex ->
             dex.classes.forEach { type ->
+                type.superclass?.let { parents[type.type] = it }
                 if (raw in type.interfaces || type.methods.any { method ->
                         method.returnType == selected || method.parameters().let {
                             it.size == 5 && it[1] == selected && it[3] == LIST && it[4] == "F"
@@ -239,7 +253,9 @@ class CopyCommentHookTest {
                     }) parts += ImmutableClassDef.of(type)
             }
         }
-        val values = parts.filter { raw in it.interfaces && it.superclass != "Lcom/facebook/pando/TreeJNI;" }.map { it.type }.toSet()
+        // The tree class's superclasses up to Pando's tree: four of them on 458 (LX/01QW; on 386421780).
+        fun chain(type: ClassDef) = generateSequence(type.superclass) { parents[it] }.take(16).toList()
+        val values = parts.filter { raw in it.interfaces && "Lcom/facebook/pando/TreeJNI;" !in chain(it) }.map { it.type }.toSet()
         FixtureDex.forEach(bundle) { dex ->
             dex.classes.forEach { type ->
                 if (type.methods.any { method -> method.name == "unsafeParseFromJson" && "text" in method.strings() &&
@@ -250,6 +266,7 @@ class CopyCommentHookTest {
         }
         val core = (anchors + model + interfaces + raws + makers + parts).distinctBy { it.type }
         val dependencies = core.mapNotNull { it.superclass }.toMutableSet()
+        parts.filter { raw in it.interfaces }.forEach { dependencies += chain(it) }
         for (type in core) for (method in type.methods) for (instruction in method.code()) {
             when (val reference = instruction.reference()) {
                 is MethodReference -> {
@@ -261,7 +278,11 @@ class CopyCommentHookTest {
                 is TypeReference -> dependencies += reference.type
             }
         }
-        val loaded = (core + FixtureDex.classes(bundle, dependencies).values).distinctBy { it.type }
+        // The JSON input's subclasses: 459's base parser tells the current-token accessors apart (LX/08Yi; on 386513489).
+        val inputs = core.flatMap { it.methods }.filter { it.name == "unsafeParseFromJson" }.mapNotNull { it.parameters().singleOrNull() }.toSet()
+        val bases = mutableListOf<ClassDef>()
+        FixtureDex.forEach(bundle) { dex -> dex.classes.forEach { if (it.superclass in inputs) bases += ImmutableClassDef.of(it) } }
+        val loaded = (core + bases + FixtureDex.classes(bundle, dependencies).values).distinctBy { it.type }
         val classes = (loaded + FixtureDex.classes(bundle, CommentWorld.rowConversionTypes(loaded) - loaded.map { it.type }.toSet()).values)
             .distinctBy { it.type }
         val patch = PatchContexts.of(classes + extension())

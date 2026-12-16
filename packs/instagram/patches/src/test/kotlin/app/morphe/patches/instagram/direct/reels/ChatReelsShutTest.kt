@@ -12,6 +12,8 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.direct.history.MessageFields
 import app.morphe.patches.instagram.direct.seen.visualCode
 import app.morphe.patches.instagram.media.resume.PRODUCT_TYPE
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
+import app.morphe.patches.instagram.misc.extension.LIVE_TREE
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -33,6 +35,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 
 /**
  * Don't open reels from chats (#810): the chat's opener asks the extension right after it looks the
@@ -51,6 +54,9 @@ class ChatReelsShutTest {
     private val links = "Lfixture/Links;"
     private val chains = "Lfixture/Chains;"
     private val chain = "Lfixture/Chain;"
+    private val values = "Lfixture/Values;"
+    /** The server's name for a post's product type, which 458's media keeps a field by. */
+    private val productField = "product_type"
     private val string = "Ljava/lang/String;"
     private val final = AccessFlags.PUBLIC.value or AccessFlags.FINAL.value
     private val static = AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value
@@ -148,6 +154,29 @@ class ChatReelsShutTest {
     }
 
     /**
+     * 458's media has no getters: its opener reads the product type name off the object the media
+     * holds its values in, so the bridge reads it through a getter written onto the media for the field
+     * the media's refresh fills from the server's "product_type".
+     */
+    @Test
+    fun aProductTypeHeldBesideTheMediaIsReadThroughAWrittenGetter() {
+        val context = context(heldProduct = true)
+        val found = context.findChatReelOpener(context.findChatReels(), collector())
+        val written = "$HELD_GETTER_PREFIX$productField"
+        assertEquals("$message->media:$MEDIA", "${found.media}")
+        assertEquals("$MEDIA->$written()$string", "${found.product}")
+        context.keepChatReelsShut(found)
+
+        val getter = context.mutableClassDefBy(MEDIA).methods.single { it.name == written }
+        assertTrue("the extension can call it", AccessFlags.PUBLIC.isSet(getter.accessFlags) && !AccessFlags.STATIC.isSet(getter.accessFlags))
+        assertEquals("it reads what the opener reads", listOf("$MEDIA->values:$values", "$values->product:$string"),
+            getter.visualCode().mapNotNull { it.text() })
+        val product = context.mutableClassDefBy(CHAT_REELS).methods.single { it.name == "sharedProduct" }.visualCode()
+        assertEquals(listOf("${found.message}", "${found.media}", "${found.product}"), product.mapNotNull { it.text() }.drop(1))
+        assertEquals("asked of the media", Opcode.INVOKE_VIRTUAL, product.single { it.text() == "${found.product}" }.opcode)
+    }
+
+    /**
      * The opener hands its read of whether the chat's chain was rebuilt for a tap to the extension
      * before its own test, so a tap on a reel you sent that's out of the chain rebuilds it (#979).
      */
@@ -178,6 +207,38 @@ class ChatReelsShutTest {
         assertEquals("a missing chain still skips the read", read + 6, (code[skip] as BuilderOffsetInstruction).target.location.index)
     }
 
+    /**
+     * 459 reads the flag above its test of whether the chain is this screen's and tests the read on
+     * both branches (LX/0IBl;->A01 on 386513489): the hook goes right before the flag's own test, and
+     * the other branch, which rebuilds the chat's collector when the flag is set, keeps Instagram's read.
+     */
+    @Test
+    fun aReadAboveTheScreensTestIsAskedAtTheFlagsTest() {
+        val context = context(chainHoisted = true)
+        val found = context.findChatReelOpener(context.findChatReels(), collector())
+        val flag = findChainRebuild(found)
+        assertEquals("$chain->rebuilt:Z", "$flag")
+        val stock = found.opener.implementation!!.instructions.toList()
+        context.keepChatReelsShut(found)
+        rebuildChainForSentTaps(found, flag)
+
+        val code = found.opener.implementation!!.instructions.toList()
+        assertEquals("added", stock.size + 4 + 2, code.size)
+        assertEquals("asked once", 1, code.count { it.text() == REBUILT })
+        val read = code.indexOfFirst { it.opcode == Opcode.IGET_BOOLEAN }
+        val answer = (code[read] as TwoRegisterInstruction).registerA
+        assertEquals("the screen's test stays right after the read", Opcode.IF_EQZ, code[read + 1].opcode)
+        assertEquals("asked after the screen's test", REBUILT, code[read + 2].text())
+        assertEquals("handed the read", answer, (code[read + 2] as RegisterRangeInstruction).startRegister)
+        assertEquals("its answer replaces the read", answer, (code[read + 3] as OneRegisterInstruction).registerA)
+        assertEquals("Instagram's test follows", Opcode.IF_NEZ, code[read + 4].opcode)
+        assertEquals("on the answer", answer, (code[read + 4] as OneRegisterInstruction).registerA)
+        val other = (code[read + 1] as BuilderOffsetInstruction).target.location.index
+        assertEquals("the other branch tests the read", Opcode.IF_EQZ, code[other].opcode)
+        assertEquals("Instagram's own read", answer, (code[other] as OneRegisterInstruction).registerA)
+        assertEquals("then rebuilds", "$chains->rebuild($chain)V", code[other + 1].text())
+    }
+
     @Test
     fun anOpenerWithoutOneRebuildReadFails() {
         val none = "expected one read in $opener->open of whether the chat's chain was rebuilt for a tap, found"
@@ -186,6 +247,8 @@ class ChatReelsShutTest {
             context(chainReads = 2) to "$none 2",
             context(chainSetsOther = true) to "$none 0",
             context(chainJumped = true) to "something in $opener->open jumps to the test of whether the chat's chain was rebuilt",
+            context(chainHoisted = true, chainJumped = true) to "something in $opener->open jumps to the test of whether the chat's chain was rebuilt",
+            context(chainHoisted = true, chainBetweenReadsFlag = true) to "$none 0",
         )
         for ((context, expected) in cases) {
             PatchContexts.use(context)
@@ -208,6 +271,8 @@ class ChatReelsShutTest {
             context(publicLink = false) to "$card->link can't be read from the extension",
             context(publicFirst = false) to "$cards->first can't be read from the extension",
             context(objectFirst = true, castFirst = false) to none,
+            context(heldProduct = true, heldElsewhere = true) to
+                "$opener->open reads a reel's product type from values.product, not where $MEDIA keeps its $productField",
         )
         for ((context, expected) in cases) {
             PatchContexts.use(context)
@@ -252,32 +317,60 @@ class ChatReelsShutTest {
         chainReads: Int = 1,
         chainJumped: Boolean = false,
         chainSetsOther: Boolean = false,
+        chainHoisted: Boolean = false,
+        chainBetweenReadsFlag: Boolean = false,
+        heldProduct: Boolean = false,
+        heldElsewhere: Boolean = false,
     ) = PatchContexts.of(classes(lookup, product, link, reels, openers, entered, publicLink, publicFirst, objectFirst, castFirst,
-        chainReads, chainJumped, chainSetsOther) + ImmutableClassDef.of(ExtensionDex.classDef(CHAT_REELS)))
+        chainReads, ChainShape(chainJumped, chainSetsOther, chainHoisted, chainBetweenReadsFlag), heldProduct, heldElsewhere) +
+        ImmutableClassDef.of(ExtensionDex.classDef(CHAT_REELS)))
+
+    /**
+     * How the opener reads its chain's rebuilt flag ([chainRead]). [hoisted] is 459's shape, and
+     * [betweenReadsFlag] has the test between the read and the flag's own test read the flag too.
+     */
+    private class ChainShape(val jumped: Boolean, val setsOther: Boolean, val hoisted: Boolean, val betweenReadsFlag: Boolean)
 
     /**
      * Shaped like 457's opener reading its chain's rebuilt flag (07Go.A0F): a static call answers the
      * chat's chain, the flag is read and tested, and a reset handed only the chain comes before the flag
-     * is set on it. [chainJumped] has a jump land on the flag's test, [chainSetsOther] sets another flag.
+     * is set on it. A jumped shape has a jump land on the flag's test, setsOther sets another flag. A
+     * hoisted one is 459's (LX/0IBl;->A01 on 386513489): the read comes before a test of whether the
+     * chain is this screen's, whose other branch tests the read too and rebuilds the collector.
      */
-    private fun chainRead(at: Int, jumped: Boolean, setsOther: Boolean) = """
-        invoke-static {p2}, $chains->of(Ljava/lang/Object;)$chain
-        move-result-object v1
-        const/4 v2, 0x0
-        const/4 v3, 0x1
-        if-eqz v1, ${if (jumped) ":test$at" else ":later$at"}
-        iget-boolean v2, v1, $chain->rebuilt:Z
-        :test$at
-        if-nez v2, :later$at
-        invoke-static {v1}, $chain->reset($chain)V
-        iput-boolean v3, v1, $chain->${if (setsOther) "shown" else "rebuilt"}:Z
-        :later$at
-    """.trimIndent()
+    private fun chainRead(at: Int, shape: ChainShape): String {
+        val read = listOf(
+            "invoke-static {p2}, $chains->of(Ljava/lang/Object;)$chain",
+            "move-result-object v1",
+            "const/4 v2, 0x0",
+            "const/4 v3, 0x1",
+        ) + (if (shape.hoisted) listOf("const/4 v0, 0x1") else emptyList()) + listOf(
+            "if-eqz v1, ${if (shape.jumped) ":test$at" else ":later$at"}",
+            "iget-boolean v2, v1, $chain->rebuilt:Z",
+        )
+        val screen = if (shape.hoisted) listOf("if-eqz ${if (shape.betweenReadsFlag) "v2" else "v0"}, :other$at") else emptyList()
+        val test = listOf(
+            ":test$at",
+            "if-nez v2, :later$at",
+            "invoke-static {v1}, $chain->reset($chain)V",
+            "iput-boolean v3, v1, $chain->${if (shape.setsOther) "shown" else "rebuilt"}:Z",
+        )
+        val other = if (shape.hoisted) {
+            listOf("goto :later$at", ":other$at", "if-eqz v2, :later$at", "invoke-static {v1}, $chains->rebuild($chain)V")
+        } else {
+            emptyList()
+        }
+        return (read + screen + test + other + ":later$at").joinToString("\n")
+    }
 
     /**
      * [objectFirst] makes the first card's pick answer Object, as 456.1's arm64-v8a and x86_64 builds'
      * shared helper does, and [castFirst] casts its answer to the card before the link is read.
      * [chainReads] is how many times the opener reads its chain's rebuilt flag ([chainRead]).
+     * [heldProduct] is 458's media, which has no getters: the opener reads the product type name off
+     * the object the media holds its values in (0Jmg.A01 reads 05uN.A09's A7e on 386421780), and the
+     * media's refresh copies it there from the server's tree. [heldElsewhere] has that refresh keep
+     * the name in another field than the one the opener reads.
      */
     private fun classes(
         lookup: Boolean,
@@ -291,10 +384,16 @@ class ChatReelsShutTest {
         objectFirst: Boolean,
         castFirst: Boolean,
         chainReads: Int,
-        chainJumped: Boolean,
-        chainSetsOther: Boolean,
+        chainShape: ChainShape,
+        heldProduct: Boolean,
+        heldElsewhere: Boolean,
     ): List<ClassDef> {
         val picked = if (objectFirst) "Ljava/lang/Object;" else card
+        val named = if (heldProduct) {
+            "iget-object v2, v2, $MEDIA->values:$values\niget-object v2, v2, $values->product:$string"
+        } else {
+            "invoke-virtual {v2}, $MEDIA->productName()$string\nmove-result-object v2"
+        }
         val test = method(
             gates, "chain", listOf(session), "Z", 3, final,
             """
@@ -308,7 +407,7 @@ class ChatReelsShutTest {
             """.trimIndent(),
         )
         val finds = if (lookup) "invoke-virtual {p2, v1}, $store->find($string)$wrapper" else "invoke-virtual {p2, v1}, $store->find($string)$message"
-        val chained = List(chainReads) { chainRead(it, chainJumped, chainSetsOther) }.joinToString("\n")
+        val chained = List(chainReads) { chainRead(it, chainShape) }.joinToString("\n")
         val body = """
             $chained
             const/4 v0, 0x0
@@ -331,8 +430,7 @@ class ChatReelsShutTest {
             if-eqz v1, :out
             iget-object v2, v1, $message->media:$MEDIA
             if-eqz v2, :cards
-            invoke-virtual {v2}, $MEDIA->productName()$string
-            move-result-object v2
+            $named
             if-eqz v2, :cards
             invoke-static {v2}, $links->productType($string)${if (product) PRODUCT_TYPE else "Ljava/lang/Object;"}
             move-result-object v2
@@ -364,12 +462,33 @@ class ChatReelsShutTest {
         )
         val linkFlags = if (publicLink) final else AccessFlags.PRIVATE.value or AccessFlags.FINAL.value
         val firstFlags = if (publicFirst) static else AccessFlags.PRIVATE.value or AccessFlags.STATIC.value
+        val refresh = method(
+            MEDIA, "refresh", listOf(MEDIA, "[I"), "V", 3, static,
+            """
+                iget-object v2, p0, $MEDIA->values:$values
+                iget-object v1, p0, $MEDIA->tree:$LIVE_TREE
+                const v0, ${productField.hashCode()}
+                invoke-virtual {v1, v0}, $LIVE_TREE->getOptionalStringValueByHashCode(I)$string
+                move-result-object v0
+                iput-object v0, v2, $values->${if (heldElsewhere) "other" else "product"}:$string
+                return-void
+            """.trimIndent(),
+        )
+        val mediaClass = if (heldProduct) {
+            classDef(MEDIA, listOf(refresh), listOf(ImmutableField(MEDIA, "values", values, final, null, null, null),
+                ImmutableField(MEDIA, "tree", LIVE_TREE, final, null, null, null)))
+        } else {
+            classDef(MEDIA, listOf(method(MEDIA, "productName", emptyList(), string, 1, final, "const/4 v0, 0x0\nreturn-object v0")))
+        }
+        val valuesClass = classDef(values, emptyList(), listOf(ImmutableField(values, "product", string, AccessFlags.PUBLIC.value, null, null, null),
+            ImmutableField(values, "other", string, AccessFlags.PUBLIC.value, null, null, null)))
         return listOf(
             classDef(gates, listOf(test)),
             classDef(opener, opening),
             classDef(wrapper, emptyList(), listOf(ImmutableField(wrapper, "message", message, final, null, null, null))),
             messageClass,
-            classDef(MEDIA, listOf(method(MEDIA, "productName", emptyList(), string, 1, final, "const/4 v0, 0x0\nreturn-object v0"))),
+            mediaClass,
+            valuesClass,
             classDef(cards, listOf(method(cards, "first", listOf("Ljava/util/List;"), picked, 1, firstFlags, "const/4 v0, 0x0\nreturn-object v0"))),
             classDef(card, emptyList(), listOf(ImmutableField(card, "link", string, linkFlags, null, null, null))),
         )

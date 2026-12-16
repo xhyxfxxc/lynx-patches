@@ -10,10 +10,13 @@ import app.morphe.PatchContexts
 import app.morphe.patches.instagram.FixtureDex
 import app.morphe.patches.instagram.NeutralNativePath
 import app.morphe.patches.instagram.download.INSTAGRAM_MEDIA
+import app.morphe.patches.instagram.misc.extension.HELD_GETTER_PREFIX
+import app.morphe.patches.instagram.misc.extension.heldFieldIn
 import app.morphe.patches.instagram.misc.extension.loadsString
 import app.morphe.patches.instagram.misc.extension.parameterRegisterNumber
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
+import app.morphe.util.isA
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -98,6 +101,7 @@ class ReelFillHookTest {
     fun eachDeclaredBuildNarrowsAReelToItsShape() = eachDeclaredBundle(::narrowsTheReel)
 
     private fun narrowsTheReel(bundle: File, label: String) {
+        val POST_TYPE = FixtureDex.models(bundle).media
         val loading = FixtureDex.classesLoading(bundle, REEL_BIND_TRACE)
         val posts = FixtureDex.classes(bundle, setOf(POST_TYPE)).values
         val context = PatchContexts.of(FixtureDex.withStringPools(bundle, (loading + posts).distinctBy { it.type }))
@@ -118,10 +122,13 @@ class ReelFillHookTest {
         val copied = (store - 1 downTo 0).first { (before[it] as? OneRegisterInstruction)?.registerA == stored }
         assertEquals("$label: the video's width copied in", Opcode.MOVE_FROM16, before[copied].opcode)
         val width = (before[copied] as TwoRegisterInstruction).registerB
-        fun getter(size: String) = posts.single().methods.single {
+        // 458 keeps the sizes in Media's holder with no getter naming them, so the patch writes Media one for each.
+        fun getter(size: String): String = posts.single().methods.singleOrNull {
             !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/Integer;" &&
                 it.code().firstOrNull()?.string() == size
-        }.toReference().toString()
+        }?.toReference()?.toString() ?: "$POST_TYPE->$HELD_GETTER_PREFIX$size()Ljava/lang/Integer;".also {
+            assertTrue("$label: Media names $size in a getter or holds it", heldFieldIn(posts.single(), size) != null)
+        }
         val postWidth = getter("original_width")
         val postHeight = getter("original_height")
         val self = bind.implementation!!.registerCount - 1 - bind.parameterTypes.size
@@ -204,6 +211,7 @@ class ReelFillHookTest {
     fun eachDeclaredBuildHandsTheReelCoverOver() = eachDeclaredBundle(::handsTheCoverOver)
 
     private fun handsTheCoverOver(bundle: File, label: String) {
+        val POST_TYPE = FixtureDex.models(bundle).media
         val loading = FixtureDex.classesLoading(bundle, REEL_BIND_TRACE)
         fun binderIn(context: app.morphe.patcher.patch.BytecodePatchContext) =
             loading.map { it.type }.toSet().flatMap { context.mutableClassDefBy(it).methods }.single { context.loadsString(it, REEL_BIND_TRACE) }
@@ -356,6 +364,18 @@ class ReelFillHookTest {
         assertEquals("$label: only the two checks ask", setOf(tall, sized).map { it.toString() }.toSet(), hooked.map { it.toString() }.toSet())
     }
 
+    /** [types] and every app class they extend or implement, read from [bundle]. */
+    private fun ancestry(bundle: File, types: Set<String>): List<ClassDef> {
+        val found = mutableMapOf<String, ClassDef>()
+        var next = types
+        while (next.isNotEmpty()) {
+            val read = FixtureDex.classes(bundle, next)
+            found += read
+            next = read.values.flatMap { listOfNotNull(it.superclass) + it.interfaces }.filter { it.startsWith("LX/") && it !in found }.toSet()
+        }
+        return found.values.toList()
+    }
+
     /**
      * #618: the story binder asks first, with its holder and whether the story has a sticker in the
      * list Instagram's own shared-reel check reads, which a reshared post is in too, and a yes lays
@@ -374,13 +394,42 @@ class ReelFillHookTest {
     private fun laysStoriesOutAsTheyBind(bundle: File, label: String) {
         val loading = FixtureDex.classesLoading(bundle, STORY_ASPECT_RATIO) + FixtureDex.classesLoading(bundle, STORY_BIND_MEDIA)
         val models = FixtureDex.classes(bundle, setOf(STORY_REEL_ITEM, REEL_PRODUCT_TYPE)).values
-        val context = PatchContexts.of(FixtureDex.withStringPools(bundle, (loading + models).distinctBy { it.type }))
+        // The finder checks the binder's holder is the layout's holder type (0Hj1 extends 0U64, which
+        // implements 0Rjk, on 458's 386421780), so the slice carries the binders' parameter ancestry.
+        val ancestry = ancestry(bundle, loading.flatMap { it.methods }
+            .filter { method -> method.parameterTypes.any { it.toString() == STORY_REEL_ITEM } }
+            .flatMap { method -> method.parameterTypes.map(Any::toString) }.filter { it.startsWith("LX/") }.toSet())
+        // From 459 the shared-reel check is a static method of another class taking the story, asking a
+        // static helper of a third for the stickers, so the slice carries both.
+        val outlined = FixtureDex.methodsWhere(bundle, { dex -> dex.stringSection.any { it == STORY_REEL_ITEM } }) { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
+                method.parameterTypes.map(CharSequence::toString) == listOf(STORY_REEL_ITEM) &&
+                method.implementation?.instructions?.any {
+                    it.opcode == Opcode.SGET_OBJECT && (it as ReferenceInstruction).reference.toString().startsWith("$REEL_PRODUCT_TYPE->")
+                } == true
+        }
+        val helpers = outlined.flatMap { it.implementation!!.instructions }
+            .mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf { call -> call.returnType == "Ljava/util/List;" } }
+            .map { it.definingClass }
+        val checks = FixtureDex.classes(bundle, (outlined.map { it.definingClass } + helpers).toSet()).values
+        // The helper takes the story as an interface ReelItem reaches through another (0Vol through 0RFA on 386513489).
+        val storyAncestry = ancestry(bundle, setOf(STORY_REEL_ITEM))
+        val context = PatchContexts.of(
+            FixtureDex.withStringPools(bundle, (loading + models + ancestry + checks + storyAncestry).distinctBy { it.type }),
+        )
         val layout = context.findStoryLayout()
         val found = context.findStoryBinder(layout)
         val stickers = context.findSharedPostStickers()
-        assertEquals("$label: the story's own sticker list", STORY_REEL_ITEM, stickers.list.definingClass)
+        val listParameters = stickers.list.parameterTypes.map(CharSequence::toString)
+        if (stickers.static) {
+            assertEquals("$label: the kind, then the story", 2, listParameters.size)
+            assertTrue("$label: the story is a ${listParameters[1]}", context.isA(STORY_REEL_ITEM, listParameters[1]))
+        } else {
+            assertEquals("$label: the story's own sticker list", STORY_REEL_ITEM, stickers.list.definingClass)
+            assertEquals("$label: of one kind", 1, listParameters.size)
+        }
         assertEquals("$label: a list", "Ljava/util/List;", stickers.list.returnType)
-        assertEquals("$label: of one kind", listOf(stickers.kind.type), stickers.list.parameterTypes.map(CharSequence::toString))
+        assertEquals("$label: of one kind", stickers.kind.type, listParameters[0])
         assertEquals("$label: the kind is a constant of its own type", stickers.kind.type, stickers.kind.definingClass)
         fun MethodReference.same(method: Method) = method.name == name &&
             method.parameterTypes.map(CharSequence::toString) == parameterTypes.map(CharSequence::toString)
@@ -425,9 +474,10 @@ class ReelFillHookTest {
         assertEquals("$bind: the kind of sticker", Opcode.SGET_OBJECT, code[3].opcode)
         assertEquals("$bind: that shares a post", stickers.kind.toString(), code[3].referenceText())
         assertEquals("$bind: in the second local", 1, (code[3] as OneRegisterInstruction).registerA)
-        assertEquals("$bind: an invoke-virtual", Opcode.INVOKE_VIRTUAL, code[4].opcode)
+        assertEquals("$bind: an invoke as the check makes it", if (stickers.static) Opcode.INVOKE_STATIC else Opcode.INVOKE_VIRTUAL, code[4].opcode)
         assertEquals("$bind: of the story's sticker list", stickers.list.toString(), code[4].referenceText())
-        assertEquals("$bind: on the story and the kind", listOf(0, 1), (code[4] as FiveRegisterInstruction).arguments())
+        assertEquals("$bind: on the story and the kind, in the list's order", if (stickers.static) listOf(1, 0) else listOf(0, 1),
+            (code[4] as FiveRegisterInstruction).arguments())
         assertEquals("$bind: the stickers", Opcode.MOVE_RESULT_OBJECT, code[5].opcode)
         assertEquals("$bind: in the second local", 1, (code[5] as OneRegisterInstruction).registerA)
         assertEquals("$bind: one look at them", 1, code.count { it.referenceText() == SHARES_POST_HOOK })
@@ -500,7 +550,7 @@ class ReelFillHookTest {
         }
         refused("reads 0 sticker lists", ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, CLIPS_FIELD),
             ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN, 0))
-        refused("doesn't ask the story for one kind of sticker",
+        refused("doesn't ask for the story's stickers of one kind",
             ImmutableInstruction11n(Opcode.CONST_4, 0, 0),
             ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 2, 2, 0, 0, 0, 0, list),
             ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
@@ -518,8 +568,48 @@ class ReelFillHookTest {
         assertEquals("of that kind", kind.toString(), found.kind.toString())
     }
 
+    /**
+     * #618 from 459: the shared-reel check is a static method of another class taking the story, and
+     * it gets the stickers from a static helper taking the kind and then something the story is. The
+     * binder calls that helper the same way. A helper the binder can't call stops the patch.
+     */
+    @Test
+    fun anOutlinedSharedReelCheckAsksAStaticHelper() {
+        val kind = ImmutableFieldReference(STICKER_KIND, "media", STICKER_KIND)
+        val stickered = "Lfixture/Stickered;"
+        val helperType = "Lfixture/Stickers;"
+        val list = ImmutableMethodReference(helperType, "of", listOf(STICKER_KIND, stickered), "Ljava/util/List;")
+        fun helper(access: Int) = ImmutableClassDef(helperType, access, "Ljava/lang/Object;", null, null, null, null,
+            listOf(ImmutableMethod(helperType, "of",
+                listOf(ImmutableMethodParameter(STICKER_KIND, null, null), ImmutableMethodParameter(stickered, null, null)),
+                "Ljava/util/List;", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null,
+                ImmutableMethodImplementation(3, listOf(ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN_OBJECT, 0)), null, null))))
+        val checks = ImmutableClassDef("Lfixture/Checks;", AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;",
+            null, null, null, null, listOf(ImmutableMethod("Lfixture/Checks;", "A0C", listOf(ImmutableMethodParameter(STORY_REEL_ITEM, null, null)), "Z",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.FINAL.value, null, null,
+                ImmutableMethodImplementation(3, listOf(
+                    ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, kind),
+                    ImmutableInstruction35c(Opcode.INVOKE_STATIC, 2, 0, 2, 0, 0, 0, list),
+                    ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
+                    ImmutableInstruction21c(Opcode.SGET_OBJECT, 0, CLIPS_FIELD),
+                    ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN, 0),
+                ), null, null))))
+        // The story's own boolean no longer reads CLIPS.
+        val story = storyModels(ImmutableInstruction11n(Opcode.CONST_4, 0, 0), ImmutableInstruction11x(Opcode.RETURN, 0), interfaces = listOf(stickered))
+
+        val found = PatchContexts.of(story + checks + helper(AccessFlags.PUBLIC.value)).findSharedPostStickers()
+        assertTrue("a static helper", found.static)
+        assertEquals("the helper", list.toString(), found.list.toString())
+        assertEquals("of that kind", kind.toString(), found.kind.toString())
+
+        val refusal = assertThrows(PatchException::class.java) {
+            PatchContexts.of(story + checks + helper(AccessFlags.FINAL.value)).findSharedPostStickers()
+        }
+        assertTrue(refusal.message, refusal.message!!.contains("can't be called from the story binder"))
+    }
+
     /** ProductType naming CLIPS, and a story whose one no-argument check reads it with [check] on three registers. */
-    private fun storyModels(vararg check: Instruction): List<ClassDef> {
+    private fun storyModels(vararg check: Instruction, interfaces: List<String>? = null): List<ClassDef> {
         val productType = ImmutableClassDef(REEL_PRODUCT_TYPE, AccessFlags.PUBLIC.value, "Ljava/lang/Enum;", null, null, null, null,
             listOf(ImmutableMethod(REEL_PRODUCT_TYPE, "<clinit>", emptyList<ImmutableMethodParameter>(), "V",
                 AccessFlags.STATIC.value or AccessFlags.CONSTRUCTOR.value, null, null,
@@ -529,7 +619,7 @@ class ReelFillHookTest {
                     ImmutableInstruction10x(Opcode.RETURN_VOID),
                 ), null, null))))
         val story = ImmutableClassDef(STORY_REEL_ITEM, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;",
-            null, null, null, null, listOf(ImmutableMethod(STORY_REEL_ITEM, "A0w", emptyList<ImmutableMethodParameter>(), "Z",
+            interfaces, null, null, null, listOf(ImmutableMethod(STORY_REEL_ITEM, "A0w", emptyList<ImmutableMethodParameter>(), "Z",
                 AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, null, null,
                 ImmutableMethodImplementation(3, check.toList(), null, null))))
         return listOf(productType, story)

@@ -8,7 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.instagram.FixtureDex
-import app.morphe.patches.instagram.download.MEDIA
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 import app.morphe.patches.instagram.reels.cleanup.SAVE_BUTTON
 import app.morphe.patches.instagram.reels.cleanup.SAVE_COUNT
 import app.morphe.patches.instagram.reels.cleanup.UFI_ID
@@ -63,11 +63,12 @@ class ReelDownloadButtonHookTest {
         val versions = AppCompatibilities.instagram().single().targets.mapNotNull { it.version }.toSet()
         val bundles = versions.flatMap { version -> Fixtures.files { it.extension == "apks" && it.name.contains("-$version-") } } +
             Fixtures.otherBuilds()
-        assertTrue("two builds of the declared version", bundles.size >= 2)
+        assertEquals("every build of ${Fixtures.VERSION}", Fixtures.BUILDS, bundles.size)
         for (bundle in bundles) check(bundle, if (bundle.extension == "apks") bundle.name else bundle.parentFile.name)
     }
 
     private fun check(bundle: File, name: String) {
+        val MEDIA = FixtureDex.models(bundle).media
         // Every class of the build loading the column's id or a name its parts load, with the string
         // pools they ask, so the hook's one-of checks see the whole app.
         val sliced = FixtureDex.classesLoadingAny(bundle, setOf(SAVE_BUTTON, SAVE_COUNT, SHARE_BUTTON, MORE_BUTTON)) { classDef ->
@@ -101,9 +102,10 @@ class ReelDownloadButtonHookTest {
         // margin the column hands it (8dp). More sets its top, slot 5 of the same style, to
         // clips_viewer_media_info_ufi_button_side_margin (minus 8dp), and to none while the column's
         // state answers a share count. Save goes over Share first, then past the share count over More.
+        // The dimension is 0x7f070109 in all three 459 builds (aapt2), 0x7f070108 on 458.
         assertEquals("$name: Save's margin is its bottom", 7 to 9, site.marginSlot to site.marginSlots)
         assertEquals("$name: More's margin is its top, of the same style", 5, site.moreTopSlot)
-        assertEquals("$name: More's top is the side margin dimension", 0x7f070108, site.moreTop)
+        assertEquals("$name: More's top is the side margin dimension", 0x7f070109, site.moreTop)
         assertEquals("$name: the share count is the column state's", site.state.type, site.shareCount.definingClass)
         assertTrue("$name: and answers a count", site.countType.startsWith("L") && site.countType != site.shareCount.returnType)
         assertEquals("$name: the first Save goes over Share, the second over More", listOf(false, true),

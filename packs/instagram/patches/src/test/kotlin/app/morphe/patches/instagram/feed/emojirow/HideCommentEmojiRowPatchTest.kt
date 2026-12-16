@@ -25,6 +25,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -138,7 +139,8 @@ class HideCommentEmojiRowPatchTest {
      * method reading the component's list field or one such a method calls. The hook goes right
      * before the if-nez that takes the composable's way past the strip, and the list it checks is
      * then handed to the strip's static call. Before, only the component's check was answered, so a
-     * Compose sheet kept its strip with the switch on.
+     * Compose sheet kept its strip with the switch on. 459's composable sets a "draw the strip" flag
+     * from the check instead and hands that on, so the hook goes before its if-eqz.
      */
     @Test
     fun eachBuildSkipsTheComposedStripToo() {
@@ -188,22 +190,47 @@ class HideCommentEmojiRowPatchTest {
             val code = composed.code()
             assertEquals("$label: one hook", 1, code.count { it.referenceText() == HIDES_EMOJI_ROW })
             val call = code.indexOfFirst { it.referenceText() == HIDES_EMOJI_ROW }
-            val answer = (code[call - 1] as OneRegisterInstruction).registerA
-            assertEquals("$label: the emoji check", "Ljava/util/List;->isEmpty()Z", code[call - 2].referenceText())
-            assertEquals("$label: its answer", Opcode.MOVE_RESULT, code[call - 1].opcode)
+            // 459's composable (0DfA.A01 on 386513489) turns the answer into a "draw the strip" flag:
+            // isEmpty, its answer, const F 1, the hook, if-eqz over const F 0. 458's branches on it.
+            val flagged = code[call - 1].opcode != Opcode.MOVE_RESULT
+            val check = if (flagged) call - 3 else call - 2
+            val answer = (code[check + 1] as OneRegisterInstruction).registerA
+            assertEquals("$label: the emoji check", "Ljava/util/List;->isEmpty()Z", code[check].referenceText())
+            assertEquals("$label: its answer", Opcode.MOVE_RESULT, code[check + 1].opcode)
             assertEquals("$label: the call", Opcode.INVOKE_STATIC_RANGE, code[call].opcode)
             assertEquals("$label: what it's handed", answer, (code[call] as RegisterRangeInstruction).startRegister)
             assertEquals("$label: one register", 1, (code[call] as RegisterRangeInstruction).registerCount)
             assertEquals("$label: the answer", Opcode.MOVE_RESULT, code[call + 1].opcode)
             assertEquals("$label: the answer's register", answer, (code[call + 1] as OneRegisterInstruction).registerA)
-            assertEquals("$label: the way past the strip", Opcode.IF_NEZ, code[call + 2].opcode)
+            assertEquals("$label: the way past the strip", if (flagged) Opcode.IF_EQZ else Opcode.IF_NEZ, code[call + 2].opcode)
             assertEquals("$label: what it tests", answer, (code[call + 2] as OneRegisterInstruction).registerA)
-            val list = (code[call - 2] as FiveRegisterInstruction).registerC
-            val strip = (call + 3 until minOf(code.size, call + 27)).firstOrNull { at ->
-                val step = code[at]
-                (step.opcode == Opcode.INVOKE_STATIC || step.opcode == Opcode.INVOKE_STATIC_RANGE) && list in step.handed()
+            // 458's composable checks the list with an invoke-interface/range from a high register, then
+            // moves it to a low one for the strip's call (0Dj9.A00 on 386421780: v39, then v1). 459's
+            // hands the flag on instead, its "no strip" value set right after the branch.
+            val handed = if (flagged) {
+                val flag = (code[call - 1] as OneRegisterInstruction).registerA
+                assertEquals("$label: the flag says draw", 1, (code[call - 1] as NarrowLiteralInstruction).narrowLiteral)
+                assertEquals("$label: no strip without emoji", listOf(flag, 0),
+                    listOf((code[call + 3] as OneRegisterInstruction).registerA, (code[call + 3] as NarrowLiteralInstruction).narrowLiteral))
+                assertEquals("$label: the if-eqz lands past the no-strip value", call + 4, code.indexOfTarget(call + 2))
+                flag
+            } else {
+                code[check].handed().first()
             }
-            assertTrue("$label: the list it checks goes to the strip's call", strip != null)
+            val values = mutableSetOf(handed)
+            var strip: Int? = null
+            for (at in call + 3 until minOf(code.size, call + 32)) {
+                val step = code[at]
+                if ((step.opcode == Opcode.INVOKE_STATIC || step.opcode == Opcode.INVOKE_STATIC_RANGE) && step.handed().any { it in values }) {
+                    strip = at
+                    break
+                }
+                if (step.opcode in MOVES) {
+                    val move = step as TwoRegisterInstruction
+                    if (move.registerB in values) values += move.registerA else values -= move.registerA
+                }
+            }
+            assertTrue("$label: what it checks goes to the strip's call", strip != null)
             val targets = composed.jumpTargets()
             assertFalse("$label: a jump lands in or skips the call", call in targets || call + 1 in targets || call + 2 in targets)
         }
@@ -235,6 +262,14 @@ class HideCommentEmojiRowPatchTest {
 
     private fun MutableMethod.jumpTargets(): Set<Int> =
         implementation!!.instructions.filterIsInstance<BuilderOffsetInstruction>().map { it.target.location.index }.toSet()
+
+    /** Where the patched branch at [at] lands, read off the builder's label. */
+    private fun List<Instruction>.indexOfTarget(at: Int): Int = (this[at] as BuilderOffsetInstruction).target.location.index
+
+    private val MOVES = setOf(
+        Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16,
+        Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16,
+    )
 
     private fun Instruction.referenceText(): String? = ((this as? ReferenceInstruction)?.reference as? MethodReference)?.toString()
 

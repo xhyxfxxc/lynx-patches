@@ -146,7 +146,8 @@ internal fun BytecodePatchContext.reelRowAdder(patch: String): Method {
 /**
  * Instagram's check of whether a reel's owner lets other people download it: the method of the
  * download flow's own class, the flow being the one method asking [ELIGIBILITY_PATH], that the flow
- * calls with a post and the session and that answers a boolean.
+ * calls with a post and the session and that answers a boolean. It's an instance method: 459 moved a
+ * static check of the post's tree and the session into the same class, and the check calls it.
  */
 internal fun BytecodePatchContext.downloadCheck(patch: String): Method {
     val flow = onlyLoaderOf(ELIGIBILITY_PATH, patch, "download flow")
@@ -154,7 +155,7 @@ internal fun BytecodePatchContext.downloadCheck(patch: String): Method {
     val checks = classDefBy(flow.definingClass).methods.filter { method ->
         val takes = method.parameterTypes.map(Any::toString)
         method.returnType == "Z" && takes.size == 2 && USER_SESSION in takes && takes.all { it.startsWith("L") } &&
-            asked.any { it.isOf(method) }
+            !AccessFlags.STATIC.isSet(method.accessFlags) && asked.any { it.isOf(method) }
     }
     return checks.singleOrNull() ?: throw PatchException(
         "$patch: expected ${flow.definingClass}->${flow.name}, the download flow, to ask one check of its class taking " +
@@ -213,6 +214,12 @@ internal fun BytecodePatchContext.reducedMenuList(patch: String): Method {
  * a reel's song opens (#741), which saves the whole song ([addSongPageDownloadWhereItFits]). A build
  * whose page differs keeps the rest, with a warning.
  *
+ * Another switch puts Don't suggest posts from this account above Not interested in the menu
+ * (#1077). A tap does Not interested, and the sheet of questions that follows is answered with
+ * Instagram's own option about the reel's account, through the sheet's own pick handler, instead
+ * of showing ([addDontSuggestWhereItFits]). A build whose sheet differs keeps the rest, with a
+ * warning.
+ *
  * Everything is found before anything changes, so a build that differs stops the patch naming
  * what it couldn't find, and nothing is half done.
  */
@@ -237,6 +244,7 @@ val downloadReelPatch = bytecodePatch(
     execute {
         requireStatusMethod("reelDownload")
         offerDownloadOnEveryReel()
+        addDontSuggestWhereItFits()
         addReelDownloadButtonWhereItFits()
         addSongPageDownloadWhereItFits()
         addMuteButtonToClearMode()
@@ -262,16 +270,18 @@ internal fun BytecodePatchContext.offerDownloadOnEveryReel() {
     }
     val handler = reelMenuHandler(PATCH)
     val eligible = downloadCheck(PATCH)
-    if (AccessFlags.STATIC.isSet(handler.accessFlags) || handler.parameterTypes.map(Any::toString) != listOf(OPTION) ||
+    // 458 hands the handler one more object after the option (0AF9.A0g(Option, 0nwp)), 459 two
+    // (0BsQ.A0h(Option, 0krE, 0aod) on 386513489); the hooks read only p0 and p1, the option.
+    if (AccessFlags.STATIC.isSet(handler.accessFlags) || handler.parameterTypes.firstOrNull()?.toString() != OPTION ||
         handler.returnType != "V"
     ) {
-        throw PatchException("$PATCH: ${handler.definingClass}->${handler.name}, the menu's handler, doesn't take one option")
+        throw PatchException("$PATCH: ${handler.definingClass}->${handler.name}, the menu's handler, doesn't take the option first")
     }
     val helper = handler.definingClass
     val adder = reelRowAdder(PATCH)
     val builders = loaders.filter { it.calls(eligible) && it.buildsReelMenu(helper, eligible) }
     if (builders.isEmpty()) throw PatchException("$PATCH: no builder of the reel menu adds Download after the download check")
-    val gates = builders.associateWith { it.downloadGates(eligible, handsToRows(it, adder)) }
+    val gates = builders.associateWith { it.downloadGates(eligible, MEDIA, handsToRows(it, adder)) }
     val reduced = reducedMenuList(PATCH)
     val reducedReturns = reduced.optionListReturns()
     val media = mediaRead(helper)
@@ -478,7 +488,7 @@ private fun BytecodePatchContext.mutable(method: Method): MutableMethod =
  * it in for Open in another player alone, when the check's Media argument is in a register the first
  * filter can be handed, apart from the check's answer. Otherwise it gets the plain ones.
  */
-internal fun Method.downloadGates(eligible: Method, rows: Boolean = false): List<Gate> {
+internal fun Method.downloadGates(eligible: Method, media: String, rows: Boolean = false): List<Gate> {
     val code = code()
     val where = "$definingClass->$name"
     val row = code.indices.filter { code[it].opcode == Opcode.SGET_OBJECT && code[it].referenceText() == DOWNLOAD }.singleOrNull()
@@ -486,7 +496,7 @@ internal fun Method.downloadGates(eligible: Method, rows: Boolean = false): List
     val check = code.indices.filter { code[it].calls(eligible) }.singleOrNull()
         ?: throw PatchException("$PATCH: $where doesn't call the download check once")
     if (check > row) throw PatchException("$PATCH: $where calls the download check after adding Download")
-    val media = if (!rows) null else mediaArgument(code, check, eligible)?.takeIf { register ->
+    val media = if (!rows) null else mediaArgument(code, check, eligible, media)?.takeIf { register ->
         val answer = (code.getOrNull(check + 1) as? OneRegisterInstruction)?.registerA
         register <= 15 && answer != null && answer <= 15 && answer != register
     }
@@ -548,11 +558,13 @@ private fun BytecodePatchContext.handsToRows(builder: Method, adder: Method): Bo
 /**
  * The register holding the Media the call at [at] hands [eligible], the download check, or null. The
  * check takes the Media once, or, as on 451, takes no Media and is handed one wrapper that a static
- * (Media) call answering that parameter's type makes just before. The wrapper's Media is used only
- * when nothing writes its register from that call to the check's answer and no jump lands in
- * between, so it still holds the post the check got.
+ * (Media) call answering that parameter's type makes just before. 459 makes the wrapper in place:
+ * a new instance of that type whose constructor takes what a method of the Media answered, a part of
+ * its tree (`LX/06ym;->AH5` into `LX/0cmC;` on 386513489, `LX/08hd;->AMf` into `LX/0i10;` on
+ * 386513438). The wrapper's Media is used only when nothing writes its register from that call to
+ * the check's answer and no jump lands in between, so it still holds the post the check got.
  */
-private fun Method.mediaArgument(code: List<Instruction>, at: Int, eligible: Method): Int? {
+private fun Method.mediaArgument(code: List<Instruction>, at: Int, eligible: Method, media: String): Int? {
     val types = eligible.parameterTypes.map(Any::toString)
     val receiver = if (AccessFlags.STATIC.isSet(eligible.accessFlags)) 0 else 1
     fun argument(index: Int): Int? = when (val call = code[at]) {
@@ -562,17 +574,20 @@ private fun Method.mediaArgument(code: List<Instruction>, at: Int, eligible: Met
         else -> null
     }
     fun slot(index: Int) = receiver + types.take(index).sumOf { if (it == "J" || it == "D") 2 else 1 }
-    if (types.count { it == MEDIA } == 1) return argument(slot(types.indexOf(MEDIA)))
-    if (MEDIA in types) return null
+    if (types.count { it == media } == 1) return argument(slot(types.indexOf(media)))
+    if (media in types) return null
 
     val targets = jumpTargets()
     val made = types.indices.mapNotNull { index ->
         val register = argument(slot(index)) ?: return@mapNotNull null
         val write = (at - 1 downTo 0).firstOrNull { code[it].writes(register) } ?: return@mapNotNull null
+        if (code[write].opcode == Opcode.NEW_INSTANCE) {
+            return@mapNotNull treeWrapperMedia(code, write, at, register, types[index], media, targets)
+        }
         val wrap = code.getOrNull(write - 1) ?: return@mapNotNull null
         val made = (wrap as? ReferenceInstruction)?.reference as? MethodReference
         if (code[write].opcode != Opcode.MOVE_RESULT_OBJECT || wrap.opcode !in STATIC_CALLS || made == null ||
-            made.returnType != types[index] || made.parameterTypes.map(Any::toString) != listOf(MEDIA)
+            made.returnType != types[index] || made.parameterTypes.map(Any::toString) != listOf(media)
         ) {
             return@mapNotNull null
         }
@@ -585,6 +600,38 @@ private fun Method.mediaArgument(code: List<Instruction>, at: Int, eligible: Met
         media.takeIf { span.none { code[it].writes(media) } && span.none { it in targets } }
     }
     return made.singleOrNull()
+}
+
+/**
+ * The Media register behind the wrapper the check at [at] is handed in [register], made in place by
+ * the new-instance at [made] (459): its constructor, the first call after it on [register], takes the
+ * wrapper and one more object, which a method of [media] answered on the Media in a register. Null
+ * unless that register is left alone, and no jump lands, from that call to the check's answer.
+ */
+private fun treeWrapperMedia(
+    code: List<Instruction>, made: Int, at: Int, register: Int, type: String, media: String, targets: Set<Int>,
+): Int? {
+    if ((code[made] as ReferenceInstruction).reference.toString() != type) return null
+    val init = (made + 1 until at).firstOrNull { index ->
+        val called = (code[index] as? ReferenceInstruction)?.reference as? MethodReference
+        called != null && code[index].passes(register)
+    } ?: return null
+    val constructor = (code[init] as ReferenceInstruction).reference as MethodReference
+    if (code[init].opcode != Opcode.INVOKE_DIRECT || constructor.name != "<init>" || constructor.parameterTypes.size != 1) return null
+    val handed = code[init] as? FiveRegisterInstruction ?: return null
+    if (handed.registerCount != 2 || handed.registerC != register) return null
+    val tree = handed.registerD
+    val treeSet = (init - 1 downTo 0).firstOrNull { code[it].writes(tree) } ?: return null
+    val ask = code.getOrNull(treeSet - 1) ?: return null
+    val asked = (ask as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+    if (code[treeSet].opcode != Opcode.MOVE_RESULT_OBJECT || asked.definingClass != media ||
+        (ask.opcode != Opcode.INVOKE_VIRTUAL && ask.opcode != Opcode.INVOKE_INTERFACE)
+    ) {
+        return null
+    }
+    val owner = (ask as FiveRegisterInstruction).registerC
+    val span = treeSet - 1..minOf(at + 1, code.lastIndex)
+    return owner.takeIf { span.none { code[it].writes(owner) } && span.none { it in targets && it != treeSet - 1 } }
 }
 
 /** Whether [this], a call, hands [register] to the method it calls. */

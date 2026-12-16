@@ -33,6 +33,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
 
 /**
  * Reels on Home below the name (#788): the hook is in the extension, and on every build of 456 the
@@ -60,6 +61,7 @@ class HomeReelsBelowNamePatchTest {
         val moves = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16)
         var checked = 0
         for (bundle in bundles()) {
+            val MEDIA = FixtureDex.models(bundle).media
             val name = bundle.name
             val builders = FixtureDex.methodsWhere(bundle, { true }) { method ->
                 method.parameterTypes.firstOrNull()?.toString() == MEDIA && method.returnType.startsWith("L") &&
@@ -85,10 +87,12 @@ class HomeReelsBelowNamePatchTest {
             }
             assertTrue("$name: the builder calls its clamp", clamps.isNotEmpty())
             val answers = clamps.map { (stock[it + 1] as OneRegisterInstruction).registerA }.toSet()
+            // The holder takes (boolean, float) up to 457 and (float, boolean) on 458.
             val holds = stock.filter { call ->
                 val called = call.reference() as? MethodReference
+                val taken = called?.parameterTypes?.map { it.toString() }
                 called?.definingClass == field.definingClass && called.name == "<init>" &&
-                    called.parameterTypes.map { it.toString() } == listOf("Z", "F") && arguments(call).last() in answers
+                    ((taken == listOf("Z", "F") && arguments(call).last() in answers) || (taken == listOf("F", "Z") && arguments(call)[1] in answers))
             }
             assertTrue("$name: the clamp's answer goes into the holder read", holds.isNotEmpty())
 
@@ -108,11 +112,17 @@ class HomeReelsBelowNamePatchTest {
             }
             assertEquals("$name: the constructor takes two floats", 2, floats.size)
             assertEquals("$name: the media's own shape first", floats[0], site.own)
-            val moved = stock[site.at] as TwoRegisterInstruction
-            assertTrue("$name: the site is a move", moved.opcode in moves)
-            assertEquals("$name: of the shape shown", site.shown, moved.registerB)
-            assertTrue("$name: on to the constructor's shape shown",
-                stock.any { it.opcode in moves && (it as TwoRegisterInstruction).registerA == floats[1] && it.registerB == moved.registerA })
+            // The arm64 builds move the shape shown on at the site; 459's 32-bit builds keep it where it was
+            // read and move it into the constructor's register later (v10, then v65, in 386513438's LX/07fr;->A0B).
+            val moved = (stock[site.at] as? TwoRegisterInstruction)?.takeIf { stock[site.at].opcode in moves && it.registerB == site.shown }
+            val carried = moved?.registerA ?: site.shown
+            val handOff = stock.indices.firstOrNull { k ->
+                stock[k].opcode in moves && (stock[k] as TwoRegisterInstruction).let { it.registerA == floats[1] && it.registerB == carried }
+            }
+            assertTrue("$name: on to the constructor's shape shown", handOff != null)
+            if (moved == null) {
+                assertTrue("$name: nothing writes the shape shown before it's handed on", (site.at until handOff!!).none { writes(stock[it], site.shown) })
+            }
             val ownSet = stock.indices.single { writes(stock[it], site.own) }
             assertEquals("$name: the media's own shape is a call's answer", Opcode.MOVE_RESULT, stock[ownSet].opcode)
             assertEquals("$name: a float", "F", (stock[ownSet - 1].reference() as MethodReference).returnType)
@@ -143,7 +153,7 @@ class HomeReelsBelowNamePatchTest {
             assertEquals("$name: with the media's own shape and the module name", listOf(site.shown, own, module), arguments(code[at + 4]))
             assertEquals("$name: and takes its answer back", Opcode.MOVE_RESULT, code[at + 5].opcode)
             assertEquals("$name: in place of the shape shown", site.shown, (code[at + 5] as OneRegisterInstruction).registerA)
-            assertEquals("$name: before Instagram moves it on", moved.registerA, (code[at + 6] as TwoRegisterInstruction).registerA)
+            if (moved != null) assertEquals("$name: before Instagram moves it on", moved.registerA, (code[at + 6] as TwoRegisterInstruction).registerA)
             assertTrue("$name: the borrowed registers are low locals", site.scratch.all { it <= 15 } && site.scratch.distinct().size == 2)
             assertTrue("$name: and neither is the shape shown", site.shown !in site.scratch)
             assertEquals("$name: once", 1, code.count { it.reference()?.toString() == WHOLE_REEL })
@@ -186,7 +196,9 @@ class HomeReelsBelowNamePatchTest {
             val live = feedStock.indices.first { context.stringLoadedAt(feedStock, it) == LIVE_IN_FEED }
             val branch = (live until sites.afterLive).first { feedStock[it].opcode == Opcode.IF_EQZ }
             assertEquals("$name: the live branch ends at the site", sites.afterLive, targetOf(feedStock, branch))
-            assertTrue("$name: the live branch answers yes", (branch until sites.afterLive).any { feedStock[it].opcode == Opcode.RETURN })
+            // In place, or on 459's v7a and x86 builds through a jump to the shared return (LX/02eU;->A0G on 386513438).
+            assertTrue("$name: the live branch answers yes", (branch + 1 until sites.afterLive).any { at ->
+                feedStock[at].opcode == Opcode.RETURN || targetOf(feedStock, at)?.let { feedStock[it].opcode == Opcode.RETURN } == true })
             val stockOnto = feedStock.indices.filter { targetOf(feedStock, it) == sites.afterLive }
             assertTrue("$name: Instagram's own jumps reach the site", stockOnto.isNotEmpty())
 

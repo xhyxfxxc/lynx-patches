@@ -388,15 +388,19 @@ internal const val DEFAULT_ICON = "$ACCENT_THEME->defaultIcon(J)J"
 /** Hands the extension the color a Compose search bar draws the search icon its theme names in (#187). */
 internal const val SEARCH_ICON = "$ACCENT_THEME->searchIcon(J)J"
 
-/** Instagram 457's attr/inlineSearchBarSearchIconResource, the search icon a search bar's theme names, in all four 457 builds (aapt2). */
-internal const val INLINE_SEARCH_ICON = 0x7f04091a
+/**
+ * Instagram 459's attr/inlineSearchBarSearchIconResource, the search icon a search bar's theme names, the same in
+ * all three of its builds (aapt2; 0x7f0408f8 on 458, 0x7f04091a on 457).
+ */
+internal const val INLINE_SEARCH_ICON = 0x7f0408f9
 
 /**
- * Instagram 457's search outline icon, a search bar's own, in all four 457 builds: SearchEditText and
- * SearchController load it too, and it sits between instagram_search_filled_24 and
- * instagram_search_gen_ai_outline_24, though aapt2 names neither it nor the ids beside it.
+ * Instagram 459's search outline icon, a search bar's own: SearchEditText and SearchController load it
+ * too. It's drawable/instagram_search_gen_ai_outline_16, a name only the density split's table carries
+ * (aapt2 on 386513489's split_config.xxhdpi.apk; base.apk names neither it nor the ids beside it);
+ * 0x7f0813ee on 458, 0x7f0812f2 on 457.
  */
-internal const val SEARCH_OUTLINE_ICON = 0x7f0812f2
+internal const val SEARCH_OUTLINE_ICON = 0x7f0813f0
 
 /**
  * Where Compose search bars draw their search icon, your messages' among them (`LX/0O2s;->A07` and its

@@ -36,32 +36,32 @@ internal object AppCompatibilities {
     const val META_ROTATED_SIGNER_SHA256 = "3a10c50c18ba937506c2875e9047be74f8fd8b86fae2ff9feaa50a81fcb4c014"
 
     /** The Instagram build every patch here was applied to and read against. */
-    const val INSTAGRAM_TARGET_VERSION = "457.0.0.55.73"
+    const val INSTAGRAM_TARGET_VERSION = "459.0.0.47.68"
 
     /**
      * The version code of the arm64-v8a build of [INSTAGRAM_TARGET_VERSION]: APKMirror's
-     * (arm64-v8a) (480-640dpi) (Android 9.0+) bundle of that release, the highest arm64 code and
+     * (arm64-v8a) (160-480dpi) (Android 9.0+) bundle of that release, the highest arm64 code and
      * the one the fixtures hold.
      */
-    const val INSTAGRAM_TARGET_VERSION_CODE = 386314341
+    const val INSTAGRAM_TARGET_VERSION_CODE = 386513489
 
     /**
      * Each declared ABI's build of [INSTAGRAM_TARGET_VERSION], with its own version code. Manager
      * is told about every one, so a 32-bit phone is pointed at the armeabi-v7a build rather than
      * the arm64 one, which it can't install (#346).
      *
-     * Instagram ships 457.0.0.55.73 as several builds. The fixture tests read four: arm64 386314297
-     * (480dpi) and 386314341, armeabi-v7a 386314340 and x86_64 386314286. Manager takes one code
-     * per ABI, and each ABI's highest code is declared. APKMirror lists no x86 build of this
-     * version, so none is declared; an x86 device with an arm translator runs the armeabi-v7a build.
+     * APKMirror has three builds of 459.0.0.47.68: arm64-v8a 386513489, armeabi-v7a 386513438 and
+     * x86 386513440 (the last two list Android 8.0 as their floor, which HushGram's own Android 9
+     * floor overrides). The fixture tests read all three. Meta published no x86_64 build of this
+     * version, so none is declared.
      */
-    const val INSTAGRAM_TARGET_VERSION_CODE_ARMEABI_V7A = 386314340
-    const val INSTAGRAM_TARGET_VERSION_CODE_X86_64 = 386314286
+    const val INSTAGRAM_TARGET_VERSION_CODE_ARMEABI_V7A = 386513438
+    const val INSTAGRAM_TARGET_VERSION_CODE_X86 = 386513440
 
     val INSTAGRAM_TARGET_VERSION_CODES = mapOf(
         SupportedAbi.ARM64_V8A to INSTAGRAM_TARGET_VERSION_CODE,
         SupportedAbi.ARMEABI_V7A to INSTAGRAM_TARGET_VERSION_CODE_ARMEABI_V7A,
-        SupportedAbi.X86_64 to INSTAGRAM_TARGET_VERSION_CODE_X86_64,
+        SupportedAbi.X86 to INSTAGRAM_TARGET_VERSION_CODE_X86,
     )
 
     /** Instagram's own floor, Android 9. */

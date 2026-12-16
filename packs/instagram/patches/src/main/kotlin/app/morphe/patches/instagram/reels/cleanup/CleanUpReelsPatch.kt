@@ -87,9 +87,10 @@ private const val PATCH = "Clean up Reels"
  * mode (#277). See ClearMode.kt. Its places are found and checked before any part is hidden, so a
  * build that lacks one changes nothing.
  *
- * Pinch for clear mode answers the server flag behind Instagram's own pinch for clear mode, and
- * hands that pinch's write of the reel's state, which shows nothing, to the handler Keep clear mode
- * on found, so two fingers on a reel turn clear mode on and off. Hide the exit button in clear mode
+ * Pinch for clear mode hands the reel to the extension as the Reels viewer's pinch listener hears
+ * two fingers lift (459 dropped the server flag and the write Instagram's own pinch went through),
+ * and the extension sends it to the handler Keep clear mode on found, so two fingers on a reel turn
+ * clear mode on and off. Hide the exit button in clear mode
  * draws the round button in its corner as nothing that takes no tap (#744). See PinchClearMode.kt.
  * The reel's touch also hands a second finger to the extension, which keeps the list out of the
  * gesture so fingers spreading apart reach the pinch too. See PinchTouch.kt. A
@@ -99,6 +100,12 @@ private const val PATCH = "Clean up Reels"
  * Show view counts on reels adds a reel's play count under its comment count, built by a copy of the
  * comment count's builder that asks the extension for the count (#936). See ReelViewCount.kt. A
  * build where it doesn't fit gets the patch without it, with a warning.
+ *
+ * Start Reels on Following hands the extension Instagram's answer to whether Following was the last
+ * lane picked, where the Reels tab is built, so the tab opens on Following's own source the way
+ * Instagram opens it for an account it remembers picking Following (#1055). It answers yes only once
+ * a tap on Following has shown the account is offered that lane. See FollowingStart.kt. A build
+ * where it doesn't fit gets the patch without it, with a warning.
  *
  * Every part is required: a build where one can't be found once, in the shape its kind has, stops
  * the patch with what's wrong, rather than shipping a switch that quietly does nothing.
@@ -113,7 +120,8 @@ val cleanUpReelsPatch = bytecodePatch(
         "Pinch for clear mode turns clear mode on and off with two fingers, and can hide the button that leaves it. " +
         "Reel buttons in a row moves the buttons beside a reel into a row next to the author's name. " +
         "Show view counts on reels adds how many times a reel was played under its comment count. " +
-        "Starts off. Turn it on in HushGram settings > Reels. Meta can see Show the Friends tab on Reels.",
+        "Start Reels on Following opens the Reels tab on Following. " +
+        "Starts off. Turn it on in HushGram settings > Reels. Meta can see Show the Friends tab on Reels and Start Reels on Following.",
 ) {
     category("Reels")
     dependsOn(settingsPatch)
@@ -137,12 +145,14 @@ val cleanUpReelsPatch = bytecodePatch(
         val authorPhoto = findAuthorPhoto()
         val parts = findReelParts()
         val viewCount = findReelViewCountWhereItFits(parts.ufiParts.getValue(COMMENT_COUNT))
+        val followingStart = findFollowingStartWhereItFits()
         hideReelParts(parts)
         leaveOutAuthorPhoto(authorPhoto)
         hideCameraButton(cameraButton)
         markFriendsTab(friendsTab)
         keepFriendsRow(friendsRow)
         pickFriends(reelsPage, friendPicks, reelsInserts, friendPages)
+        followingStart?.let { startOnFollowing(it) }
         if (clearMode != null) {
             applyClearMode(clearMode)
             clearModeStubs.fill(clearMode)

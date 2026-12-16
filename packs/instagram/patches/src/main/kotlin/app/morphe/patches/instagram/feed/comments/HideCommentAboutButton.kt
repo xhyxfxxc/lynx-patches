@@ -21,6 +21,7 @@ import app.morphe.patches.instagram.misc.comment.reference
 import app.morphe.patches.instagram.misc.comment.refuse
 import app.morphe.patches.instagram.misc.comment.writes
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.instagram.misc.extension.classesCalling
 import app.morphe.patches.instagram.misc.extension.classesLoadingString
 import app.morphe.patches.instagram.misc.extension.jumpTargets
 import app.morphe.patches.instagram.misc.extension.loadsString
@@ -29,6 +30,7 @@ import app.morphe.patches.instagram.misc.extension.stringLoadedAt
 import app.morphe.patches.instagram.share.BUTTON_ROLE
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
@@ -49,10 +51,17 @@ internal const val COMMENT_ABOUT_BUTTON_DISCLOSURE =
 /** The comment sheet's view model, a name Redex keeps. */
 internal const val COMMENT_LIST_VIEW_MODEL = "Lcom/instagram/comments/mvvm/viewmodel/CommentListViewModel;"
 
-/** What Meta's Kotlin data classes extend, a name Redex keeps. */
+/** What Meta's Kotlin data classes extended up to 457, a name Redex kept. 458's data classes extend Object. */
 internal const val DATA_CLASS_SUPER = "Lcom/facebook/kotlin/compilerplugins/dataclassgenerate/superclass/DataClassSuper;"
 
 private fun Method.text() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
+
+/** Whether [this] is shaped like one of Meta's Kotlin data classes: see [commentExplanationTypes]. */
+private fun ClassDef.isDataClass(): Boolean {
+    if (superclass != DATA_CLASS_SUPER && superclass != "Ljava/lang/Object;") return false
+    val declared = methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }.toSet()
+    return declared.containsAll(listOf("equals(Ljava/lang/Object;)Z", "hashCode()I", "toString()Ljava/lang/String;"))
+}
 
 /**
  * The row component that draws the (i), its read of the explanation, and the register it goes into.
@@ -72,7 +81,9 @@ internal class CommentAboutPlan(
 /**
  * The types of what a comment sheet's (i) explains: a data class of two strings, its title and its
  * text, that [COMMENT_LIST_VIEW_MODEL] makes and answers from a method of its own (457's A06, making
- * 0RG7). Empty when the view model is missing or makes no such thing.
+ * 0RG7; 458's A06, making 0RO7). A data class here extends [DATA_CLASS_SUPER] (up to 457) or Object
+ * (458) and declares its own equals, hashCode and toString. Empty when the view model is missing or
+ * makes no such thing.
  */
 internal fun BytecodePatchContext.commentExplanationTypes(): Set<String> {
     val model = classDefByOrNull(COMMENT_LIST_VIEW_MODEL) ?: return emptySet()
@@ -82,7 +93,7 @@ internal fun BytecodePatchContext.commentExplanationTypes(): Set<String> {
         if (!type.startsWith("L") || !made) return@mapNotNullTo null
         val explanation = classDefByOrNull(type) ?: return@mapNotNullTo null
         val fields = explanation.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
-        type.takeIf { explanation.superclass == DATA_CLASS_SUPER && fields.size == 2 && fields.all { it.type == STRING } }
+        type.takeIf { explanation.isDataClass() && fields.size == 2 && fields.all { it.type == STRING } }
     }
 }
 
@@ -107,18 +118,37 @@ private fun explanationReadsIn(method: Method, types: Set<String>): List<Int> {
 }
 
 /**
+ * The methods calling a static one of [loading], the methods loading [BUTTON_ROLE]: 459's Redex
+ * moves a button's description and role into shared static helpers (`LX/0C34;->A0y` on 386513489,
+ * which the (i) row `LX/0Xb6;->A0o` calls), so a row can set the role without loading it.
+ */
+private fun BytecodePatchContext.settingRoleThroughHelpers(loading: List<Method>): List<Method> =
+    loading.filter { AccessFlags.STATIC.isSet(it.accessFlags) }.flatMap { helper ->
+        val parameters = helper.parameterTypes.map(Any::toString)
+        classesCalling(helper.definingClass, helper.name, parameters, helper.returnType).flatMap { it.methods }.filter { method ->
+            method.code().any { instruction ->
+                instruction.call()?.let {
+                    it.definingClass == helper.definingClass && it.name == helper.name && it.returnType == helper.returnType &&
+                        it.parameterTypes.map(Any::toString) == parameters
+                } == true
+            }
+        }
+    }.distinctBy { it.text() }
+
+/**
  * Finds the row above a comment sheet's comments that draws the (i): the one method in the app
  * loading [BUTTON_ROLE] that reads an explanation of a [commentExplanationTypes] type from its own
- * field and tests it, once. The read's next instruction mustn't be a jump target, since the hook
- * goes in right there. Every refusal happens here, before anything changes.
+ * field and tests it, once. Where no method loading the role itself does, the one calling a static
+ * helper that loads it ([settingRoleThroughHelpers]). The read's next instruction mustn't be a jump
+ * target, since the hook goes in right there. Every refusal happens here, before anything changes.
  */
 internal fun BytecodePatchContext.findCommentAbout(): CommentAboutPlan = discovering(ABOUT_PATCH) {
     val types = commentExplanationTypes()
     if (types.isEmpty()) refuse("$COMMENT_LIST_VIEW_MODEL makes no data class of two strings for its (i)")
-    val (row, readAt) = classesLoadingString(BUTTON_ROLE).flatMap { it.methods }
-        .filter { loadsString(it, BUTTON_ROLE) }
-        .mapNotNull { method -> explanationReadsIn(method, types).singleOrNull()?.let { method to it } }
-        .one("row loading \"$BUTTON_ROLE\" that reads and tests the comment sheet's (i) explanation once")
+    val loading = classesLoadingString(BUTTON_ROLE).flatMap { it.methods }.filter { loadsString(it, BUTTON_ROLE) }
+    fun reading(rows: List<Method>) = rows.mapNotNull { method -> explanationReadsIn(method, types).singleOrNull()?.let { method to it } }
+    val (row, readAt) = reading(loading).ifEmpty { reading(settingRoleThroughHelpers(loading)) }
+        .one("row loading \"$BUTTON_ROLE\", itself or through a static helper, that reads and tests the comment sheet's (i) explanation once")
     if (readAt + 1 in row.jumpTargets()) refuse("${row.text()} jumps to right after its read of the (i) explanation")
     val read = row.code()[readAt]
     val field = read.field()!!

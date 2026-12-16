@@ -37,6 +37,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import app.morphe.patches.instagram.misc.extension.modelMedia
 
 internal const val HOME_REELS_STATUS = "homeReelsBelowName"
 internal const val BELOW_NAME = "$EXTENSION_PACKAGE/feed/HomeReelHeader;->belowName(Ljava/lang/String;)Z"
@@ -46,7 +47,7 @@ internal const val WHOLE_REEL = "$EXTENSION_PACKAGE/feed/HomeReelHeader;->wholeR
 internal const val NARROWEST_POST = 0x3f4ccccdL
 
 /** The post the media state builder works on, Instagram's own class name. */
-internal const val MEDIA = "Lcom/instagram/feed/media/Media;"
+internal val BytecodePatchContext.MEDIA: String get() = modelMedia
 
 /** What the feed's full-height test compares a post's kind with before anything else: a live video Instagram recommends. */
 internal const val LIVE_IN_FEED = "recommended_live_in_feed"
@@ -182,9 +183,16 @@ internal fun BytecodePatchContext.afterLiveBranch(code: List<Instruction>): Int?
     if (result.opcode != Opcode.MOVE_RESULT || branch.opcode != Opcode.IF_EQZ) return null
     if ((branch as OneRegisterInstruction).registerA != (result as OneRegisterInstruction).registerA) return null
     val target = targetOf(code, equals + 2) ?: return null
-    if (target <= equals + 2 || (equals + 3 until target).none { code[it].opcode == Opcode.RETURN }) return null
+    if (target <= equals + 2 || (equals + 3 until target).none { answersAt(code, it) }) return null
     return target
 }
+
+/**
+ * A return at [at], or a branch there landing on one: 459's v7a and x86 builds ask an outlined live
+ * check (LX/02eU;->A01 on 386513438) and jump to the method's shared yes.
+ */
+internal fun answersAt(code: List<Instruction>, at: Int): Boolean = code[at].opcode == Opcode.RETURN ||
+    code[at] is OffsetInstruction && targetOf(code, at)?.let { code[it].opcode == Opcode.RETURN } == true
 
 /** The index a branch at [from] lands on. */
 internal fun targetOf(code: List<Instruction>, from: Int): Int? {
@@ -259,8 +267,9 @@ internal class PostShapeSite(
  * The one instance method taking the [MEDIA] first and returning an object that loads [NARROWEST_POST]
  * and calls a private (float, float, int, boolean) float method of its own class, the clamp. It builds
  * the state once, with a constructor taking two floats: the media's own shape, then the shape shown.
- * The shown one comes out of the float field of a (boolean, float) holder, read once and moved on to
- * the register the constructor takes it from. It asks the analytics host one module name.
+ * The shown one comes out of the float field of a (boolean, float) holder, whose constructor takes the
+ * two in either order, read once and moved on to the register the constructor takes it from, right
+ * after the read or later from the register it was read into. It asks the analytics host one module name.
  */
 internal fun BytecodePatchContext.findPostShape(): PostShapeSite {
     val found = classesLoading(NARROWEST_POST).flatMap { it.methods }.filter { method ->
@@ -285,9 +294,11 @@ internal fun BytecodePatchContext.findPostShape(): PostShapeSite {
     val own = start + 1 + types.take(floats[0]).sumOf { it.width() }
     val kept = start + 1 + types.take(floats[1]).sumOf { it.width() }
 
+    // The holder's constructor takes (boolean, float) up to 457 and (float, boolean) on 458.
     val holders = code.mapNotNull { call ->
         call.call()?.takeIf { called ->
-            call.opcode == Opcode.INVOKE_DIRECT && called.name == "<init>" && called.parameterTypes.map { it.toString() } == listOf("Z", "F")
+            call.opcode == Opcode.INVOKE_DIRECT && called.name == "<init>" &&
+                called.parameterTypes.map { it.toString() }.let { it == listOf("Z", "F") || it == listOf("F", "Z") }
         }?.definingClass
     }.toSet()
     val reads = code.indices.filter { at ->
@@ -297,10 +308,15 @@ internal fun BytecodePatchContext.findPostShape(): PostShapeSite {
     val read = reads.singleOrNull() ?: refuse("expected $text to read one (boolean, float) holder's float, found ${reads.size}")
     val shown = (code[read] as TwoRegisterInstruction).registerA
     val at = read + 1
-    val move = code.getOrNull(at) as? TwoRegisterInstruction
-    if (move == null || move.opcode !in FLOAT_MOVES || move.registerB != shown) refuse("$text doesn't move the shape shown on after reading it")
-    val handed = code.any { it.opcode in FLOAT_MOVES && (it as TwoRegisterInstruction).registerA == kept && it.registerB == move.registerA }
-    if (!handed) refuse("$text doesn't hand v${move.registerA} to the constructor's shape shown in v$kept")
+    // The arm64 builds move it on right after the read; 459's 32-bit builds keep it where it was read
+    // and move it into the constructor's register from there (v10, then v65, in 386513438's LX/07fr;->A0B).
+    val move = (code.getOrNull(at) as? TwoRegisterInstruction)?.takeIf { it.opcode in FLOAT_MOVES && it.registerB == shown }
+    val carried = move?.registerA ?: shown
+    val handed = carried == kept || code.indices.any { k ->
+        code[k].opcode in FLOAT_MOVES && (code[k] as TwoRegisterInstruction).registerA == kept && (code[k] as TwoRegisterInstruction).registerB == carried &&
+            (move != null || k > read && (read + 1 until k).none { code[it].writesRegister(shown) })
+    }
+    if (!handed) refuse("$text doesn't hand v$carried to the constructor's shape shown in v$kept")
     if (shown > 15) refuse("$text reads the shape shown into v$shown, past v15")
     if (at in builder.jumpTargets()) refuse("something in $text jumps onto $at")
 

@@ -36,6 +36,7 @@ import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -128,7 +129,9 @@ internal val backgroundPlayServicePatch = resourcePatch {
  * Photos and carousels in the reels window lets those reels past the window's video question: see
  * [addReelsPipStills]. The window binds a picture's reel to no player and lays the picture over it,
  * with a carousel's dots: see [addReelsPipBind]. Its Previous and Next turn a carousel's pages before
- * going to another reel: see [addReelsPipTurns]. Picture in picture for stories makes a window Instagram has none of for stories: see
+ * going to another reel: see [addReelsPipTurns]. Keep reels playing out of the window (#1089) needs no
+ * hook of its own: the release, pause and start hooks hand the extension's ReelsPipExpand the
+ * window's release as it goes. Picture in picture for stories makes a window Instagram has none of for stories: see
  * [keepStoriesInPip]. A screen back from either window has Instagram's map of the window's width
  * emptied, so captions aren't laid out at the window's width afterwards: see [forgetWindowWidths].
  * Each account's feed caption builders, which break the text at the width they were made at, are
@@ -200,7 +203,7 @@ internal class BackgroundPlaySites(
  * The story viewer's own player ([type]), which drives the same engine as IgVideoPlayerImpl but
  * none of its methods: [pause] (String) and [resume] (String, boolean), [start], its static
  * (player, String, boolean, boolean) start, the volume setter [setVolume] (float, int), [engine],
- * its engine field, and [playing], the two engine fields and the no-argument boolean its pause
+ * its engine field, and [playing], the engine fields (none from 458) and the no-argument boolean its pause
  * reads to know whether the video plays. [prepared] is the callback the engine calls once the
  * video is ready, and [parked] the Runnable field it keeps the start in while the player is paused,
  * which the resume runs.
@@ -218,11 +221,22 @@ internal class StoryPlayerSites(
 )
 
 /**
+ * The keys a play calls to reach [playInternal], a key in [player]: playInternal's own and those of
+ * the player's static methods that call it, since 459 outlined the play's call into such a helper.
+ */
+internal fun playInternalCallers(player: ClassDef, playInternal: String): Set<String> =
+    setOf(playInternal) + player.methods.filter { method ->
+        AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
+            method.code().any { it.methodReference()?.key() == playInternal }
+    }.map { it.key() }
+
+/**
  * Finds [BackgroundPlaySites] before anything changes. The player is the class of playInternal.
  * Its pause is the one instance (String) method loading both [FRAGMENT_PAUSED] and
  * [SINGLE_TAP_PAUSED], and its stop the one (String, boolean) loading [UI_THREAD] and
  * [FRAGMENT_PAUSED]. The release is the one other (String) method calling the stop, and the play the
- * one other (String, boolean) calling playInternal and loading [RESUME]. Whether it plays is the one
+ * one other (String, boolean) calling playInternal (itself or through a static helper of the player's)
+ * and loading [RESUME]. Whether it plays is the one
  * no-argument boolean of its own that both the pause and the stop ask, and the volume setter is the
  * (float, int) method clamping the volume with Math.max and Math.min. The engine field is the one of
  * the type the pause hands its reason to. Everything the extension calls or reads from outside the
@@ -244,9 +258,10 @@ internal fun BytecodePatchContext.findBackgroundPlaySites(): BackgroundPlaySites
         method !== pause && method.takes(STRING) && method.returnType == "V" &&
             method.code().any { it.opcode == Opcode.INVOKE_VIRTUAL && it.methodReference()?.key() == stop.key() }
     }
+    val playsInternal = playInternalCallers(playerClass, playInternal.key())
     val play = instance.single("a play (String, boolean) calling playInternal and loading \"$RESUME\"", player) { method ->
         method !== stop && method.takes(STRING, "Z") && method.returnType == "V" && loadsString(method, RESUME) &&
-            method.code().any { it.methodReference()?.key() == playInternal.key() }
+            method.code().any { it.methodReference()?.key() in playsInternal }
     }
     val setVolume = instance.single("a volume setter (float, int) clamping with Math.max and Math.min", player) { method ->
         method.takes("F", "I") && method.returnType == "V" && method.code().mapNotNull { it.methodReference()?.key() }
@@ -306,7 +321,7 @@ internal fun BytecodePatchContext.findBackgroundPlaySites(): BackgroundPlaySites
  * method, its resume the one (String, boolean) loading [FRAGMENT_RESUMED], its start the one static
  * (player, String, boolean, boolean) loading [RESUME] and calling an engine (String, boolean)
  * method, and its volume setter the one (float, int) calling an engine (float) method. Whether it
- * plays is the engine field, two fields and a no-argument boolean its pause reads in a row. Its
+ * plays is the engine field, up to two fields and a no-argument boolean its pause reads in a row. Its
  * prepared callback is the one instance (engine) method that keeps a new runnable whose run()
  * calls the start in a Runnable field of the player, and runs it from there ([parkedStart]).
  */
@@ -406,28 +421,35 @@ private fun Method.insideTry(index: Int): Boolean {
 
 /**
  * The fields and the call the story player's [pause] reads in a row to know whether the video
- * plays: [engine], a field of [engineType], a field of that field's type, and a no-argument
- * boolean of the last one's type, each on what the one before read. Every such read must agree.
+ * plays, starting from [engine], a field of [engineType]: up to two fields, each read off what the
+ * one before read, then a no-argument boolean of the last one's type. Up to 457 the pause walks two
+ * of the engine's fields itself, and from 458 it asks the engine, which walks them. The longest
+ * walk the pause makes is the one taken, and every read that long must agree.
  */
 private fun storyPlaying(pause: Method, engine: String, engineType: String): List<String> {
     val code = pause.code().filter { it.opcode != Opcode.IF_EQZ && it.opcode != Opcode.IF_NEZ }
-    val chains = code.indices.mapNotNull { at ->
+    fun walks(fields: Int) = code.indices.mapNotNull { at ->
         val read = code[at] as? TwoRegisterInstruction ?: return@mapNotNull null
         if (code[at].opcode != Opcode.IGET_OBJECT || code[at].fieldKey() != engine) return@mapNotNull null
-        val first = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.IGET_OBJECT } as? TwoRegisterInstruction ?: return@mapNotNull null
-        val second = code.getOrNull(at + 2)?.takeIf { it.opcode == Opcode.IGET_OBJECT } as? TwoRegisterInstruction ?: return@mapNotNull null
-        val ask = code.getOrNull(at + 3)?.takeIf { it.opcode == Opcode.INVOKE_VIRTUAL } as? FiveRegisterInstruction ?: return@mapNotNull null
-        val outer = first.fieldReference() ?: return@mapNotNull null
-        val inner = second.fieldReference() ?: return@mapNotNull null
+        var holder = read.registerA
+        var holderType = engineType
+        val walked = mutableListOf<String>()
+        for (step in 1..fields) {
+            val next = code.getOrNull(at + step)?.takeIf { it.opcode == Opcode.IGET_OBJECT } as? TwoRegisterInstruction ?: return@mapNotNull null
+            val field = next.fieldReference() ?: return@mapNotNull null
+            if (next.registerB != holder || field.definingClass != holderType) return@mapNotNull null
+            holder = next.registerA
+            holderType = field.type
+            walked += field.key()
+        }
+        val ask = code.getOrNull(at + fields + 1)?.takeIf { it.opcode == Opcode.INVOKE_VIRTUAL } as? FiveRegisterInstruction ?: return@mapNotNull null
         val call = ask.methodReference() ?: return@mapNotNull null
-        val linked = first.registerB == read.registerA && second.registerB == first.registerA && ask.registerC == second.registerA
-        if (!linked || outer.definingClass != engineType || inner.definingClass != outer.type || call.definingClass != inner.type ||
-            call.parameterTypes.isNotEmpty() || call.returnType != "Z"
-        ) {
+        if (ask.registerC != holder || call.definingClass != holderType || call.parameterTypes.isNotEmpty() || call.returnType != "Z") {
             return@mapNotNull null
         }
-        listOf(outer.key(), inner.key(), call.key())
+        walked + call.key()
     }.distinct()
+    val chains = (2 downTo 0).map { walks(it) }.firstOrNull { it.isNotEmpty() } ?: emptyList()
     return chains.singleOrNull()
         ?: throw PatchException("$PATCH: expected the story pause ${pause.key()} to ask its engine one way whether it plays, found ${chains.size}: $chains")
 }
@@ -469,7 +491,8 @@ internal fun BytecodePatchContext.keepPlayingInBackground(sites: BackgroundPlayS
     tellPrepared(story)
 
     val player = sites.player
-    val (outer, inner, asked) = story.playing
+    val asked = story.playing.last()
+    val walk = story.playing.dropLast(1).joinToString("\n") { "iget-object p0, p0, $it\nif-eqz p0, :no" }
     fillStub(
         BACKGROUND_PLAY, "playing", "Z", 2,
         """
@@ -485,10 +508,7 @@ internal fun BytecodePatchContext.keepPlayingInBackground(sites: BackgroundPlayS
             check-cast p0, ${story.type}
             iget-object p0, p0, ${story.engine}
             if-eqz p0, :no
-            iget-object p0, p0, $outer
-            if-eqz p0, :no
-            iget-object p0, p0, $inner
-            if-eqz p0, :no
+            $walk
             invoke-virtual { p0 }, $asked
             move-result v0
             return v0

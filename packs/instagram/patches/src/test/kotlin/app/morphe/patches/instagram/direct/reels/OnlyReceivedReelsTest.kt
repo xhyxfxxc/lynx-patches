@@ -45,6 +45,13 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import app.morphe.patches.instagram.misc.extension.NAMED_MEDIA as MEDIA
+
+/** The conditional branches an opener may put between its read of the chain's flag and the flag's test. */
+private val CONDITIONAL_BRANCHES = setOf(
+    Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE,
+    Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ,
+)
 
 /** Only received reels (#460): the method that registers a chat's messages for the chain asks the extension first. */
 class OnlyReceivedReelsTest {
@@ -184,6 +191,25 @@ class OnlyReceivedReelsTest {
         assertEquals("the message's answer", Opcode.RETURN_OBJECT, bridge[2].opcode)
     }
 
+    /** 458's lookup loads a constant ahead of its read of the chain's list (05WN.A0J on 386421780), and is read the same. */
+    @Test
+    fun aLookupLoadingAConstantAheadOfItsListIsReadToo() {
+        val context = chainContext(lookupBody = "const/4 v4, 0x1\n$lookupCode")
+        val collector = context.findReelCollector(context.findChatReels(), fields)
+        val found = context.findChainLookup(context.findChainFilter(chain, collector), collector)
+        assertEquals("$chain->entries:Ljava/util/List;", "${found.entries}")
+        assertEquals("the list's register", 0, found.list)
+        context.readChainLookups(found)
+        val code = found.lookup.implementation!!.instructions.toList()
+        val returns = code.indices.filter { code[it].opcode == Opcode.RETURN_OBJECT }
+        assertEquals("the returns", listOf(19, 21), returns)
+        for (at in returns) {
+            assertEquals("$at: read right before", CHAIN_LOOKED, code[at - 1].text())
+            val hands = code[at - 1] as FiveRegisterInstruction
+            assertEquals("$at: the answer and the list", listOf((code[at] as OneRegisterInstruction).registerA, found.list), listOf(hands.registerC, hands.registerD))
+        }
+    }
+
     @Test
     fun aChainItCantReadFailsBeforeAnythingChanges() {
         val filterWhere = "$chain->filter"
@@ -232,7 +258,8 @@ class OnlyReceivedReelsTest {
         val lookupCases = listOf(
             chainContext(lookups = 0) to "expected one lookup of $chain's reels asking its filter, found 0",
             chainContext(lookups = 2) to "expected one lookup of $chain's reels asking its filter, found 2",
-            chainContext(lookupBody = "const/4 v4, 0x0\n$lookupCode") to "$lookupWhere doesn't read the chain's list of messages first",
+            chainContext(lookupBody = "invoke-static {}, Lfixture/Other;->touch()V\n$lookupCode") to "$lookupWhere doesn't read the chain's list of messages first",
+            chainContext(lookupBody = "const/4 v0, 0x0\n$lookupCode") to "$lookupWhere writes over its read of the chain's list",
             chainContext(lookupBody = lookupCode.swap("iget-object v0, p0,", "iget-object v0, v1,")) to
                 "$lookupWhere doesn't read the chain's list of messages first",
             chainContext(lookupBody = lookupCode.swap("move-result-object v2\nreturn-object v2", "move-result-object v2\nconst/4 v0, 0x0\nreturn-object v2")) to
@@ -681,6 +708,7 @@ class OnlyReceivedReelsTest {
 
     /** The real APK's chat reels test, the method registering a chat's messages for its chain, and the message fields. */
     private fun check(bundle: File) {
+        val MEDIA = FixtureDex.models(bundle).media
         val name = bundle.parentFile.name
         val flag = CHAT_REELS_FLAG
         val classes = mutableMapOf<String, ClassDef>()
@@ -699,10 +727,11 @@ class OnlyReceivedReelsTest {
         }
         val gate = gateType ?: throw AssertionError("$name: no class loads the chat reels flag")
         val read = PatchContexts.of(classes.values).findChatReels()
+        // Up to 458 the collector's constructor asked the test; 459 asks it in a static of the class.
         FixtureDex.forEach(bundle) { dex ->
             for (classDef in dex.classes) {
                 val asks = classDef.methods.any { m ->
-                    m.name == "<init>" && m.visualCode().any {
+                    m.visualCode().any {
                         val ref = it.visualReference() as? MethodReference
                         ref != null && ref.definingClass == read.type && ref.name == read.name
                     }
@@ -710,7 +739,7 @@ class OnlyReceivedReelsTest {
                 if (asks) callers += ImmutableClassDef.of(classDef)
             }
         }
-        assertTrue("$name: no constructor asks $gate", callers.isNotEmpty())
+        assertTrue("$name: no class asks $gate", callers.isNotEmpty())
         for (classDef in callers) classes[classDef.type] = classDef
 
         // The wrappers the collectors take, their message fields' types and their ancestors.
@@ -726,7 +755,7 @@ class OnlyReceivedReelsTest {
         classes += FixtureDex.classes(bundle, answers.filter { it.startsWith("L") }.toSet() + MEDIA - classes.keys)
 
         // The message class, as the chat history test reads it.
-        val parserBase = (FixtureDex.classesLoading(bundle, "message_item_dict")).distinctBy { it.type }
+        val parserBase = (FixtureDex.classesLoading(bundle, "message_item_dict") + FixtureDex.classesLoading(bundle, "is_sent_by_viewer")).distinctBy { it.type }
         val parserClasses = FixtureDex.withStringPools(bundle, parserBase).associateBy { it.type }.toMutableMap()
         for ((type, classDef) in parserClasses) classes.putIfAbsent(type, classDef)
         val withParser = PatchContexts.of(parserClasses.values)
@@ -852,9 +881,18 @@ class OnlyReceivedReelsTest {
         val rebuilt = shut.opener.implementation!!.instructions.toList()
         assertEquals("$name: the rebuild read is asked once", 1, rebuilt.count { it.text() == REBUILT })
         val asked = rebuilt.indexOfFirst { it.text() == REBUILT }
-        val flagRead = rebuilt[asked - 1]
-        assertEquals("$name: right after the chain's flag is read", "$rebuild", "${(flagRead as ReferenceInstruction).reference}")
+        // Up to 458 the flag's read comes right before; 459 tests whether the chain is this screen's
+        // between the read and its test (LX/0IBl;->A01 on 386513489), and the ask goes before the test.
+        val readAt = (asked - 3 until asked).lastOrNull { at ->
+            rebuilt.getOrNull(at)?.let { it.opcode == Opcode.IGET_BOOLEAN && "${(it as ReferenceInstruction).reference}" == "$rebuild" } == true
+        } ?: throw AssertionError("$name: the chain's flag isn't read within three instructions before the ask")
+        val flagRead = rebuilt[readAt]
         val answer = (flagRead as TwoRegisterInstruction).registerA
+        assertTrue("$name: only tests of other registers between the read and the ask", rebuilt.subList(readAt + 1, asked).all { between ->
+            between.opcode in CONDITIONAL_BRANCHES &&
+                ((between as? OneRegisterInstruction)?.registerA ?: -1) != answer &&
+                ((between as? TwoRegisterInstruction)?.let { it.registerA == answer || it.registerB == answer } != true)
+        })
         assertEquals("$name: its answer replaces the read", answer, (rebuilt[asked + 1] as OneRegisterInstruction).registerA)
         assertEquals("$name: and Instagram tests it", Opcode.IF_NEZ, rebuilt[asked + 2].opcode)
         assertTrue("$name: the reset follows", rebuilt.subList(asked + 3, minOf(rebuilt.size, asked + 16)).any { it.opcode == Opcode.IPUT_BOOLEAN && "${(it as ReferenceInstruction).reference}" == "$rebuild" })
@@ -901,7 +939,9 @@ class OnlyReceivedReelsTest {
         assertEquals("$name: the lookup reads the chain's list", rebuild.definingClass, lookup.entries.definingClass)
         assertEquals("$name: an entry's message", "Ljava/lang/Object;", lookup.message.type)
         val lookupStock = lookup.lookup.implementation!!.instructions.toList()
-        assertEquals("$name: the list is the lookup's first read", lookup.list, (lookupStock[0] as TwoRegisterInstruction).registerA)
+        // 458's lookup loads a constant ahead of the read (05WN.A0J on 386421780).
+        val firstRead = lookupStock.first { it.opcode !in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST) }
+        assertEquals("$name: the list is the lookup's first read", lookup.list, (firstRead as TwoRegisterInstruction).registerA)
         context.readChainLookups(lookup)
         val looked = lookup.lookup.implementation!!.instructions.toList()
         val lookReturns = looked.indices.filter { looked[it].opcode == Opcode.RETURN_OBJECT }
@@ -934,8 +974,12 @@ class OnlyReceivedReelsTest {
         } catch (failure: PatchException) {
             throw AssertionError("$name: ${failure.message}", failure)
         }
+        // 458 (386421780) gives each ask a String more before its flag: (UserSession, String|Integer, String, Z).
         assertEquals("$name: the viewer's asks", setOf("${session}Ljava/lang/String;Z", "${session}Ljava/lang/Integer;Z"),
-            viewerAsks.map { it.parameterTypes.joinToString("") }.toSet())
+            viewerAsks.map { ask -> ask.parameterTypes.map(CharSequence::toString).let { it.take(2) + it.last() }.joinToString("") }.toSet())
+        assertTrue("$name: an ask takes more than one String past its key", viewerAsks.all { ask ->
+            ask.parameterTypes.map(CharSequence::toString).let { it.drop(2).dropLast(1) in listOf(emptyList(), listOf("Ljava/lang/String;")) }
+        })
         val askStock = viewerAsks.map { ask -> ask.implementation!!.instructions.count { it.opcode != Opcode.NOP } }
         tellViewerChainAsks(viewerAsks)
         for ((ask, before) in viewerAsks.zip(askStock)) {

@@ -247,6 +247,30 @@ class CleanUpReelsHookTest {
         assertTrue(failure.message!!, failure.message!!.contains(FLOATING_BUBBLES))
     }
 
+    /**
+     * 459 dropped the floating bubbles use case's toString as well as its marker, so no class names
+     * it. The use case is then the final class keeping the session alone whose method takes the
+     * viewer's config, an Integer and a Function0, reads the config's source and answers its
+     * no-bubbles state first, and it's guarded the same way.
+     */
+    @Test
+    fun aBubblesUseCaseNamedNowhereIsFoundByItsShape() {
+        val context = PatchContexts.of(classes(bubblesShape = "unnamed"))
+
+        context.hideReelParts()
+
+        assertBubblesGuarded("unnamed", context.mutableClassDefBy(BUBBLES).methods.single(), "$NO_BUBBLES->A00:$NO_BUBBLES")
+    }
+
+    /** Two such use cases, or one keeping more than the session, taking no Integer or never reading the source, fail the patch. */
+    @Test
+    fun anUnnamedBubblesUseCaseItCantTellFailsThePatch() {
+        for (case in listOf("unnamed twice", "unnamed keeping more", "unnamed without its Integer", "unnamed without the source")) {
+            val failure = assertThrows(case, PatchException::class.java) { PatchContexts.of(classes(bubblesShape = case)).hideReelParts() }
+            assertTrue("$case: ${failure.message}", failure.message!!.contains(FLOATING_BUBBLES))
+        }
+    }
+
     /** A check whose type names neither Followed by nor Liked by isn't the social context line's. */
     @Test
     fun aLineTypeNamingNeitherFailsThePatch() {
@@ -411,15 +435,20 @@ class CleanUpReelsHookTest {
     fun eachOtherBuildHidesEveryPart() {
         val builds = Fixtures.otherBuilds()
         for (apk in builds) hidesEveryPart(apk, apk.parentFile.name)
-        assertTrue("no other build was read", builds.isNotEmpty())
+        assertEquals("other builds of ${Fixtures.VERSION}", Fixtures.OTHER_BUILDS, builds.size)
     }
 
     private fun hidesEveryPart(bundle: File, label: String) {
         val markers = CLEANUP_MARKERS.toSet()
         // The classes holding a marker or loading what a part's anchor looks for, with the string
-        // pools they ask; most markers are gone on 456, where the anchors find the parts.
+        // pools they ask; most markers are gone on 456, where the anchors find the parts. And every
+        // final class keeping the session alone with a method taking what the floating bubbles use
+        // case does, which names itself nowhere from 459 on.
         val sliced = FixtureDex.classesLoadingAny(bundle, ANCHOR_STRINGS) { classDef ->
-            classDef.methods.any { method ->
+            AccessFlags.FINAL.isSet(classDef.accessFlags) &&
+                classDef.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.type } == listOf(BUBBLES_SESSION) &&
+                classDef.methods.any { it.parameterTypes.map(Any::toString).containsAll(BUBBLES_TAKES) } ||
+                classDef.methods.any { method ->
                 method.implementation?.instructions?.any { instruction ->
                     val string = ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
                     if (string != null) {
@@ -445,6 +474,17 @@ class CleanUpReelsHookTest {
         more += classesLoading(INFO_OVERLAY).flatMap { it.methods }.flatMap { it.instructions() }
             .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
             .map { ((it as ReferenceInstruction).reference as MethodReference).definingClass }
+        // And the reply bar controllers' superclasses, which hold no marker. On 458 the class both
+        // controllers extend keeps the direct one's show, which the Spotlight one overrides (0SWv.A1O
+        // under 0SXG and 0jF1 on 386421780).
+        val replyBarMarkers = listOf(DIRECT_REPLY_BAR_CREATED, DIRECT_REPLY_BAR_SHOW, SPOTLIGHT_REPLY_BAR_SHOW)
+        var parents = sliced.filter { classDef -> classDef.methods.any { method -> replyBarMarkers.any { method.holds(it) } } }
+            .mapNotNull { it.superclass }.filter { it.startsWith("LX/") && it !in slicedTypes }.toSet()
+        while (parents.isNotEmpty()) {
+            more += parents
+            parents = FixtureDex.classes(bundle, parents).values.mapNotNull { it.superclass }
+                .filter { it.startsWith("LX/") && it !in slicedTypes && it !in more }.toSet()
+        }
         val first = FixtureDex.withStringPools(
             bundle, sliced + FixtureDex.classes(bundle, more - slicedTypes.keys).values.map { ImmutableClassDef.of(it) } +
                 ImmutableClassDef.of(ExtensionDex.classDef(DECLUTTER)),
@@ -610,9 +650,16 @@ class CleanUpReelsHookTest {
         })
         val bubbles = sites.bubbles
         assertHolder(FLOATING_BUBBLES, bubbles)
-        assertTrue("$label: the bubbles use case names itself", FixtureDex.loads(
-            classes.single { it.type == bubbles.definingClass }.methods.single { it.name == "toString" }, BUBBLES_NAME, byType,
-        ))
+        // Up to 458 the use case names itself in its toString; 459 dropped the toString, and the use
+        // case keeps the session alone.
+        val useCase = classes.single { it.type == bubbles.definingClass }
+        val useCaseName = useCase.methods.singleOrNull { it.name == "toString" }
+        if (useCaseName != null) {
+            assertTrue("$label: the bubbles use case names itself", FixtureDex.loads(useCaseName, BUBBLES_NAME, byType))
+        } else {
+            assertEquals("$label: what the bubbles use case keeps", listOf(BUBBLES_SESSION),
+                useCase.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }.map { it.type })
+        }
         val none = bubbles.instructions().zipWithNext().first { (read, answer) ->
             read.opcode == Opcode.SGET_OBJECT && answer.opcode == Opcode.RETURN_OBJECT
         }.first
@@ -674,11 +721,23 @@ class CleanUpReelsHookTest {
         assertHolder(DIRECT_REPLY_BAR_SHOW, replyShow)
         assertHolder(DIRECT_REPLY_BAR_CREATED, replyCreated)
         // 456.1's armeabi-v7a purged those markers and overrides the Spotlight bar's show in the controller,
-        // so there the show is the controller's own method of the same name and parameters.
+        // so there the show is the controller's own method of the same name and parameters. 458 keeps the
+        // direct one's in the class both controllers extend, and the Spotlight one's overrides it.
+        fun parentsOf(type: String) = generateSequence(classes.singleOrNull { it.type == type }?.superclass) { parent ->
+            classes.singleOrNull { it.type == parent }?.superclass
+        }.toList()
+        val spotlightShows = holders(SPOTLIGHT_REPLY_BAR_SHOW)
         if (holders(DIRECT_REPLY_BAR_SHOW).isEmpty() && replyShow.definingClass == replyCreated.definingClass) {
-            holders(SPOTLIGHT_REPLY_BAR_SHOW).forEach {
+            spotlightShows.forEach {
                 assertEquals("$label: the controller's override of the Spotlight bar's show",
                     signature(it).substringAfter("->"), signature(replyShow).substringAfter("->"))
+            }
+        } else if (holders(DIRECT_REPLY_BAR_SHOW).isEmpty() && spotlightShows.isNotEmpty() && spotlightShows.none { signature(it) == signature(replyShow) }) {
+            assertTrue("$label: the show is in a class the controller extends", replyShow.definingClass in parentsOf(replyCreated.definingClass))
+            spotlightShows.forEach {
+                assertEquals("$label: the Spotlight bar's show overrides the direct one's",
+                    signature(it).substringAfter("->"), signature(replyShow).substringAfter("->"))
+                assertTrue("$label: from a class extending the direct one's", replyShow.definingClass in parentsOf(it.definingClass))
             }
         } else if (holders(DIRECT_REPLY_BAR_SHOW).isEmpty()) {
             assertHolder(SPOTLIGHT_REPLY_BAR_SHOW, replyShow)
@@ -1027,6 +1086,7 @@ class CleanUpReelsHookTest {
         productCtaLabel: String = "Ljava/lang/String;",
         ufiShape: String = "ok",
         pauseShape: String = "ok",
+        bubblesShape: String = "marked",
     ): List<ClassDef> {
         val renders = (REEL_PARTS.filter { !it.check }.map { it.marker } + "ClipsFollowButtonComponentLegacy_render" + COMMENT_BUTTON_RENDER)
             .filter { it != leaveOut }
@@ -1036,7 +1096,7 @@ class CleanUpReelsHookTest {
         val saves = listOf(classOf(UFI, "Lfixture/KComponent;", *builders.toTypedArray()))
         val checks = REEL_PARTS.filter { it.check && it.marker != leaveOut }.map { check(owner(it.marker), it.marker, checkReturns) }
         val none = if (noneOfItsOwn) "$NO_BUBBLES->A00:$NO_BUBBLES" else "$BUBBLES->none:$NO_BUBBLES"
-        val bubbles = classOf(
+        val bubbles = if (bubblesShape != "marked") unnamedBubbles(bubblesShape) else listOf(classOf(
             BUBBLES, "Ljava/lang/Object;",
             method(
                 BUBBLES, "A00", listOf("Lfixture/Item;"), BUBBLES_STATE, 3,
@@ -1051,7 +1111,7 @@ class CleanUpReelsHookTest {
                 """,
                 static = false,
             ),
-        )
+        ))
         // Shaped like 456's, where the check is merged into the method that makes the line and
         // answers whether to show it.
         val overwrite = if (overwritesLine) "const/4 v0, 0x0" else ""
@@ -1125,6 +1185,41 @@ class CleanUpReelsHookTest {
         return renders + saves + checks + productCta + pauseComponent(pauseShape, leaveOut) + bubbles + lineCheck + lineType + line +
             commentBar(barSource, barStores, barThisReused, barHide) + unVanish(unVanish) + replyBar(replyBar) +
             ImmutableClassDef.of(ExtensionDex.classDef(DECLUTTER))
+    }
+
+    /**
+     * The floating bubbles use case shaped like 459's (0AQz on 386513489), with no toString and no
+     * marker: a final class keeping the session alone, whose method takes the viewer's config, an
+     * Integer and a Function0, answers its no-bubbles state when the reel isn't shown, and reads the
+     * config's source after. [shape] breaks it or makes two.
+     */
+    private fun unnamedBubbles(shape: String): List<ClassDef> {
+        val integer = if (shape == "unnamed without its Integer") "Ljava/lang/Long;" else "Ljava/lang/Integer;"
+        val read = if (shape == "unnamed without the source") "" else "iget-object v0, p2, $VIEWER_CONFIG->source:$CLIPS_VIEWER_SOURCE"
+        fun useCase(type: String): ClassDef {
+            val fields = listOf("session" to BUBBLES_SESSION) + if (shape == "unnamed keeping more") listOf("flags" to "I") else emptyList()
+            return ImmutableClassDef(
+                type, AccessFlags.PUBLIC.value or AccessFlags.FINAL.value, "Ljava/lang/Object;", null, null, null,
+                fields.map { (name, kind) -> ImmutableField(type, name, kind, AccessFlags.PUBLIC.value, null, null, null) },
+                listOf(
+                    method(
+                        type, "A00", listOf("Lfixture/Item;", VIEWER_CONFIG, "Lfixture/Item;", integer, "Lkotlin/jvm/functions/Function0;", "Z"),
+                        BUBBLES_STATE, 8,
+                        """
+                            if-nez p6, :shown
+                            sget-object v0, $NO_BUBBLES->A00:$NO_BUBBLES
+                            return-object v0
+                            :shown
+                            $read
+                            const/4 v0, 0x0
+                            return-object v0
+                        """,
+                        static = false,
+                    ),
+                ),
+            )
+        }
+        return listOf(useCase(BUBBLES)) + if (shape == "unnamed twice") listOf(useCase("Lfixture/OtherBubblesUseCase;")) else emptyList()
     }
 
     /**

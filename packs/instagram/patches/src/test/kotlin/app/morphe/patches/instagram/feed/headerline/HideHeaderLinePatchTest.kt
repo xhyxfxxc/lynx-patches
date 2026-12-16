@@ -45,7 +45,55 @@ class HideHeaderLinePatchTest {
             .map { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }
         assertTrue("$HEADER_LINE_KINDS is not in the extension: $declared", HEADER_LINE_KINDS.substringAfter("->") in declared)
         assertTrue("$REEL_LINE is not in the extension: $declared", REEL_LINE.substringAfter("->") in declared)
+        assertTrue("$TRANSLATE_PILL is not in the extension: $declared", TRANSLATE_PILL.substringAfter("->") in declared)
     }
+
+    /**
+     * #787: on every build the caption's translation pill builder asks the extension about the pill's kind right
+     * before it switches on its ordinal, and a yes goes to the switch's default, Instagram's own empty pill.
+     */
+    @Test
+    fun eachBuildAsksAboutTheTranslatePillBeforeItsSwitch() {
+        var checked = 0
+        for (bundle in bundles()) {
+            val context = PatchContexts.of(FixtureDex.classesLoading(bundle, TRANSLATE_PILL_NAME))
+            val site = context.findTranslatePill()
+            val stock = context.pillMethod(site).code()
+
+            // Read from the stock code: the ordinal of the kind, kept and switched on, the default a field read and returned.
+            assertEquals("${bundle.name}: the kind's ordinal", "ordinal", (stock[site.ordinal].reference() as MethodReference).name)
+            assertEquals("${bundle.name}: of the kind", site.kind, (stock[site.ordinal] as Instruction35c).registerC)
+            assertEquals("${bundle.name}: kept", site.scratch, (stock[site.ordinal + 1] as OneRegisterInstruction).registerA)
+            val switch = stock[site.none - 1]
+            assertTrue("${bundle.name}: switched on", switch.opcode == Opcode.PACKED_SWITCH || switch.opcode == Opcode.SPARSE_SWITCH)
+            assertEquals("${bundle.name}: the ordinal is what's switched on", site.scratch, (switch as OneRegisterInstruction).registerA)
+            assertEquals("${bundle.name}: the default reads the empty pill", Opcode.SGET_OBJECT, stock[site.none].opcode)
+            assertEquals("${bundle.name}: and returns it", Opcode.RETURN_OBJECT, stock[site.none + 1].opcode)
+            assertTrue("${bundle.name}: nothing branches onto the ordinal", branchesOnto(stock, site.ordinal).isEmpty())
+
+            context.hideTranslatePill(site)
+            val code = context.pillMethod(site).code()
+            val hook = code[site.ordinal]
+            assertEquals("${bundle.name}: the kind reaches the extension", TRANSLATE_PILL, hook.reference().toString())
+            assertEquals("${bundle.name}: the kind is what's handed over", site.kind, (hook as Instruction35c).registerC)
+            assertEquals("${bundle.name}: one value", 1, hook.registerCount)
+            assertEquals("${bundle.name}: the answer", Opcode.MOVE_RESULT, code[site.ordinal + 1].opcode)
+            assertEquals("${bundle.name}: in the scratch register", site.scratch, (code[site.ordinal + 1] as OneRegisterInstruction).registerA)
+            val skip = code[site.ordinal + 2]
+            assertEquals("${bundle.name}: a yes", Opcode.IF_NEZ, skip.opcode)
+            assertEquals("${bundle.name}: on the answer", site.scratch, (skip as OneRegisterInstruction).registerA)
+            assertEquals("${bundle.name}: goes to the empty pill", unit(code, site.none + 3), unit(code, site.ordinal + 2) + (skip as OffsetInstruction).codeOffset)
+            assertEquals("${bundle.name}: the empty pill is read there", Opcode.SGET_OBJECT, code[site.none + 3].opcode)
+            assertEquals("${bundle.name}: then Instagram's ordinal", "ordinal", (code[site.ordinal + 3].reference() as MethodReference).name)
+            assertEquals("${bundle.name}: the hook is there once", 1, code.count { it.reference()?.toString() == TRANSLATE_PILL })
+            assertStockKept(bundle.name, stock, code.subList(0, site.ordinal) + code.subList(site.ordinal + 3, code.size))
+            checked++
+        }
+        assertEquals("every build of ${Fixtures.VERSION} is read", Fixtures.BUILDS, checked)
+    }
+
+    private fun app.morphe.patcher.patch.BytecodePatchContext.pillMethod(site: TranslatePillSite): Method =
+        mutableClassDefBy(site.owner).methods.single { "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == site.method }
 
     /**
      * On every build the reel author row's props constructor first lets Sponsored and Paid partnership
@@ -64,7 +112,13 @@ class HideHeaderLinePatchTest {
             val stored = stock.filter { it.opcode == Opcode.IPUT_OBJECT && (it as TwoRegisterInstruction).registerA == site.line }
                 .map { (it.reference() as FieldReference).type }
             assertEquals("${bundle.name}: v${site.line} is the line", listOf(site.lineType), stored)
-            assertEquals("${bundle.name}: Sponsored and Paid partnership", 2, site.kept.size)
+            assertEquals("${bundle.name}: Sponsored and Paid partnership", 2, site.kept.toSet().size)
+            for (kept in site.kept) {
+                val shape = context.classDefBy(kept)
+                assertTrue("${bundle.name}: $kept is a ${site.lineType}", site.lineType in shape.interfaces)
+                // Each kept shape holds its own label's state and nothing else.
+                assertEquals("${bundle.name}: $kept's fields", 1, shape.fields.count { !AccessFlags.STATIC.isSet(it.accessFlags) })
+            }
             assertTrue("${bundle.name}: nothing branches onto the first instruction", branchesOnto(stock, 0).isEmpty())
 
             context.hideReelLine(site)
@@ -96,23 +150,33 @@ class HideHeaderLinePatchTest {
         assertEquals("every build of ${Fixtures.VERSION} is read", Fixtures.BUILDS, checked)
     }
 
-    /** The reel line's shapes and the row builder's classes, then every class the builder reads or makes. */
+    /**
+     * The row builder's classes and the line kinds' enum, every class the builder reads, makes or is
+     * answered with, and every class the line factory (a static method of those taking a kind) makes.
+     */
     private fun reelClasses(bundle: File): Collection<ClassDef> {
-        val found = FixtureDex.classesLoadingAny(bundle, setOf(REEL_LINE_BUILDER, CYCLIC_LINE, SPONSORED_LINE, PAID_LINE))
+        val found = FixtureDex.classesLoadingAny(bundle, setOf(REEL_LINE_BUILDER, SPONSORED_KIND, PAID_KIND))
             .associateByTo(LinkedHashMap()) { it.type }
         val first = PatchContexts.of(found.values)
-        val touched = first.classesLoadingString(REEL_LINE_BUILDER).flatMap { it.methods }.filter { method ->
-            first.loadsString(method, REEL_LINE_BUILDER)
-        }.flatMap { method ->
-            method.code().mapNotNull { instruction ->
+        fun named(methods: List<Method>): Set<String> = methods.flatMap { method ->
+            method.code().flatMap { instruction ->
                 when (val reference = instruction.reference()) {
-                    is FieldReference -> reference.definingClass
-                    is MethodReference -> reference.definingClass
-                    else -> null
+                    is FieldReference -> listOf(reference.definingClass)
+                    is MethodReference -> listOf(reference.definingClass, reference.returnType)
+                    is TypeReference -> listOf(reference.type)
+                    else -> emptyList()
                 }
             }
-        }.toSet()
+        }.filter { it.startsWith("L") }.toSet()
+        val touched = named(first.classesLoadingString(REEL_LINE_BUILDER).flatMap { it.methods }.filter { method ->
+            first.loadsString(method, REEL_LINE_BUILDER)
+        })
         for ((type, classDef) in FixtureDex.classes(bundle, touched - found.keys)) found[type] = classDef
+        val factories = found.values.filter { it.type in touched }.flatMap { it.methods }.filter { method ->
+            AccessFlags.STATIC.isSet(method.accessFlags) &&
+                method.parameterTypes.any { found[it.toString()]?.superclass == "Ljava/lang/Enum;" }
+        }
+        for ((type, classDef) in FixtureDex.classes(bundle, named(factories) - found.keys)) found[type] = classDef
         return found.values
     }
 
@@ -130,17 +194,25 @@ class HideHeaderLinePatchTest {
             val stock = context.method(site).code()
 
             // The site is Instagram's own count against 2, read from the stock code. 456.1's armeabi-v7a
-            // build moves the 2 in from a high register between the count and the compare.
+            // build moves the 2 in from a high register between the count and the compare, and 458
+            // sets up the state's arguments there (LX/02Sy;->A01 on 386421780), so moves are stepped over.
             val compared = (stock[site.at] as TwoRegisterInstruction).registerB
-            val moved = stock[site.at - 1].opcode in setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16) &&
-                (stock[site.at - 1] as TwoRegisterInstruction).registerA == compared
-            val size = stock[site.at - if (moved) 3 else 2]
+            val moves = setOf(Opcode.MOVE, Opcode.MOVE_FROM16, Opcode.MOVE_16, Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+            var counted = site.at - 1
+            var limit = compared
+            while (stock[counted].opcode in moves) {
+                val move = stock[counted] as TwoRegisterInstruction
+                if (move.registerA == limit) limit = move.registerB
+                assertTrue("${bundle.name}: a move keeps the count and the list", move.registerA != site.count && move.registerA != site.list)
+                counted--
+            }
+            assertEquals("${bundle.name}: the count's result", Opcode.MOVE_RESULT, stock[counted].opcode)
+            val size = stock[counted - 1]
             assertEquals("${bundle.name}: the count", "Ljava/util/List;->size()I", (size.reference() as MethodReference).let { "${it.definingClass}->${it.name}()${it.returnType}" })
             assertEquals("${bundle.name}: of the kinds list", site.list, (size as Instruction35c).registerC)
             assertEquals("${bundle.name}: compared", Opcode.IF_LT, stock[site.at].opcode)
             assertEquals("${bundle.name}: the count is what's compared", site.count, (stock[site.at] as TwoRegisterInstruction).registerA)
-            val limit = if (moved) (stock[site.at - 1] as TwoRegisterInstruction).registerB else compared
-            val set = (site.at - (if (moved) 2 else 1) downTo 0).first { stock[it].opcode.setsRegister() && (stock[it] as? OneRegisterInstruction)?.registerA == limit }
+            val set = (counted - 2 downTo 0).first { stock[it].opcode.setsRegister() && (stock[it] as? OneRegisterInstruction)?.registerA == limit }
             assertEquals("${bundle.name}: against 2", 2, (stock[set] as NarrowLiteralInstruction).narrowLiteral)
             assertTrue("${bundle.name}: nothing branches onto the count's compare", branchesOnto(stock, site.at).isEmpty())
 

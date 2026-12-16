@@ -3,8 +3,8 @@
   "fixtures": [
     {
       "package": "com.instagram.android",
-      "versionName": "457.0.0.55.73",
-      "versionCode": "386314341",
+      "versionName": "459.0.0.47.68",
+      "versionCode": "386513489",
       "families": [
         {
           "family": "sanitizeSharingLinks",
@@ -22,8 +22,8 @@
     },
     {
       "package": "com.instagram.android",
-      "versionName": "457.0.0.55.73",
-      "versionCode": "386314340",
+      "versionName": "459.0.0.47.68",
+      "versionCode": "386513438",
       "families": [
         {
           "family": "sanitizeSharingLinks",
@@ -41,8 +41,8 @@
     },
     {
       "package": "com.instagram.android",
-      "versionName": "457.0.0.55.73",
-      "versionCode": "386314286",
+      "versionName": "459.0.0.47.68",
+      "versionCode": "386513440",
       "families": [
         {
           "family": "sanitizeSharingLinks",
