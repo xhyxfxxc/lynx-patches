@@ -61,7 +61,7 @@
       "title": "bearinmind Waze patches (Lynx build)",
       "app": "com.waze",
       "upstream": "https://github.com/bearinmindcat/morphe-patches",
-      "ref": "v2.10.4",
+      "ref": "v2.10.5",
       "_include_note": "Waze only. The upstream repo patches 87 apps; everything else stays out.",
       "include": [
         ".editorconfig",
@@ -94,7 +94,7 @@
         "output": "patches/build/libs/patches-*.mpp",
         "args": ""
       },
-      "commit": "3048979858531dd662506982dfe0a441fce189ce"
+      "commit": "fe4a6a149b0f111d32079b4ab32953995b4efbb5"
     },
     "x": {
       "title": "Piko for X (Lynx build)",
