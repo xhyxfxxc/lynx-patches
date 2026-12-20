@@ -12,7 +12,8 @@ A set of patches for the Waze app (com.waze, versions 5.24.5.0 to 5.27.5.0), for
 part of "bearinmind patches" 2.10.5 by bearinmindcat (https://github.com/bearinmindcat/morphe-patches, commit
 fe4a6a1), with a few changes by Lynx. The upstream project patches 87 apps (as of 2.10.3; 2.10.4 added Yelp, 2.10.5
 added Google Translate, KAYAK and momondo); only its Waze files are in this folder. Lynx version: 2.10.5-lynx.1
-(prepared on 2026-12-21; it replaces 2.10.4-lynx.1, released on 2026-12-11 from upstream 2.10.4, commit 3048979).
+(prepared on 2026-12-21, published the same day; it replaces 2.10.4-lynx.1, released on 2026-12-11 from upstream
+2.10.4, commit 3048979).
 
 Terms: a "patch" runs on your PC when you patch the app and rewrites it. The "extension" is the Java code that is
 added to Waze and runs inside it. A "bundle" (.mpp) is the built pack that Morphe applies.
