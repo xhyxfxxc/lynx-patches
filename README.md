@@ -18,7 +18,7 @@ make everyday apps work the way you want.
 [![Latest release](https://img.shields.io/github/v/release/xhyxfxxc/lynx-patches?sort=semver&style=for-the-badge&label=release&labelColor=0d1117&color=22d3ee)](https://github.com/xhyxfxxc/lynx-patches/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/xhyxfxxc/lynx-patches/total?style=for-the-badge&labelColor=0d1117&color=0ea5e9)](https://github.com/xhyxfxxc/lynx-patches/releases)
 <!-- BADGES_START -->
-[![apps](https://img.shields.io/badge/apps-28-2563eb?style=for-the-badge&labelColor=0d1117)](#apps) [![patches](https://img.shields.io/badge/patches-72-14b8a6?style=for-the-badge&labelColor=0d1117)](#apps)
+[![apps](https://img.shields.io/badge/apps-30-2563eb?style=for-the-badge&labelColor=0d1117)](#apps) [![patches](https://img.shields.io/badge/patches-90-14b8a6?style=for-the-badge&labelColor=0d1117)](#apps)
 <!-- BADGES_END -->
 [![Morphe](https://img.shields.io/badge/patches%20for-Morphe-06b6d4?style=for-the-badge&labelColor=0d1117)](https://morphe.software)
 [![License](https://img.shields.io/github/license/xhyxfxxc/lynx-patches?style=for-the-badge&labelColor=0d1117&color=6e7681)](LICENSE)
@@ -47,14 +47,14 @@ Every app with its highlights, the version it is built for, and which file to do
 for its features, patches and FAQ.
 
 <!-- APPS_START -->
-> **[v3.12.0](https://github.com/xhyxfxxc/lynx-patches/releases/tag/v3.12.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**28** apps&nbsp;&nbsp;•&nbsp;&nbsp;**72** patches
+> **[v3.13.0](https://github.com/xhyxfxxc/lynx-patches/releases/tag/v3.13.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**30** apps&nbsp;&nbsp;•&nbsp;&nbsp;**90** patches
 
 ### Featured
 
 <table>
 <tr>
-<td align="center" width="170"><a href="docs/apps/splitwise.md"><img src="assets/icons/com.Splitwise.SplitwiseMobile.png" width="44" height="44" alt=""><br><b>Splitwise</b></a><br><sub>5 patches</sub><br><sub>Pro features, no upsells, AMOLED black</sub></td>
-<td align="center" width="170"><a href="docs/apps/truecaller.md"><img src="assets/icons/com.truecaller.png" width="44" height="44" alt=""><br><b>Truecaller</b></a><br><sub>3 patches</sub><br><sub>Premium features, no after-call screen</sub></td>
+<td align="center" width="170"><a href="docs/apps/splitwise.md"><img src="assets/icons/com.Splitwise.SplitwiseMobile.png" width="44" height="44" alt=""><br><b>Splitwise</b></a><br><sub>6 patches</sub><br><sub>Pro features, no upsells, AMOLED black</sub></td>
+<td align="center" width="170"><a href="docs/apps/truecaller.md"><img src="assets/icons/com.truecaller.png" width="44" height="44" alt=""><br><b>Truecaller</b></a><br><sub>6 patches</sub><br><sub>Premium features, no after-call screen</sub></td>
 <td align="center" width="170"><a href="docs/apps/doc-scanner.md"><img src="assets/icons/com.cv.docscanner.png" width="44" height="44" alt=""><br><b>Doc Scanner</b></a><br><sub>5 patches</sub><br><sub>Full version, no clutter, clone</sub></td>
 <td align="center" width="170"><a href="docs/apps/mx-player-pro.md"><img src="assets/icons/com.mxtech.videoplayer.pro.png" width="44" height="44" alt=""><br><b>MX Player Pro</b></a><br><sub>3 patches</sub><br><sub>Pro unlocked, every audio codec built in</sub></td>
 </tr>
@@ -78,9 +78,11 @@ for its features, patches and FAQ.
 | <img src="assets/icons/kr.co.smartstudy.bebefinnparty_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Bebefinn Party**](docs/apps/bebefinn-party.md) | 🚫 | 1 | `1.8` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/kr.co.smartstudy.birthdayparty_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Birthday Party**](docs/apps/birthday-party.md) | 🚫 | 1 | `24.23` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/kr.co.smartstudy.cartown_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Car Town**](docs/apps/car-town.md) | 🚫 | 1 | `32.53` | **XAPK** | Home screen shortcut |
+| <img src="assets/icons/com.openai.chatgpt.png" width="20" height="20" align="top" alt=""> [**ChatGPT**](docs/apps/chatgpt.md) | 🚫🕵️🧹 | 9 | `1.2026.342` | **APKM** | Settings |
+| <img src="assets/icons/com.cricbuzz.android.png" width="20" height="20" align="top" alt=""> [**Cricbuzz**](docs/apps/cricbuzz.md) | 🏏 🚫 | 1 | `16.13.00` | **APK** | More tab |
 | <img src="assets/icons/kr.co.smartstudy.dinoworld_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Dino World**](docs/apps/dino-world.md) | 🚫 | 1 | `36.05` | **XAPK** | Home screen shortcut |
-| <img src="assets/icons/com.cv.docscanner.png" width="20" height="20" align="top" alt=""> [**Doc Scanner**](docs/apps/doc-scanner.md) | 💎 🧹 👯 🔑 | 5 | `6.9.14` | **APKM** | Side menu |
-| <img src="assets/icons/com.google.android.apps.photos.png" width="20" height="20" align="top" alt=""> [**Google Photos**](docs/apps/google-photos.md) | 💾 🔑 👯 | 4 | `8.2.1.1030128190` | **APKM (Android 8+)** | Account menu |
+| <img src="assets/icons/com.cv.docscanner.png" width="20" height="20" align="top" alt=""> [**Doc Scanner**](docs/apps/doc-scanner.md) | 💎 🧹 👯 🔑 | 5 | `6.9.16` | **APKM** | Side menu |
+| <img src="assets/icons/com.google.android.apps.photos.png" width="20" height="20" align="top" alt=""> [**Google Photos**](docs/apps/google-photos.md) | 💾 🔑 👯 | 8 | `8.4.0.1038368332` | **APKM (Android 8+)** | Account menu |
 | <img src="assets/icons/kr.co.smartstudy.hogistaradventure_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Hogi Star Adventure**](docs/apps/hogi-star-adventure.md) | 🚫 | 1 | `3.2` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/com.imo.android.imoimhd.png" width="20" height="20" align="top" alt=""> [**IMO HD**](docs/apps/imo-hd.md) | 🚫📸🔑 | 9 | `2026.10.1048` | **APKM** | Settings page |
 | <img src="assets/icons/com.mxtech.videoplayer.pro.png" width="20" height="20" align="top" alt=""> [**MX Player Pro**](docs/apps/mx-player-pro.md) | 💎 🎞️ | 3 | `1.93.4` | **APK** | Settings |
@@ -89,10 +91,10 @@ for its features, patches and FAQ.
 | <img src="assets/icons/kr.co.smartstudy.kidscoloringfun_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Pinkfong Coloring Fun**](docs/apps/pinkfong-coloring-fun.md) | 🚫 | 1 | `38.07` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/kr.co.smartstudy.shapescolors_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Pinkfong Shapes & Colors**](docs/apps/pinkfong-shapes-colors.md) | 🚫 | 1 | `18.30` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/kr.co.smartstudy.thepolice_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Police Heroes Game**](docs/apps/police-heroes-game.md) | 🚫 | 2 | `1.5` | **XAPK** | Home screen shortcut |
-| <img src="assets/icons/com.Splitwise.SplitwiseMobile.png" width="20" height="20" align="top" alt=""> [**Splitwise**](docs/apps/splitwise.md) | 💎 🚫 🛡️ 🎨 🔑 | 5 | `26.11.1` | **APK** | Account tab |
+| <img src="assets/icons/com.Splitwise.SplitwiseMobile.png" width="20" height="20" align="top" alt=""> [**Splitwise**](docs/apps/splitwise.md) | 💎 🚫 🛡️ 🎨 🔑 | 6 | `26.12.1` | **APK** | Account tab |
 | <img src="assets/icons/kr.co.smartstudy.tracingworld_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Tracing World**](docs/apps/tracing-world.md) | 🚫 | 1 | `33.21` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/com.metalsoft.trackchecker_mobile.png" width="20" height="20" align="top" alt=""> [**TrackChecker**](docs/apps/trackchecker.md) | 🚫 | 1 | `2.30.7` | **APK** | Overflow menu |
-| <img src="assets/icons/com.truecaller.png" width="20" height="20" align="top" alt=""> [**Truecaller**](docs/apps/truecaller.md) | 💎 📵 🔑 | 3 | `26.45.5` | **APKM** | Profile menu · Settings |
+| <img src="assets/icons/com.truecaller.png" width="20" height="20" align="top" alt=""> [**Truecaller**](docs/apps/truecaller.md) | 💎 📵 🔑 | 6 | `26.46.7` | **APKM** | Profile menu · Settings |
 | <img src="assets/icons/com.inverseai.video_converter.png" width="20" height="20" align="top" alt=""> [**Video Converter**](docs/apps/video-converter.md) | 🚫 | 2 | `20.11.0` | **XAPK** | Home screen shortcut |
 
 ### For any app

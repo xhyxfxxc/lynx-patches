@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.12.0",
+  "version": "3.13.0",
   "patches": [
     {
       "name": "AMOLED black (Splitwise)",
-      "description": "Real black instead of dark grey in Splitwise's dark mode: backgrounds, screens, bottom sheets, the status and navigation bars and the group charts. Cards stay a shade lighter so they stand out. AMOLED screens switch black pixels off, which saves battery. Light mode is unchanged. Can be switched off in Lynx Patches > Appearance.",
+      "description": "Pure black instead of dark grey in dark mode; cards stay a shade lighter. Switch in Lynx Patches > Appearance.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -21,7 +21,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "26.11.1",
+              "version": "26.11.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.12.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -41,7 +48,7 @@
     },
     {
       "name": "All codecs",
-      "description": "Replaces MX Player's stripped decoder with the custom codec 1.87.0, so AC3, E-AC3, DTS, DTS-HD, TrueHD and MLP audio play. The codec is downloaded while patching from USBhost's public MX_FFmpeg release and checked against its SHA-256, then written into the app: nothing to set up afterwards.",
+      "description": "Adds AC3, E-AC3, DTS, DTS-HD, TrueHD and MLP audio. The codec (MX_FFmpeg 1.87.0) is downloaded and checked while patching.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -83,7 +90,7 @@
     },
     {
       "name": "Allow clone",
-      "description": "Lets the app run under a package name made by the Change package name patch: the app compares its own package name with the original at start-up and shuts itself down when they differ.",
+      "description": "Lets the app run under a package name changed by Change package name; otherwise it shuts itself down.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -100,14 +107,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "6.9.9",
+              "version": "6.9.14",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "6.9.14",
+              "version": "6.9.16",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -129,7 +136,7 @@
       "name": "Allow screenshots (IMO)",
       "description": "Lets you take screenshots and record the screen everywhere in IMO, including chat media, profile photos, calls and protected chats.",
       "default": true,
-      "category": null,
+      "category": "Privacy",
       "dependencies": [
         "RawResourcePatch",
         "ResourcePatch",
@@ -160,7 +167,7 @@
       "name": "Allow sending apps (IMO)",
       "description": "Shows the Apps option in the chat attachment menu so you can send an installed app as a file.",
       "default": true,
-      "category": null,
+      "category": "Feature",
       "dependencies": [
         "RawResourcePatch",
         "ResourcePatch",
@@ -191,7 +198,7 @@
       "name": "Allow story recording during calls (IMO)",
       "description": "Lets you record and post a story while a call is going on. IMO blocks it by default.",
       "default": true,
-      "category": null,
+      "category": "Feature",
       "dependencies": [
         "RawResourcePatch",
         "ResourcePatch",
@@ -219,8 +226,54 @@
       "options": []
     },
     {
+      "name": "Backup doctor (Google Photos)",
+      "description": "Lists every photo and video on the phone that is not backed up and why, with Retry and Back up now.",
+      "default": false,
+      "category": "Library tools",
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.photos",
+          "name": "Google Photos",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.2.1.1030356022",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "8.4.0.1038368332",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Change package name",
-      "description": "Changes the package name by adding a suffix (\".loki\" by default), so the patched app installs next to the original app instead of replacing it. Some apps check their own package name and need a small extra patch to run under the new one.",
+      "description": "Adds a suffix (\".loki\" by default) to the package name, so the app installs next to the original. Some apps need an extra patch to run.",
       "default": false,
       "category": null,
       "dependencies": [
@@ -242,9 +295,9 @@
     },
     {
       "name": "Change package name support (Amazon)",
-      "description": "Lets the copy made by \"Change package name\" install next to the real Amazon app: the sign-in provider authorities that do not contain the package name are renamed as well. Does nothing when \"Change package name\" is off.",
+      "description": "Lets the \"Change package name\" copy install next to the real Amazon app. Does nothing when that patch is off.",
       "default": true,
-      "category": null,
+      "category": "Setup",
       "dependencies": [
         "ResourcePatch"
       ],
@@ -284,10 +337,100 @@
       "options": []
     },
     {
+      "name": "Clean shares (Google Photos)",
+      "description": "Photos you share go out without location and camera details, like MIUI's share. Your originals are not changed.",
+      "default": false,
+      "category": "Library tools",
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.photos",
+          "name": "Google Photos",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.2.1.1030356022",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "8.4.0.1038368332",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Copy answers as plain text (ChatGPT)",
+      "description": "Copying an answer gives clean text: no ** stars, # headings or [link](...) marks. Code is kept as is.",
+      "default": false,
+      "category": "Feature",
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.openai.chatgpt",
+          "name": "ChatGPT",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#10A37F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2026.335",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.2026.342",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Dark mode",
       "description": "Lets Amazon Shopping follow your phone's dark mode, pages and bottom bar included.",
       "default": true,
-      "category": null,
+      "category": "Feature",
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch"
@@ -360,14 +503,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "6.9.9",
+              "version": "6.9.14",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "6.9.14",
+              "version": "6.9.16",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -389,7 +532,7 @@
       "name": "Disable search suggestions tracking",
       "description": "Prevents search keypress and focus events from being sent with suggestion requests.",
       "default": true,
-      "category": null,
+      "category": "Privacy",
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch"
@@ -433,7 +576,7 @@
       "name": "Disable video autoplay",
       "description": "Stops videos in Amazon's in-app pages from starting on their own; a tap still plays them.",
       "default": true,
-      "category": null,
+      "category": "Declutter",
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch"
@@ -477,7 +620,7 @@
       "name": "Disappearing messages (IMO)",
       "description": "Turns on IMO's own disappearing-message option when you send in private and group chats. IMO's servers decide whether the other person gets it.",
       "default": false,
-      "category": null,
+      "category": "Privacy",
       "dependencies": [
         "RawResourcePatch",
         "ResourcePatch",
@@ -506,7 +649,7 @@
     },
     {
       "name": "Enable premium features (Doc Scanner)",
-      "description": "Turns on the app's paid features (unlimited scans, cloud upload, OCR, PDF passwords, compression, signatures, themes). Ads are removed by Hide ads (Doc Scanner).",
+      "description": "Turns on the paid features: unlimited scans, cloud upload, OCR, PDF passwords, compression, signatures and themes.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -523,14 +666,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "6.9.9",
+              "version": "6.9.14",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "6.9.14",
+              "version": "6.9.16",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -550,7 +693,7 @@
     },
     {
       "name": "Enable premium features (Splitwise)",
-      "description": "Treats the account as Pro and switches on the paid features: unlimited expense entries, search, charts, spreadsheet export, currency conversion, group totals history and stats, default splits, reminders, balance alerts, trip dates, larger receipt images and itemization.",
+      "description": "Treats the account as Pro: unlimited expenses, search, charts, export, currency conversion, reminders, itemization and the other Pro features.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -567,7 +710,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "26.11.1",
+              "version": "26.11.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.12.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -587,7 +737,7 @@
     },
     {
       "name": "Enable premium features (Truecaller)",
-      "description": "Makes the premium features the app decides on the device available, the plan read as Gold instead of Free, hides the after-call screen (switch in Lynx Patches > Calls) and lets you view profiles and search numbers without the other person being told (switches in Lynx Patches > Privacy). Call Assistant and Family Sharing stay off. Who viewed me, who searched for me, caller ID for unknown numbers and fraud insurance show only what Truecaller's servers send to the account.",
+      "description": "Turns on the premium features the app decides on the phone, plus switches to hide the after-call screen and to view profiles and search privately.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -607,14 +757,61 @@
           "signatures": null,
           "targets": [
             {
-              "version": "26.44.6",
+              "version": "26.47.6",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "26.45.5",
+              "version": "26.46.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Export chats as Markdown (ChatGPT)",
+      "description": "Adds Export as Markdown to every chat's ⋮ menu: the chat is saved as a .md file in Downloads/ChatGPT, ready to share.",
+      "default": true,
+      "category": "Feature",
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "ResourcePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.openai.chatgpt",
+          "name": "ChatGPT",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#10A37F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2026.335",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.2026.342",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -636,7 +833,7 @@
       "name": "Fix Amazon manifest conflicts",
       "description": "Updates shared Amazon permissions so other Amazon apps can coexist.",
       "default": true,
-      "category": null,
+      "category": "Setup",
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch"
@@ -677,8 +874,52 @@
       "options": []
     },
     {
+      "name": "GmsCore support (ChatGPT)",
+      "description": "Notifications through MicroG-RE (installed and signed in) instead of Google Play services. Google sign-in can't work in patched ChatGPT; use email.",
+      "default": false,
+      "category": "Privacy",
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.openai.chatgpt",
+          "name": "ChatGPT",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#10A37F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2026.335",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.2026.342",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "GmsCore support (Doc Scanner)",
-      "description": "Routes Google sign-in, Google Drive and Firebase push through MicroG-RE (GmsCore) instead of Google Play services. Signs the push registration with Doc Scanner's original certificate, so notifications still arrive on a re-signed build, and keeps text recognition (OCR) on real Play services. MicroG-RE has to be installed and signed in to a Google account.",
+      "description": "Google sign-in, Drive and notifications work through MicroG-RE instead of Google Play services. MicroG-RE must be installed and signed in.",
       "default": false,
       "category": null,
       "dependencies": [
@@ -695,14 +936,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "6.9.9",
+              "version": "6.9.14",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "6.9.14",
+              "version": "6.9.16",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -722,9 +963,9 @@
     },
     {
       "name": "GmsCore support (Google Photos)",
-      "description": "Routes Google sign-in and Firebase push through MicroG-RE (GmsCore) instead of Google Play services, and signs the push registration with Google Photos' original certificate, so the account backs up from a re-signed build. MicroG-RE has to be installed and signed in to the same Google account.",
+      "description": "Google sign-in and backup work through MicroG-RE instead of Google Play services. MicroG-RE must be signed in to the same Google account.",
       "default": true,
-      "category": null,
+      "category": "Setup",
       "dependencies": [
         "ResourcePatch",
         "BytecodePatch"
@@ -739,14 +980,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "8.1.0.1023737660",
+              "version": "8.2.1.1030356022",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "8.2.1.1030128190",
+              "version": "8.4.0.1038368332",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -766,7 +1007,7 @@
     },
     {
       "name": "GmsCore support (MX Player Pro)",
-      "description": "Routes Google sign-in and Google Drive through MicroG-RE (GmsCore) instead of Google Play services, so MX Player Pro can sign in to Google Drive on a re-signed build. MicroG-RE has to be installed and signed in to a Google account.",
+      "description": "Google sign-in and Google Drive work through MicroG-RE instead of Google Play services. MicroG-RE must be installed and signed in.",
       "default": false,
       "category": null,
       "dependencies": [
@@ -796,7 +1037,7 @@
     },
     {
       "name": "GmsCore support (Splitwise)",
-      "description": "Routes Google sign-in, Google Drive and Firebase push through MicroG-RE (GmsCore) instead of Google Play services. Signs the push registration with Splitwise's original certificate, so notifications still arrive on a re-signed build, and keeps receipt OCR on real Play services. MicroG-RE has to be installed and signed in to a Google account.",
+      "description": "Google sign-in, Drive and notifications work through MicroG-RE instead of Google Play services. MicroG-RE must be installed and signed in.",
       "default": false,
       "category": null,
       "dependencies": [
@@ -813,7 +1054,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "26.11.1",
+              "version": "26.11.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.12.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -833,7 +1081,7 @@
     },
     {
       "name": "GmsCore support (Truecaller)",
-      "description": "Routes Google sign-in, the Google Drive backup of contacts and call logs, and Firebase push through MicroG-RE (GmsCore) instead of Google Play services. Signs the FCM registration with Truecaller's original certificate, so notifications still arrive on a re-signed build. MicroG-RE has to be installed and signed in to a Google account.",
+      "description": "Google sign-in, Drive backup and notifications work through MicroG-RE instead of Google Play services. MicroG-RE must be installed and signed in.",
       "default": false,
       "category": null,
       "dependencies": [
@@ -851,14 +1099,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "26.44.6",
+              "version": "26.47.6",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "26.45.5",
+              "version": "26.46.7",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -880,7 +1128,7 @@
       "name": "Hide Alexa for Shopping tab",
       "description": "Removes the Alexa for Shopping (formerly Rufus) tab from the bottom navigation bar.",
       "default": false,
-      "category": null,
+      "category": "Declutter",
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch"
@@ -924,7 +1172,7 @@
       "name": "Hide Premium on Me page (IMO)",
       "description": "Removes the paid Premium Member entry from the Me page.",
       "default": false,
-      "category": null,
+      "category": "Ads",
       "dependencies": [
         "RawResourcePatch",
         "ResourcePatch",
@@ -953,7 +1201,7 @@
     },
     {
       "name": "Hide Pro ads and upsells",
-      "description": "Removes the full-screen ad after adding an expense, the ad in Activity, the Pro diamond, the Pro account and Pro Duo cards, the Pro Pass prompts, the Pro tour screen, the hiring promo and the rate-the-app prompt.",
+      "description": "Removes Splitwise's ads, the Pro upsells and cards, the Pro tour, the hiring promo and the rate-the-app prompt.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -970,7 +1218,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "26.11.1",
+              "version": "26.11.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.12.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -980,6 +1235,89 @@
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide ads (ChatGPT)",
+      "description": "Hides the sponsored cards ChatGPT shows below answers and in search on the Free and Go plans. Answers, chats and images are not changed.",
+      "default": true,
+      "category": "Declutter",
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.openai.chatgpt",
+          "name": "ChatGPT",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#10A37F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2026.335",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.2026.342",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide ads (Cricbuzz)",
+      "description": "Empties the ad cache, so no banner, interstitial, native or splash ad is requested, and hides Home's Go Premium button.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.cricbuzz.android",
+          "name": "Cricbuzz",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#00A650",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "16.12.00",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "16.13.00",
+              "versionCodes": null,
+              "isExperimental": false,
               "minSdk": null,
               "description": null
             }
@@ -1007,14 +1345,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "6.9.9",
+              "version": "6.9.14",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "6.9.14",
+              "version": "6.9.16",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1455,7 +1793,7 @@
     },
     {
       "name": "Hide ads (Truecaller)",
-      "description": "Removes Truecaller's ads: in the call history, the after-call screen, search results and the rest of the app. Works on its own, with or without premium.",
+      "description": "Removes ads from the call history, the after-call screen, search results and the rest of the app.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -1472,14 +1810,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "26.44.6",
+              "version": "26.47.6",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "26.45.5",
+              "version": "26.46.7",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1499,7 +1837,7 @@
     },
     {
       "name": "Hide ads (Video Converter)",
-      "description": "Removes Video Converter's ads: banners, native, full-screen and app-open ads from Google AdMob and InverseAI's own cross-promotion ads, including the Noise Reducer screens. Billing and premium are untouched.",
+      "description": "Removes banner, native, full-screen, app-open and cross-promotion ads. Billing and premium are untouched.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -1536,10 +1874,54 @@
       "options": []
     },
     {
+      "name": "Hide bottom bar tabs (Truecaller)",
+      "description": "Removes Premium, Assistant, Scam feed, Family and Invite from the bottom bar and can keep the You tab. Switches in Lynx Patches > Tabs.",
+      "default": false,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.truecaller",
+          "name": "Truecaller",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0B6EFD",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.47.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.46.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide emoji suggestions (IMO)",
       "description": "Removes the row of emojis above the chat box in IMO, where one tap sends the emoji straight away.",
       "default": true,
-      "category": null,
+      "category": "Declutter",
       "dependencies": [
         "RawResourcePatch",
         "ResourcePatch",
@@ -1567,10 +1949,100 @@
       "options": []
     },
     {
+      "name": "Hide follow-up suggestions (ChatGPT)",
+      "description": "Hides the suggested next questions under answers and the floating follow-up button.",
+      "default": false,
+      "category": "Declutter",
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.openai.chatgpt",
+          "name": "ChatGPT",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#10A37F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2026.335",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.2026.342",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide upgrade prompts (ChatGPT)",
+      "description": "Hides the Try Plus and free-trial pop-ups, the upgrade banners and invite prompts. Your plan does not change.",
+      "default": true,
+      "category": "Declutter",
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.openai.chatgpt",
+          "name": "ChatGPT",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#10A37F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2026.335",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.2026.342",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide voice rooms tab (IMO)",
       "description": "Removes the voice rooms tab (Room and Explore) from the top bar of IMO, so only Chats and Contacts are left.",
       "default": true,
-      "category": null,
+      "category": "Declutter",
       "dependencies": [
         "RawResourcePatch",
         "ResourcePatch",
@@ -1599,12 +2071,13 @@
     },
     {
       "name": "Install next to the original (Google Photos)",
-      "description": "Installs the patched Google Photos as a separate app (package name + \".loki\"), so the Photos that came with the phone does not have to be removed. Needs \"GmsCore support (Google Photos)\" to sign in. Turn backup off in the original Photos so the two do not both upload.",
+      "description": "Installs as a separate app next to the original Photos. Needs GmsCore support to sign in; turn backup off in the original Photos.",
       "default": true,
-      "category": null,
+      "category": "Setup",
       "dependencies": [
         "BytecodePatch",
-        "ResourcePatch"
+        "ResourcePatch",
+        "BytecodePatch"
       ],
       "compatiblePackages": [
         {
@@ -1616,14 +2089,58 @@
           "signatures": null,
           "targets": [
             {
-              "version": "8.1.0.1023737660",
+              "version": "8.2.1.1030356022",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "8.2.1.1030128190",
+              "version": "8.4.0.1038368332",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Material You (Splitwise)",
+      "description": "The dark theme takes the neutral colours of your wallpaper instead of its own greys. Switch in Lynx Patches > Appearance. Android 12 and newer.",
+      "default": false,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.Splitwise.SplitwiseMobile",
+          "name": "Splitwise",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2F7D5B",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.11.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.12.1",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1643,12 +2160,13 @@
     },
     {
       "name": "Only real camera photos count as Camera",
-      "description": "Google Photos treats everything under DCIM as Camera, so screenshots and other apps' DCIM folders are always backed up with it. Only DCIM/Camera counts; the rest become normal device folders you choose in Photos' own Backup settings. A switch in Lynx Patches restores Photos' rule.",
+      "description": "Only DCIM/Camera counts as Camera, so screenshots and other DCIM folders become normal folders you choose to back up.",
       "default": true,
-      "category": null,
+      "category": "Backup",
       "dependencies": [
         "BytecodePatch",
-        "ResourcePatch"
+        "ResourcePatch",
+        "BytecodePatch"
       ],
       "compatiblePackages": [
         {
@@ -1660,14 +2178,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "8.1.0.1023737660",
+              "version": "8.2.1.1030356022",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "8.2.1.1030128190",
+              "version": "8.4.0.1038368332",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1689,7 +2207,7 @@
       "name": "Open links in browser",
       "description": "Opens non-Amazon URLs in the default browser instead of the in-app WebView.",
       "default": true,
-      "category": null,
+      "category": "Privacy",
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch"
@@ -1712,6 +2230,94 @@
             },
             {
               "version": "32.21.0.100",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Open links in your browser (ChatGPT)",
+      "description": "Links open in your default browser app instead of ChatGPT's in-app browser tab.",
+      "default": false,
+      "category": "Feature",
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.openai.chatgpt",
+          "name": "ChatGPT",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#10A37F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2026.335",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.2026.342",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Plain caller announcement (Truecaller)",
+      "description": "Announce caller ID says \"Incoming call from <name>\" without \"identified by Truecaller\".",
+      "default": false,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.truecaller",
+          "name": "Truecaller",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0B6EFD",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.47.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.46.7",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1731,9 +2337,9 @@
     },
     {
       "name": "Price history card",
-      "description": "Adds a price history card to Amazon product pages: lowest, average and highest price and a chart for 30 days, 90 days, 1 year or all time, from CamelCamelCamel. Nothing is requested until you tap it.",
+      "description": "A product page card with the lowest, average and highest price and a chart, from CamelCamelCamel, once you tap it.",
       "default": true,
-      "category": null,
+      "category": "Feature",
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch"
@@ -1774,8 +2380,53 @@
       "options": []
     },
     {
+      "name": "Removable storage (Google Photos)",
+      "description": "Photos on an SD card or USB drive show in Photos but are not backed up, unless you switch it on in Lynx Patches settings.",
+      "default": false,
+      "category": "Backup",
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.photos",
+          "name": "Google Photos",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.2.1.1030356022",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "8.4.0.1038368332",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove 1DM+ promotions",
-      "description": "Removes the app's own upsell: the \"Install 1DM+\" banner at the bottom, the \"Install Shoppers Search\" button on the empty download list and the offer strip under the tabs.",
+      "description": "Removes the Install 1DM+ banner, the Install Shoppers Search button and the offer strip under the tabs.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -1808,7 +2459,7 @@
       "name": "Remove ads",
       "description": "Hides sponsored and ad content in Amazon Shopping via CSS injection.",
       "default": true,
-      "category": null,
+      "category": "Declutter",
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch"
@@ -1913,7 +2564,7 @@
       "name": "Remove ads (IMO)",
       "description": "Removes the ads in IMO: the opening ad, ads in chats, stories and after a call, and the offer to pay to go ad-free.",
       "default": true,
-      "category": null,
+      "category": "Ads",
       "dependencies": [
         "RawResourcePatch",
         "ResourcePatch",
@@ -2030,7 +2681,60 @@
           "signatures": null,
           "targets": [
             {
-              "version": "26.11.1",
+              "version": "26.11.3",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.12.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove telemetry (ChatGPT)",
+      "description": "Stops crash reports, usage tracking and app events going to Sentry, Datadog, Segment and OpenAI. Chats and sign-in are not affected.",
+      "default": true,
+      "category": "Privacy",
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.openai.chatgpt",
+          "name": "ChatGPT",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#10A37F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2026.335",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.2026.342",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2080,7 +2784,7 @@
     },
     {
       "name": "Skip license check",
-      "description": "MX Player Pro asks Google Play to confirm the purchase and locks itself when the answer is missing, which is always the case for a patched copy. The check is skipped and the app counts as licensed.",
+      "description": "MX Player Pro locks itself when Google Play cannot confirm the purchase, as with any patched copy. The check is skipped.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -2317,7 +3021,7 @@
     },
     {
       "name": "Skip rewarded ads (Video Converter)",
-      "description": "Gives the unlock of a \"watch an ad\" button straight away, without playing an ad. The AI assistant's credits (earned on InverseAI's server) and the Noise Reducer's \"Watch ad\" button are not unlocked this way.",
+      "description": "Gives a \"watch an ad\" unlock without playing the ad. AI assistant credits and Noise Reducer's button are not unlocked.",
       "default": true,
       "category": null,
       "dependencies": [
@@ -2354,9 +3058,9 @@
     },
     {
       "name": "Spoof signature (IMO)",
-      "description": "Makes IMO believe it is still the original app after patching, so the phone verification code is sent again and push notifications keep working. Without it the app runs but never receives an SMS.",
+      "description": "Makes IMO believe it is the original app, so the verification SMS and notifications keep working.",
       "default": true,
-      "category": null,
+      "category": "Feature",
       "dependencies": [
         "RawResourcePatch",
         "ResourcePatch",
@@ -2384,10 +3088,142 @@
       "options": []
     },
     {
-      "name": "Unlimited backup (Pixel XL)",
-      "description": "One switch for the whole Pixel XL entitlement: Photos believes it may back up unlimited original-quality photos, and every upload reports this phone as a Pixel XL so Google marks it free. New photos then read \"doesn't take up space in your account storage\". Google lists the phone as a Pixel XL under your account's devices; creations Google renders on its servers still use your quota.",
+      "name": "Stop contact upload (Truecaller)",
+      "description": "Keeps your phonebook on the phone: the contact list is emptied before upload, so none of your address book reaches Truecaller.",
       "default": true,
       "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.truecaller",
+          "name": "Truecaller",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#0B6EFD",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "26.47.6",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "26.46.7",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Storage audit (Google Photos)",
+      "description": "Shows what is free or charged in your library. Read only: moving items to free storage is switched off.",
+      "default": false,
+      "category": "Library tools",
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.photos",
+          "name": "Google Photos",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "8.2.1.1030356022",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "8.4.0.1038368332",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Temporary chats by default (ChatGPT)",
+      "description": "Every new chat starts as a temporary chat: not saved to history, not used for training.",
+      "default": false,
+      "category": "Privacy",
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.openai.chatgpt",
+          "name": "ChatGPT",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#10A37F",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.2026.335",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "1.2026.342",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlimited backup (Pixel XL)",
+      "description": "Backs up original-quality photos for free by reporting the phone as a Pixel XL. Creations Google makes on its servers still use your storage.",
+      "default": true,
+      "category": "Backup",
       "dependencies": [
         "BytecodePatch",
         "ResourcePatch",
@@ -2403,14 +3239,14 @@
           "signatures": null,
           "targets": [
             {
-              "version": "8.1.0.1023737660",
+              "version": "8.2.1.1030356022",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": "8.2.1.1030128190",
+              "version": "8.4.0.1038368332",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

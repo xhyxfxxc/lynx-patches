@@ -1,3 +1,44 @@
+## 3.13.0 (2026-12-22)
+
+### New Features
+- **ChatGPT:** ChatGPT joins the bundle - Hide ads, Hide upgrade prompts, Hide follow-up suggestions, Export chats as Markdown, Copy answers as plain text, Open links in your browser, Temporary chats by default, Remove telemetry and GmsCore support.
+- **Cricbuzz:** Cricbuzz 16.12.00 is supported.
+- **Truecaller:** Hide the bottom bar's tabs, plain caller announcement, stop contact upload.
+- **Truecaller:** Support for Truecaller 26.46.7.
+- The Lynx Patches screen opens the Google Photos pages, and Copy report only copies.
+- Copy and save the diagnostic report in every app.
+- The Lynx Patches screen lists the new Truecaller and Cricbuzz switches.
+
+### Fixes
+- **ChatGPT:** Temporary chats by default finds the new-chat builder in every build.
+- **ChatGPT:** Lynx Patches row in Settings opens again, and every ChatGPT patch now works on the newer 1.2026.328 build.
+- **Cricbuzz:** The More tab row is refused, not patched wrong, when the tap handler has no free register.
+- **Doc Scanner:** Allow clone finds only the app's own name check on 6.9.16.
+- **Google Photos:** Moving charged photos to free storage is switched off because it can lose photos; backup and storage reports, removable storage and clean shares are new.
+- **Splitwise:** Material You: dark mode takes the colours of your wallpaper.
+- Change package name works again on Amazon Shopping, and patches that change several resource files find all of them.
+- Change package name is shown as applied only when you chose it.
+- Patch status describes the new Google Photos, Truecaller, Splitwise and Cricbuzz patches.
+- Amazon Shopping patches are grouped under headings in Morphe Manager, and Amazon and Video Converter patch descriptions are shorter.
+- Sign in with Google works through MicroG-RE on Android 14 and newer (#29).
+- The Lynx Patches screen follows the app's own light or dark theme.
+
+### Improvements
+- ChatGPT, IMO HD and Amazon Shopping patches are grouped under headings in Morphe Manager, and patch descriptions are shorter.
+
+### Updated App Support
+- **ChatGPT:** ChatGPT 1.2026.342 is supported, replacing 1.2026.328.
+- **ChatGPT:** ChatGPT 1.2026.335 is supported, next to 1.2026.328.
+- **Cricbuzz:** Cricbuzz 16.13.00 is supported, next to 16.12.00.
+- **Doc Scanner:** Doc Scanner 6.9.16 is supported, next to 6.9.14.
+- **Google Photos:** Google Photos 8.4.0.1038368332 is supported, next to 8.2.1.1030356022.
+- **Google Photos:** Google Photos 8.2.1.1030356022 is supported, next to 8.2.1.1030128190.
+- **Splitwise:** Splitwise 26.12.1 is supported, next to 26.11.3.
+- **Splitwise:** Splitwise 26.11.3 is supported, replacing 26.11.1.
+- **Truecaller:** Truecaller 26.47.6 is supported, next to 26.46.7.
+
+**67 patches for 30 apps.** Full list in the [README](https://github.com/[secure]/lynx-patches#apps).
+
 ## 3.12.0 (2026-12-13)
 
 ### New Features

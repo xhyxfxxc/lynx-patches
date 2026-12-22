@@ -3,7 +3,7 @@
 
 ![version](https://img.shields.io/badge/version-20.11.0-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-2-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-XAPK-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Home%20screen%20shortcut-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.inverseai.video_converter`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.12.0](https://github.com/xhyxfxxc/lynx-patches/releases/tag/v3.12.0)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.inverseai.video_converter`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.13.0](https://github.com/xhyxfxxc/lynx-patches/releases/tag/v3.13.0)
 
 **🎯 Supported versions:** `20.11.0`
 <!-- HEADER_END -->
@@ -58,6 +58,6 @@ On an Android 15 emulator without a Google account, against the original app: th
 <!-- PATCHES_START -->
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |---|---|---|
-| **Hide ads (Video Converter)** | Removes Video Converter's ads: banners, native, full-screen and app-open ads from Google AdMob and InverseAI's own cross-promotion ads, including the Noise Reducer screens. Billing and premium are untouched. |  |
-| **Skip rewarded ads (Video Converter)** | Gives the unlock of a "watch an ad" button straight away, without playing an ad. The AI assistant's credits (earned on InverseAI's server) and the Noise Reducer's "Watch ad" button are not unlocked this way. |  |
+| **Hide ads (Video Converter)** | Removes banner, native, full-screen, app-open and cross-promotion ads. Billing and premium are untouched. |  |
+| **Skip rewarded ads (Video Converter)** | Gives a "watch an ad" unlock without playing the ad. AI assistant credits and Noise Reducer's button are not unlocked. |  |
 <!-- PATCHES_END -->

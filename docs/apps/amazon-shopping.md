@@ -3,7 +3,7 @@
 
 ![version](https://img.shields.io/badge/version-32.21.0.100-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-9-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APKM%20%28Android%2012%2B%29-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Home%20screen%20shortcut-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.amazon.mShop.android.shopping`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.12.0](https://github.com/xhyxfxxc/lynx-patches/releases/tag/v3.12.0)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.amazon.mShop.android.shopping`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.13.0](https://github.com/xhyxfxxc/lynx-patches/releases/tag/v3.13.0)
 
 **🎯 Supported versions:** `32.20.2.100` · `32.21.0.100`
 <!-- HEADER_END -->
@@ -47,14 +47,14 @@ Hiding it is optional. Tick **Hide Alexa for Shopping tab** in Manager and patch
 <!-- PATCHES_START -->
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |---|---|---|
-| **Change package name support (Amazon)** | Lets the copy made by "Change package name" install next to the real Amazon app: the sign-in provider authorities that do not contain the package name are renamed as well. Does nothing when "Change package name" is off. |  |
+| **Change package name support (Amazon)** | Lets the "Change package name" copy install next to the real Amazon app. Does nothing when that patch is off. |  |
 | **Dark mode** | Lets Amazon Shopping follow your phone's dark mode, pages and bottom bar included. | • Dark mode |
 | **Disable search suggestions tracking** | Prevents search keypress and focus events from being sent with suggestion requests. |  |
 | **Disable video autoplay** | Stops videos in Amazon's in-app pages from starting on their own; a tap still plays them. |  |
 | **Fix Amazon manifest conflicts** | Updates shared Amazon permissions so other Amazon apps can coexist. |  |
 | **Hide Alexa for Shopping tab** | Removes the Alexa for Shopping (formerly Rufus) tab from the bottom navigation bar. |  |
 | **Open links in browser** | Opens non-Amazon URLs in the default browser instead of the in-app WebView. |  |
-| **Price history card** | Adds a price history card to Amazon product pages: lowest, average and highest price and a chart for 30 days, 90 days, 1 year or all time, from CamelCamelCamel. Nothing is requested until you tap it. |  |
+| **Price history card** | A product page card with the lowest, average and highest price and a chart, from CamelCamelCamel, once you tap it. |  |
 | **Remove ads** | Hides sponsored and ad content in Amazon Shopping via CSS injection. |  |
 <!-- PATCHES_END -->
 
