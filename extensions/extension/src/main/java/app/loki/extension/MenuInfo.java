@@ -110,16 +110,6 @@ public final class MenuInfo {
             rows.add(new String[]{"Open links in your browser (ChatGPT)", flag(flags, "app.loki.menu.extbrowser")});
             rows.add(new String[]{"Export chats as Markdown (ChatGPT)", flag(flags, "app.loki.menu.mdexport")});
             rows.add(new String[]{"GmsCore support (ChatGPT)", flag(flags, "app.loki.menu.gmscore")});
-        } else if (pkg.startsWith("com.google.android.inputmethod.latin")) {
-            rows.add(new String[]{"Pixel features (Gboard)", flag(flags, "app.loki.menu.gboardfeatures")});
-            rows.add(new String[]{"Pixel look (Gboard)", flag(flags, "app.loki.menu.gboardlook")});
-            rows.add(new String[]{"Clipboard history (Gboard)", flag(flags, "app.loki.menu.gboardclipboard")});
-            rows.add(new String[]{"Incognito (Gboard)", flag(flags, "app.loki.menu.gboardincognito")});
-            rows.add(new String[]{"Rambler auto-stop (Gboard)", flag(flags, "app.loki.menu.gboardramblerstop")});
-            rows.add(new String[]{"Silent voice typing (Gboard)", flag(flags, "app.loki.menu.gboardsilent")});
-            rows.add(new String[]{"Bluetooth microphone (Gboard)", flag(flags, "app.loki.menu.gboardbtmic")});
-            rows.add(new String[]{"Signature check (Gboard)", flag(flags, "app.loki.menu.signature")});
-            rows.add(new String[]{"Install next to the original (Gboard)", pkg.endsWith(".loki") ? "true" : "false"});
         } else if (pkg.startsWith("com.metalsoft.trackchecker_mobile")) {
             rows.add(new String[]{"Remove ads (TrackChecker)", flag(flags, "app.loki.menu.hideads")});
         } else if (pkg.startsWith("com.dv.adm")) {

@@ -35,7 +35,7 @@ val clonePatch = resourcePatch(
 
     execute {
         renamePackage(suffix!!)
-        // Only this patch records the flag: an app's own install-alongside patch (Gboard, Google Photos) renames the
+        // Only this patch records the flag: an app's own install-alongside patch (Google Photos) renames the
         // package too, but must not show "Change package name" as applied when the user never ticked it.
         document("AndroidManifest.xml").use { document ->
             (document.getElementsByTagName("application").item(0) as Element).appendChild(

@@ -33,7 +33,6 @@ final class HostPages {
         boolean amazon = pkg.startsWith("com.amazon.mShop.android.shopping");
         boolean imo = pkg.startsWith("com.imo.android.imoimhd");
         boolean chatgpt = pkg.startsWith("com.openai.chatgpt");
-        boolean gboard = pkg.startsWith("com.google.android.inputmethod.latin");
 
         if (on(context, "app.loki.menu.premium")) pages.add(premium(splitwise, truecaller, docScanner));
         if (splitwise && on(context, "app.loki.menu.amoled")) pages.add(appearance(context));
@@ -53,12 +52,7 @@ final class HostPages {
                 if (page != null) pages.add(page);
             }
         }
-        if (gboard) {
-            for (SettingsActivity.Page page : new SettingsActivity.Page[] {gboardPage(context)}) {
-                if (page != null) pages.add(page);
-            }
-        }
-        if (!chatgpt && !gboard && (on(context, "app.loki.menu.ads") || on(context, "app.loki.menu.analytics")
+        if (!chatgpt && (on(context, "app.loki.menu.ads") || on(context, "app.loki.menu.analytics")
                 || on(context, "app.loki.menu.adid") || on(context, "app.loki.menu.proads")
                 || on(context, "app.loki.menu.hideads") || on(context, "app.loki.menu.pinkfongads")
                 || (imo && on(context, "app.loki.menu.screenshots"))
@@ -112,68 +106,6 @@ final class HostPages {
                             which -> AmazonSettings.setPriceRangeIndex(context, which));
                 }, SettingsActivity.YES);
         return page;
-    }
-
-    /** Gboard: the three groups of features, each a switch the patched keyboard reads on every flag lookup. */
-    private static SettingsActivity.Page gboardPage(Context context) {
-        SettingsActivity.Page page = new SettingsActivity.Page("Keyboard", IconDrawable.WRENCH);
-        imoToggle(context, page, "app.loki.menu.gboardfeatures", "Pixel features",
-                "Grammar check, Scan Text, Writing Tools and Rambler voice typing.", "gboard_features", true);
-        imoToggle(context, page, "app.loki.menu.gboardlook", "Pixel look",
-                "Rounded keys, Google Sans and bigger emoji.", "gboard_look", true);
-        imoToggle(context, page, "app.loki.menu.gboardclipboard", "Clipboard history",
-                "Keep unpinned clips from 1 hour up to 30 days or forever (set it in Gboard's clipboard settings).", "gboard_clipboard", true);
-        imoToggle(context, page, "app.loki.menu.gboardclipboard", "Delete copied passwords after 1 hour",
-                "Passwords and codes copied from password managers or bank apps leave the clipboard after an hour, whatever the keep setting.",
-                app.loki.extension.GboardClipboard.SENSITIVE, true);
-        imoToggle(context, page, "app.loki.menu.gboardclipboard", "Clean links when copied",
-                "Removes trackers (utm_, fbclid, si, X's s and t, Amazon ref) from links you copy, using ClearURLs' rules. "
-                        + "Works while Gboard (Loki) is your keyboard.", app.loki.extension.GboardLinks.SWITCH, true);
-        imoToggle(context, page, "app.loki.menu.gboardclipboard", "Update link rules daily",
-                "Once a day, fetches ClearURLs' newest rules (37 KB, only when they changed). Off keeps the built-in copy.",
-                app.loki.extension.GboardLinks.UPDATE, true);
-        imoToggle(context, page, "app.loki.menu.gboardfeatures", "Pass as a Pixel 9 Pro",
-                "Gboard tells Google it runs on a Pixel 9 Pro, so Writing Tools and Rambler are offered. Only Gboard sees it.",
-                app.loki.extension.GboardDevice.SWITCH, true);
-        imoToggle(context, page, "app.loki.menu.gboardfeatures", "Writing Tools always through Google's server",
-                "Off: phones with Google's on-device AI (AICore) use it, all others use Google's server. On: always the server.",
-                app.loki.extension.GboardGenAi.SERVER, false);
-        imoToggle(context, page, "app.loki.menu.gboardbtmic", "Bluetooth microphone",
-                "Dictation uses a connected Bluetooth headset's microphone automatically, and the phone's own when it "
-                        + "disconnects. Car kits are skipped: their microphone is across the cabin.",
-                app.loki.extension.GboardBluetooth.SWITCH, true);
-        imoToggle(context, page, "app.loki.menu.gboardsilent", "Silent voice typing",
-                "No start or stop tone when voice typing or Rambler begins; the listening animation is the only sign. "
-                        + "Off plays Gboard's two tones.", app.loki.extension.GboardVoiceSound.SWITCH, true);
-        imoToggle(context, page, "app.loki.menu.gboardincognito", "Always incognito",
-                "Gboard learns nothing you type and keeps no history. Turns voice typing and Rambler off.", "gboard_incognito", false);
-        if (context instanceof SettingsActivity) {
-            SettingsActivity screen = (SettingsActivity) context;
-            if (on(context, "app.loki.menu.gboardclipboard")) {
-                page.shown("Clips in history",
-                        () -> "Recent clips shown: " + app.loki.extension.GboardClipboard.countLabel(
-                                app.loki.extension.GboardClipboard.count(context)) + ". Pinned clips: up to 100.",
-                        screen::pickClipCount, SettingsActivity.YES);
-            }
-            if (on(context, "app.loki.menu.gboardincognito")) {
-                page.shown("Incognito in chosen apps", () -> {
-                    int count = app.loki.extension.GboardIncognito.apps(context).size();
-                    return count == 0 ? "None. Tap to pick apps such as banking or chat apps."
-                            : count + (count == 1 ? " app. Voice typing works everywhere else." : " apps. Voice typing works everywhere else.");
-                }, screen::pickIncognitoApps, SettingsActivity.YES);
-            }
-            if (on(context, "app.loki.menu.gboardramblerstop")) {
-                page.shown("Rambler auto-stop",
-                        () -> "Stop listening after: " + app.loki.extension.GboardRambler.label(
-                                app.loki.extension.GboardRambler.seconds(context)),
-                        screen::pickRamblerStop, SettingsActivity.YES);
-            }
-            page.act("Back up learned words", "Saves the words Gboard learned and your personal dictionary to a file.",
-                    screen::backupGboardWords);
-            page.act("Restore learned words", "Puts the words from a backup back. Replaces Gboard's current words.",
-                    screen::restoreGboardWords);
-        }
-        return page.rows.isEmpty() ? null : page;
     }
 
     /** One IMO switch: shown only when its patch is in this install, stored where the patched code reads it. */

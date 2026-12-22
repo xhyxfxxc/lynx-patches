@@ -462,8 +462,8 @@ def check_no_linkedin():
 # the source on every run, so an app gets headings the day it reaches the count. Every other app, and every universal
 # patch, has none: Manager then shows a plain list, and universal patches stay in its own "Universal patches" block.
 GROUP_FROM = 8
-# Grouped before the rule, below the count; kept until the owner decides.
-GROUPED_ANYWAY = {"gboard"}
+# Apps grouped although they are below the count (none since Gboard left).
+GROUPED_ANYWAY = set()
 
 
 def patch_count(app_dir):

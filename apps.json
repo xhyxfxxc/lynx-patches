@@ -296,15 +296,6 @@
       "highlights": "🚫🕵️🧹",
       "blurb": "ChatGPT without sponsored cards, tracking or upgrade nags"
     },
-    "com.google.android.inputmethod.latin": {
-      "name": "Gboard",
-      "slug": "gboard",
-      "category": "Keyboards",
-      "file": "APKM",
-      "menu": "Loki Patches in the app list",
-      "highlights": "✨🎨📋",
-      "blurb": "Pixel features and look on any phone, installs next to your Gboard"
-    },
     "com.cricbuzz.android": {
       "name": "Cricbuzz",
       "slug": "cricbuzz",

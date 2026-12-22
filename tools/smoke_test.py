@@ -6,7 +6,7 @@ This runs that check locally: for each app the newest APK/APKM in the folder is 
 the newest .mpp in patches/build/libs, and any PatchException fails the app.
 
     python tools/smoke_test.py                 # every app with a local build
-    python tools/smoke_test.py linkedin gboard # only these packages
+    python tools/smoke_test.py chatgpt cricbuzz # only these packages
     python tools/smoke_test.py --apks D:/apks --bundle out.mpp
 
 Exit code is 0 only when every app patched cleanly.
