@@ -70,7 +70,7 @@ internal val moreMenuRowPatch = bytecodePatch {
             strings = listOf("clicked item "),
         ).matchOrNull()?.method ?: throw PatchException("Cricbuzz: the More tap handler was not found")
 
-        if (tap.implementation!!.registerCount - 2 < 1) {
+        if (tap.implementation!!.registerCount - 3 < 1) {
             throw PatchException("Cricbuzz: the More tap handler has no free register")
         }
         // The handler returns kotlin.Unit, whose INSTANCE field R8 renames (f97513a in 16.12.00): referencing it by
