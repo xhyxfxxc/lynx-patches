@@ -246,6 +246,7 @@ private fun BytecodePatchContext.writeNames(names: Map<String, String>) {
 private val settingsRowLabel = resourcePatch {
     execute {
         // Loki's puzzle piece (same shape as in the Loki menu), as a ChatGPT icon file.
+        decode("assets/composeResources/com.openai.kmp.platform.design.resources/drawable")
         val icons = get("assets").resolve("composeResources/com.openai.kmp.platform.design.resources/drawable")
         if (!icons.isDirectory) throw PatchException("ChatGPT: icon folder not found")
         icons.resolve("loki_puzzle_24.xml").writeText(

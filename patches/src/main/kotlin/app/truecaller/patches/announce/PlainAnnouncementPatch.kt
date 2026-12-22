@@ -94,6 +94,7 @@ val plainAnnouncementPatch = resourcePatch(
 
         // Truecaller ships its values only as a compiled table, so each values directory is opened through
         // document(), which decodes it from resources.arsc. A directory without a table is skipped.
+        decode("res/values*/strings.xml")
         val valueDirectories = get("res").listFiles { file -> file.isDirectory && file.name.startsWith("values") }
             ?: throw PatchException("Truecaller: res directory missing")
 

@@ -29,6 +29,7 @@ private val chatMenuIds = resourcePatch {
     execute {
         val wanted = mapOf("Find in chat" to "find", "Uploaded files" to "uploaded")
         val found = mutableMapOf<String, Long>()
+        decode("res/values*/strings.xml")
         val dirs = get("res").listFiles { file -> file.isDirectory && file.name.startsWith("values") } ?: emptyArray()
         for (directory in dirs) {
             val path = "res/${directory.name}/strings.xml"

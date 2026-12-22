@@ -212,5 +212,36 @@ class NoGboardOnAFakeTree(unittest.TestCase):
                                         ("gboard", "kotlin/app/other/Patch.kt")])
 
 
+class ResourceListingOnAFakeTree(unittest.TestCase):
+    def setUp(self):
+        audit.failures.clear()
+        self.addCleanup(audit.failures.clear)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        for name in ("ROOT", "PATCHES"):
+            patcher = mock.patch.object(audit, name, self.tmp.name)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def found(self, **files):
+        for name, text in files.items():
+            with open(os.path.join(self.tmp.name, name + ".kt"), "w", encoding="utf-8") as handle:
+                handle.write(text)
+        audit.check_resource_listing()
+        return sorted(failure[1] for failure in audit.failures)
+
+    def test_listing_without_decode_is_reported(self):
+        self.assertEqual(self.found(
+            Direct='get("res/values").listFiles { it.isFile }',
+            Held='val res = get("res")\n// decode("res/values*") is missing\nres.listFiles()',
+        ), ["Direct.kt", "Held.kt"])
+
+    def test_listing_after_decode_and_reading_one_file_pass(self):
+        self.assertEqual(self.found(
+            Decoded='decode("res/values*/strings.xml")\nget("res").listFiles()',
+            One='if (get(path).exists()) document(path)\nBase64.getDecoder().decode(text)',
+        ), [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -28,6 +28,7 @@ val renameToIdmPlusPatch = resourcePatch(
     dependsOn(idmMenuRowPatch)
 
     execute {
+        decode("res/values*/strings.xml")
         val res = get("res")
         val dirs = res.listFiles { file -> file.isDirectory && file.name.startsWith("values") }.orEmpty()
         for (dir in dirs) {

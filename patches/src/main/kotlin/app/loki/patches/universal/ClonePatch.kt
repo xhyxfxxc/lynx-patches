@@ -114,6 +114,7 @@ private fun app.morphe.patcher.patch.ResourcePatchContext.renameStringAuthoritie
     authorities: MutableMap<String, String>,
 ) {
     val remaining = names.toMutableSet()
+    decode("res/values/*.xml")
     val valueFiles = get("res/values").listFiles { file -> file.isFile && file.extension == "xml" }
         ?.sortedBy { it.name } ?: emptyList()
     for (file in valueFiles) {

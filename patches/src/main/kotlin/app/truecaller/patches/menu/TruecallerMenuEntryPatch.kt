@@ -36,6 +36,7 @@ private val watchEntryResources = resourcePatch {
         // Truecaller ships its values only as a compiled table: res/values*/strings.xml is not a file in the APK, so
         // opening it (document() decodes it from resources.arsc on first use) is the only way to reach the strings.
         // A directory whose table cannot be decoded is skipped; nothing was renamed if every one of them is.
+        decode("res/values*/strings.xml")
         val valueDirectories = get("res").listFiles { file -> file.isDirectory && file.name.startsWith("values") }
             ?: throw PatchException("Truecaller: res directory missing")
 

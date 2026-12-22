@@ -81,6 +81,7 @@ private val hidePromoBars = resourcePatch {
                 root.setAttributeNS(android, "android:layout_height", "0dp")
             }
         }
+        decode("res/layout*/activity_main.xml")
         get("res").listFiles { file -> file.isDirectory && file.name.startsWith("layout") }.orEmpty().forEach { directory ->
             val main = "res/${directory.name}/activity_main.xml"
             if (!get(main).exists()) return@forEach

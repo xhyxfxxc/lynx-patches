@@ -38,6 +38,7 @@ private const val NEUTRAL_CARD = "@android:color/system_neutral1_800"
  */
 private val materialYouOverlay = resourcePatch {
     execute {
+        decode("res/values-night*/styles.xml")
         val directories = get("res").listFiles { file -> file.isDirectory && file.name.startsWith("values-night") }
             ?: emptyArray()
         var nightFile: String? = null

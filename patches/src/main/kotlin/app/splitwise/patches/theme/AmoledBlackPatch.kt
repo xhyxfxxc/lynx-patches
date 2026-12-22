@@ -47,6 +47,7 @@ private val amoledOverlay = resourcePatch {
         // so every candidate directory is opened and a missing file is skipped. Only a night directory may supply
         // the overlay - reading the light theme would paint the light screens black - and its attributes are taken
         // from that one directory, never merged with another configuration.
+        decode("res/values-night*/styles.xml")
         val directories = get("res").listFiles { file -> file.isDirectory && file.name.startsWith("values-night") }
             ?: emptyArray()
         var nightStyles: String? = null

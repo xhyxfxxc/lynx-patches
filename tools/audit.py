@@ -545,6 +545,25 @@ def check_descriptions():
                 fail("description", os.path.relpath(path, ROOT), f"{name}: {length} characters (max {DESCRIPTION_MAX})")
 
 
+def check_resource_listing():
+    """
+    Resources are decoded only on request (patcher 2.0.0 on), so a folder taken from get(...) holds just the files
+    decoded so far. A file that lists one has to call decode(...) or listDecodableFiles(...) itself.
+    """
+    tokens = re.compile(r'''("""[\s\S]*?"""|"(?:\\.|[^"\\\n])*")|//[^\n]*|/\*[\s\S]*?\*/''')
+    folder = r"\bget\([^()]*\)(?:\s*\.\s*resolve\([^()]*\))*"
+    listing = r"\s*\??\.\s*(?:listFiles|list|walk|walkTopDown|walkBottomUp)\b"
+    for path in walk(PATCHES, ".kt"):
+        code = tokens.sub(lambda match: match.group(1) or " ", read(path))
+        if re.search(r"(?<![\w.])(?:decode|listDecodableFiles)\(", code):
+            continue
+        names = re.findall(r"\bva[lr]\s+(\w+)\s*=\s*" + folder, code)
+        held = [rf"\b{name}(?:\s*\.\s*resolve\([^()]*\))*" for name in names]
+        if any(re.search(expression + listing, code) for expression in [folder] + held):
+            fail("decode", os.path.relpath(path, ROOT),
+                 "lists a get(...) folder without decode(...); only files decoded so far are in it")
+
+
 def main():
     check_menu_flags()
     check_apps()
@@ -562,6 +581,7 @@ def main():
     check_no_gboard()
     check_categories()
     check_descriptions()
+    check_resource_listing()
     if not failures:
         print("audit: clean")
         return 0

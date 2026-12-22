@@ -28,6 +28,8 @@ Lynx Patches is a public fork of Loki Patches by Lokesh Sparrow
 - Sync: `git fetch upstream` then `git merge upstream/main` (merge commit, never rebase or
   force-push). Upstream tags are not fetched (`remote.upstream.tagOpt --no-tags`) because our
   version numbers diverge from theirs.
+- Every patch that lists a `get(...)` resource folder calls `decode(...)` first (patcher 2.x decodes on request;
+  `tools/audit.py` checks it). Lynx added these calls to upstream files; if upstream fixes one itself, take theirs.
 - Merged so far: Loki v3.10.1 (9a75565a2, 2026-12-22). Left out on purpose: Tasker ("Unlock Tasker" is a paid
   unlock; delete `patches/.../app/tasker/` and its apps.json, icon, docs, HostPages, PatchBlurbs, MenuInfo and
   UpdateChecker lines again if a merge brings it back; `LokiRows.taskerAdd` and friends stay, ADM and TrackChecker use
