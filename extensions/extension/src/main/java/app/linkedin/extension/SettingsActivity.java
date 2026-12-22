@@ -1250,9 +1250,9 @@ public class SettingsActivity extends Activity {
     private int pickShown = 30;
     private final java.util.Set<String> photosOpen = new java.util.HashSet<>();
 
-    void openPhotosPage(String which) {
+    void openPhotosPage(String requested) {
         // Lynx: Move to free is switched off, so neither the pick page nor its progress page opens.
-        if (app.loki.extension.PhotosFreeMove.switchedOff()) which = STORAGE;
+        String which = app.loki.extension.PhotosFreeMove.switchedOff() ? STORAGE : requested;
         navigate(() -> cardPage = which);
         app.loki.extension.PhotosFreeMove.start(this);
         app.loki.extension.PhotosFreeMoveService.start(this);
