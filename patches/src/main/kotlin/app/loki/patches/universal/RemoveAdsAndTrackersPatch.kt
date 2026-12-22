@@ -8,6 +8,7 @@ package app.loki.patches.universal
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
@@ -248,10 +249,12 @@ private val AD_ID_PERMISSIONS = setOf(
 private val APPS_WITH_OWN_AD_REMOVAL = setOf(
     "com.Splitwise.SplitwiseMobile",
     "com.truecaller",
+    "com.cricbuzz.android",
     "com.cv.docscanner",
     "idm.internet.download.manager",
     "com.dv.adm",
     "com.metalsoft.trackchecker_mobile",
+    "com.openai.chatgpt",
     "com.imo.android.imoimhd",
     // Lynx's own apps with their own ad removal.
     "com.amazon.mShop.android.shopping",
@@ -268,43 +271,60 @@ private val manifestPart = resourcePatch {
     dependsOn(recordOriginalAppPatch)
     execute {
         if (hasOwnAdRemoval()) return@execute
-        val manifest = get("AndroidManifest.xml")
-        if (!manifest.exists()) return@execute
-        val text = manifest.readText()
-        val hasFirebase = text.contains("com.google.firebase")
-        val hasFacebook = text.contains("com.facebook")
-
-        document("AndroidManifest.xml").use { document ->
-            val application = document.getElementsByTagName("application").item(0) as? Element ?: return@use
-            val present = (0 until application.getElementsByTagName("meta-data").length)
-                .map { (application.getElementsByTagName("meta-data").item(it) as Element).getAttribute("android:name") }
-                .toSet()
-
-            fun add(flags: Map<String, String>) = flags.forEach { (name, value) ->
-                if (name in present) return@forEach
-                application.appendChild(document.createElement("meta-data").also {
-                    it.setAttribute("android:name", name)
-                    it.setAttribute("android:value", value)
-                })
-            }
-
-            if (Choices.analytics()) {
-                if (hasFirebase) add(FIREBASE_FLAGS)
-                if (hasFacebook) add(FACEBOOK_FLAGS)
-                add(WEBVIEW_FLAGS)
-            }
-            add(linkedMapOf(
+        blockTrackersInManifest(
+            analytics = Choices.analytics(),
+            advertisingId = Choices.advertisingId(),
+            menuFlags = linkedMapOf(
                 "app.loki.menu.ads" to Choices.ads().toString(),
                 "app.loki.menu.analytics" to Choices.analytics().toString(),
                 "app.loki.menu.adid" to Choices.advertisingId().toString(),
-            ))
-            if (Choices.advertisingId()) {
-                if (hasFirebase) add(AD_ID_FLAGS)
-                val permissions = document.getElementsByTagName("uses-permission")
-                (0 until permissions.length).map { permissions.item(it) as Element }
-                    .filter { it.getAttribute("android:name") in AD_ID_PERMISSIONS }
-                    .forEach { it.parentNode.removeChild(it) }
-            }
+            ),
+        )
+    }
+}
+
+/**
+ * The manifest half of tracker removal: Firebase, Facebook and WebView opt-out flags, and the advertising-ID
+ * permissions. Shared by this universal patch and by an app's own ad patch that also removes trackers, so
+ * an app on the skip list still gets exactly the same flags. [menuFlags] are written between the two groups.
+ */
+internal fun ResourcePatchContext.blockTrackersInManifest(
+    analytics: Boolean,
+    advertisingId: Boolean,
+    menuFlags: Map<String, String> = emptyMap(),
+) {
+    val manifest = get("AndroidManifest.xml")
+    if (!manifest.exists()) return
+    val text = manifest.readText()
+    val hasFirebase = text.contains("com.google.firebase")
+    val hasFacebook = text.contains("com.facebook")
+
+    document("AndroidManifest.xml").use { document ->
+        val application = document.getElementsByTagName("application").item(0) as? Element ?: return@use
+        val present = (0 until application.getElementsByTagName("meta-data").length)
+            .map { (application.getElementsByTagName("meta-data").item(it) as Element).getAttribute("android:name") }
+            .toSet()
+
+        fun add(flags: Map<String, String>) = flags.forEach { (name, value) ->
+            if (name in present) return@forEach
+            application.appendChild(document.createElement("meta-data").also {
+                it.setAttribute("android:name", name)
+                it.setAttribute("android:value", value)
+            })
+        }
+
+        if (analytics) {
+            if (hasFirebase) add(FIREBASE_FLAGS)
+            if (hasFacebook) add(FACEBOOK_FLAGS)
+            add(WEBVIEW_FLAGS)
+        }
+        add(menuFlags)
+        if (advertisingId) {
+            if (hasFirebase) add(AD_ID_FLAGS)
+            val permissions = document.getElementsByTagName("uses-permission")
+            (0 until permissions.length).map { permissions.item(it) as Element }
+                .filter { it.getAttribute("android:name") in AD_ID_PERMISSIONS }
+                .forEach { it.parentNode.removeChild(it) }
         }
     }
 }
@@ -430,15 +450,18 @@ val removeAdsAndTrackersPatch = bytecodePatch(
     execute {
         if (hasOwnAdRemoval()) return@execute announceSkip()
         if (ads ?: true) stopAdSdks()
-        if (analytics ?: true) {
-            crashlyticsCalls.forEach { fingerprint ->
-                fingerprint.matchOrNull()?.method?.takeIf { it.implementation != null }?.addInstructions(0, "return-void")
-            }
-            ATTRIBUTION.flatMap { it.matchAllOrNull() ?: emptyList() }
-                .map { it.method }.distinct()
-                .filter { it.implementation != null }
-                .forEach { it.addInstructions(0, "return-void") }
-            stubAppsFlyer()
-        }
+        if (analytics ?: true) stopAnalyticsSdks()
     }
+}
+
+/** The bytecode half of tracker removal: Crashlytics, the install-attribution SDKs and AppsFlyer. Shared like stopAdSdks. */
+internal fun BytecodePatchContext.stopAnalyticsSdks() {
+    crashlyticsCalls.forEach { fingerprint ->
+        fingerprint.matchOrNull()?.method?.takeIf { it.implementation != null }?.addInstructions(0, "return-void")
+    }
+    ATTRIBUTION.flatMap { it.matchAllOrNull() ?: emptyList() }
+        .map { it.method }.distinct()
+        .filter { it.implementation != null }
+        .forEach { it.addInstructions(0, "return-void") }
+    stubAppsFlyer()
 }

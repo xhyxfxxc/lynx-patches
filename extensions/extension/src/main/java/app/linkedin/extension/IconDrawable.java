@@ -61,6 +61,14 @@ public final class IconDrawable extends Drawable {
             + "20,16H6l-2,2V4h16v12z";
     static final String SHIELD = "M12,1L3,5v6c0,5.55 3.84,10.74 9,12 5.16,"
             + "-1.26 9,-6.45 9,-12V5l-9,-4z";
+    /** A wrench: the keyboard's own page. */
+    static final String WRENCH = "M22.7,19l-9.1,-9.1c0.9,-2.3 0.4,-5 -1.5,-6.9 -2,-2 -5,-2.4 -7.4,-1.3L9,"
+        + "6 6,9 1.6,4.7C0.4,7.1 0.9,10.1 2.9,12.1c1.9,1.9 4.6,2.4 6.9,1.5l9.1,9.1c0.4,0.4 1,0.4 1.4,0l2.3,"
+        + "-2.3c0.5,-0.4 0.5,-1.1 0.1,-1.4z";
+
+    /** A phone with a bar along the bottom: Truecaller's Tabs page. */
+    static final String PHONE_NAV = "M17,1.01L7,1C5.9,1 5,1.9 5,3v18c0,1.1 0.9,2 2,2h10c1.1,0 2,-0.9 2,-2V3C19,1.9 18.1,1.01 17,1.01zM17,15.5H7V5h10V15.5zM7,17h10v2H7V17z";
+
     static final String MORE = "M6,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0."
             + "9 2,-2 -0.9,-2 -2,-2zM18,10c-1.1,0 -2,0."
             + "9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,"

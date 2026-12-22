@@ -51,5 +51,5 @@
 | **Hide Premium on Me page (IMO)** | Removes the paid Premium Member entry from the Me page. |  |
 | **Hide voice rooms tab (IMO)** | Removes the voice rooms tab (Room and Explore) from the top bar of IMO, so only Chats and Contacts are left. |  |
 | **Remove ads (IMO)** | Removes the ads in IMO: the opening ad, ads in chats, stories and after a call, and the offer to pay to go ad-free. |  |
-| **Spoof signature (IMO)** | Makes IMO believe it is still the original app after patching, so the phone verification code is sent again and push notifications keep working. Without it the app runs but never receives an SMS. |  |
+| **Spoof signature (IMO)** | Makes IMO believe it is the original app, so the verification SMS and notifications keep working. |  |
 <!-- PATCHES_END -->

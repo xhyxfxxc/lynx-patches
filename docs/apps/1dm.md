@@ -35,7 +35,7 @@
 <!-- PATCHES_START -->
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |---|---|---|
-| **Remove 1DM+ promotions** | Removes the app's own upsell: the "Install 1DM+" banner at the bottom, the "Install Shoppers Search" button on the empty download list and the offer strip under the tabs. |  |
+| **Remove 1DM+ promotions** | Removes the Install 1DM+ banner, the Install Shoppers Search button and the offer strip under the tabs. |  |
 | **Remove ads (1DM)** | Removes the ads in 1DM: banners, full-screen ads and the prompts that offer a reward for watching one. |  |
 | **Rename to IDM+** | Shows the app as IDM+ instead of 1DM, in the launcher and everywhere inside the app. |  |
 <!-- PATCHES_END -->

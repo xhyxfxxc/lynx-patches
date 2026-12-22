@@ -55,6 +55,7 @@ public final class MenuInfo {
             rows.add(new String[]{"Enable premium features (Splitwise)", flag(flags, "app.loki.menu.premium")});
             rows.add(new String[]{"Hide Pro ads and upsells", flag(flags, "app.loki.menu.proads")});
             rows.add(new String[]{"AMOLED black (Splitwise)", flag(flags, "app.loki.menu.amoled")});
+            rows.add(new String[]{"Material You (Splitwise)", flag(flags, "app.loki.menu.materialyou")});
             rows.add(new String[]{"GmsCore support (Splitwise)", flag(flags, "app.loki.menu.gmscore")});
         } else if (pkg.startsWith("com.truecaller")) {
             rows.add(new String[]{"Enable premium features (Truecaller)", flag(flags, "app.loki.menu.premium")});
@@ -62,10 +63,18 @@ public final class MenuInfo {
             rows.add(new String[]{"Hide after-call screen", flag(flags, "app.loki.menu.aftercall")});
             rows.add(new String[]{"Anonymous profile viewing", flag(flags, "app.loki.menu.anonview")});
             rows.add(new String[]{"Anonymous search", flag(flags, "app.loki.menu.anonsearch")});
+            rows.add(new String[]{"Hide bottom bar tabs (Truecaller)", flag(flags, "app.loki.menu.tctabs")});
+            rows.add(new String[]{"Plain caller announcement (Truecaller)", flag(flags, "app.loki.menu.plainannounce")});
             rows.add(new String[]{"GmsCore support (Truecaller)", flag(flags, "app.loki.menu.gmscore")});
+        } else if (pkg.startsWith("com.cricbuzz")) {
+            rows.add(new String[]{"Hide ads (Cricbuzz)", flag(flags, "app.loki.menu.hideads")});
         } else if (pkg.startsWith("com.google.android.apps.photos")) {
             rows.add(new String[]{"Unlimited backup (Pixel XL)", flag(flags, "app.loki.menu.pixelspoof")});
             rows.add(new String[]{"Only real camera photos count as Camera", flag(flags, "app.loki.menu.dcimcamera")});
+            rows.add(new String[]{"Backup doctor (Google Photos)", flag(flags, "app.loki.menu.backupdoctor")});
+            rows.add(new String[]{"Storage audit (Google Photos)", flag(flags, "app.loki.menu.storageaudit")});
+            rows.add(new String[]{"Clean shares (Google Photos)", flag(flags, "app.loki.menu.cleanshare")});
+            rows.add(new String[]{"Removable storage (Google Photos)", flag(flags, "app.loki.menu.removable")});
             rows.add(new String[]{"GmsCore support (Google Photos)", flag(flags, "app.loki.menu.gmscore")});
         } else if (pkg.startsWith("com.amazon.mShop.android.shopping")) {
             rows.add(new String[]{"Remove ads", flag(flags, "app.loki.menu.amazonadblock")});
@@ -91,6 +100,26 @@ public final class MenuInfo {
             rows.add(new String[]{"Remove ads (1DM)", flag(flags, "app.loki.menu.hideads")});
             rows.add(new String[]{"Remove 1DM+ promotions", flag(flags, "app.loki.menu.promos")});
             rows.add(new String[]{"Rename to IDM+", flag(flags, "app.loki.menu.rename")});
+        } else if (pkg.startsWith("com.openai.chatgpt")) {
+            rows.add(new String[]{"Hide ads (ChatGPT)", flag(flags, "app.loki.menu.hideads")});
+            rows.add(new String[]{"Remove telemetry (ChatGPT)", flag(flags, "app.loki.menu.telemetry")});
+            rows.add(new String[]{"Hide upgrade prompts (ChatGPT)", flag(flags, "app.loki.menu.promos")});
+            rows.add(new String[]{"Hide follow-up suggestions (ChatGPT)", flag(flags, "app.loki.menu.followups")});
+            rows.add(new String[]{"Temporary chats by default (ChatGPT)", flag(flags, "app.loki.menu.tempchat")});
+            rows.add(new String[]{"Copy answers as plain text (ChatGPT)", flag(flags, "app.loki.menu.plaincopy")});
+            rows.add(new String[]{"Open links in your browser (ChatGPT)", flag(flags, "app.loki.menu.extbrowser")});
+            rows.add(new String[]{"Export chats as Markdown (ChatGPT)", flag(flags, "app.loki.menu.mdexport")});
+            rows.add(new String[]{"GmsCore support (ChatGPT)", flag(flags, "app.loki.menu.gmscore")});
+        } else if (pkg.startsWith("com.google.android.inputmethod.latin")) {
+            rows.add(new String[]{"Pixel features (Gboard)", flag(flags, "app.loki.menu.gboardfeatures")});
+            rows.add(new String[]{"Pixel look (Gboard)", flag(flags, "app.loki.menu.gboardlook")});
+            rows.add(new String[]{"Clipboard history (Gboard)", flag(flags, "app.loki.menu.gboardclipboard")});
+            rows.add(new String[]{"Incognito (Gboard)", flag(flags, "app.loki.menu.gboardincognito")});
+            rows.add(new String[]{"Rambler auto-stop (Gboard)", flag(flags, "app.loki.menu.gboardramblerstop")});
+            rows.add(new String[]{"Silent voice typing (Gboard)", flag(flags, "app.loki.menu.gboardsilent")});
+            rows.add(new String[]{"Bluetooth microphone (Gboard)", flag(flags, "app.loki.menu.gboardbtmic")});
+            rows.add(new String[]{"Signature check (Gboard)", flag(flags, "app.loki.menu.signature")});
+            rows.add(new String[]{"Install next to the original (Gboard)", pkg.endsWith(".loki") ? "true" : "false"});
         } else if (pkg.startsWith("com.metalsoft.trackchecker_mobile")) {
             rows.add(new String[]{"Remove ads (TrackChecker)", flag(flags, "app.loki.menu.hideads")});
         } else if (pkg.startsWith("com.dv.adm")) {
@@ -114,9 +143,10 @@ public final class MenuInfo {
         }
         // The universal patches run on every app, so their rows are appended here instead of being retyped per
         // app - one copy means an app cannot quietly lose a row the others have.
-        rows.add(new String[]{"Remove ads and trackers", flag(flags, "app.loki.menu.ads")});
-        rows.add(new String[]{"Block advertising ID", flag(flags, "app.loki.menu.adid")});
-        rows.add(new String[]{"Remove analytics and crash reporting", flag(flags, "app.loki.menu.analytics")});
+        // "Remove ads and trackers" is one patch; advertising ID and analytics are its options, not patches of their own.
+        boolean ads = "true".equals(flag(flags, "app.loki.menu.ads")) || "true".equals(flag(flags, "app.loki.menu.adid"))
+                || "true".equals(flag(flags, "app.loki.menu.analytics"));
+        rows.add(new String[]{"Remove ads and trackers", ads ? "true" : "false"});
         rows.add(new String[]{"Change package name", flag(flags, "app.loki.menu.clone")});
         return rows.toArray(new String[0][]);
     }

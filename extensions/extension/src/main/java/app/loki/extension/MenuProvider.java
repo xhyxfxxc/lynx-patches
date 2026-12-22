@@ -28,6 +28,9 @@ public final class MenuProvider extends ContentProvider {
         LokiLog.recordCrashes();
         // Splitwise's AMOLED switch layers its theme overlay onto every screen; registered before any activity.
         LokiSwitches.installAmoled(getContext());
+        LokiSwitches.installMaterialYou(getContext());
+        // The menu takes the app's own light or dark, read from the app's screens as they open.
+        HostTheme.install(getContext());
         // The launcher shortcut is added beside the app's own and put back when the app replaces them.
         LokiShortcut.start(getContext());
         // The app's own crash SDKs install their handler after this provider starts; wrap theirs too.

@@ -32,20 +32,37 @@ final class HostPages {
         boolean photos = pkg.startsWith("com.google.android.apps.photos");
         boolean amazon = pkg.startsWith("com.amazon.mShop.android.shopping");
         boolean imo = pkg.startsWith("com.imo.android.imoimhd");
+        boolean chatgpt = pkg.startsWith("com.openai.chatgpt");
+        boolean gboard = pkg.startsWith("com.google.android.inputmethod.latin");
 
         if (on(context, "app.loki.menu.premium")) pages.add(premium(splitwise, truecaller, docScanner));
         if (splitwise && on(context, "app.loki.menu.amoled")) pages.add(appearance(context));
         if (truecaller && on(context, "app.loki.menu.aftercall")) pages.add(calls(context));
-        if (photos && on(context, "app.loki.menu.pixelspoof")) pages.add(backup(context));
+        if (truecaller && on(context, "app.loki.menu.tctabs")) pages.add(truecallerTabs(context));
+        if (photos && on(context, "app.loki.menu.cleanshare")) pages.add(photosSharing(context));
+        if (photos && (on(context, "app.loki.menu.pixelspoof") || on(context, "app.loki.menu.backupdoctor")
+                || on(context, "app.loki.menu.storageaudit") || on(context, "app.loki.menu.removable"))) {
+            pages.add(backup(context));
+        }
         if (amazon && on(context, "app.loki.menu.amazonprice")) pages.add(amazon(context));
         if (mx && (on(context, "app.loki.menu.license") || on(context, "app.loki.menu.codec"))) {
             pages.add(player(context));
         }
-        if (on(context, "app.loki.menu.ads") || on(context, "app.loki.menu.analytics")
+        if (chatgpt) {
+            for (SettingsActivity.Page page : new SettingsActivity.Page[] {chatgptPrivacy(context), chatgptChats(context)}) {
+                if (page != null) pages.add(page);
+            }
+        }
+        if (gboard) {
+            for (SettingsActivity.Page page : new SettingsActivity.Page[] {gboardPage(context)}) {
+                if (page != null) pages.add(page);
+            }
+        }
+        if (!chatgpt && !gboard && (on(context, "app.loki.menu.ads") || on(context, "app.loki.menu.analytics")
                 || on(context, "app.loki.menu.adid") || on(context, "app.loki.menu.proads")
                 || on(context, "app.loki.menu.hideads") || on(context, "app.loki.menu.pinkfongads")
                 || (imo && on(context, "app.loki.menu.screenshots"))
-                || (truecaller && on(context, "app.loki.menu.anonview"))) {
+                || (truecaller && on(context, "app.loki.menu.anonview")))) {
             pages.add(privacy(context));
         }
         if (imo) {
@@ -97,6 +114,68 @@ final class HostPages {
         return page;
     }
 
+    /** Gboard: the three groups of features, each a switch the patched keyboard reads on every flag lookup. */
+    private static SettingsActivity.Page gboardPage(Context context) {
+        SettingsActivity.Page page = new SettingsActivity.Page("Keyboard", IconDrawable.WRENCH);
+        imoToggle(context, page, "app.loki.menu.gboardfeatures", "Pixel features",
+                "Grammar check, Scan Text, Writing Tools and Rambler voice typing.", "gboard_features", true);
+        imoToggle(context, page, "app.loki.menu.gboardlook", "Pixel look",
+                "Rounded keys, Google Sans and bigger emoji.", "gboard_look", true);
+        imoToggle(context, page, "app.loki.menu.gboardclipboard", "Clipboard history",
+                "Keep unpinned clips from 1 hour up to 30 days or forever (set it in Gboard's clipboard settings).", "gboard_clipboard", true);
+        imoToggle(context, page, "app.loki.menu.gboardclipboard", "Delete copied passwords after 1 hour",
+                "Passwords and codes copied from password managers or bank apps leave the clipboard after an hour, whatever the keep setting.",
+                app.loki.extension.GboardClipboard.SENSITIVE, true);
+        imoToggle(context, page, "app.loki.menu.gboardclipboard", "Clean links when copied",
+                "Removes trackers (utm_, fbclid, si, X's s and t, Amazon ref) from links you copy, using ClearURLs' rules. "
+                        + "Works while Gboard (Loki) is your keyboard.", app.loki.extension.GboardLinks.SWITCH, true);
+        imoToggle(context, page, "app.loki.menu.gboardclipboard", "Update link rules daily",
+                "Once a day, fetches ClearURLs' newest rules (37 KB, only when they changed). Off keeps the built-in copy.",
+                app.loki.extension.GboardLinks.UPDATE, true);
+        imoToggle(context, page, "app.loki.menu.gboardfeatures", "Pass as a Pixel 9 Pro",
+                "Gboard tells Google it runs on a Pixel 9 Pro, so Writing Tools and Rambler are offered. Only Gboard sees it.",
+                app.loki.extension.GboardDevice.SWITCH, true);
+        imoToggle(context, page, "app.loki.menu.gboardfeatures", "Writing Tools always through Google's server",
+                "Off: phones with Google's on-device AI (AICore) use it, all others use Google's server. On: always the server.",
+                app.loki.extension.GboardGenAi.SERVER, false);
+        imoToggle(context, page, "app.loki.menu.gboardbtmic", "Bluetooth microphone",
+                "Dictation uses a connected Bluetooth headset's microphone automatically, and the phone's own when it "
+                        + "disconnects. Car kits are skipped: their microphone is across the cabin.",
+                app.loki.extension.GboardBluetooth.SWITCH, true);
+        imoToggle(context, page, "app.loki.menu.gboardsilent", "Silent voice typing",
+                "No start or stop tone when voice typing or Rambler begins; the listening animation is the only sign. "
+                        + "Off plays Gboard's two tones.", app.loki.extension.GboardVoiceSound.SWITCH, true);
+        imoToggle(context, page, "app.loki.menu.gboardincognito", "Always incognito",
+                "Gboard learns nothing you type and keeps no history. Turns voice typing and Rambler off.", "gboard_incognito", false);
+        if (context instanceof SettingsActivity) {
+            SettingsActivity screen = (SettingsActivity) context;
+            if (on(context, "app.loki.menu.gboardclipboard")) {
+                page.shown("Clips in history",
+                        () -> "Recent clips shown: " + app.loki.extension.GboardClipboard.countLabel(
+                                app.loki.extension.GboardClipboard.count(context)) + ". Pinned clips: up to 100.",
+                        screen::pickClipCount, SettingsActivity.YES);
+            }
+            if (on(context, "app.loki.menu.gboardincognito")) {
+                page.shown("Incognito in chosen apps", () -> {
+                    int count = app.loki.extension.GboardIncognito.apps(context).size();
+                    return count == 0 ? "None. Tap to pick apps such as banking or chat apps."
+                            : count + (count == 1 ? " app. Voice typing works everywhere else." : " apps. Voice typing works everywhere else.");
+                }, screen::pickIncognitoApps, SettingsActivity.YES);
+            }
+            if (on(context, "app.loki.menu.gboardramblerstop")) {
+                page.shown("Rambler auto-stop",
+                        () -> "Stop listening after: " + app.loki.extension.GboardRambler.label(
+                                app.loki.extension.GboardRambler.seconds(context)),
+                        screen::pickRamblerStop, SettingsActivity.YES);
+            }
+            page.act("Back up learned words", "Saves the words Gboard learned and your personal dictionary to a file.",
+                    screen::backupGboardWords);
+            page.act("Restore learned words", "Puts the words from a backup back. Replaces Gboard's current words.",
+                    screen::restoreGboardWords);
+        }
+        return page.rows.isEmpty() ? null : page;
+    }
+
     /** One IMO switch: shown only when its patch is in this install, stored where the patched code reads it. */
     private static void imoToggle(Context context, SettingsActivity.Page page, String flag, String title, String note,
                                   String key, boolean byDefault) {
@@ -110,6 +189,47 @@ final class HostPages {
                 LokiSwitches.set(context, key, on);
             }
         }, true); // IMO reads these when it starts, so the screen offers a restart after a change.
+    }
+
+    /** ChatGPT: each switch is shown only when its patch is in this install. */
+    private static SettingsActivity.Page chatgptPrivacy(Context context) {
+        SettingsActivity.Page page = new SettingsActivity.Page("Privacy", IconDrawable.SHIELD);
+        imoToggle(context, page, "app.loki.menu.hideads", "Hide ads",
+                "Removes sponsored cards under answers and in search.", "chatgpt_ads", true);
+        imoToggle(context, page, "app.loki.menu.telemetry", "Block telemetry",
+                "Stops crash reports, usage tracking and app events being sent.",
+                "chatgpt_telemetry", true);
+        imoToggle(context, page, "app.loki.menu.tempchat", "Temporary chats by default",
+                "New chats are not saved to history or used for training.",
+                "chatgpt_tempchat", true);
+        return page.rows.isEmpty() ? null : page;
+    }
+
+    private static SettingsActivity.Page chatgptChats(Context context) {
+        SettingsActivity.Page page = new SettingsActivity.Page("Chats", IconDrawable.CHAT);
+        imoToggle(context, page, "app.loki.menu.promos", "Hide upgrade prompts",
+                "Hides Try Plus and trial pop-ups and the Upgrade rows and banners.",
+                "chatgpt_promos", true);
+        imoToggle(context, page, "app.loki.menu.followups", "Hide follow-up suggestions",
+                "Hides the suggested next questions under answers.", "chatgpt_followups", true);
+        imoToggle(context, page, "app.loki.menu.plaincopy", "Copy as plain text",
+                "Copied answers come without ** stars, # headings or link marks. Code is kept as is.",
+                "chatgpt_plaincopy", true);
+        imoToggle(context, page, "app.loki.menu.extbrowser", "Open links in your browser",
+                "Links open in your own browser app instead of ChatGPT's built-in tab.", "chatgpt_browser", true);
+        if (on(context, "app.loki.menu.mdexport")) {
+            page.toggle("Share after export", "After Export as Markdown (in a chat's ⋮ menu) saves the file to "
+                    + "Downloads/ChatGPT, opens the Share sheet.", new SettingsActivity.Toggle() {
+                public boolean get() {
+                    return LokiSwitches.imo("chatgpt_exportshare", true);
+                }
+
+                public void set(boolean on) {
+                    LokiSwitches.set(context, "chatgpt_exportshare", on);
+                }
+            }, false);
+        }
+        return page.rows.isEmpty() ? null : page;
     }
 
     /** What IMO's screens show. A switch that is off puts IMO back to how it behaves unpatched. */
@@ -181,6 +301,17 @@ final class HostPages {
                 LokiSwitches.set(context, "amoled_black", on);
             }
         }, true);
+        page.toggle("Material You", "Dark mode takes the neutral colours Android derives from your wallpaper "
+                + "instead of Splitwise's greys. Android 12 and newer. With AMOLED black also on, backgrounds stay "
+                + "black and cards take the wallpaper's tone. Restart Splitwise to apply.", new SettingsActivity.Toggle() {
+            public boolean get() {
+                return LokiSwitches.get(context, "material_you");
+            }
+
+            public void set(boolean on) {
+                LokiSwitches.set(context, "material_you", on);
+            }
+        }, false);
         return page;
     }
 
@@ -197,6 +328,28 @@ final class HostPages {
             }
         });
         page.info("Caller ID", () -> "Unchanged - the popup still shows who is calling");
+        return page;
+    }
+
+    /** Truecaller's bottom bar: one switch per tab. Truecaller builds the bar when it starts, so a change offers a restart. */
+    private static SettingsActivity.Page truecallerTabs(Context context) {
+        SettingsActivity.Page page = new SettingsActivity.Page("Tabs", IconDrawable.PHONE_NAV);
+        String flag = "app.loki.menu.tctabs";
+        imoToggle(context, page, flag, "Hide Premium tab", "Off: the tab comes back.",
+                app.loki.extension.TruecallerTabs.PREMIUM_KEY, true);
+        imoToggle(context, page, flag, "Hide Assistant tab", "Off: the tab comes back.",
+                app.loki.extension.TruecallerTabs.ASSISTANT_KEY, true);
+        imoToggle(context, page, flag, "Hide Scam feed tab", "Off: the tab comes back.",
+                app.loki.extension.TruecallerTabs.SCAM_FEED_KEY, true);
+        imoToggle(context, page, flag, "Hide Family tab", "Off: the tab comes back.",
+                app.loki.extension.TruecallerTabs.FAMILY_KEY, true);
+        imoToggle(context, page, flag, "Hide Invite tab", "Off: the tab comes back.",
+                app.loki.extension.TruecallerTabs.INVITE_KEY, true);
+        imoToggle(context, page, flag, "Hide Messages tab", "For people who use another SMS app. Off: the tab "
+                + "comes back.", app.loki.extension.TruecallerTabs.MESSAGES_KEY, false);
+        imoToggle(context, page, flag, "Always show You tab", "Keeps the You tab even when Truecaller's own "
+                + "experiment turns it off. Off: Truecaller decides.", app.loki.extension.TruecallerTabs.YOU_KEY, false);
+        page.info("Calls", () -> "Always kept. At least two tabs always stay.");
         return page;
     }
 
@@ -237,21 +390,76 @@ final class HostPages {
         return page;
     }
 
-    private static SettingsActivity.Page backup(Context context) {
-        SettingsActivity.Page page = new SettingsActivity.Page("Backup", IconDrawable.CLOUD);
-        page.toggle("Unlimited backup (Pixel XL)", "Photos reads this phone as a Pixel XL, the device with unlimited "
-                + "original-quality backup that does not count towards your Google storage. Off: the phone answers "
-                + "as itself again and uploads count as usual.", new SettingsActivity.Toggle() {
+    /** Google Photos: what a share carries. Read at every share, so a change applies at once. */
+    private static SettingsActivity.Page photosSharing(Context context) {
+        SettingsActivity.Page page = new SettingsActivity.Page("Sharing", IconDrawable.SHIELD);
+        page.toggle("Clean shares", "Photos you share go out without metadata, like MIUI's share: no location, and with "
+                + "\"Remove all details\" no camera, date or other details either. Only the copy that is sent; your "
+                + "originals keep everything. Links lose tracking parameters.", new SettingsActivity.Toggle() {
             public boolean get() {
-                return LokiSwitches.get(context, "pixel_spoof");
+                return LokiSwitches.get(context, app.loki.extension.PhotosCleanShare.SWITCH);
             }
 
             public void set(boolean on) {
-                LokiSwitches.set(context, "pixel_spoof", on);
+                LokiSwitches.set(context, app.loki.extension.PhotosCleanShare.SWITCH, on);
             }
-        }, true);
-        page.info("Check", () -> "Photos \u203a Settings \u203a Backup should read \"unlimited photos & videos at no charge\"");
+        }, false);
+        page.toggle("Remove all details", "On: location, camera, date and every other detail are removed (the photo "
+                + "stays upright). Off: only the location is removed.", new SettingsActivity.Toggle() {
+            public boolean get() {
+                return app.loki.extension.PhotosCleanShare.allMetadata(context);
+            }
+
+            public void set(boolean on) {
+                app.loki.extension.PhotosCleanShare.setAllMetadata(context, on);
+            }
+        }, false);
+        page.info("Formats", () -> "JPEG photos are cleaned without losing quality; Motion Photos go out as still "
+                + "photos. PNG and WebP lose their location. HEIC photos and videos go out unchanged.");
+        page.info("Not covered", () -> "Sharing as a Google Photos link or into a shared album sends Google's copy; "
+                + "use Photos \u203a Settings \u203a Sharing \u203a Remove geo location for those.");
+        return page;
+    }
+
+    private static SettingsActivity.Page backup(Context context) {
+        SettingsActivity.Page page = new SettingsActivity.Page("Backup", IconDrawable.CLOUD);
+        if (context instanceof SettingsActivity) {
+            SettingsActivity screen = (SettingsActivity) context;
+            if (on(context, "app.loki.menu.backupdoctor") || on(context, "app.loki.menu.storageaudit")) {
+                page.shown("Backup & storage", () -> {
+                    int moving = 0;
+                    for (app.loki.extension.PhotosFreeMove.Job j : app.loki.extension.PhotosFreeMove.snapshot(context)) {
+                        if (j.state < app.loki.extension.PhotosFreeMove.DONE) moving++;
+                    }
+                    return moving > 0 ? "Making " + moving + " photos free \u00b7 open to see progress"
+                            : "What is backed up, what uses your Google storage, and making charged photos free";
+                }, () -> screen.openPhotosPage(SettingsActivity.STORAGE), SettingsActivity.YES);
+                page.toggle("Keep a copy on the phone", "When a photo that is on this phone is made free: on, the free "
+                        + "copy stays on the phone in the old folder with the old name; off, it stays only in Google "
+                        + "Photos (like Free up space).", new SettingsActivity.Toggle() {
+                    public boolean get() {
+                        return LokiSwitches.get(context, app.loki.extension.PhotosFreeMove.KEEP);
+                    }
+
+                    public void set(boolean on) {
+                        LokiSwitches.set(context, app.loki.extension.PhotosFreeMove.KEEP, on);
+                    }
+                });
+            }
+        }
         if (on(context, "app.loki.menu.pixelspoof")) {
+            page.toggle("Unlimited backup (Pixel XL)", "Photos reads this phone as a Pixel XL, the device with unlimited "
+                    + "original-quality backup that does not count towards your Google storage. Off: the phone answers "
+                    + "as itself again and uploads count as usual.", new SettingsActivity.Toggle() {
+                public boolean get() {
+                    return LokiSwitches.get(context, "pixel_spoof");
+                }
+
+                public void set(boolean on) {
+                    LokiSwitches.set(context, "pixel_spoof", on);
+                }
+            }, true);
+            page.info("Check", () -> "Photos \u203a Settings \u203a Backup should read \"unlimited photos & videos at no charge\"");
             page.info("Uploads", () -> "Every upload says Pixel XL (Google marlin), so Google marks it free: swipe up on a "
                     + "newly backed-up photo and it reads \"doesn't take up space in your account storage\". "
                     + "Switch changes apply after restarting Photos");
@@ -270,7 +478,38 @@ final class HostPages {
                 }
             }, false);
         }
-        page.info("Not covered", () -> "Creations Google renders on its servers (memories, collages) still use your quota");
+        if (on(context, "app.loki.menu.removable")) {
+            page.toggle("Back up SD card and USB photos", "Off: photos on an SD card or USB drive show in Photos (view, "
+                    + "share, edit a copy) but are never backed up, even DCIM on the card. On: Photos' own rules again, "
+                    + "so camera folders and folders you pick are backed up.", new SettingsActivity.Toggle() {
+                public boolean get() {
+                    return app.loki.extension.PhotosRemovable.backupOn(context);
+                }
+
+                public void set(boolean on) {
+                    app.loki.extension.PhotosRemovable.setBackup(context, on);
+                }
+            }, false);
+            page.info("SD card and USB", () -> {
+                java.util.List<app.loki.extension.PhotosRemovable.Volume> volumes = app.loki.extension.PhotosRemovable.volumes(context);
+                if (volumes.isEmpty()) return "None connected";
+                StringBuilder out = new StringBuilder();
+                for (app.loki.extension.PhotosRemovable.Volume v : volumes) {
+                    if (out.length() > 0) out.append("\n");
+                    out.append(v.name).append(": ");
+                    if (v.indexed) {
+                        out.append(v.photos).append(" photos, ").append(v.videos).append(" videos in Photos")
+                                .append(app.loki.extension.PhotosRemovable.backupOn(context) ? "" : ", not backed up");
+                    } else {
+                        out.append("Android has not indexed this drive, so Photos cannot show it");
+                    }
+                }
+                return out.toString();
+            });
+        }
+        if (on(context, "app.loki.menu.pixelspoof")) {
+            page.info("Not covered", () -> "Creations Google renders on its servers (memories, collages) still use your quota");
+        }
         return page;
     }
 

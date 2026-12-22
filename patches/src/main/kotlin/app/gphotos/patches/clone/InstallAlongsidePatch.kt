@@ -61,13 +61,13 @@ private val renameManifest = resourcePatch {
 @Suppress("unused")
 val installAlongsidePatch = bytecodePatch(
     name = "Install next to the original (Google Photos)",
-    description = "Installs the patched Google Photos as a separate app (package name + \".loki\"), so the Photos " +
-        "that came with the phone does not have to be removed. Needs \"GmsCore support (Google Photos)\" to sign " +
-        "in. Turn backup off in the original Photos so the two do not both upload.",
+    description = "Installs as a separate app next to the original Photos. Needs GmsCore support to sign in; turn " +
+        "backup off in the original Photos.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_GPHOTOS)
-    dependsOn(menuPatch, renameManifest)
+    category("Setup")
+    dependsOn(menuPatch, renameManifest, cloneLensPatch)
 
     execute {
         if (renamedAuthorities.isEmpty()) return@execute
