@@ -9,8 +9,6 @@ final class PatchBlurbs {
             case "Remove ads and trackers":
                 return "Stops the ad and tracking add-ons built into the app, and can block the advertising ID "
                         + "and turn off analytics.";
-            case "Remove analytics and crash reporting":
-                return "Turns off the usage and crash reports the app sends out.";
             case "Change package name":
                 return "Installs the patched app next to the original instead of replacing it.";
             case "Anonymous profile viewing":
@@ -101,6 +99,22 @@ final class PatchBlurbs {
                 return "Lets the app sign in and work without Google Play services.";
             case "Allow clone":
                 return "Lets you install a second copy of the app.";
+            case "Material You (Splitwise)":
+                return "Colours the dark theme from your wallpaper.";
+            case "Hide bottom bar tabs (Truecaller)":
+                return "Removes tabs you do not use from the bottom bar.";
+            case "Plain caller announcement (Truecaller)":
+                return "Announces a caller without naming Truecaller.";
+            case "Hide ads (Cricbuzz)":
+                return "Removes ads from the app.";
+            case "Backup doctor (Google Photos)":
+                return "Lists what is not backed up and why.";
+            case "Storage audit (Google Photos)":
+                return "Shows what in your library is free and what uses your storage.";
+            case "Clean shares (Google Photos)":
+                return "Removes location and camera details from photos you share.";
+            case "Removable storage (Google Photos)":
+                return "Keeps SD card and USB photos out of backup unless you switch it on.";
             // Lynx's own apps (Amazon Shopping, the Pinkfong games, Video Converter), not in upstream.
             case "Remove ads":
                 return "Hides sponsored products and ad banners on Amazon's pages.";
