@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """
 Tests for Lynx's own checks in tools/audit.py: the own-ads guard (the apps Lynx added to Loki's list of apps with
-their own ad removal) and the check that LinkedIn stays out of the bundle. Run from the repo root:
+their own ad removal) and the checks that LinkedIn and Gboard stay out of the bundle. Run from the repo root:
 
     python -m unittest tools/test_audit_lynx.py -v
 """
@@ -157,6 +157,59 @@ class NoLinkedInOnAFakeTree(unittest.TestCase):
         self.assertEqual(sorted(self.found()), [("linkedin", "apps.json"),
                                                  ("linkedin", "java/app/loki/extension/Row.java"),
                                                  ("linkedin", "kotlin/app/other/Patch.kt")])
+
+
+class NoGboardInTheRealTree(unittest.TestCase):
+    """Gboard was left out of Lynx on 2026-12-01; nothing of it may be in the bundle, the extension or apps.json."""
+
+    def test_the_real_tree_has_no_gboard(self):
+        audit.failures.clear()
+        self.addCleanup(audit.failures.clear)
+        audit.check_no_gboard()
+        self.assertEqual(audit.failures, [])
+
+
+class NoGboardOnAFakeTree(unittest.TestCase):
+    def setUp(self):
+        audit.failures.clear()
+        self.addCleanup(audit.failures.clear)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        for name, value in (("ROOT", self.tmp.name),
+                            ("PATCHES", os.path.join(self.tmp.name, "kotlin")),
+                            ("EXTENSION", os.path.join(self.tmp.name, "java"))):
+            patcher = mock.patch.object(audit, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def write(self, relative, text=""):
+        path = os.path.join(self.tmp.name, *relative.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+
+    def found(self):
+        audit.check_no_gboard()
+        return sorted((failure[0], failure[1].replace(os.sep, "/")) for failure in audit.failures)
+
+    def test_a_clean_tree_passes(self):
+        self.write("kotlin/app/gphotos/Patch.kt", 'packageName = "com.google.android.apps.photos"')
+        self.write("apps.json", '{"apps": {"com.truecaller": {}}}')
+        self.assertEqual(self.found(), [])
+
+    def test_the_patch_and_resource_folders_are_reported(self):
+        self.write("kotlin/app/gboard/patches/shared/Constants.kt", "")
+        self.write("patches/src/main/resources/gboard/clearurls.json", "{}")
+        self.assertEqual(self.found(), [("gboard", "kotlin/app/gboard"),
+                                        ("gboard", "patches/src/main/resources/gboard")])
+
+    def test_an_extension_class_and_the_named_app_are_reported(self):
+        self.write("java/app/loki/extension/GboardFlags.java", "")
+        self.write("kotlin/app/other/Patch.kt", 'packageName = "com.google.android.inputmethod.latin"')
+        self.write("apps.json", '{"apps": {"com.google.android.inputmethod.latin": {}}}')
+        self.assertEqual(self.found(), [("gboard", "apps.json"),
+                                        ("gboard", "java/app/loki/extension/GboardFlags.java"),
+                                        ("gboard", "kotlin/app/other/Patch.kt")])
 
 
 if __name__ == "__main__":

@@ -458,6 +458,28 @@ def check_no_linkedin():
         fail("linkedin", "apps.json", "lists LinkedIn; LinkedIn is not part of Lynx")
 
 
+def check_no_gboard():
+    """
+    Gboard is not part of Lynx either (owner decision 2026-12-01). A Loki merge would bring back its patches, the
+    clipboard link rules, the Gboard extension classes and the app entry, so the audit refuses each of them.
+    """
+    for folder in (os.path.join(PATCHES, "app", "gboard"),
+                   os.path.join(ROOT, "patches", "src", "main", "resources", "gboard")):
+        if os.path.exists(folder):
+            fail("gboard", os.path.relpath(folder, ROOT), "Gboard is not part of Lynx; delete the folder")
+    package = "com.google.android.inputmethod.latin"
+    for base, suffix in ((PATCHES, ".kt"), (EXTENSION, ".java")):
+        for path in walk(base, suffix):
+            where = os.path.relpath(path, ROOT)
+            if suffix == ".java" and os.path.basename(path).startswith("Gboard"):
+                fail("gboard", where, "a Gboard class; Gboard is not part of Lynx")
+            elif package in read(path):
+                fail("gboard", where, "names the Gboard app; Gboard is not part of Lynx")
+    apps = os.path.join(ROOT, "apps.json")
+    if os.path.exists(apps) and package in read(apps):
+        fail("gboard", "apps.json", "lists Gboard; Gboard is not part of Lynx")
+
+
 # Apps big enough for headings in Morphe Manager: every app with GROUP_FROM or more patches of its own, counted from
 # the source on every run, so an app gets headings the day it reaches the count. Every other app, and every universal
 # patch, has none: Manager then shows a plain list, and universal patches stay in its own "Universal patches" block.
@@ -537,6 +559,7 @@ def main():
     check_private()
     check_amazon_rules()
     check_no_linkedin()
+    check_no_gboard()
     check_categories()
     check_descriptions()
     if not failures:
