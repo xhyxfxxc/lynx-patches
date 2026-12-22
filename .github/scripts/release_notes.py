@@ -39,6 +39,7 @@ SKIP_FILE = Path(__file__).resolve().parent.parent / "release-notes-skip.txt"
 FULL_HASH = re.compile(r"[0-9a-f]{40}")
 UPSTREAM_NAME = "Loki Patches"
 PRODUCT_NAME = "Lynx Patches"
+UPSTREAM_SCREEN = "the Loki screen"
 
 
 def compact(text):
@@ -87,7 +88,7 @@ def commits(last_tag, skip=frozenset()):
 
 
 def sentence(text):
-    text = text.strip().replace(UPSTREAM_NAME, PRODUCT_NAME)
+    text = text.strip().replace(UPSTREAM_NAME, PRODUCT_NAME).replace(UPSTREAM_SCREEN, f"the {PRODUCT_NAME} screen")
     text = text[0].upper() + text[1:] if text else text
     return text if text.endswith((".", "!", "?")) else text + "."
 

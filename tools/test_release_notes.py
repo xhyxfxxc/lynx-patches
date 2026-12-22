@@ -150,6 +150,12 @@ class ProductNameTests(NotesCase):
         self.assertIn("The Lynx Patches menu is reorganised with its own Price page.", notes)
         self.assertNotIn("Loki", notes)
 
+    def test_an_upstream_line_about_the_loki_screen_says_lynx(self):
+        self.commit("feat(amazon): the Loki screen opens a Price page")
+        notes, _ = self.notes(self.skip_file(""))
+        self.assertIn("The Lynx Patches menu is reorganised with its own Price page.", notes)
+        self.assertNotIn("Loki", notes)
+
 
 class ReadSkipTests(unittest.TestCase):
     def test_missing_file_gives_an_empty_set(self):
@@ -163,12 +169,32 @@ class ReadSkipTests(unittest.TestCase):
 
 
 class TheRepoSkipFileTests(unittest.TestCase):
-    """The file this repo ships: the two upstream lines that are wrong in a Lynx release."""
+    """The file this repo ships: the upstream lines that are wrong in a Lynx release."""
 
-    def test_it_lists_the_tasker_and_the_upstream_linkedin_bump_commits(self):
+    def test_it_lists_the_upstream_commits_about_what_lynx_leaves_out(self):
         self.assertEqual(release_notes.read_skip(SKIP_FILE), {
             "66de3c38d90c78c7f69d977cfc1ce385a5f37078",       # feat(tasker): Tasker joins the bundle
             "7cf372729b274820f4824989f25ed2ab2f899a13",       # bump(linkedin): ... next to 4.1.1272
+            # Loki v3.10.1: LinkedIn, Gboard and the Google Photos move to free storage.
+            "49803821e028d53e20b428060dc12c617eb94538",
+            "62ca4cfc8b582b97a7d34ca9a0f2397fa50e8917",
+            "0d5ba958e79e0d802521eebcfb8ec673348bf1d2",
+            "576b08028036dff205472f9a7102d4681378186a",
+            "a3cb90f7c38a906e2e86aff012a323424589b9c2",
+            "4219fa621f9cbfae4722fd68f05b518743464374",
+            "66cfa55e9bf58efb0835cfd9ace103d965c632d3",
+            "6aa20a4e36ff6a2c247cd2090dc157af2858c8ed",
+            "626d661d19d41ef26d8d05efc077749b8ff61e99",
+            "5fa1b95a0eef34df742327b49b1513c8b86fe8da",
+            "f3bde56069b3e7de7592d22fffb2c91530b4c3fa",
+            "422aa300ec5820562c3f2213277d4cd556ce5fc0",
+            "3cc4b9b355dce3d74e9bbecd5b8fca21c5649b5d",
+            "0241a686ccb93741ef2c5a6a1c888e5d73351fe1",
+            "7d3b9ecf24549094fa1c011954033004fb988457",
+            "8b6bcb0f1860311e5ae5eeb993846292f85d8dfa",
+            "0755b701e9a4bc64828ab7c836e1e408b49f1cd1",
+            "25e295bbd23f4e6f4d731b7dc9da57ea240cba34",
+            "efb7329a702527e55728a4f0927b659ec9092eb0",
         })
 
 
