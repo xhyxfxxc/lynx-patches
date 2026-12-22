@@ -25,6 +25,13 @@ Changes made in Lynx Patches (2026-12-07): the LinkedIn patches are not part
 of Lynx Patches any more. Their code, the extension classes that served only
 them and the translation files of the settings screen were removed.
 
+Changes made in Lynx Patches (2026-12-22): Loki Patches v3.10.1 (upstream
+commit 9a75565a2) was merged. Loki's LinkedIn, Tasker and Gboard patches are
+not part of Lynx Patches. Loki's Google Photos "Move to free storage" is
+switched off in Lynx Patches. The merge brought Loki's PhotosDedupBreaker,
+which Loki adapted from Akash-Sriram/morphe-google-photos
+(https://github.com/Akash-Sriram/morphe-google-photos, GPL-3.0).
+
 Lynx Patches is licensed under the GNU General Public License, version 3 or
 later (GPL-3.0-or-later). The Morphe NOTICE and the Loki Patches NOTICE below
 apply in full and are kept unchanged, including their section 7 terms. Anyone

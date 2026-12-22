@@ -101,7 +101,7 @@ private val amoledOverlay = resourcePatch {
 @Suppress("unused")
 val amoledBlackPatch = bytecodePatch(
     name = "AMOLED black (Splitwise)",
-    description = "Pure black instead of dark grey in dark mode; cards stay a shade lighter. Switch in Loki " +
+    description = "Pure black instead of dark grey in dark mode; cards stay a shade lighter. Switch in Lynx " +
         "Patches > Appearance.",
     default = true,
 ) {

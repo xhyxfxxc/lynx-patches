@@ -240,7 +240,7 @@ public final class LokiRows {
         };
     }
 
-    /** Opens the Loki Patches menu from any context; null falls back to the application context. */
+    /** Opens the Lynx Patches menu from any context; null falls back to the application context. */
     public static void openMenu(Context from) {
         open(from);
     }

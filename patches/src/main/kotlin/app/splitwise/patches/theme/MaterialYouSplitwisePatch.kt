@@ -103,7 +103,7 @@ private val materialYouOverlay = resourcePatch {
 val splitwiseMaterialYouPatch = bytecodePatch(
     name = "Material You (Splitwise)",
     description = "The dark theme takes the neutral colours of your wallpaper instead of its own greys. " +
-        "Switch in Loki Patches > Appearance. Android 12 and newer.",
+        "Switch in Lynx Patches > Appearance. Android 12 and newer.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_SPLITWISE)

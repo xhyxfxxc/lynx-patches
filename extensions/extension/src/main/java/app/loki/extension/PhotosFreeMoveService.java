@@ -139,7 +139,7 @@ public final class PhotosFreeMoveService extends Service {
         if (manager != null && manager.getNotificationChannel(CHANNEL) == null) {
             NotificationChannel channel = new NotificationChannel(CHANNEL, "Move to free storage",
                     NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("Shown while Loki moves photos to free storage");
+            channel.setDescription("Shown while Lynx Patches moves photos to free storage");
             manager.createNotificationChannel(channel);
         }
         List<PhotosFreeMove.Job> jobs = PhotosFreeMove.snapshot(context);

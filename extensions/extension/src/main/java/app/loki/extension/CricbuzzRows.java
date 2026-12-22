@@ -140,7 +140,7 @@ public final class CricbuzzRows {
         if (constructor == null) return null;
         try {
             synchronized (CricbuzzRows.class) {
-                if (row == null) row = constructor.newInstance("Loki Patches", "", "");
+                if (row == null) row = constructor.newInstance("Lynx Patches", "", "");
                 return row;
             }
         } catch (Throwable error) {

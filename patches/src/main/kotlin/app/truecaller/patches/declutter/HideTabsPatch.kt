@@ -37,7 +37,7 @@ private val bottomBarTabs = Fingerprint(
 val hideTabsPatch = bytecodePatch(
     name = "Hide bottom bar tabs (Truecaller)",
     description = "Removes Premium, Assistant, Scam feed, Family and Invite from the bottom bar and can keep the You " +
-        "tab. Switches in Loki Patches > Tabs.",
+        "tab. Switches in Lynx Patches > Tabs.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_TRUECALLER)

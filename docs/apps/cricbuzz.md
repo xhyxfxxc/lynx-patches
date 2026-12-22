@@ -3,7 +3,7 @@
 
 ![version](https://img.shields.io/badge/version-16.13.00-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-1-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APK-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-More%20tab-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.cricbuzz.android`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.10.1](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.10.1)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.cricbuzz.android`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.12.0](https://github.com/xhyxfxxc/lynx-patches/releases/tag/v3.12.0)
 
 **🎯 Supported versions:** `16.12.00` · `16.13.00`
 <!-- HEADER_END -->
@@ -13,7 +13,7 @@
 | Feature | What you get |
 |---|---|
 | 🚫 **Hide ads (Cricbuzz)** | Cricbuzz requests its ad placements from its own database — one entry per placement (banner, interstitial, native, splash, pull-to-refresh, carousel). The patched app starts with that cache empty, and both of its lookups answer "no ad for this page" with no fallback elsewhere. No ad is ever requested, on any screen. |
-| 🧩 **Loki Patches entry** | A "Loki Patches" row at the top of the More tab. Always included, not a separate patch. |
+| 🧩 **Lynx Patches entry** | A "Lynx Patches" row at the top of the More tab. Always included, not a separate patch. |
 
 ## How-to
 
@@ -27,7 +27,7 @@ already covers the ads.
 ### Check the ads are gone
 
 Open any match page, the scorecard, the news feed and the app's start screen: no banners, no native cards, no
-splash or interstitial. The Loki Patches screen (top of the More tab) lists Hide ads as applied.
+splash or interstitial. The Lynx Patches screen (top of the More tab) lists Hide ads as applied.
 
 ## FAQ
 

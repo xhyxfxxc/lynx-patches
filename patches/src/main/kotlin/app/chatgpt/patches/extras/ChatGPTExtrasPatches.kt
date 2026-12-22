@@ -270,14 +270,14 @@ private val settingsRowLabel = resourcePatch {
             }
             root.appendChild(document.createElement("string").apply {
                 setAttribute("name", "loki_patches_row")
-                textContent = "Loki Patches"
+                textContent = "Lynx Patches"
             })
         }
     }
 }
 
 /**
- * The Loki Patches card in ChatGPT's Settings, right below Account. Part of the Loki Patches screen itself, like the
+ * The Lynx Patches card in ChatGPT's Settings, right below Account. Part of the Lynx Patches screen itself, like the
  * entry in every other app: not listed as a patch of its own, it comes with any ChatGPT patch.
  */
 internal val settingsRowPatch = bytecodePatch {

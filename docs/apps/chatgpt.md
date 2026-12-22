@@ -3,7 +3,7 @@
 
 ![version](https://img.shields.io/badge/version-1.2026.342-2563eb?style=for-the-badge&labelColor=0d1117) ![patches](https://img.shields.io/badge/patches-9-14b8a6?style=for-the-badge&labelColor=0d1117) ![file](https://img.shields.io/badge/file-APKM-0ea5e9?style=for-the-badge&labelColor=0d1117) ![menu](https://img.shields.io/badge/menu-Settings-6e7681?style=for-the-badge&labelColor=0d1117)
 
-[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.openai.chatgpt`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.10.1](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.10.1)
+[← All apps](../../README.md#apps)&nbsp;&nbsp;•&nbsp;&nbsp;`com.openai.chatgpt`&nbsp;&nbsp;•&nbsp;&nbsp;[v3.12.0](https://github.com/xhyxfxxc/lynx-patches/releases/tag/v3.12.0)
 
 **🎯 Supported versions:** `1.2026.335` · `1.2026.342`
 <!-- HEADER_END -->
@@ -19,14 +19,14 @@
 | 🕶️ **Temporary chats by default (ChatGPT)** | New chats start temporary: not saved to history, not used for training (off unless you pick it) |
 | 📋 **Copy answers as plain text (ChatGPT)** | Copy gives clean text without markdown marks; code is kept as is (off unless you pick it) |
 | 🌐 **Open links in your browser (ChatGPT)** | Links open in your browser app, not ChatGPT's in-app tab (off unless you pick it) |
-| 📝 **Export chats as Markdown (ChatGPT)** | **Export as Markdown** in every chat's ⋮ menu saves the chat as a `.md` file in Downloads/ChatGPT; Loki Patches → Chats → Share after export turns the Share sheet on or off |
+| 📝 **Export chats as Markdown (ChatGPT)** | **Export as Markdown** in every chat's ⋮ menu saves the chat as a `.md` file in Downloads/ChatGPT; Lynx Patches → Chats → Share after export turns the Share sheet on or off |
 
 ## How-to
 
-### Open the Loki Patches menu
+### Open the Lynx Patches menu
 
-- In ChatGPT: **Settings → Loki Patches** (the row under your account).
-- Or long press the ChatGPT icon on your home screen → **Loki Patches**.
+- In ChatGPT: **Settings → Lynx Patches** (the row under your account).
+- Or long press the ChatGPT icon on your home screen → **Lynx Patches**.
 
 ### Notes
 
@@ -56,4 +56,4 @@
 
 ## Switches
 
-Open Loki Patches (ChatGPT's Settings, or long-press the icon). Every patch you applied has a switch under **Privacy** or **Chats**. Turn one off and ChatGPT behaves as unpatched for that feature; the app offers a restart.
+Open Lynx Patches (ChatGPT's Settings, or long-press the icon). Every patch you applied has a switch under **Privacy** or **Chats**. Turn one off and ChatGPT behaves as unpatched for that feature; the app offers a restart.

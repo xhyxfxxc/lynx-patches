@@ -20,13 +20,13 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * Keeps a copy of a diagnostic report as a file, in every app the menu runs in: Downloads/Loki Patches/ when Android
+ * Keeps a copy of a diagnostic report as a file, in every app the menu runs in: Downloads/Lynx Patches/ when Android
  * lets a file go there (API 29 and up, no permission needed), the app's own files folder otherwise. Older reports of
  * the same app are pruned so the folder stays readable.
  */
 public final class ReportFiles {
     /** Folder under Downloads. */
-    private static final String FOLDER = "Loki Patches";
+    private static final String FOLDER = "Lynx Patches";
     /** Reports kept per app. */
     private static final int KEEP = 10;
 

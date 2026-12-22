@@ -12,7 +12,7 @@ import app.loki.patches.universal.menuPatch
 import app.morphe.patcher.patch.resourcePatch
 
 /*
- * Both reports are pages on the Loki Patches screen that read Google Photos' own library database
+ * Both reports are pages on the Lynx Patches screen that read Google Photos' own library database
  * (databases/gphotos<account>.db) from inside Photos' process: no Photos code is hooked, so an app update cannot break
  * the reports. The reader is app.loki.extension.PhotosLibrary; tables and columns are checked at run time and a
  * missing optional column is left out rather than failing the report.

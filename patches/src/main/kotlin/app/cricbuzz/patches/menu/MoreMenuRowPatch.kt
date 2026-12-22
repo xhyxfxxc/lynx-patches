@@ -16,7 +16,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 
 /**
- * A "Loki Patches" row at the top of the More tab.
+ * A "Lynx Patches" row at the top of the More tab.
  *
  * The More screen is Compose. Its row list reaches MoreScreenKt.c as the first parameter (List), and one lambda
  * handles every tap: it logs "clicked item <name>" and switches on the item. Two hooks:
@@ -32,7 +32,7 @@ private const val ROWS = "Lapp/loki/extension/CricbuzzRows;"
 private const val MORE_SCREEN = "Lcom/cricbuzz/android/lithium/app/compose/more/ui/composable/MoreScreenKt;"
 
 /**
- * The Loki Patches entry, at the top of the More tab. Unnamed, so it is not a checkbox in Manager: every Cricbuzz patch
+ * The Lynx Patches entry, at the top of the More tab. Unnamed, so it is not a checkbox in Manager: every Cricbuzz patch
  * depends on it, and the entry ships with whichever one is ticked.
  */
 internal val moreMenuRowPatch = bytecodePatch {

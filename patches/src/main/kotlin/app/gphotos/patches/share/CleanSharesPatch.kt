@@ -33,7 +33,7 @@ private val CONTEXT_ROOTS = setOf(
 )
 private val ACTIVITY_ROOTS = setOf("Landroid/app/Activity;")
 
-/** The provider that serves the cleaned copies, and the flag the Loki Patches screen reads. */
+/** The provider that serves the cleaned copies, and the flag the Lynx Patches screen reads. */
 private val cleanShareManifest = resourcePatch {
     execute {
         document("AndroidManifest.xml").use { document ->

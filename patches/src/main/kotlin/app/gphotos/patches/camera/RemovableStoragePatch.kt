@@ -38,7 +38,7 @@ private val removableManifest = resourcePatch {
 val removableStoragePatch = resourcePatch(
     name = "Removable storage (Google Photos)",
     description = "Photos on an SD card or USB drive show in Photos but are not backed up, unless you switch it on in " +
-        "Loki settings.",
+        "Lynx Patches settings.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_GPHOTOS)

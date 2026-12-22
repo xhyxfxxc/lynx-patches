@@ -35,7 +35,7 @@ public final class ChatGPTExtras {
     // ---------------------------------------------------------------- Settings row
 
     /**
-     * Adds a separate "Loki Patches" card to ChatGPT's Settings, right below the Account card.
+     * Adds a separate "Lynx Patches" card to ChatGPT's Settings, right below the Account card.
      *
      * This is the layout the public build ships and that is hardware-proven: the row carries ChatGPT's own link
      * action, so the screen's click handler receives it and [settingsAction] opens the Loki screen.
@@ -212,7 +212,7 @@ public final class ChatGPTExtras {
         } catch (Throwable t) {
             LokiLog.note("chatgpt settings row: launch failed: " + t);
             try {
-                android.widget.Toast.makeText(context, "Loki Patches could not open: " + t.getClass().getSimpleName(),
+                android.widget.Toast.makeText(context, "Lynx Patches could not open: " + t.getClass().getSimpleName(),
                         android.widget.Toast.LENGTH_LONG).show();
             } catch (Throwable ignored) {
                 // Nothing more to try.
@@ -244,7 +244,7 @@ public final class ChatGPTExtras {
 
     // ---------------------------------------------------------------- Temporary chats
 
-    /** A patched ChatGPT behaviour, on until the user turns it off in Loki Patches. */
+    /** A patched ChatGPT behaviour, on until the user turns it off in Lynx Patches. */
     public static boolean on(String key) {
         return LokiSwitches.imo(key, true);
     }

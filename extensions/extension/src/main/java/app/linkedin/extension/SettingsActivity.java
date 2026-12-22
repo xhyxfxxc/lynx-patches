@@ -242,7 +242,7 @@ public class SettingsActivity extends Activity {
         page.act("Share report", "Sends the report to WhatsApp, Gmail, Telegram or any other app.",
                 this::shareDiagnosticReport);
         page.act("Save report to file", "Writes the full report - the whole log and the app's own warnings - to "
-                + "Downloads/Loki Patches, keeping this app's newest 10 reports. Nothing is cut to fit a paste.",
+                + "Downloads/Lynx Patches, keeping this app's newest 10 reports. Nothing is cut to fit a paste.",
                 this::saveDiagnosticReport);
         page.act("Clear log", "Deletes the saved log.", this::clearDiagnosticLog);
         return page;
@@ -1193,7 +1193,7 @@ public class SettingsActivity extends Activity {
         }
     }
 
-    /** Saves the full report straight to Downloads/Loki Patches; the picker only when that is refused. */
+    /** Saves the full report straight to Downloads/Lynx Patches; the picker only when that is refused. */
     private void saveDiagnosticReport() {
         String where = saveReportCopy();
         if (where != null) {

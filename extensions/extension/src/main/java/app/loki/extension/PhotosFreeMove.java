@@ -34,7 +34,7 @@ import java.util.Locale;
  * 1. Copy the original: the file on this phone, or, when it is only in Google Photos, Google's exact original
  *    through Photos' own media provider (the same download Photos does when you share a backed-up photo).
  * 2. Tag the copy (PhotosDedupBreaker) so Google takes it as a new item, not the old charged one.
- * 3. Save it to Pictures/Loki free copies, with the original's date taken.
+ * 3. Save it to Pictures/Lynx free copies, with the original's date taken.
  * 4. Wait for Photos to index it, then start Photos' own "Back up now" for it.
  * 5. Wait until Google lists the copy with quota_charged_bytes = 0, and still 0 two minutes later.
  * 6. Only then move the old charged copy to Trash (Google's copy only; the phone's file stays).
@@ -45,7 +45,7 @@ public final class PhotosFreeMove {
     private PhotosFreeMove() {
     }
 
-    public static final String FOLDER = "Pictures/Loki free copies";
+    public static final String FOLDER = "Pictures/Lynx free copies";
     /** On (default): a photo that was on the phone stays on it, as the free copy, in its old folder under its old name. */
     public static final String KEEP = "photos_free_keep";
     private static final long INDEX_WAIT = 3 * 60_000L, SETTLE = 2 * 60_000L, UPLOAD_WAIT = 6 * 3600_000L, POLL = 5_000L;
