@@ -87,6 +87,7 @@ val amazonDarkModePatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_AMAZON)
+    category("Feature")
     dependsOn(menuPatch, amazonDarkModeResourcePatch)
     extendWith("extensions/extension.mpe")
     darkModeOption()

@@ -33,12 +33,11 @@ private const val CROSS_APP_PREFIX = "com.amazon.identity.auth.device.CrossAppCo
 @Suppress("unused")
 val amazonCloneSupportPatch = resourcePatch(
     name = "Change package name support (Amazon)",
-    description = "Lets the copy made by \"Change package name\" install next to the real Amazon app: the sign-in " +
-        "provider authorities that do not contain the package name are renamed as well. Does nothing when " +
-        "\"Change package name\" is off.",
+    description = "Lets the \"Change package name\" copy install next to the real Amazon app. Does nothing when that patch is off.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_AMAZON)
+    category("Setup")
     dependsOn(recordOriginalAppPatch)
 
     finalize {

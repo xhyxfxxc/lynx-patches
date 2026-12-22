@@ -34,6 +34,7 @@ val amazonHideAlexaPatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_AMAZON)
+    category("Declutter")
     dependsOn(menuPatch, hideAlexaFlag)
 
     execute {

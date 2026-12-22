@@ -29,6 +29,7 @@ val amazonRemoveAdsPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_AMAZON)
+    category("Declutter")
     dependsOn(menuPatch, removeAdsFlag)
     extendWith("extensions/extension.mpe")
 

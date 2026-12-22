@@ -107,6 +107,7 @@ val amazonFixDuplicatePermissionsPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_AMAZON)
+    category("Setup")
     dependsOn(menuPatch, renameManifestPermissions)
 
     execute {

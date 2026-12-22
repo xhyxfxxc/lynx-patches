@@ -36,11 +36,12 @@ private val priceChartsFlag = resourcePatch {
 @Suppress("unused")
 val amazonPriceChartsPatch = bytecodePatch(
     name = "Price history card",
-    description = "Adds a price history card to Amazon product pages: lowest, average and highest price and a " +
-        "chart for 30 days, 90 days, 1 year or all time, from CamelCamelCamel. Nothing is requested until you tap it.",
+    description = "A product page card with the lowest, average and highest price and a chart, from CamelCamelCamel, once you " +
+        "tap it.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_AMAZON)
+    category("Feature")
     dependsOn(menuPatch, priceChartsFlag)
     extendWith("extensions/extension.mpe")
 

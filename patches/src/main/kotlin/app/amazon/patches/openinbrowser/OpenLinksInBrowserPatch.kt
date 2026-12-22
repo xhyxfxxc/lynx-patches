@@ -29,6 +29,7 @@ val amazonOpenLinksInBrowserPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_AMAZON)
+    category("Privacy")
     dependsOn(menuPatch, openLinksFlag)
     extendWith("extensions/extension.mpe")
 

@@ -28,6 +28,7 @@ val amazonDisableSearchSuggestionsTrackingPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_AMAZON)
+    category("Privacy")
     dependsOn(menuPatch, suggestionsFlag)
 
     execute {

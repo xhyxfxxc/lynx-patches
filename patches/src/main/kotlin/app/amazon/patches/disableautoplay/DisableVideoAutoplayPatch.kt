@@ -40,6 +40,7 @@ val amazonDisableVideoAutoplayPatch = bytecodePatch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_AMAZON)
+    category("Declutter")
     dependsOn(menuPatch, autoplayFlag)
     extendWith("extensions/extension.mpe")
 

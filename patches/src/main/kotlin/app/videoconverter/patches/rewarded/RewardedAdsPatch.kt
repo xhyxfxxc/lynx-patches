@@ -52,9 +52,8 @@ private val noiseReducerWatchAd = ConfigFlag("vcon_is_rewarded_ad_enabled_for_nr
 @Suppress("unused")
 val videoConverterRewardedAdsPatch = bytecodePatch(
     name = "Skip rewarded ads (Video Converter)",
-    description = "Gives the unlock of a \"watch an ad\" button straight away, without playing an ad. The AI " +
-        "assistant's credits (earned on InverseAI's server) and the Noise Reducer's \"Watch ad\" button are not " +
-        "unlocked this way.",
+    description = "Gives a \"watch an ad\" unlock without playing the ad. AI assistant credits and Noise Reducer's button are " +
+        "not unlocked.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_VIDEOCONVERTER)

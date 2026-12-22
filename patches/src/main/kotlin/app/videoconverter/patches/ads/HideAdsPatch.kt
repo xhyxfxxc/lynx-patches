@@ -144,9 +144,7 @@ private fun BytecodePatchContext.single(fingerprint: Fingerprint, what: String, 
 @Suppress("unused")
 val videoConverterHideAdsPatch = bytecodePatch(
     name = "Hide ads (Video Converter)",
-    description = "Removes Video Converter's ads: banners, native, full-screen and app-open ads from Google AdMob " +
-        "and InverseAI's own cross-promotion ads, including the Noise Reducer screens. Billing and premium are " +
-        "untouched.",
+    description = "Removes banner, native, full-screen, app-open and cross-promotion ads. Billing and premium are untouched.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_VIDEOCONVERTER)
