@@ -28,7 +28,7 @@ Lynx Patches is a public fork of Loki Patches by Lokesh Sparrow
 - Sync: `git fetch upstream` then `git merge upstream/main` (merge commit, never rebase or
   force-push). Upstream tags are not fetched (`remote.upstream.tagOpt --no-tags`) because our
   version numbers diverge from theirs.
-- Merged so far: Loki v3.6.1 (ecc8b92b, 2026-11-30). Left out on purpose: Tasker ("Unlock Tasker" is a paid
+- Merged so far: Loki v3.10.1 (9a75565a2, 2026-12-22). Left out on purpose: Tasker ("Unlock Tasker" is a paid
   unlock; delete `patches/.../app/tasker/` and its apps.json, icon, docs, HostPages, PatchBlurbs, MenuInfo and
   UpdateChecker lines again if a merge brings it back; `LokiRows.taskerAdd` and friends stay, ADM and TrackChecker use
   them). Left out on purpose too: LinkedIn (owner decision 2026-12-07: "the LinkedIn job and the whole LinkedIn
@@ -47,7 +47,12 @@ Lynx Patches is a public fork of Loki Patches by Lokesh Sparrow
   `assets/icons/com.linkedin.android.svg`, `docs/apps/linkedin.md` and `tools/target_watch.json`. Delete the files
   again and drop only the LinkedIn rows from the shared classes; on `SettingsActivity` keep ours (it is the shared
   screen only, with no LinkedIn pages) and take only upstream changes to the shared parts. `tools/audit.py`
-  (`check_no_linkedin`) fails while any of it is back. Upstream commits that must not show in Lynx release notes
+  (`check_no_linkedin`) fails while any of it is back. Left out on purpose too: Gboard (owner decision 2026-12-01:
+  "i actually don't need that gboardwu any more", "also remove that from lynx"). A merge brings back
+  `patches/.../app/gboard/`, `patches/src/main/resources/gboard/`, the extension's `Gboard*.java` and `LokiAudio.java`,
+  `docs/apps/gboard.md`, its icon and apps.json entry, and Gboard parts of `SettingsActivity`, `HostPages`,
+  `IconDrawable` (WRENCH), `PatchBlurbs`, `PatchSwitches`, `MenuInfo`, `UpdateChecker`, `LokiSwitches`, the universal
+  patches and the bundle description; delete them again (`check_no_gboard`). Upstream commits that must not show in Lynx release notes
   are listed in `.github/release-notes-skip.txt` (full hashes, `tools/test_release_notes.py`). A new upstream app
   list or patch list needs Lynx's own apps added
   (`APPS_WITH_OWN_AD_REMOVAL`, Patch status in `PatchBlurbs`/`PatchSwitches`, `HostPages`, `MenuInfo`,

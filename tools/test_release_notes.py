@@ -153,7 +153,7 @@ class ProductNameTests(NotesCase):
     def test_an_upstream_line_about_the_loki_screen_says_lynx(self):
         self.commit("feat(amazon): the Loki screen opens a Price page")
         notes, _ = self.notes(self.skip_file(""))
-        self.assertIn("The Lynx Patches menu is reorganised with its own Price page.", notes)
+        self.assertIn("The Lynx Patches screen opens a Price page.", notes)
         self.assertNotIn("Loki", notes)
 
 
