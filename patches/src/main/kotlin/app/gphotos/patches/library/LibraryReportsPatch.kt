@@ -18,7 +18,7 @@ import app.morphe.patcher.patch.resourcePatch
  * missing optional column is left out rather than failing the report.
  *
  * Their actions run Photos' own tasks (PhotosInternals): Backup doctor's Retry and Back up now use Photos' "Back up
- * now"; Storage audit's Move to free storage uses it too, plus Photos' "Move to trash" for the old charged copy. The
+ * now". Storage audit is read only in Lynx: its Move to free storage is switched off (PhotosFreeMove). The
  * renamed names of those tasks' pieces are found while patching (photosNamesPatch).
  */
 
@@ -36,7 +36,7 @@ val backupDoctorPatch = resourcePatch(
 @Suppress("unused")
 val storageAuditPatch = resourcePatch(
     name = "Storage audit (Google Photos)",
-    description = "Shows what is free or charged in your library and moves charged items you pick to free storage.",
+    description = "Shows what is free or charged in your library. Read only: moving items to free storage is switched off.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_GPHOTOS)

@@ -52,7 +52,10 @@ Lynx Patches is a public fork of Loki Patches by Lokesh Sparrow
   `patches/.../app/gboard/`, `patches/src/main/resources/gboard/`, the extension's `Gboard*.java` and `LokiAudio.java`,
   `docs/apps/gboard.md`, its icon and apps.json entry, and Gboard parts of `SettingsActivity`, `HostPages`,
   `IconDrawable` (WRENCH), `PatchBlurbs`, `PatchSwitches`, `MenuInfo`, `UpdateChecker`, `LokiSwitches`, the universal
-  patches and the bundle description; delete them again (`check_no_gboard`). Upstream commits that must not show in Lynx release notes
+  patches and the bundle description; delete them again (`check_no_gboard`). Switched off on purpose too: Google Photos
+  "Move to free storage" (2026-12-22, it can lose photos: Pause does not hold, an unknown quota counts as free, the
+  downloaded original is not verified). `PhotosFreeMove.SWITCHED_OFF` and the dropped `freeMoveManifest` dependency
+  stay through merges (`PhotosFreeMoveOffTest`); revisit when upstream fixes those three. Upstream commits that must not show in Lynx release notes
   are listed in `.github/release-notes-skip.txt` (full hashes, `tools/test_release_notes.py`). A new upstream app
   list or patch list needs Lynx's own apps added
   (`APPS_WITH_OWN_AD_REMOVAL`, Patch status in `PatchBlurbs`/`PatchSwitches`, `HostPages`, `MenuInfo`,

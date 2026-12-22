@@ -50,6 +50,6 @@ Not without root. The preinstalled Photos is signed by Google and lives in the s
 | **Install next to the original (Google Photos)** | Installs as a separate app next to the original Photos. Needs GmsCore support to sign in; turn backup off in the original Photos. |  |
 | **Only real camera photos count as Camera** | Only DCIM/Camera counts as Camera, so screenshots and other DCIM folders become normal folders you choose to back up. |  |
 | **Removable storage (Google Photos)** | Photos on an SD card or USB drive show in Photos but are not backed up, unless you switch it on in Lynx Patches settings. |  |
-| **Storage audit (Google Photos)** | Shows what is free or charged in your library and moves charged items you pick to free storage. |  |
+| **Storage audit (Google Photos)** | Shows what is free or charged in your library. Read only: moving items to free storage is switched off. |  |
 | **Unlimited backup (Pixel XL)** | Backs up original-quality photos for free by reporting the phone as a Pixel XL. Creations Google makes on its servers still use your storage. |  |
 <!-- PATCHES_END -->

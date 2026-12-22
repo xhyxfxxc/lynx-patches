@@ -45,6 +45,18 @@ public final class PhotosFreeMove {
     private PhotosFreeMove() {
     }
 
+    /*
+     * Lynx (2026-12-22): switched off, because it can lose photos: Pause does not hold, an unknown quota counts as
+     * free and the downloaded original is not verified. Every public entry below returns before doing anything, so
+     * nothing here moves, trashes or deletes a file. Revisit when upstream fixes those three.
+     */
+    private static final boolean SWITCHED_OFF = true;
+    static final String OFF_REASON = "Moving photos to free storage is switched off in Lynx Patches because it can lose photos";
+
+    public static boolean switchedOff() {
+        return SWITCHED_OFF;
+    }
+
     public static final String FOLDER = "Pictures/Lynx free copies";
     /** On (default): a photo that was on the phone stays on it, as the free copy, in its old folder under its old name. */
     public static final String KEEP = "photos_free_keep";
@@ -68,6 +80,7 @@ public final class PhotosFreeMove {
 
     /** Any item still has work. */
     public static boolean hasWork(Context context) {
+        if (SWITCHED_OFF) return false;
         synchronized (LOCK) {
             for (Job j : load(context)) if (open(j)) return true;
         }
@@ -214,6 +227,7 @@ public final class PhotosFreeMove {
 
     /** Why Move to free cannot run here, or null when it can. */
     public static String unavailable(Context context) {
+        if (SWITCHED_OFF) return OFF_REASON;
         if (!MenuInfo.on(context, "app.loki.menu.pixelspoof")) return "Needs the Unlimited backup (Pixel XL) patch";
         if (!LokiSwitches.get(context, PhotosDevice.KEY)) return "Turn on Unlimited backup (Pixel XL) first";
         if (!PhotosDevice.uploadsFree()) return "Restart Photos once: Unlimited backup was switched on after it started";
@@ -225,6 +239,7 @@ public final class PhotosFreeMove {
 
     /** Adds charged items whose original is on this phone, then starts. Returns how many were added. */
     public static int add(Context context, List<PhotosLibrary.Item> items) {
+        if (SWITCHED_OFF) return 0;
         int added = 0;
         synchronized (LOCK) {
             load(context);
@@ -274,6 +289,7 @@ public final class PhotosFreeMove {
      * starts over. Returns how many.
      */
     public static int retryStopped(Context context) {
+        if (SWITCHED_OFF) return 0;
         int n = 0;
         synchronized (LOCK) {
             load(context);
@@ -304,6 +320,7 @@ public final class PhotosFreeMove {
     }
 
     public static void start(Context context) {
+        if (SWITCHED_OFF) return;
         if (!relocated && !running()) {
             relocated = true;
             try {
@@ -559,6 +576,7 @@ public final class PhotosFreeMove {
 
     /** Old phone files of finished moves that still wait for Android's Trash. */
     public static List<Uri> oldPhoneFiles(Context context) {
+        if (SWITCHED_OFF) return new ArrayList<>();
         List<Uri> out = new ArrayList<>();
         synchronized (LOCK) {
             for (Job j : load(context)) {
@@ -573,6 +591,7 @@ public final class PhotosFreeMove {
      * its folder and name, or leaves the phone when "Keep a copy on the phone" is off.
      */
     public static int oldPhoneFilesTrashed(Context context) {
+        if (SWITCHED_OFF) return 0;
         int done = 0;
         boolean keep = LokiSwitches.get(context, KEEP);
         synchronized (LOCK) {

@@ -69,7 +69,8 @@ private val freeMoveManifest = resourcePatch {
 }
 
 internal val photosNamesPatch = bytecodePatch {
-    dependsOn(freeMoveManifest)
+    // Lynx: freeMoveManifest is not a dependency, so the move's service and its restart job are not declared.
+    // Move to free storage is switched off (PhotosFreeMove.SWITCHED_OFF).
 
     execute {
         val log = Logger.getLogger("PhotosNames")

@@ -364,9 +364,10 @@ final class HostPages {
                         if (j.state < app.loki.extension.PhotosFreeMove.DONE) moving++;
                     }
                     return moving > 0 ? "Making " + moving + " photos free \u00b7 open to see progress"
-                            : "What is backed up, what uses your Google storage, and making charged photos free";
+                            : "What is backed up and what uses your Google storage";
                 }, () -> screen.openPhotosPage(SettingsActivity.STORAGE), SettingsActivity.YES);
-                page.toggle("Keep a copy on the phone", "When a photo that is on this phone is made free: on, the free "
+                // Lynx: Move to free is switched off, so its one setting is not offered.
+                if (!app.loki.extension.PhotosFreeMove.switchedOff()) page.toggle("Keep a copy on the phone", "When a photo that is on this phone is made free: on, the free "
                         + "copy stays on the phone in the old folder with the old name; off, it stays only in Google "
                         + "Photos (like Free up space).", new SettingsActivity.Toggle() {
                     public boolean get() {

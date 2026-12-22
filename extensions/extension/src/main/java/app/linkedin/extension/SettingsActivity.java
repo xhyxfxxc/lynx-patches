@@ -1251,6 +1251,8 @@ public class SettingsActivity extends Activity {
     private final java.util.Set<String> photosOpen = new java.util.HashSet<>();
 
     void openPhotosPage(String which) {
+        // Lynx: Move to free is switched off, so neither the pick page nor its progress page opens.
+        if (app.loki.extension.PhotosFreeMove.switchedOff()) which = STORAGE;
         navigate(() -> cardPage = which);
         app.loki.extension.PhotosFreeMove.start(this);
         app.loki.extension.PhotosFreeMoveService.start(this);
@@ -1529,7 +1531,8 @@ public class SettingsActivity extends Activity {
                         + " of " + app.loki.extension.PhotosLibrary.size(account.limit) + " used (Photos, Gmail and Drive)"));
             }
             String why = app.loki.extension.PhotosFreeMove.unavailable(this);
-            boolean jobs = !app.loki.extension.PhotosFreeMove.snapshot(this).isEmpty();
+            boolean jobs = !app.loki.extension.PhotosFreeMove.switchedOff()
+                    && !app.loki.extension.PhotosFreeMove.snapshot(this).isEmpty();
             List<TextView> buttons = new ArrayList<>();
             if (all.chargedItems > 0 && why == null) {
                 buttons.add(photosButton("Make them free", true, () -> openPhotosPage(PICK)));
