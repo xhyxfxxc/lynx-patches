@@ -277,7 +277,7 @@ install.
 
 | name | app (tested with) | upstream | upstream version | Lynx version | add |
 | --- | --- | --- | --- | --- | --- |
-| facebook | Facebook `com.facebook.katana`, 591.1.0.61.56 (build 708120120, tested) | [SysAdminDoc/HushFacebook](https://github.com/SysAdminDoc/HushFacebook) | v0.29.0 | 0.29.0-lynx.1 (not published yet; last published 0.28.0-lynx.1) | [Add to Morphe](https://morphe.software/add-source?github=xhyxfxxc/lynx-patches/tree/main/packs/facebook&name=Lynx%20Facebook) |
+| facebook | Facebook `com.facebook.katana`, 591.1.0.61.56 (build 708120120, tested) | [SysAdminDoc/HushFacebook](https://github.com/SysAdminDoc/HushFacebook) | v0.29.0 | 0.29.0-lynx.1 | [Add to Morphe](https://morphe.software/add-source?github=xhyxfxxc/lynx-patches/tree/main/packs/facebook&name=Lynx%20Facebook) |
 | instagram | Instagram `com.instagram.android`, 459.0.0.47.68 (build 386513489, tested) | [SysAdminDoc/HushGram](https://github.com/SysAdminDoc/HushGram) | v0.0.26 | 0.0.26-lynx.1 | [Add to Morphe](https://morphe.software/add-source?github=xhyxfxxc/lynx-patches/tree/main/packs/instagram&name=Lynx%20Instagram) |
 | threads | Threads `com.instagram.barcelona`, 458.0.0.54.164 (build 512814873, tested) | [SysAdminDoc/HushThreads](https://github.com/SysAdminDoc/HushThreads) | v0.0.20 | 0.0.20-lynx.1 | [Add to Morphe](https://morphe.software/add-source?github=xhyxfxxc/lynx-patches/tree/main/packs/threads&name=Lynx%20Threads) |
 | waze | Waze `com.waze`, 5.27.5.0 | [bearinmindcat/morphe-patches](https://github.com/bearinmindcat/morphe-patches) | v2.10.5 | 2.10.5-lynx.1 | [Add to Morphe](https://morphe.software/add-source?github=xhyxfxxc/lynx-patches/tree/main/packs/waze&name=Lynx%20Waze) |
