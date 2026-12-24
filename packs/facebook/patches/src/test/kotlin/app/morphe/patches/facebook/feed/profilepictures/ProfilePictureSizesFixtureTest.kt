@@ -10,6 +10,8 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.util.writersReaching
+import app.morphe.util.bodyIsBuilt
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -47,8 +49,9 @@ class ProfilePictureSizesFixtureTest {
 
     // Whether a build's group reel setup gives the group's picture its corner and builds it inline
     // rather than through statics. 589's early 707827143 build did (LX/02nb;->A00(F) into
-    // LX/02nW;->A0M, then LX/02nR;'s constructor); the declared 589 builds use the statics, as 588 does.
-    private val groupSetupInline = mapOf("589.0.0.103.55" to false)
+    // LX/02nW;->A0M, then LX/02nR;'s constructor); the declared 589 builds use the statics, as 588 does,
+    // and so does 590.
+    private val groupSetupInline = mapOf("589.0.0.103.55" to false, "591.1.0.61.56" to false)
 
     private fun Method.code() = implementation!!.instructions.toList()
     private fun Instruction.reference() = (this as ReferenceInstruction).reference.toString()
@@ -103,11 +106,16 @@ class ProfilePictureSizesFixtureTest {
                     .flatMap { holding(bundle, it) }.distinctBy { it.type }
                 val referenced = FixtureDex.classes(bundle, named(holders) - holders.map { it.type }.toSet()).values
                 val context = PatchContexts.of((holders + referenced + actorSizeReaderClasses(bundle)).distinctBy { it.type })
-                val (postPhoto, styling, commentPhoto) = context.pictureSizeMethods()
-                val post = context.postPhotoSite(postPhoto)
-                val readers = context.actorSizeReaders(post.sizeType)
+                val (postPhoto, styling, commentPhoto) = pictureSizeMethods()
+                val post = postPhotoSite(postPhoto)
+                val photoOwner = context.mutableClassDefBy(post.size.definingClass)
+                val ringOwner = context.mutableClassDefBy(post.ring.type)
+                assertEquals("$name: a mutable photo builder gives the same size and shape", post, postPhotoSite(postPhoto))
+                assertTrue("$name: reading the ring size kept an editable copy",
+                    (photoOwner.methods + ringOwner.methods).all { bodyIsBuilt(it) == false })
+                val readers = actorSizeReaders(post.sizeType)
                 val comments = commentStylingSite(styling)
-                val photo = context.commentPhotoSite(commentPhoto)
+                val photo = commentPhotoSite(commentPhoto)
                 val postBefore = postPhoto.code()
                 val stylingBefore = styling.code()
                 val photoBefore = commentPhoto.code()
@@ -150,7 +158,7 @@ class ProfilePictureSizesFixtureTest {
                     postBefore[from].opcode in gotos && landsOn(postBefore, from) == post.at
                 }
 
-                context.sizeProfilePictures()
+                sizeProfilePictures()
 
                 // Every read of a post header's actor size goes through the extension, cast back to the enum.
                 for (reader in readers) {
@@ -191,8 +199,12 @@ class ProfilePictureSizesFixtureTest {
                 assertEquals("$name: a way of building the photo skips the hook", 0, landing.count { it == castAt })
                 assertEquals("$name: a way of building the photo doesn't reach the hook", castArrivals, landing.count { it == hookAt })
                 assertTrue("$name: the photo builder has no second way to its return", castArrivals >= 1)
-                val remake = postAfter.indexOfFirst { it.opcode == Opcode.INVOKE_DIRECT_RANGE && it.reference() == post.ringInit }
-                assertTrue("$name: the ring isn't made again", remake > hookAt)
+                // 591's builder makes its own ring with a range call as well, before the hook.
+                val remakes = postAfter.indices.filter {
+                    it > hookAt && it < castAt && postAfter[it].opcode == Opcode.INVOKE_DIRECT_RANGE && postAfter[it].reference() == post.ringInit
+                }
+                assertEquals("$name: the ring isn't made again once, between the hook and the builder's cast", 1, remakes.size)
+                val remake = remakes.single()
                 val range = postAfter[remake] as RegisterRangeInstruction
                 assertEquals("$name: the ring's arguments", post.ringFields.size + 1, range.registerCount)
                 assertTrue("$name: the ring's registers reach the photo", (range.startRegister until range.startRegister + range.registerCount).none { it == post.register })
@@ -246,7 +258,7 @@ class ProfilePictureSizesFixtureTest {
                 val enums = FixtureDex.classes(bundle, fieldTypes).values
                 val context = PatchContexts.of((holders + photos + builders + enums).distinctBy { it.type })
                 val before = row.code()
-                val site = context.friendPhotoSite(row)
+                val site = friendPhotoSite(row)
 
                 // Positive controls (#670): the photo is the post header's builder kind, one whose shape
                 // enum has the Page's square; whatever shape the row gives it (none on 588, so it stays
@@ -264,7 +276,7 @@ class ProfilePictureSizesFixtureTest {
                 assertTrue("$name: the handoff takes the photo", site.photo in passed)
                 val arrivals = landingsAt(before, site.at).size
 
-                context.squareFriendPictures()
+                squareFriendPictures()
 
                 val after = context.patched(row)
                 val free = (after[site.at] as OneRegisterInstruction).registerA
@@ -312,9 +324,9 @@ class ProfilePictureSizesFixtureTest {
                 val enums = FixtureDex.classes(bundle, named(holders) - holders.map { it.type }.toSet()).values
                     .filter { it.superclass == "Ljava/lang/Enum;" }
                 val context = PatchContexts.of((holders + enums).distinctBy { it.type })
-                val render = context.friendTileRender()
+                val render = friendTileRender()
                 val before = render.code()
-                val loads = context.friendTileShapeLoads(render)
+                val loads = friendTileShapeLoads(render)
 
                 // Positive controls (#670): every load is the actor shape enum's round ACTOR, one enum
                 // with the Page's square beside it, and each goes into a call taking that enum (the
@@ -348,9 +360,9 @@ class ProfilePictureSizesFixtureTest {
                     holdsString(method, FRIEND_TILE) && !(method.definingClass == render.definingClass && method.name == render.name &&
                         method.parameterTypes.map(CharSequence::toString) == render.parameterTypes.map(CharSequence::toString))
                 }
-                assertTrue("$name: another holder loads a picture shape", others.all { context.friendTileShapeLoads(it).isEmpty() })
+                assertTrue("$name: another holder loads a picture shape", others.all { friendTileShapeLoads(it).isEmpty() })
 
-                context.squareFriendTiles()
+                squareFriendTiles()
 
                 val after = context.patched(render)
                 assertEquals("$name: the render grew by more than the hooks", before.size + 3 * loads.size, after.size)
@@ -396,11 +408,14 @@ class ProfilePictureSizesFixtureTest {
                 assertTrue("$name: the first size never becomes the plain picture's float", before.any {
                     it.opcode == Opcode.INT_TO_FLOAT && (it as TwoRegisterInstruction).registerB == site.sizes[0].second
                 })
-                // The flag is a yes or no, every write of it a 0 or 1, so it can go through a boolean hook.
-                val writes = before.filter { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == site.flag }
+                // The flag is a yes or no, every write reaching its branch a 0 or 1, so it can go through a
+                // boolean hook. 590 reuses the register for an object elsewhere in the method.
+                val writes = render.writersReaching(site.hide, site.flag)
                 assertTrue("$name: nothing sets the flag", writes.isNotEmpty())
-                writes.forEach {
-                    assertTrue("$name: the flag is set by ${it.opcode}", it is NarrowLiteralInstruction && it.narrowLiteral in 0..1)
+                writes.forEach { at ->
+                    val write = before.getOrNull(at)
+                    assertTrue("$name: the flag is set by ${write?.opcode ?: "the method's start"}",
+                        write is NarrowLiteralInstruction && write.narrowLiteral in 0..1)
                 }
                 assertEquals("$name: the flag's branch", Opcode.IF_NEZ, before[site.hide].opcode)
                 assertEquals("$name: the no-picture branch's landing", landsOn(before, site.hide), site.nulled)
@@ -413,7 +428,7 @@ class ProfilePictureSizesFixtureTest {
                 assertEquals("$name: the gap branch skips one load", gaps.single() + 2, landsOn(before, gaps.single()))
 
                 val context = PatchContexts.of(holders)
-                context.sizeReelPictures()
+                sizeReelPictures()
                 val after = context.patched(render)
                 val sizedAt = site.sizes[1].first + 1
                 site.sizes.forEachIndexed { index, (_, register) ->
@@ -488,10 +503,10 @@ class ProfilePictureSizesFixtureTest {
                 val far = FixtureDex.classes(bundle, named(near.filter { it.type in made }) - (holders + near).map { it.type }.toSet()).values
                 val context = PatchContexts.of((holders + near + far).distinctBy { it.type })
 
-                val picture = context.reelPictureSite(render)
-                val story = context.reelStoryRingSite(render)
-                val live = context.reelLiveRingSite(render)
-                val group = context.reelGroupPictureSite()
+                val picture = reelPictureSite(render)
+                val story = reelStoryRingSite(render)
+                val live = reelLiveRingSite(render)
+                val group = reelGroupPictureSite()
                 val lambdaBefore = picture.lambda.code()
                 val drawBefore = story.draw.code()
                 val ringBefore = live.ring.code()
@@ -570,7 +585,7 @@ class ProfilePictureSizesFixtureTest {
                     assertEquals("$name: the build doesn't make options", "($builder)$options", group.build.substring(group.build.indexOf('(')))
                 }
 
-                assertEquals("$name: a reel path wasn't found", emptyList<String>(), context.squareReelPictures())
+                assertEquals("$name: a reel path wasn't found", emptyList<String>(), squareReelPictures())
 
                 // The picture: shape through the extension right before it's set, corner token right after it's read.
                 val lambdaAfter = context.patched(picture.lambda)

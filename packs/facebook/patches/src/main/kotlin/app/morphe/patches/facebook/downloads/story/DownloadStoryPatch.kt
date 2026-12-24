@@ -7,6 +7,9 @@
  */
 package app.morphe.patches.facebook.downloads.story
 
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.downloads.photo.fillCdnResize
 import app.morphe.patches.facebook.feed.resolveStatic
@@ -16,14 +19,11 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -50,6 +50,9 @@ private const val PHOTO_TITLE = "Lapp/morphe/extension/facebook/download/StoryPh
 
 /** The extension call that remembers a Save photo item, so a tap on it saves the photo. */
 private const val PHOTO_OFFERED = "Lapp/morphe/extension/facebook/download/StoryPhoto;->offered(Ljava/lang/Object;)V"
+
+private const val LENS_TITLE = "Lapp/morphe/extension/facebook/download/StoryPhoto;->lensTitle(Landroid/content/Context;Ljava/lang/Object;)Ljava/lang/String;"
+private const val LENS_OFFERED = "Lapp/morphe/extension/facebook/download/StoryPhoto;->lensOffered(Ljava/lang/Object;)V"
 
 private const val SAVE_TITLE = "Lapp/morphe/extension/facebook/download/StoryPhoto;->" +
     "saveTitle(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;"
@@ -103,7 +106,7 @@ val downloadStoryPatch = patch(
     //
     // Both halves stay because they are different limits. The first still has to be answered, or
     // there is no item to tap.
-    executeBytecode {
+    execute {
         // The class of the action that the menu creates. The patch finds it through the event that
         // the action reports, because Redex gives the class a new name on every Facebook release.
         val saveAction = run {
@@ -210,7 +213,7 @@ val downloadStoryPatch = patch(
         // The label binds to a real instruction. A label written inside an injected block is
         // resolved against the addresses of the block, and it branches into the middle of an
         // earlier instruction.
-        handler.addInstructionsWithLabels(
+        handler.addInstructions(
             0,
             """
                 iget-object v0, p0, $saveAction->$contextField:Landroid/content/Context;
@@ -224,7 +227,7 @@ val downloadStoryPatch = patch(
         )
 
         action.methods.add(addStorySaveTitle(builder, action, storyCardField))
-        addSavePhotoItem(builder, action, storyCardField)
+        addSavePhotoItem(builder, action, storyCardField, contextField)
 
         // #38: Save photo on a story asks Meta's CDN for the photo at its full size, as Save photo
         // on a post does. Download any photo fills the same stub when it's in; whichever runs
@@ -252,7 +255,7 @@ val downloadStoryPatch = patch(
  * The video patch records through the same code under its own [helperName] and [recorder], so
  * each call asks its own patch's switch. Both in, each constructor calls the two helpers in turn.
  */
-internal fun BytecodePatchContext.rememberPlayerSources(
+internal fun rememberPlayerSources(
     helperName: String = REMEMBER_HELPER,
     recorder: String = REMEMBER_SOURCE,
 ) {
@@ -335,25 +338,38 @@ internal fun BytecodePatchContext.rememberPlayerSources(
  * first. The method returns right after ([saveItemSite]), and the branch past the new item lands
  * on that return, a real instruction.
  */
-internal fun addSavePhotoItem(builder: MutableMethod, action: ClassDef, storyCardField: String) {
+internal fun addSavePhotoItem(builder: MutableMethod, action: ClassDef, storyCardField: String, contextField: String) {
     val site = saveItemSite(builder, action)
     val title = "v${site.titleRegister}"
     val item = "v${site.itemRegister}"
 
-    builder.addInstructionsWithLabels(
-        site.addIndex + 1,
-        """
-            iget-object $title, v${site.actionRegister}, ${action.type}->$storyCardField:$STORY_CARD
-            invoke-static { $title }, $PHOTO_TITLE
-            move-result-object $title
-            if-eqz $title, :menu_done
-            new-instance $item, ${site.init.definingClass}
-            invoke-direct/range { $item .. v${site.lastRegister} }, ${site.init}
-            invoke-static { $item }, $PHOTO_OFFERED
-            invoke-virtual { v${site.listRegister}, $item }, $LIST_BUILDER->add(Ljava/lang/Object;)$LIST_BUILDER
-        """,
-        ExternalLabel("menu_done", builder.getInstruction(site.addIndex + 1)),
-    )
+    fun itemRow(ask: String, remember: String) {
+        // The previous item is already in the list. Its register is free until new-instance.
+        // Check Lens against the same window the action passes back on a tap.
+        val request = if (ask == LENS_TITLE) {
+            """
+                iget-object $item, v${site.actionRegister}, ${action.type}->$contextField:Landroid/content/Context;
+                invoke-static { $item, $title }, $ask
+            """
+        } else "invoke-static { $title }, $ask"
+        builder.addInstructions(
+            site.addIndex + 1,
+            """
+                iget-object $title, v${site.actionRegister}, ${action.type}->$storyCardField:$STORY_CARD
+                $request
+                move-result-object $title
+                if-eqz $title, :menu_done
+                new-instance $item, ${site.init.definingClass}
+                invoke-direct/range { $item .. v${site.lastRegister} }, ${site.init}
+                invoke-static { $item }, $remember
+                invoke-virtual { v${site.listRegister}, $item }, $LIST_BUILDER->add(Ljava/lang/Object;)$LIST_BUILDER
+            """,
+            ExternalLabel("menu_done", builder.getInstruction(site.addIndex + 1)),
+        )
+    }
+    // Inserting at the same index puts Save photo first. Either row can be missing independently.
+    itemRow(LENS_TITLE, LENS_OFFERED)
+    itemRow(PHOTO_TITLE, PHOTO_OFFERED)
 }
 
 /** Overrides only the primary item's optional title, before its original constructor reads it. */

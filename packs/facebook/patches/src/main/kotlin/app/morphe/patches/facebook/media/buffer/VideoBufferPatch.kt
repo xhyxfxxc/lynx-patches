@@ -5,10 +5,9 @@
 package app.morphe.patches.facebook.media.buffer
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -26,7 +25,7 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
+import app.morphe.util.readOnly
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -108,7 +107,7 @@ val videoBufferPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // Every check is found and checked before any is changed. The fixture tests hold all four on
         // every declared build; on another one, a check of a new shape keeps Facebook's numbers and
         // the rest still take the choice, so a miss is a warning until nothing at all is found.
@@ -192,7 +191,7 @@ internal class AheadHook(
 internal fun sameMethod(a: Method, b: Method) = a.name == b.name && a.returnType == b.returnType &&
     a.parameterTypes.map(CharSequence::toString) == b.parameterTypes.map(CharSequence::toString)
 
-private fun loadsString(method: Method, string: String) = method.implementation?.instructions?.any {
+private fun loadsString(method: Method, string: String) = method.readOnly().implementation?.instructions?.any {
     ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == string
 } == true
 
@@ -226,7 +225,7 @@ private fun where(method: Method) = "$PATCH: ${method.definingClass}->${method.n
  * keep-loading check, beside a sibling taking the same parameters that loads [TIME_UNSET], the
  * start check. Throws when there isn't exactly one such pair.
  */
-internal fun BytecodePatchContext.loadControl(player: Player): LoadControl {
+internal fun loadControl(player: Player): LoadControl {
     val found = mutableListOf<LoadControl>()
     classDefForEachReferencing(strings = listOf(player.marker)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -298,6 +297,22 @@ private fun requireUnwritten(method: Method, what: String, register: Int, from: 
     }
 }
 
+/** Whether [loaded] puts ExoPlayer's high mark in a register: a wide constant, or a wide field of [method]'s own class. */
+private fun loadsHighMark(method: Method, loaded: Instruction) = loaded.opcode in WIDE_CONSTANTS ||
+    (loaded.opcode == Opcode.IGET_WIDE && ((loaded as ReferenceInstruction).reference as FieldReference).definingClass == method.definingClass)
+
+/** Whether anything from [from] up to [to] writes the pair in [register] that [to] reads. */
+private fun writesBetween(method: Method, register: Int, from: Int, to: Int) =
+    listOf(register, register + 1).any { half -> method.writersReaching(to, half).any { it in from until to } }
+
+/** Whether anything outside [from] until [to] goes on to an instruction past [from], up to [to]. */
+private fun enteredBetween(method: Method, from: Int, to: Int): Boolean {
+    val flow = ControlFlow.of(method)
+    return flow.normal.indices.any { source ->
+        source !in from until to && (flow.normal[source] + flow.exceptional[source]).any { it in from + 1..to }
+    }
+}
+
 /**
  * HeroPlayer's keep-loading check stores its final low mark in a wide field of its own, once,
  * right before comparing what's loaded against it and then against the high mark. Both go to the
@@ -306,24 +321,33 @@ private fun requireUnwritten(method: Method, what: String, register: Int, from: 
  * 588's Android 9+ build (#102, read 2026-11-19) stores a second wide field further down, a start
  * time it reads the clock into (`LX/08nx;->LC6` stores `A04` at 275), which no compare reads next.
  * Only a store whose value the next cmp-long compares against is the low mark's.
+ *
+ * 590 (`LX/06sq;->Ly6`, read 2026-12-12) stores the mark in `A0h`, then, on the first check only,
+ * in `A0g` too, behind branches that jump past that store to the compare. The asks go after the
+ * last store of the mark's register in a wide field of its own that nothing jumps past: here the
+ * one in `A0h`, so the store in `A0g` keeps the answer as well.
  */
 internal fun heroAhead(method: Method): AheadHook {
     val where = where(method)
     val code = method.implementation?.instructions?.toList() ?: throw PatchException("$where has no body")
+    fun storesOwn(index: Int) = code[index].opcode == Opcode.IPUT_WIDE &&
+        ((code[index] as ReferenceInstruction).reference as FieldReference).definingClass == method.definingClass
     val stores = code.indices.filter { index ->
-        code[index].opcode == Opcode.IPUT_WIDE &&
-            ((code[index] as ReferenceInstruction).reference as FieldReference).definingClass == method.definingClass &&
-            (index + 1 until code.size).firstOrNull { compares(code[it]) }
-                ?.let { comparesAgainst(code, it, (code[index] as TwoRegisterInstruction).registerA) } == true
+        storesOwn(index) && (index + 1 until code.size).firstOrNull { compares(code[it]) }
+            ?.let { comparesAgainst(code, it, (code[index] as TwoRegisterInstruction).registerA) } == true
     }
-    val store = stores.singleOrNull()
+    val compared = stores.singleOrNull()
         ?: throw PatchException("$where stores ${stores.size} wide fields of its own that it compares against next")
-    val put = code[store] as TwoRegisterInstruction
-    val low = put.registerA
-    val at = store + 1
-    if (at >= code.size || at in jumpTargets(method)) throw PatchException("$where can be jumped into after its low mark")
-    val lowCompare = (at until code.size).firstOrNull { comparesAgainst(code, it, low) }
+    val low = (code[compared] as TwoRegisterInstruction).registerA
+    val lowCompare = (compared + 1 until code.size).firstOrNull { comparesAgainst(code, it, low) }
         ?: throw PatchException("$where never compares against its low mark")
+    val targets = jumpTargets(method)
+    val store = (compared downTo 0).firstOrNull { index ->
+        storesOwn(index) && (code[index] as TwoRegisterInstruction).registerA == low && index + 1 !in targets &&
+            !writesBetween(method, low, index + 1, lowCompare) && !enteredBetween(method, index + 1, lowCompare)
+    } ?: throw PatchException("$where can be jumped into after its low mark")
+    val put = code[store] as TwoRegisterInstruction
+    val at = store + 1
     val buffered = (code[lowCompare] as ThreeRegisterInstruction).registerB
     val highCompare = (lowCompare + 1 until code.size).firstOrNull { index ->
         compares(code[index]) && (code[index] as ThreeRegisterInstruction).let { it.registerB == buffered && it.registerC != low }
@@ -338,9 +362,10 @@ internal fun heroAhead(method: Method): AheadHook {
 
 /**
  * ExoPlayer's keep-loading check raises its low mark to half a second with its one Math.max,
- * compares what's loaded against it, and further down against the high mark, a constant loaded
- * right before that compare. The low mark goes to the extension after the Math.max, the high one
- * right at its compare, which reads the low mark's answer.
+ * compares what's loaded against it, and further down against the high mark, loaded right before
+ * that compare: a constant up to 589, a wide field of its own on 590 (`LX/16eO;->Ly6` reads `A06`,
+ * read 2026-12-12). The low mark goes to the extension after the Math.max, the high one right at
+ * its compare, which reads the low mark's answer.
  */
 internal fun exoAhead(method: Method): AheadHook {
     val where = where(method)
@@ -360,7 +385,7 @@ internal fun exoAhead(method: Method): AheadHook {
         val loaded = code.getOrNull(index - 1)
         compares(code[index]) && (code[index] as ThreeRegisterInstruction).let { compare ->
             compare.registerB == buffered && compare.registerC != low &&
-                loaded != null && loaded.opcode in WIDE_CONSTANTS &&
+                loaded != null && loadsHighMark(method, loaded) &&
                 (loaded as OneRegisterInstruction).registerA == compare.registerC
         }
     } ?: throw PatchException("$where never compares against a high mark")
@@ -441,7 +466,7 @@ private fun isPlayingCheck(method: Method): Boolean {
  * Every ExoPlayer playback thread the patch can rest: each class outside the extension that loads
  * [PLAYBACK_TAG] and that [restHook] takes.
  */
-internal fun BytecodePatchContext.restHooks(): List<RestHook> {
+internal fun restHooks(): List<RestHook> {
     val found = mutableListOf<RestHook>()
     classDefForEachReferencing(strings = listOf(PLAYBACK_TAG)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -490,7 +515,7 @@ internal fun MutableMethod.askRest(hook: RestHook) {
     if (locals < 2) throw PatchException("${where(this)} has $locals locals, the hook needs 2")
     val self = locals
     val message = locals + 1
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-direct/range { v$self .. v$self }, ${hook.playing}

@@ -6,14 +6,17 @@ package app.morphe.patches.facebook.menu
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.patches.facebook.shared.readsMobileConfig
+import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
@@ -77,7 +80,7 @@ private const val NEAR = 6
  * class. 586's Android 9 build does both: its setup (`LX/02Kv;->A03`) only wraps the trace around a
  * private worker (`A02`), which asks a table for the key and the flag (0x101019f005816c8).
  */
-internal fun BytecodePatchContext.menuPanelSetups(): List<Method> {
+internal fun menuPanelSetups(): List<Method> {
     val setups = classDefByStrings(PANEL_SETUP, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { owner -> owner.methods.filter { holdsString(it, PANEL_SETUP) } }
     val workers = setups.flatMap { setup ->
@@ -139,7 +142,7 @@ private fun buildsFromSession(instruction: Instruction): Boolean {
  * puts the native Menu in the panel. Refuses unless one method sets the panel up, its answer has the
  * shape above, and nothing jumps to the test past the hook.
  */
-internal fun BytecodePatchContext.askAboutBloksPanel() {
+internal fun askAboutBloksPanel() {
     val setups = menuPanelSetups()
     val method = setups.singleOrNull()
         ?: throw PatchException("$PATCH: expected one method loading \"$PANEL_SETUP\" and \"$PANEL_KEY\", found ${setups.size}")
@@ -149,7 +152,7 @@ internal fun BytecodePatchContext.askAboutBloksPanel() {
 }
 
 /** The Menu page factory's `createFragment`, or null when the build has no such factory. */
-internal fun BytecodePatchContext.menuPageFactory(): Method? =
+internal fun menuPageFactory(): Method? =
     classDefByOrNull(MENU_FACTORY)?.methods?.singleOrNull { it.name == CREATE_FRAGMENT }
 
 /** The index of the `move-result` deciding whether [method] builds the Bloks Menu page, or null unless there's exactly one. */
@@ -189,7 +192,7 @@ private val ONE_REGISTER_TESTS = setOf(Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_L
  * Menu page in the Menu tab and in a swapped panel. Refuses unless the factory has one such answer and
  * nothing jumps to its test past the hook.
  */
-internal fun BytecodePatchContext.askAboutBloksMenuPage() {
+internal fun askAboutBloksMenuPage() {
     val method = menuPageFactory()
         ?: throw PatchException("$PATCH: expected $MENU_FACTORY with one $CREATE_FRAGMENT")
     val answer = bloksMenuPageAnswer(method)
@@ -197,7 +200,109 @@ internal fun BytecodePatchContext.askAboutBloksMenuPage() {
     askAt(method, answer, BLOKS_MENU, "the Menu page's")
 }
 
-private fun BytecodePatchContext.askAt(method: Method, answer: Int, hook: String, whose: String) {
+/*
+ * #727 (589 and 590, 2026-12-13): Facebook's own Menu page asks the flag a third time. Its fragment
+ * (BookmarkComponentsFragment by its logging name, 589 `LX/0CuX;`, 590 `LX/0Dtg;`) asks MobileConfig
+ * as it's created (589 0x1010196005816e1 through a helper taking the session, 590 0x1010195005816e6
+ * straight), and a yes builds a native shell (589 `LX/0htW;`, 590 `LX/13u9;`, built from the fragment
+ * and two flags) that fills the page with the Bloks Menu, the server's bookmarks_menu screen query.
+ * So an account the server gives the Bloks Menu got it back inside the swapped panel and page, and
+ * none of the native Menu's hooks ran (#727's report: both swaps counted, every tile still there).
+ *
+ * The page's create method is found by the logging name it loads and its kept name, and the answer
+ * by its shape: a boolean `move-result` that an `if-eqz` soon tests with only constants between,
+ * whose yes soon builds a class from the fragment, a class calling a method that loads the
+ * bookmarks_menu screen query.
+ */
+internal const val MENU_PAGE_NAME = "BookmarkComponentsFragment"
+internal const val MENU_PAGE_CREATE = "onFragmentCreate"
+internal const val BOOKMARKS_MENU_QUERY = "com.bloks.www.screen_query.fb.bookmarks_menu"
+internal const val BLOKS_SHELL = "$EXTENSION_PACKAGE/menu/MenuPanel;->bloksShell(Z)Z"
+private const val SHELL_FRAGMENT = "Landroidx/fragment/app/Fragment;"
+
+/** How far past the answer its test may sit, and past the test the shell may be built. */
+private const val SHELL_TEST_REACH = 3
+private const val SHELL_REACH = 6
+
+/** The Menu page's create methods: [MENU_PAGE_CREATE] loading [MENU_PAGE_NAME], outside the extension, with a shell answer. */
+internal fun menuPageCreates(): List<Method> {
+    val shells = bloksMenuShells()
+    return classDefByStrings(MENU_PAGE_NAME, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+        .flatMap { owner -> owner.methods.filter { it.name == MENU_PAGE_CREATE && holdsString(it, MENU_PAGE_NAME) } }
+        .filter { bloksShellAnswer(it, shells::contains) != null }
+        .distinctBy { "${it.definingClass}->${it.name}" }
+}
+
+/**
+ * The classes that can hold the Bloks Menu in a native shell: those calling a method that loads
+ * [BOOKMARKS_MENU_QUERY], outside the extension.
+ */
+internal fun bloksMenuShells(): Set<String> {
+    val loaders = classDefByStrings(BOOKMARKS_MENU_QUERY, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+        .flatMap { owner -> owner.methods.filter { holdsString(it, BOOKMARKS_MENU_QUERY) } }
+        .map { "${it.definingClass}->${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" }.toSet()
+    if (loaders.isEmpty()) return emptySet()
+    val shells = mutableSetOf<String>()
+    // Every call names the loader's class, so only the classes naming one can call one.
+    classDefForEachReferencing(types = loaders.map { it.substringBefore("->") }.toSet()) { classDef ->
+        if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
+        val calls = classDef.methods.any { method ->
+            method.implementation?.instructions?.any { instruction ->
+                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.toString() in loaders
+            } == true
+        }
+        if (calls) shells += classDef.type
+    }
+    return shells
+}
+
+/** The index of the `move-result` deciding whether [method] builds a Bloks Menu shell, or null unless there's exactly one. */
+internal fun bloksShellAnswer(method: Method, isShell: (String) -> Boolean): Int? {
+    val code = method.implementation?.instructions?.toList() ?: return null
+    return code.indices.filter { isBloksShellAnswer(code, it, isShell) }.singleOrNull()
+}
+
+private fun isBloksShellAnswer(code: List<Instruction>, index: Int, isShell: (String) -> Boolean): Boolean {
+    if (index < 1 || code[index].opcode != Opcode.MOVE_RESULT) return false
+    val asked = (code[index - 1] as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    if (asked.returnType != "Z") return false
+    val register = (code[index] as OneRegisterInstruction).registerA
+    var test = index + 1
+    while (test < code.size && test <= index + SHELL_TEST_REACH && code[test].opcode in SHELL_CONSTANTS) {
+        if ((code[test] as OneRegisterInstruction).registerA == register) return false
+        test++
+    }
+    val check = code.getOrNull(test) ?: return false
+    if (check.opcode != Opcode.IF_EQZ || (check as OneRegisterInstruction).registerA != register) return false
+    for (at in test + 1 until minOf(code.size - 1, test + 1 + SHELL_REACH)) {
+        if (code[at].opcode != Opcode.NEW_INSTANCE) continue
+        val type = ((code[at] as ReferenceInstruction).reference as TypeReference).type
+        val init = code[at + 1]
+        if (init.opcode != Opcode.INVOKE_DIRECT && init.opcode != Opcode.INVOKE_DIRECT_RANGE) return false
+        val call = (init as ReferenceInstruction).reference as MethodReference
+        return call.definingClass == type && call.name == "<init>" &&
+            call.parameterTypes.firstOrNull()?.toString() == SHELL_FRAGMENT && isShell(type)
+    }
+    return false
+}
+
+private val SHELL_CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST, Opcode.CONST_HIGH16)
+
+/**
+ * Hands the Menu page's answer to whether it holds the Bloks Menu to the extension, so a no fills
+ * the page with Facebook's own Menu, which the Menu hooks reach. Refuses unless one create method
+ * has one such answer and nothing jumps past the hook.
+ */
+internal fun askAboutBloksMenuShell() {
+    val creates = menuPageCreates()
+    val method = creates.singleOrNull()
+        ?: throw PatchException("$PATCH: expected one $MENU_PAGE_NAME $MENU_PAGE_CREATE asking whether to hold the Bloks Menu, found ${creates.size}")
+    val answer = bloksShellAnswer(method, bloksMenuShells()::contains)!!
+    askAt(method, answer, BLOKS_SHELL, "the Menu page's")
+}
+
+private fun askAt(method: Method, answer: Int, hook: String, whose: String) {
     val register = (method.implementation!!.instructions.elementAt(answer) as OneRegisterInstruction).registerA
     val mutable = mutableClassDefBy(method.definingClass).findMutableMethodOf(method)
     val test = mutable.implementation!!.instructions[answer + 1] as BuilderInstruction

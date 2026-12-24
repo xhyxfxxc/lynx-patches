@@ -182,11 +182,9 @@ public final class LocalProfileCounts {
     @Nullable
     private static String search(@Nullable Object node, Pattern shape, int depth, int[] budget)
             throws IllegalAccessException {
-        if (node == null) return null;
-        Field field = ProfileNotes.attributes(node.getClass());
-        if (field == null) return null;
+        if (!BloksFacts.isNode(node)) return null;
         if (--budget[0] < 0) return NOT_ONE;
-        SparseArray<?> attributes = (SparseArray<?>) field.get(node);
+        SparseArray<?> attributes = BloksFacts.attributesOf(node);
         if (attributes == null) return null;
         int size = attributes.size();
         for (int index = 0; index < size; index++) {
@@ -279,7 +277,7 @@ public final class LocalProfileCounts {
             String swapped = split == null ? rewrite(text, friends, followers, following)
                     : number(text, split == Count.FRIENDS ? friends : split == Count.FOLLOWERS ? followers : following);
             if (swapped.equals(text)) return text;
-            if (!ownProfileOnTop()) return text;
+            if (!ownProfileOnTop(screen.get())) return text;
             HookStatus.bound(FamilyNames.LOCAL_PROFILE_COUNTS, "Bloks string");
             Logger.printDebug(() -> "Local profile counts: swapped a count line on your own profile");
             return swapped;
@@ -359,14 +357,17 @@ public final class LocalProfileCounts {
         return false;
     }
 
-    /** Whether the newest profile screen is on top and shows the signed-in user's profile. */
-    private static boolean ownProfileOnTop() throws ReflectiveOperationException {
-        Object current = screen.get();
+    /** Counts use the latest screen. The badge knows the exact screen that owns its root view. */
+    static boolean ownProfileOnTop(@Nullable Object current) throws ReflectiveOperationException {
         if (current == null) return false;
         if (!resumed(current)) return false;
         Method arguments = current.getClass().getMethod("getArguments");
         Object bundle = arguments.invoke(current);
-        long id = bundle instanceof Bundle ? ((Bundle) bundle).getLong(PROFILE_ID_ARGUMENT, -1L) : -1L;
+        long id = -1L;
+        if (bundle instanceof Bundle && ((Bundle) bundle).containsKey(PROFILE_ID_ARGUMENT)) {
+            id = ((Bundle) bundle).getLong(PROFILE_ID_ARGUMENT, Long.MIN_VALUE);
+            if (id == Long.MIN_VALUE) return false;
+        }
         return isOwn(id, viewerId(current));
     }
 

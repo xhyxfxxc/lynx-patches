@@ -91,14 +91,21 @@ import java.io.File
 private const val LIKE_PLUGIN = "com.facebook.feedback.comments.plugins.commentufi.like.LikePlugin"
 
 /** The update a tap on View replies sends, where a build numbers it other than 1 (587 arm64 2). */
-private val EXPAND_NUMBERS = mapOf("589.0.0.103.55" to 2)
+private val EXPAND_NUMBERS = mapOf("589.0.0.103.55" to 2, "591.1.0.61.56" to 2)
 
 /**
- * The builds whose reply sender calls a factory taking the Object[] alone, which sets the number
- * itself: 589's Android 9 build (`LX/07eJ;->A0Q` making `LX/03jF;`), as 589's 707827143 probe build
- * did on arm64 (`LX/0Amd;->A0Z`). 589's 707827137 and 707827136 hand the number over.
+ * The bundles, by file name past "facebook-", whose reply sender calls a factory taking the Object[]
+ * alone, which sets the number itself: 589's Android 9 build (`LX/07eJ;->A0Q` making `LX/03jF;`), as
+ * 589's 707827143 probe build did on arm64 (`LX/0Amd;->A0Z`). 589's 707827137 and 707827136 hand the
+ * number over. Both 590 phone builds took it alone too (`LX/0KnV;->invoke` calling `LX/0Aix;->A0T`,
+ * read 2026-12-13), and 591's hand it over again.
  */
-private val EXPAND_INLINED = setOf("589.0.0.103.55-arm64-v8a-minapi28")
+private val EXPAND_INLINED = setOf(
+    "589.0.0.103.55-arm64-v8a-minapi28-storeless.apkm",
+)
+
+/** Whether the bundle [name] is one of [EXPAND_INLINED]. */
+private fun expandInlined(name: String) = name.removePrefix("facebook-") in EXPAND_INLINED
 
 /**
  * The builds whose comment draw makes the reply sender with a static factory. None of the declared
@@ -371,7 +378,7 @@ class CommentSheetOptionsFixtureTest {
 
     /** [builder] of [plugin] asks [call] first and returns nothing on a yes, its own code following. */
     /** Whether each build makes the thumbs-down in a case of a switch (589 inlined 588's plugin builder). */
-    private val dislikeInSwitch = mapOf("589.0.0.103.55" to true)
+    private val dislikeInSwitch = mapOf("589.0.0.103.55" to true, "591.1.0.61.56" to true)
 
     /** 589: the hook takes the case's label, a yes answers nothing, a no runs the case as it was. */
     private fun dislikeCase(bundle: File, build: DislikeBuild) {
@@ -471,7 +478,7 @@ class CommentSheetOptionsFixtureTest {
         val expected = EXPAND_NUMBERS.entries.firstOrNull { name.contains("-${it.key}-") }?.value ?: 1
         assertEquals("$name: the update a tap on View replies sends", expected, expand.number)
         assertEquals("$name: the number is set inside the factory the sender calls",
-            EXPAND_INLINED.any { name.contains("-$it-") }, expand.inlined != null)
+            expandInlined(name), expand.inlined != null)
         val sent = updates.single().implementation!!.instructions.toList()
         assertTrue("$name: the build is in the run that names \"$EXPAND_REPLIES\"",
             sent.subList(expand.at, sent.indexOfFirst { (it.reference() ?: "") == EXPAND_REPLIES }).none {
@@ -583,6 +590,8 @@ class CommentSheetOptionsFixtureTest {
         val update = filter.queue.parameterTypes.first().toString()
         assertEquals("$name: the queue takes the update and its name", listOf(update, "Ljava/lang/String;"),
             filter.queue.parameterTypes.map { it.toString() })
+        // 590's phone builds handed the value alone to a factory that wraps it, so the filter built the
+        // update with its constructor there. Every declared build hands over the value and the number.
         assertEquals("$name: the factory takes a value and a number", listOf("Ljava/lang/Object;", "I"),
             filter.factory.parameterTypes.map { it.toString() })
         assertEquals("$name: and builds the update", update, filter.factory.returnType)
@@ -596,7 +605,7 @@ class CommentSheetOptionsFixtureTest {
         val context = PatchContexts.of(classes(found.map { it.definingClass }.toSet()).values.toList())
         fun patched(method: Method) =
             context.mutableClassDefBy(method.definingClass).methods.single { it.descriptor() == method.descriptor() }
-        context.filterComments(filter)
+        filterComments(filter)
 
         // The build hands over the list and its context first.
         val buildWhere = "$name: ${build.descriptor()}"
@@ -1072,7 +1081,7 @@ class CommentSheetOptionsFixtureTest {
 
         // The sender takes expand's arm for the number, then sends the number in place of expand's.
         val senderWhere = "$name: ${sender.method.descriptor()}"
-        val inlined = EXPAND_INLINED.any { name.contains("-$it-") }
+        val inlined = expandInlined(name)
         // 589's Android 9 sender (`LX/0bXx;->invoke`) copies the lambda down first, then keeps what
         // the factory makes in that copy, so past the build the kind is read off the parameter.
         val stockSender = sender.method.implementation!!.instructions.toList()
@@ -1143,8 +1152,9 @@ class CommentSheetOptionsFixtureTest {
         val built = restMethod(sender.method).implementation!!.instructions.toList()
         val sentNumber = (toUpdate[3] as OneRegisterInstruction).registerA
         if (!inlined) {
-            val builds = built.indexOf(toUpdate[3]) + 1
-            assertEquals("$senderWhere: into the register the update is built from", sentNumber, built[builds].namedRegisters().last())
+            val after = built.indexOf(toUpdate[3]) + 1
+            // 590's Android 9 sender made the update in the lambda's register right before the build. No declared one does.
+            assertEquals("$senderWhere: into the register the update is built from", sentNumber, built[after].namedRegisters().last())
         } else {
             // The factory took the Object[] alone, so the update is made again just past it, the way
             // the factory makes it, over the register Facebook keeps it in.

@@ -149,6 +149,23 @@ class DefaultCommentOrderShapesTest {
     /** Like Facebook's refetch beside it: the same request, with the session alone. */
     private fun refresh(): MutableMethod = handler(name = "refresh", parameters = listOf(USER_SESSION))
 
+    /** 590's private fetch the handler hands copied params to: the request, behind the session and the params. */
+    private fun fetch(owner: String = sheet): MutableMethod = method(
+        owner, "A00", listOf(USER_SESSION, FETCH_FEEDBACK_PARAMS), "V", 4, smali = """
+            const-string v0, "$PICK_QUERY"
+            return-void
+        """,
+    )
+
+    /** 590's handler: no request of its own, it calls [fetch] with the session (copying the params is left out). */
+    private fun delegating(callee: String = "$sheet->A00(${USER_SESSION}${FETCH_FEEDBACK_PARAMS})V"): MutableMethod = method(
+        sheet, "M5B", listOf(USER_SESSION, string), "V", 4, smali = """
+            const/4 v0, 0x0
+            invoke-direct { p0, p1, v0 }, $callee
+            return-void
+        """,
+    )
+
     private fun classOf(type: String, vararg methods: Method): ClassDef = ImmutableClassDef(
         type, AccessFlags.PUBLIC.value, "Ljava/lang/Object;", null, null, null, emptyList(), methods.toList(),
     )
@@ -361,6 +378,36 @@ class DefaultCommentOrderShapesTest {
         assertFalse("another request", isPickHandler(handler(literal = "FetchFeedbackQuery")))
         assertFalse("a static method", isPickHandler(handler(static = true)))
         assertFalse("other parameters", isPickHandler(handler(parameters = listOf(string, USER_SESSION))))
+    }
+
+    @Test
+    fun `590's pick handler leaves the request to a fetch of its own class`() {
+        val handler = delegating()
+        assertTrue(isPickHandler(handler, listOf(handler, fetch(), refresh())))
+        assertFalse("without the class's methods", isPickHandler(handler))
+        assertFalse("the fetch itself", isPickHandler(fetch(), listOf(handler, fetch())))
+        assertFalse("a fetch of another class",
+            isPickHandler(delegating(callee = "Lfixture/Other;->A00(${USER_SESSION}${FETCH_FEEDBACK_PARAMS})V"),
+                listOf(fetch(owner = "Lfixture/Other;"))))
+        assertFalse("a sibling with the handler's shape doesn't count",
+            isPickHandler(delegating(callee = "$sheet->pick(${USER_SESSION}$string)V"), listOf(handler())))
+    }
+
+    @Test
+    fun `a handler asking a string table for the request is found by what names it`() {
+        // 591: the literal sits in a string table, so the handler loads a number. What names the
+        // request comes from the table's callers, here the handler or its fetch.
+        val asks = handler(literal = "a table's answer")
+        val refetch = handler(name = "refresh", parameters = listOf(USER_SESSION), literal = "a table's answer")
+        val owner = classOf(sheet, asks, refetch)
+        val classes = { type: String -> owner.takeIf { type == sheet } }
+        assertFalse("the literal isn't in the handler", isPickHandler(asks))
+        assertEquals(listOf("pick"), pickHandlers(listOf(asks, refetch), classes).map { it.name })
+        assertEquals("only the refetch names it", emptyList<String>(), pickHandlers(listOf(refetch), classes).map { it.name })
+
+        // The same through a fetch of the sheet's own.
+        val delegate = classOf(sheet, delegating(), fetch(), handler(literal = "something else"))
+        assertEquals(listOf("M5B"), pickHandlers(listOf(fetch())) { delegate.takeIf { it.type == sheet } }.map { it.name })
     }
 
     @Test

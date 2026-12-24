@@ -8,6 +8,7 @@ import app.morphe.ExtensionDex
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.isStringTable
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -65,7 +66,7 @@ class FriendsTabSuggestionsFixtureTest {
                     .toSet()
                 val context = PatchContexts.of(sections + FixtureDex.classes(bundle, owners).values
                     .filter { owner -> sections.none { it.type == owner.type } })
-                val reads = context.friendsTabRowsReads()
+                val reads = friendsTabRowsReads()
                 assertEquals("$name: reads of the tab's rows", 1, reads.size)
                 val read = reads.single()
                 val code = read.method.code()
@@ -80,7 +81,7 @@ class FriendsTabSuggestionsFixtureTest {
                 val register = (code[read.index] as TwoRegisterInstruction).registerA
                 assertEquals("$name: the read's register", register, read.register)
 
-                context.hookFriendsTabSuggestions()
+                hookFriendsTabSuggestions()
                 val method = context.mutableClassDefBy(read.method.definingClass).methods.single { patched ->
                     patched.name == read.method.name &&
                         patched.parameterTypes.map(CharSequence::toString) == read.method.parameterTypes.map(CharSequence::toString)
@@ -138,9 +139,12 @@ class FriendsTabSuggestionsFixtureTest {
                     .map { ((it as ReferenceInstruction).reference as FieldReference).definingClass }
                     .filter { owner -> sections.none { it.type == owner } }
                     .toSet()
-                val context = PatchContexts.of(sections + FixtureDex.classes(bundle, owners).values)
-                val rowsRead = context.friendsTabRowsReads().single()
-                val sites = context.friendsTabPagingSites()
+                // The paging section says its name itself, or (591) asks a string table for it.
+                val tables = FixtureDex.classesHolding(bundle, FRIENDS_TAB_PAGING_SECTION)
+                    .filter { owner -> owner.type !in owners && owner.methods.any(::isStringTable) }
+                val context = PatchContexts.of(sections + FixtureDex.classes(bundle, owners).values + tables)
+                val rowsRead = friendsTabRowsReads().single()
+                val sites = friendsTabPagingSites()
                 assertEquals("$name: lists handed to the paging section", 1, sites.size)
                 val site = sites.single()
                 val code = site.method.code()
@@ -150,15 +154,15 @@ class FriendsTabSuggestionsFixtureTest {
                     ((ask as ReferenceInstruction).reference as MethodReference).name)
                 assertTrue("$name: by the tab's key",
                     code.subList(maxOf(0, site.index - 4), site.index).any { it.string() == FRIENDS_TAB_LIST })
-                val answers = context.friendsTabRowsAnswers()
+                val answers = friendsTabRowsAnswers()
                 assertEquals("$name: calls telling the tab's screen whether it has rows", 1, answers.size)
                 val answer = answers.single()
                 val answerCode = answer.method.code()
                 val shared = site.method.sameAs(rowsRead.method)
 
-                context.hookFriendsTabSuggestions()
-                context.hookFriendsTabPaging()
-                context.hookFriendsTabRowsAnswer()
+                hookFriendsTabSuggestions()
+                hookFriendsTabPaging()
+                hookFriendsTabRowsAnswer()
 
                 val paged = context.mutableClassDefBy(site.method.definingClass).methods.single { it.sameAs(site.method) }
                 val pagedCode = paged.code()

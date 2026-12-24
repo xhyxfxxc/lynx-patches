@@ -9,6 +9,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.media.resume.safeSeeks
 import app.morphe.patches.facebook.media.taptoplay.GROOT_PLAY
 import app.morphe.patches.facebook.media.taptoplay.grootPauses
@@ -16,11 +17,14 @@ import app.morphe.patches.facebook.media.taptoplay.grootPlays
 import app.morphe.patches.facebook.media.taptoplay.innerPause
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
+import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.reels.VIDEO_COMPLETE_ANCHOR
 import app.morphe.patches.facebook.reels.playerRead
 import app.morphe.patches.facebook.reels.videoCompletes
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -29,6 +33,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.Assert.assertEquals
@@ -59,6 +64,27 @@ import java.io.File
  * its opening again, through helpers in Facebook's own classes the extension's stubs call (#578).
  */
 class PictureInPictureFixtureTest {
+    @Test
+    fun `the story viewer alone needs to opt in to the Android window`() {
+        val body = """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application>
+                <activity android:name="com.facebook.stories.viewer.activity.StoryViewerActivity"
+                    android:enabled="false" android:configChanges="orientation|screenSize" />
+                <activity android:name="com.facebook.katana.LoginActivity" android:supportsPictureInPicture="true"/>
+                <activity android:name="com.example.StoryViewerActivity"/>
+            </application>
+        </manifest>"""
+        val xml = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(body.byteInputStream())
+        repeat(2) { xml.enableStoryWindow() }
+        val activities = xml.getElementsByTagName("activity")
+        fun attr(index: Int, name: String) = (activities.item(index) as org.w3c.dom.Element).getAttribute("android:$name")
+        assertEquals("true", attr(0, "supportsPictureInPicture"))
+        assertEquals("false", attr(0, "enabled"))
+        assertEquals("orientation|screenSize", attr(0, "configChanges"))
+        assertEquals("true", attr(1, "supportsPictureInPicture"))
+        assertEquals("", attr(2, "supportsPictureInPicture"))
+    }
+
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
     private fun Method.shape() = parameterTypes.map(CharSequence::toString)
@@ -67,7 +93,13 @@ class PictureInPictureFixtureTest {
         get() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
     /** Builds whose Reels surface gate reads its answer straight off the settings, with no lambda cases. */
-    private val caselessGate = setOf("586.0.0.52.53", "589.0.0.103.55")
+    private val caselessGate = setOf("586.0.0.52.53", "589.0.0.103.55", "591.1.0.61.56")
+
+    /** Builds whose Watch topic feed asks its flag through a static outside Facebook's reader: 591 arm64 `LX/01Br;->A1a`. */
+    private val outlinedFlagBuilds = setOf("591.1.0.61.56")
+
+    /** Builds whose window handler puts back the visibilities it kept, then shows every view when it kept none (590 arm64 `LX/0YSI;->A05`). */
+    private val keptShowBuilds = setOf("591.1.0.61.56")
 
     private fun declaredBundles(): Map<String, List<File>> {
         val versions = Fixtures.versions()
@@ -161,18 +193,25 @@ class PictureInPictureFixtureTest {
                 assertEquals("$name: classes holding \"$TOPIC_FEED\"", 1, topics.size)
                 val topic = topics.single()
                 val resume = topic.methods.single { it.name == "onResume" && it.parameterTypes.isEmpty() && it.returnType == "V" }
-                val resumeAt = topicFlagAt(resume, check)
+                val flagHelpers = mutableMapOf<String, ClassDef?>()
+                val helper: (MethodReference) -> Method? = { called ->
+                    flagHelpers.getOrPut(called.definingClass) { FixtureDex.classes(bundle, setOf(called.definingClass))[called.definingClass] }
+                        ?.let { resolveStatic(it, called) }
+                }
+                val resumeAt = topicFlagAt(resume, check, helper)
                 assertTrue("$name: ${topic.type}->onResume has no flag in front of the check", resumeAt > 0)
                 val originalResume = resume.code()
                 val flagRegister = (originalResume[resumeAt] as OneRegisterInstruction).registerA
                 assertTrue("$name: the flag's register v$flagRegister isn't a local of ${resume.localRegisterCount()}",
                     flagRegister < resume.localRegisterCount())
-                assertTrue("$name: the flag read isn't a MobileConfig boolean read", isFlagRead(originalResume[resumeAt - 1]))
+                assertTrue("$name: the flag read isn't a MobileConfig boolean read", isFlagRead(originalResume[resumeAt - 1], helper))
+                assertEquals("$name: the flag read goes through a shared static", version in outlinedFlagBuilds,
+                    !isFlagRead(originalResume[resumeAt - 1]))
                 val resumeCheckAt = originalResume.indexOfFirst {
                     it.call?.name == check.name && it.call?.definingClass == check.definingClass
                 }
                 assertTrue("$name: the flag read isn't the last one before the check",
-                    (resumeAt until resumeCheckAt).none { isFlagRead(originalResume[it]) })
+                    (resumeAt until resumeCheckAt).none { isFlagRead(originalResume[it], helper) })
 
                 val homeHolders = FixtureDex.classesHolding(bundle, VIDEO_TAB_SURFACE).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
                 val homes = homeHolders.flatMap { homeHolder ->
@@ -195,14 +234,16 @@ class PictureInPictureFixtureTest {
                 assertTrue("$name: the gate fetches no settings", gateFetch > 0)
                 val settings = gate.code()[gateFetch].call.toString()
                 val (gateAnswer, gateCases) = gateRead(gate.code(), gateFetch)
-                if (version in caselessGate) {
+                // 591's Android 9 gate loads two, where its phone builds load none.
+                val caseless = version in caselessGate && !(version.startsWith("591.") && name.contains("-minapi28-"))
+                if (caseless) {
                     assertTrue("$name: the gate loads lambda cases $gateCases", gateCases.isEmpty())
                 } else {
                     assertTrue("$name: the gate loads no lambda cases", gateCases.size >= 2)
                 }
                 val copyFetch = (copyAt downTo 0).first { originalHome[it].call?.toString() == settings }
                 assertEquals("$name: the copy loads the gate's lambda cases", copyAt - 1 to gateCases, gateRead(originalHome, copyFetch))
-                if (version in caselessGate) {
+                if (caseless) {
                     assertEquals("$name: the copy asks what the gate asks",
                         gate.code()[gateAnswer].call.toString(), originalHome[copyAt - 1].call.toString())
                 }
@@ -236,13 +277,18 @@ class PictureInPictureFixtureTest {
                 assertTrue("$name: the viewer opening hides no view of the screen", hidden >= 0)
                 val branchesTo = originalOpening.indices.filter { originalOpening[it] is OffsetInstruction }.map { originalOpening.target(it) }
                 assertTrue("$name: a branch lands on the viewer's hide, past the extension", hidden !in branchesTo)
-                val showers = viewers.flatMap { viewer -> viewer.methods.filter { !isViewerOpening(it) && showAt(it.code()) >= 0 } }
+                val showers = viewers.flatMap { viewer -> viewer.methods.filter { !isViewerOpening(it) && showsAt(it.code()).isNotEmpty() } }
                 assertEquals("$name: methods showing the screen again", 1, showers.size)
                 val shower = showers.single()
                 val originalShower = shower.code()
-                val shownAt = showAt(originalShower)
-                val shownView = originalShower[shownAt] as FiveRegisterInstruction
-                assertTrue("$name: the show takes its view or visibility from past v15", shownView.registerC <= 15 && shownView.registerD <= 15)
+                val shownAts = showsAt(originalShower)
+                // 590 puts back the visibilities it kept, and shows every view in a second loop when it kept none.
+                assertEquals("$name: the views shown again", if (version in keptShowBuilds) 2 else 1, shownAts.size)
+                val shownAt = shownAts.first()
+                shownAts.forEach { at ->
+                    val view = originalShower[at] as FiveRegisterInstruction
+                    assertTrue("$name: the show at $at takes its view or visibility from past v15", view.registerC <= 15 && view.registerD <= 15)
+                }
 
                 val endHolders = FixtureDex.classesHolding(bundle, VIDEO_COMPLETE_ANCHOR).filterNot { it.type.startsWith(EXTENSION_CLASSES) }.distinctBy { it.type }
                 val end = videoCompletes(endHolders).single()
@@ -250,7 +296,15 @@ class PictureInPictureFixtureTest {
                 val endRead = playerRead(listener, end)
                 assertNotNull("$name: ${listener.type} keeps no single player that its end-of-video step reads", endRead)
 
-                val context = PatchContexts.of((listOf(util, holder, owner, runnable, topic, homeClass, paramsClass, listener) + viewers + listOf(
+                val managers = FixtureDex.classesHolding(bundle, STORY_INTERRUPTS)
+                    .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+                // #750: the class sizing a reel's video, and the ones the player's own sizing steps through to reach it.
+                val sizers = FixtureDex.classesHolding(bundle, VIDEO_SIZER).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+                val resizers = owner.methods.filter { it.returnType == "V" && it.shape() == List(2) { "Ljava/lang/Integer;" } }
+                    .flatMap { sizing -> sizing.code().mapNotNull { it.call }.filter { it.parameterTypes.size == 4 }.map { it.definingClass } }.toSet()
+                val context = PatchContexts.of((listOf(util, holder, owner, runnable, topic, homeClass, paramsClass, listener) + viewers + managers +
+                    sizers + FixtureDex.classes(bundle, resizers).values +
+                    flagHelpers.values.filterNotNull() + listOf(
                     ExtensionDex.classDef(PICTURE_IN_PICTURE), ExtensionDex.classDef(SETTINGS_STATUS),
                     ExtensionDex.classDef(WINDOW_NEXT_REEL))).distinctBy { it.type })
                 // #578: the window's viewer is closed by its tag, as Facebook closes it with the window.
@@ -367,6 +421,24 @@ class PictureInPictureFixtureTest {
                 assertEquals("$name: the arming answers true", 1, (replayCode[armingAt + 1] as NarrowLiteralInstruction).narrowLiteral)
                 assertTrue("$name: the captured shape is never read back",
                     replayCode.none { it.opcode == Opcode.CHECK_CAST && (it as ReferenceInstruction).reference.toString() == RATIONAL })
+                val sessionType = "Lcom/facebook/auth/usersession/FbUserSession;"
+                assertEquals("$name: the arguments to the native Watch window",
+                    listOf("Landroid/app/Activity;", "Landroid/graphics/Rect;", "Landroid/util/Rational;", sessionType,
+                        play.definingClass, paramsClass.type, "Ljava/lang/Integer;", "Ljava/lang/Long;",
+                        "Ljava/lang/String;", "Ljava/util/List;", "I"), arm.shape())
+                val session = paramsClass.fields.single {
+                    it.type == sessionType && !AccessFlags.STATIC.isSet(it.accessFlags)
+                }
+                assertTrue(AccessFlags.PUBLIC.isSet(session.accessFlags))
+                val inline = context.mutableClassDefBy(PICTURE_IN_PICTURE).methods.single { it.name == "inlineSession" }.code()
+                assertTrue("$name: no session from the playing feed or story video",
+                    inline.any { it.call?.toString() == videoParams.call.toString() })
+                val sessionRead = inline.indexOfFirst { it.opcode == Opcode.IGET_OBJECT }
+                assertTrue(sessionRead > 0)
+                assertEquals(Opcode.IF_EQZ, inline[sessionRead - 1].opcode)
+                assertEquals(session.toString(), (inline[sessionRead] as ReferenceInstruction).reference.toString())
+                assertEquals(Opcode.RETURN_OBJECT, inline[sessionRead + 1].opcode)
+
                 val stub = context.mutableClassDefBy(PICTURE_IN_PICTURE).methods.single { it.name == REARM_STUB }.code()
                 assertEquals("$name: the stub's first call", "${util.type}->$REARM_HELPER([Ljava/lang/Object;Ljava/lang/Object;)Z",
                     stub[0].call.toString())
@@ -376,7 +448,7 @@ class PictureInPictureFixtureTest {
                     (stub[2] as OneRegisterInstruction).registerA)
                 // #126: the view stub reads the one public ViewGroup the player's attach writes.
                 val seek = safeSeeks(owner, play.parameterTypes.single().toString()).single()
-                val viewField = context.playerViewField(Player(play, pause!!, seek))
+                val viewField = playerViewField(Player(play, pause!!, seek))
                 assertEquals("$name: the view field's owner", play.definingClass, viewField.definingClass)
                 val viewStub = context.mutableClassDefBy(PICTURE_IN_PICTURE).methods.single { it.name == PLAYER_VIEW_STUB }.code()
                 assertEquals("$name: the view stub's shape", listOf(Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.RETURN_OBJECT),
@@ -400,9 +472,35 @@ class PictureInPictureFixtureTest {
                 for (disarm in disarms) {
                     assertEquals("$name: ${disarm.name}'s first call", DISARMED, patchedOf(disarm).code()[0].call.toString())
                 }
+                // #715: the step hands over the video id it was asked for, and its read of the id from the reel's
+                // data, whose null disarms, goes through the extension before Facebook's null test.
+                val idRead = videoIdRead(arming, disarms)
+                assertNotNull("$name: ${arming.definingClass}->${arming.name} reads no video id on its way to a disarm", idRead)
+                val stepped = patchedOf(arming).code()
+                assertEquals("$name: the step's first call", ARMING_FOR, stepped[0].call.toString())
+                assertEquals("$name: the step hands over its video id", listOf(arming.parameterRegisterNumber(idRead!!.parameter), 1),
+                    listOf((stepped[0] as RegisterRangeInstruction).startRegister, (stepped[0] as RegisterRangeInstruction).registerCount))
+                assertEquals("$name: Facebook's read, one down", armingCode[idRead.at].call.toString(), stepped[idRead.at + 1].call.toString())
+                assertEquals("$name: the read goes through the extension", ARMING_VIDEO, stepped[idRead.at + 3].call.toString())
+                assertEquals("$name: into the read's own register", idRead.register, (stepped[idRead.at + 4] as OneRegisterInstruction).registerA)
+                assertEquals("$name: Facebook's null test after it", Opcode.IF_EQZ, stepped[idRead.at + 5].opcode)
+                assertEquals("$name: the rest of the step", armingCode.size + 3, stepped.size)
                 val paused = patchedOf(pause!!).code()[0]
                 assertEquals("$name: the pause's first call", PLAYER_PAUSED, paused.call.toString())
                 assertEquals("$name: the pause hands over this", pause.localRegisterCount(), (paused as RegisterRangeInstruction).startRegister)
+                val interruptions = managers.flatMap(::storyInterrupts)
+                assertEquals("$name: one Story interrupt registration", 1, interruptions.size)
+                val request = interruptions.single()
+                val calls = patchedOf(request).code()
+                assertEquals("$name: check the Story interrupt first", STORY_PAUSE, calls[0].call?.toString())
+                assertEquals("$name: read the reason", request.localRegisterCount() + 1,
+                    (calls[0] as RegisterRangeInstruction).startRegister)
+                assertEquals("$name: pass just the reason", 1, (calls[0] as RegisterRangeInstruction).registerCount)
+                assertEquals("$name: read the decision", Opcode.MOVE_RESULT, calls[1].opcode)
+                assertEquals("$name: leave other interruptions alone", Opcode.IF_EQZ, calls[2].opcode)
+                assertEquals("$name: let the window play", Opcode.RETURN_VOID, calls[3].opcode)
+                assertEquals("$name: original start", 4, calls.target(2))
+                assertEquals("$name: original body", request.code().size + 4, calls.size)
                 val played = patchedOf(play).code()
                 val trace = originalPlay.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == GROOT_PLAY }
                 assertEquals("$name: the play's call after its trace", PLAYER_PLAYING, played[trace + 1].call.toString())
@@ -450,11 +548,16 @@ class PictureInPictureFixtureTest {
                 assertEquals("$name: the rest of Facebook's opening", originalOpening.size + 3, opened.size)
 
                 val shown = patchedOf(shower).code()
-                val showing = shown[shownAt] as FiveRegisterInstruction
-                assertEquals("$name: the show goes to the extension", SHOWN_AGAIN, shown[shownAt].call.toString())
-                assertEquals("$name: as a static call", Opcode.INVOKE_STATIC, shown[shownAt].opcode)
-                assertEquals("$name: the view and visibility handed over", listOf(shownView.registerC, shownView.registerD),
-                    listOf(showing.registerC, showing.registerD))
+                shownAts.forEach { at ->
+                    val view = originalShower[at] as FiveRegisterInstruction
+                    val showing = shown[at] as FiveRegisterInstruction
+                    assertEquals("$name: the show at $at goes to the extension", SHOWN_AGAIN, shown[at].call.toString())
+                    assertEquals("$name: as a static call", Opcode.INVOKE_STATIC, shown[at].opcode)
+                    assertEquals("$name: the view and visibility handed over at $at", listOf(view.registerC, view.registerD),
+                        listOf(showing.registerC, showing.registerD))
+                }
+                assertEquals("$name: Facebook's handler around the shows", originalShower.indices.filter { it !in shownAts }.map { originalShower[it].opcode },
+                    shown.indices.filter { it !in shownAts }.map { shown[it].opcode })
                 assertEquals("$name: the rest of Facebook's handler", originalShower.size, shown.size)
 
                 // #578: the extension's stubs close the window's viewer and open it again through helpers in Facebook's classes.
@@ -476,6 +579,43 @@ class PictureInPictureFixtureTest {
                 val armedPlayer = armedPlayerField(arm, play.definingClass, viewers)
                 assertNotNull("$name: ${arm.name} keeps its player in no one static the window's viewer reads", armedPlayer)
                 assertEquals("$name: the armed player's owner", util.type, armedPlayer!!.definingClass)
+                // An attempted arm can return without applying the Android params. Only a successful
+                // arm publishes a fresh activity reference followed by the player the viewer reads.
+                val ownerRead = context.mutableClassDefBy(PICTURE_IN_PICTURE).methods.singleOrNull { it.name == "inlineOwner" }
+                assertNotNull("$name: no native inline owner check", ownerRead)
+                val ownerCall = ownerRead!!.code().first().call
+                assertEquals("$name: the owner reader runs in the window utility", util.type, ownerCall?.definingClass)
+                val ownerHelper = helpers.single { it.name == ownerCall!!.name }.code()
+                assertEquals("$name: only the native player gets the activity reference",
+                    listOf(Opcode.SGET_OBJECT, Opcode.IF_NE, Opcode.SGET_OBJECT, Opcode.RETURN_OBJECT,
+                        Opcode.CONST_4, Opcode.RETURN_OBJECT), ownerHelper.map { it.opcode })
+                assertEquals(4, ownerHelper.target(1))
+                assertEquals(armedPlayer.toString(), (ownerHelper[0] as ReferenceInstruction).reference.toString())
+                val publication = (ownerHelper[2] as ReferenceInstruction).reference.toString()
+                assertTrue("$name: success must replace the reference even for the same player",
+                    publication.endsWith(":Ljava/lang/ref/WeakReference;"))
+                val originalArm = arm.code()
+                fun writes(field: String) = originalArm.indices.single { at ->
+                    originalArm[at].opcode == Opcode.SPUT_OBJECT &&
+                        (originalArm[at] as ReferenceInstruction).reference.toString() == field
+                }
+                val publishedAt = writes(publication)
+                val playerAt = writes(armedPlayer.toString())
+                val applyAt = originalArm.indices.single { at ->
+                    originalArm[at].call?.let { it.definingClass == util.type &&
+                        it.parameterTypes.map(CharSequence::toString) == listOf(ACTIVITY, PIP_PARAMS) && it.returnType == "Z" } == true
+                }
+                assertEquals(Opcode.IF_EQZ, originalArm[applyAt + 2].opcode)
+                assertTrue("$name: failure skips both owner writes",
+                    applyAt + 2 < publishedAt && publishedAt < playerAt && playerAt < originalArm.target(applyAt + 2))
+                // 589 has a static make the reference, 591 makes it in place.
+                val wrapped = if (originalArm[publishedAt - 1].opcode == Opcode.INVOKE_DIRECT) {
+                    (originalArm[publishedAt - 1] as FiveRegisterInstruction).registerD
+                } else {
+                    (originalArm[publishedAt - 2] as FiveRegisterInstruction).registerC
+                }
+                assertEquals("$name: the weak reference wraps the activity receiving the params",
+                    (originalArm[applyAt] as FiveRegisterInstruction).registerC, wrapped)
                 val handHelper = context.mutableClassDefBy(util.type).methods.single { it.name == VIEWER_PLAYER_HELPER }.code()
                 assertEquals("$name: the hand helper's shape",
                     listOf(Opcode.CHECK_CAST, Opcode.SPUT_OBJECT, Opcode.CONST_4, Opcode.RETURN), handHelper.map { it.opcode })
@@ -489,6 +629,42 @@ class PictureInPictureFixtureTest {
                     handStub[0].call?.let { "${it.definingClass}->${it.name}" })
                 assertEquals("$name: $VIEWER_PLAYER_STUB answers the helper's answer",
                     listOf(Opcode.MOVE_RESULT, Opcode.RETURN), handStub.drop(1).take(2).map { it.opcode })
+
+                // #750: the player sizes its video again once the window closed, height first as the stub hands them.
+                val sizeStub = stubs.single { it.name == RESIZE_VIDEO_STUB }.code()
+                assertEquals("$name: $RESIZE_VIDEO_STUB's shape",
+                    listOf(Opcode.CHECK_CAST, Opcode.INVOKE_VIRTUAL, Opcode.CONST_4, Opcode.RETURN), sizeStub.take(4).map { it.opcode })
+                assertEquals("$name: $RESIZE_VIDEO_STUB casts to the player", play.definingClass,
+                    (sizeStub[0] as ReferenceInstruction).reference.toString())
+                assertEquals("$name: $RESIZE_VIDEO_STUB answers true", 1, (sizeStub[2] as NarrowLiteralInstruction).narrowLiteral)
+                fun MethodReference.found() = context.mutableClassDefBy(definingClass).methods.single {
+                    it.name == this.name && it.shape() == parameterTypes.map(CharSequence::toString) && it.returnType == returnType
+                }
+                val resize = sizeStub[1].call!!.found()
+                val resizing = resize.code()
+                val stepAt = resizing.indices.single { resizing[it].call?.parameterTypes?.size == 4 }
+                val step = resizing[stepAt].call!!.found()
+                // The parameter whose intValue() the step gets in [register].
+                fun unboxed(register: Int) = (resizing[resize.writersReaching(stepAt, register).single() - 1] as FiveRegisterInstruction).registerC
+                val handed = resizing[stepAt] as FiveRegisterInstruction
+                assertEquals("$name: the step gets the first Integer, then the second",
+                    listOf(resize.localRegisterCount() + 1, resize.localRegisterCount() + 2), listOf(unboxed(handed.registerE), unboxed(handed.registerF)))
+                // The step holds its third argument against the screen's height and its fourth against the width.
+                val stepping = step.code()
+                fun heldAgainst(pixels: String): Int {
+                    val read = stepping.indices.single {
+                        (stepping[it] as? ReferenceInstruction)?.reference.toString() == "Landroid/util/DisplayMetrics;->$pixels:I"
+                    }
+                    val screen = (stepping[read] as TwoRegisterInstruction).registerA
+                    val test = (read + 1 until stepping.size).first { stepping[it].opcode == Opcode.IF_LE && (stepping[it] as TwoRegisterInstruction).registerB == screen }
+                    val argument = (stepping[test] as TwoRegisterInstruction).registerA
+                    val from = step.writersReaching(test, argument).single()
+                    return if (from == -1) argument else (stepping[from] as TwoRegisterInstruction).registerB
+                }
+                val registers = step.implementation!!.registerCount
+                assertEquals("$name: height, then width", listOf(registers - 2, registers - 1), listOf(heldAgainst("heightPixels"), heldAgainst("widthPixels")))
+                assertTrue("$name: the step doesn't reach \"$VIDEO_SIZER\"", stepping.mapNotNull { it.call }.filter { it.parameterTypes.size == 9 }
+                    .any { sizer -> sizer.found().code().any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == VIDEO_SIZER } })
 
                 val resumed = patchedOf(resume).code()
                 val swapped = resumed[resumeAt + 1] as RegisterRangeInstruction

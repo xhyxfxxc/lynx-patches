@@ -61,6 +61,7 @@ public class ScreenTransitionsTest {
     public void restore() {
         ScreenTransitions.inBuildForTests = null;
         PauseForTests.resume();
+        Settings.BLACK_AROUND_PHOTOS.resetToDefault();
         Settings.TURN_OFF_SCREEN_TRANSITIONS.resetToDefault();
         HookStatus.clear();
     }
@@ -296,6 +297,55 @@ public class ScreenTransitionsTest {
         assertEquals("the switch didn't come back after the pause", 0, ScreenTransitions.photoViewerLength(250));
         ScreenTransitions.inBuildForTests = false;
         assertEquals("without the patch, the photo viewer lost its slide", 250, ScreenTransitions.photoViewerLength(250));
+    }
+
+    @Test
+    public void thePhotoBackgroundCanBeBlackWithoutChangingZoomOrSwipes() {
+        final int tint = 0xff343454;
+        assertFalse(Settings.BLACK_AROUND_PHOTOS.defaultValue);
+        assertTrue(ScreenTransitions.blurAroundPhoto(true));
+        assertFalse(ScreenTransitions.blurAroundPhoto(false));
+        assertEquals(tint, ScreenTransitions.photoBackground(tint));
+
+        Settings.TURN_OFF_SCREEN_TRANSITIONS.save(false);
+        Settings.BLACK_AROUND_PHOTOS.save(true);
+        assertFalse(ScreenTransitions.blurAroundPhoto(true));
+        assertFalse(ScreenTransitions.blurAroundPhoto(false));
+        assertEquals(android.graphics.Color.BLACK, ScreenTransitions.photoBackground(tint));
+        assertEquals(android.graphics.Color.BLACK, ScreenTransitions.photoBackground(0));
+        assertTrue(ScreenTransitions.photoZooms());
+        assertEquals(250, ScreenTransitions.photoViewerLength(250));
+
+        for (HushfacebookPause.Reason reason : PAUSES) {
+            PauseForTests.pause(reason);
+            assertTrue(ScreenTransitions.blurAroundPhoto(true));
+            assertEquals(tint, ScreenTransitions.photoBackground(tint));
+            PauseForTests.resume();
+        }
+        ScreenTransitions.inBuildForTests = false;
+        assertTrue(ScreenTransitions.blurAroundPhoto(true));
+        assertEquals(tint, ScreenTransitions.photoBackground(tint));
+    }
+
+    /** The gallery inside either viewer blurs on a flag of its own, over the viewer's black (#721). */
+    @Test
+    public void theGalleryOverTheViewerDrawsNoBlurOfItsOwn() {
+        assertTrue("off, the gallery lost its blur", ScreenTransitions.blurBehindGallery(true));
+        assertFalse("a gallery with no blur got one", ScreenTransitions.blurBehindGallery(false));
+
+        Settings.TURN_OFF_SCREEN_TRANSITIONS.save(false);
+        Settings.BLACK_AROUND_PHOTOS.save(true);
+        assertFalse("the gallery still blurs over the black", ScreenTransitions.blurBehindGallery(true));
+        assertFalse(ScreenTransitions.blurBehindGallery(false));
+        assertEquals(FamilyNames.SCREEN_TRANSITIONS + ": invoked 1, 1 found, 0 missing", statusLine());
+
+        for (HushfacebookPause.Reason reason : PAUSES) {
+            PauseForTests.pause(reason);
+            assertTrue("paused by " + reason + ", the gallery lost its blur", ScreenTransitions.blurBehindGallery(true));
+            PauseForTests.resume();
+        }
+        ScreenTransitions.inBuildForTests = false;
+        assertTrue("without the patch, the gallery lost its blur", ScreenTransitions.blurBehindGallery(true));
     }
 
     @Test

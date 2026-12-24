@@ -122,7 +122,7 @@ class GroupJoinStateFixtureTest {
                 }
 
                 val context = PatchContexts.of(listOf(story, profile, enum, ExtensionDex.classDef(GROUP_POSTS)))
-                val found = context.fillGroupJoinStubs()
+                val found = fillGroupJoinStubs()
                 assertEquals("$name: the target_group accessor the patch took", group.name, found.targetGroup?.name)
                 val filled = context.mutableClassDefBy(GROUP_POSTS)
                 assertEquals("$name: storyTarget",
@@ -195,7 +195,7 @@ class GroupJoinStateFixtureTest {
                     storyTargetAccessors(story).single().returnType, target.returnType)
 
                 val context = PatchContexts.of(listOf(story, text, range, attachment, ExtensionDex.classDef(GROUP_POSTS)))
-                context.fillStoryShapeStubs()
+                fillStoryShapeStubs()
                 val filled = context.mutableClassDefBy(GROUP_POSTS)
                 for ((stub, accessor) in listOf(
                     STORY_TITLE_STUB to title, STORY_SHAREABLE_STUB to shareables.single(),
@@ -240,7 +240,7 @@ class GroupJoinStateFixtureTest {
                     ?: throw AssertionError("$name has no ${target.returnType}")
 
                 val context = PatchContexts.of(listOf(story, tree, profile, ExtensionDex.classDef(GROUP_POSTS)))
-                context.fillStoryTargetClassStub()
+                fillStoryTargetClassStub()
                 val code = context.mutableClassDefBy(GROUP_POSTS).stub(TARGET_CLASS_STUB).code()
                 assertEquals("$name: the stub's load replaced, its return kept", 2, code.size)
                 assertEquals("$name: const-class first", Opcode.CONST_CLASS, code[0].opcode)
@@ -278,7 +278,7 @@ class GroupJoinStateFixtureTest {
         assertFalse("another answer", hasPublicReinterpret(
             tree(reinterpret(native, "Ljava/lang/Class;", "I", returnType = "Ljava/lang/Object;"))))
         val refusal = assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(tree(), ExtensionDex.classDef(GROUP_POSTS))).fillStoryTargetClassStub()
+            PatchContexts.of(listOf(tree(), ExtensionDex.classDef(GROUP_POSTS))).run { fillStoryTargetClassStub() }
         }.message!!
         assertTrue(refusal, refusal.contains(TREE_REINTERPRET))
     }
@@ -308,7 +308,7 @@ class GroupJoinStateFixtureTest {
                 val classes = FixtureDex.classesHolding(bundle, JOIN_STATE_QUERY_FLAG)
                     .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
                 val context = PatchContexts.of(classes)
-                val holders = context.joinStateFlagHolders()
+                val holders = joinStateFlagHolders()
                 assertEquals("$name: methods setting \"$JOIN_STATE_QUERY_FLAG\"", 1, holders.size)
                 val method = holders.single()
                 val answer = joinStateFlagAnswer(method)
@@ -323,13 +323,21 @@ class GroupJoinStateFixtureTest {
                 assertTrue("$name: ${asked.called()} isn't MobileConfig",
                     asksMobileConfig(bundle, asked.called()!!))
                 val register = (code[answer] as OneRegisterInstruction).registerA
-                val setter = code[answer + 2].called()
+                // 590 moves the builder into a low register between the name and the setter (arm64
+                // `LX/01lU;->A03` at 18, read 2026-12-13); a move that leaves the answer alone is all that may sit there.
+                val setAt = (answer + 2 until code.size).first { code[it].called() != null }
+                assertTrue("$name: something between the name and the setter touches the answer",
+                    code.subList(answer + 2, setAt).all {
+                        it.opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) &&
+                            (it as OneRegisterInstruction).registerA != register
+                    })
+                val setter = code[setAt].called()
                 assertEquals("$name: $setter doesn't take the name and the answer",
                     listOf("Ljava/lang/String;", "Z"), setter?.parameterTypes?.takeLast(2)?.map(CharSequence::toString))
                 assertEquals("$name: the setter's last register is the answer", register,
-                    (code[answer + 2] as FiveRegisterInstruction).registerE)
+                    (code[setAt] as FiveRegisterInstruction).registerE)
 
-                context.askForJoinState()
+                askForJoinState()
                 val patched = context.mutableClassDefBy(method.definingClass).methods
                     .single { patchedMethod ->
                         patchedMethod.name == method.name &&

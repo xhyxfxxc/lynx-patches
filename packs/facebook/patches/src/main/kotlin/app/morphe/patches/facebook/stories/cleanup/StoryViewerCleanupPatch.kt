@@ -6,14 +6,16 @@ package app.morphe.patches.facebook.stories.cleanup
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
+import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.feed.addressed
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.resolveStatic
@@ -32,7 +34,6 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -283,7 +284,7 @@ val storyViewerCleanupPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("storyViewerCleanup")
         cleanUpStoryViewer()
         dropCreditPills()
@@ -362,7 +363,7 @@ internal fun labelFlags(component: ClassDef, resolve: (MethodReference) -> Metho
 }
 
 /** The one component class naming itself [name], with its render. Refuses unless there's exactly one. */
-private fun BytecodePatchContext.component(name: String): Pair<ClassDef, MutableMethod> {
+private fun component(name: String): Pair<ClassDef, MutableMethod> {
     val found = classDefByStrings(name, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .filter { isNamedComponent(it, name) }
@@ -381,7 +382,7 @@ private fun BytecodePatchContext.component(name: String): Pair<ClassDef, Mutable
  */
 private fun MutableMethod.answerWhen(hook: String, answer: String, locals: Int = 1) {
     requireLocals(STORY_VIEWER_CLEANUP_PATCH, locals)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $hook
@@ -395,7 +396,7 @@ private fun MutableMethod.answerWhen(hook: String, answer: String, locals: Int =
 }
 
 /** Hooks the three components' renders. */
-internal fun BytecodePatchContext.cleanUpStoryViewer() {
+internal fun cleanUpStoryViewer() {
     val (_, creditLine) = component(CREDIT_LINE)
     creditLine.answerWhen(HIDE_CREDITS, "const/4 v0, 0x0")
 
@@ -446,6 +447,8 @@ private fun Instruction.soleRegister(): Int? = when (this) {
  * follows, and its `Enum.ordinal()` feeds a switch whose fall-through soon jumps back up, the
  * loop's step to its next item. Null unless there's exactly one. 586 (LX/0dVe;) reads a boolean
  * field between the null check and the ordinal and, when it's off, jumps back up to the step too.
+ * 590 (arm64 LX/0XtT;) puts a default type in for a null one (an if-nez over a static read of one
+ * of the enum's own constants into the type's register) where earlier builds skip a null type.
  */
 internal fun pillSwitch(render: Method): PillSwitch? {
     val code = render.implementation?.instructions?.toList() ?: return null
@@ -457,18 +460,32 @@ internal fun pillSwitch(render: Method): PillSwitch? {
         if (ordinalRef.definingClass != "Ljava/lang/Enum;" || ordinalRef.name != "ordinal") return@mapNotNull null
         val type = ordinal.soleRegister() ?: return@mapNotNull null
         val (flag, gate) = code[i - 2] to code[i - 1]
-        val gated = i >= 5 && flag.opcode == Opcode.IGET_BOOLEAN && gate.opcode == Opcode.IF_EQZ &&
-            (gate as OneRegisterInstruction).registerA == (flag as TwoRegisterInstruction).registerA &&
-            at[i - 1] + (gate as OffsetInstruction).codeOffset < at[i - 5]
-        val first = if (gated) i - 5 else i - 3
+        val gated = flag.opcode == Opcode.IGET_BOOLEAN && gate.opcode == Opcode.IF_EQZ &&
+            (gate as OneRegisterInstruction).registerA == (flag as TwoRegisterInstruction).registerA
+        // Where the null check ends: right before the ordinal, or before the flag and its jump.
+        val checked = if (gated) i - 2 else i
+        val defaulted = checked >= 4 && code[checked - 2].opcode == Opcode.IF_NEZ && code[checked - 1].opcode == Opcode.SGET_OBJECT
+        val first = checked - if (defaulted) 4 else 3
+        if (first < 0) return@mapNotNull null
+        if (gated && at[i - 1] + (gate as OffsetInstruction).codeOffset >= at[first]) return@mapNotNull null
         val (read, result, check) = Triple(code[first], code[first + 1], code[first + 2])
         val readRef = (read as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+        val nullChecked = if (defaulted) {
+            // if-nez type, past the default; sget-object type, one of the type's own constants.
+            val default = code[first + 3]
+            val field = (default as ReferenceInstruction).reference as? FieldReference
+            check.opcode == Opcode.IF_NEZ && (check as OneRegisterInstruction).registerA == type &&
+                at[first + 2] + (check as OffsetInstruction).codeOffset == at[first + 4] &&
+                (default as OneRegisterInstruction).registerA == type &&
+                field != null && field.definingClass == readRef.returnType && field.type == readRef.returnType
+        } else {
+            check.opcode == Opcode.IF_EQZ && (check as OneRegisterInstruction).registerA == type
+        }
         val (moved, switch) = code[i + 1] to code[i + 2]
         val scratch = (moved as? OneRegisterInstruction)?.registerA ?: return@mapNotNull null
         val shaped = read.opcode in INVOKES && readRef.parameterTypes.isEmpty() && readRef.returnType.startsWith("L") &&
             result.opcode == Opcode.MOVE_RESULT_OBJECT && (result as OneRegisterInstruction).registerA == type &&
-            check.opcode == Opcode.IF_EQZ && (check as OneRegisterInstruction).registerA == type &&
-            moved.opcode == Opcode.MOVE_RESULT && scratch <= 15 &&
+            nullChecked && moved.opcode == Opcode.MOVE_RESULT && scratch <= 15 &&
             (switch.opcode == Opcode.SPARSE_SWITCH || switch.opcode == Opcode.PACKED_SWITCH) &&
             (switch as OneRegisterInstruction).registerA == scratch
         // The step: a jump back above the read, within the few instructions after the switch.
@@ -483,14 +500,14 @@ internal fun pillSwitch(render: Method): PillSwitch? {
 }
 
 /** Leaves the song and effect pills out of the row under the poster's name and the sheet a tap on one opens. */
-internal fun BytecodePatchContext.dropCreditPills() = CREDIT_WALKERS.forEach { dropCredits(it) }
+internal fun dropCreditPills() = CREDIT_WALKERS.forEach { dropCredits(it) }
 
 /**
  * Leaves the song and effect pills out of the component naming itself [name]: right before the
  * ordinal, the extension hears the pill's type, and on a yes the loop takes its step to the next
  * link. The switch register is free there, since the ordinal is about to fill it.
  */
-internal fun BytecodePatchContext.dropCredits(name: String) {
+internal fun dropCredits(name: String) {
     val (_, render) = component(name)
     val site = pillSwitch(render) ?: refuse("$name doesn't switch on one pill type's ordinal inside its loop")
     val enum = classDefByOrNull(site.typeClass)?.takeIf { it.superclass == "Ljava/lang/Enum;" }
@@ -499,7 +516,7 @@ internal fun BytecodePatchContext.dropCredits(name: String) {
     if (names == null || PILL_TYPE_NAMES.any { !holdsString(names, it) }) {
         refuse("$name's pill type ${site.typeClass} doesn't name $PILL_TYPE_NAMES")
     }
-    render.addInstructionsWithLabels(
+    render.addInstructions(
         site.ordinal,
         """
             invoke-static/range { v${site.type} .. v${site.type} }, $DROP_CREDIT
@@ -524,7 +541,7 @@ internal fun isSongPill(classDef: ClassDef): Boolean {
 }
 
 /** Hooks the song pill's render to answer null, as it does itself for a song with no title. */
-internal fun BytecodePatchContext.hideSongPill() {
+internal fun hideSongPill() {
     val pills = classDefByStrings(SONG_PILL_BUTTON, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }.filter(::isSongPill)
     val pill = pills.singleOrNull() ?: refuse("expected one story song pill keying its button $SONG_PILL_BUTTON, found ${pills.size}")
@@ -533,6 +550,85 @@ internal fun BytecodePatchContext.hideSongPill() {
         it.name == render.name && it.returnType == render.returnType &&
             it.parameterTypes.map(CharSequence::toString) == render.parameterTypes.map(CharSequence::toString)
     }.answerWhen(HIDE_SONG_PILL, "const/4 v0, 0x0")
+    hideInlineStoryCredits()
+}
+
+/**
+ * The native subtitle also puts a song beside the name, before the time (#726). It builds the
+ * spoken song label and the matching attribution span independently of the pill. For a song,
+ * take the builder's own path for a missing attribution. The final formatter can still add a
+ * credit directly from the first link, so give it no link for the same types the chip row drops.
+ */
+private fun hideInlineStoryCredits() {
+    val holder = classDefByStrings("StoryViewerSubtitleBuilder", StringComparisonType.EQUALS)
+        .singleOrNull { candidate -> candidate.methods.any { holdsString(it, "Playing ") } }
+        ?: refuse("expected the story subtitle builder that names the playing song")
+    val builder = mutableClassDefBy(holder.type)
+    val song = builder.methods.singleOrNull { holdsString(it, "Playing ") && holdsString(it, " by ") }
+        ?: refuse("expected one spoken song credit in the story subtitle")
+    val address = addressed(song)
+    val code = address.values.toList()
+    val offsets = address.keys.toList()
+    fun target(at: Int) = offsets.indexOf(offsets[at] + (code[at] as OffsetInstruction).codeOffset)
+    val playing = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "Playing " }
+    val guard = (2 until playing).lastOrNull { i ->
+        val call = (code[i - 2] as? ReferenceInstruction)?.reference as? MethodReference
+        call?.returnType == "Z" && call.parameterTypes.map(CharSequence::toString) == listOf(STORY_CARD) &&
+            code[i - 1].opcode == Opcode.MOVE_RESULT && code[i].opcode == Opcode.IF_EQZ &&
+            (code[i - 1] as OneRegisterInstruction).registerA == (code[i] as OneRegisterInstruction).registerA &&
+            target(i) > playing
+    } ?: refuse("expected the song check before the spoken credit")
+    val span = target(guard)
+    val read = (code.getOrNull(span + 1) as? ReferenceInstruction)?.reference as? MethodReference
+    if (code[span].opcode != Opcode.IF_NEZ || read?.definingClass != STORY_CARD ||
+        code.getOrNull(span + 2)?.opcode != Opcode.MOVE_RESULT_OBJECT || code.getOrNull(span + 3)?.opcode != Opcode.IF_EQZ
+    ) refuse("expected the optional attribution after the spoken credit")
+    val empty = target(span + 3)
+    val keep = target(span)
+    if (empty <= span || keep <= empty) refuse("expected the story's empty attribution path")
+    val present = (code[span] as OneRegisterInstruction).registerA
+    val scratch = song.freeLocalsAt(STORY_VIEWER_CLEANUP_PATCH, guard + 1, 1, listOf(span, empty)).single()
+    song.addInstructions(
+        guard + 1,
+        """
+            invoke-static {}, $HIDE_CREDITS
+            move-result v$scratch
+            if-eqz v$scratch, :music
+            if-nez v$present, :keep
+            goto/16 :empty
+        """.trimIndent(),
+        ExternalLabel("music", song.getInstruction(guard + 1)),
+        ExternalLabel("keep", song.getInstruction(keep)),
+        ExternalLabel("empty", song.getInstruction(empty)),
+    )
+
+    val inline = builder.methods.singleOrNull {
+        it.returnType == "Landroid/text/SpannableStringBuilder;" &&
+            it.parameterTypes.take(3).map(CharSequence::toString) ==
+            listOf(STORY_CARD, "Ljava/lang/CharSequence;", "Ljava/lang/String;")
+    } ?: refuse("expected one inline story credit formatter")
+    val fields = inline.implementation!!.instructions.toList()
+    val at = (1 until fields.size - 1).firstOrNull { i ->
+        val type = (fields[i] as? ReferenceInstruction)?.reference as? MethodReference
+        fields[i - 1].opcode == Opcode.IF_EQZ && fields[i].opcode == Opcode.INVOKE_INTERFACE &&
+            type?.parameterTypes?.isEmpty() == true && type.returnType.startsWith("L") &&
+            fields[i + 1].opcode == Opcode.MOVE_RESULT_OBJECT &&
+            (fields[i - 1] as OneRegisterInstruction).registerA == (fields[i] as FiveRegisterInstruction).registerC
+    } ?: refuse("expected the inline credit's type")
+    val link = (fields[at] as FiveRegisterInstruction).registerC
+    val type = (fields[at + 1] as OneRegisterInstruction).registerA
+    if (type > 15 || type == link) refuse("the inline story credit and type need separate low registers")
+    val drop = inline.freeLocalsAt(STORY_VIEWER_CLEANUP_PATCH, at + 2, 1).single()
+    inline.addInstructions(
+        at + 2,
+        """
+            invoke-static { v$type }, $DROP_CREDIT
+            move-result v$drop
+            if-eqz v$drop, :format
+            const/4 v$link, 0x0
+        """.trimIndent(),
+        ExternalLabel("format", inline.getInstruction(at + 2)),
+    )
 }
 
 /** Whether [classDef] is a component with the Subscribe pill's three instance fields and a render. */
@@ -558,7 +654,7 @@ internal fun subscribePills(holder: ClassDef, lookup: (String) -> ClassDef?): Se
     }.toSet()
 
 /** Hooks the Subscribe pill's render to answer null, as it does itself for a card it skips. */
-internal fun BytecodePatchContext.hideSubscribePill() {
+internal fun hideSubscribePill() {
     val pills = classDefByStrings(SUBSCRIBE_CLICK, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { subscribePills(it) { type -> classDefByOrNull(type) } }.toSet()
@@ -587,13 +683,13 @@ internal fun layoutOf(classDef: ClassDef): Method? = classDef.methods.singleOrNu
 }
 
 /** [method]'s own copy in [classDef]'s mutable class. */
-private fun BytecodePatchContext.mutableOf(type: String, method: Method): MutableMethod = mutableClassDefBy(type).methods.single {
+private fun mutableOf(type: String, method: Method): MutableMethod = mutableClassDefBy(type).methods.single {
     it.name == method.name && it.returnType == method.returnType &&
         it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)
 }
 
 /** Hooks the story Follow button's layout to answer null, as it does itself on your own stories (#543). */
-internal fun BytecodePatchContext.hideStoryFollow() {
+internal fun hideStoryFollow() {
     val buttons = classDefByStrings(FOLLOW_BUTTON, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }.filter(::isStoryFollowButton)
     val button = buttons.singleOrNull() ?: refuse("expected one story Follow button naming itself $FOLLOW_BUTTON, found ${buttons.size}")
@@ -708,7 +804,7 @@ internal fun flagWrites(method: Method, flag: FieldReference): List<Int> =
  * (#544). The card's own class and the state's builder, which copies the flag from one state to the
  * next, are left alone; the one method left is the page's initial state.
  */
-internal fun BytecodePatchContext.skipUpNextCard() {
+internal fun skipUpNextCard() {
     val (card, _) = component(UP_NEXT_CARD)
     val dismiss = upNextDismiss(card) { classDefByOrNull(it) }
         ?: refuse("expected the $UP_NEXT_CARD to clear one flag when it's dismissed")
@@ -756,7 +852,7 @@ internal fun isUpNextChooser(classDef: ClassDef): Boolean = renderOf(classDef)?.
  * stories, and the one method building the chooser's overlay answers null, as both do when the card
  * isn't due.
  */
-internal fun BytecodePatchContext.skipUpNextChooser() {
+internal fun skipUpNextChooser() {
     val holders = classDefByStrings(UP_NEXT_CHOOSER_SWIPED, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
     val check = upNextChooserCheck(holders)
@@ -775,7 +871,7 @@ internal fun BytecodePatchContext.skipUpNextChooser() {
     // Both answers go in first thing, where no local holds anything yet.
     val decide = mutableOf(check.definingClass, check)
     decide.requireLocals(STORY_VIEWER_CLEANUP_PATCH, 1)
-    decide.addInstructionsWithLabels(
+    decide.addInstructions(
         0,
         """
             invoke-static { }, $HIDE_UP_NEXT_CHOOSER
@@ -842,7 +938,7 @@ internal fun interestPromptCleared(show: Method): Int? {
  * stories showing the question, and then pauses the story, logs the impression and adds the question.
  * Right after the take-down it asks the extension, and on a yes returns, so the story never pauses.
  */
-internal fun BytecodePatchContext.hideInterestPrompt() {
+internal fun hideInterestPrompt() {
     val found = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(PROMPT_VIEW)) { classDef ->
         if (!classDef.type.startsWith(EXTENSION_PACKAGE)) found += classDef.methods.filter(::isInterestPromptShow)
@@ -858,7 +954,7 @@ internal fun BytecodePatchContext.hideInterestPrompt() {
     if (landed) refuse("${show.definingClass}->${show.name} branches onto instruction $at")
     val method = mutableOf(show.definingClass, show)
     val answer = method.freeLocalsAt(STORY_VIEWER_CLEANUP_PATCH, at, 1, highest = 255).single()
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         at,
         """
             invoke-static { }, $HIDE_INTEREST_PROMPT
@@ -876,7 +972,7 @@ internal fun createsInstance(method: Method, type: String): Boolean = method.imp
 } == true
 
 /** The one section in this build that names itself [name] in its constructor. */
-private fun BytecodePatchContext.namedSection(name: String): ClassDef {
+private fun namedSection(name: String): ClassDef {
     val sections = classDefByStrings(name, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }.filter { namesItselfIn(it, name) }
     return sections.singleOrNull() ?: refuse("expected one section naming itself $name, found ${sections.size}")
@@ -888,7 +984,7 @@ private fun BytecodePatchContext.namedSection(name: String): ClassDef {
  * answer null first thing on a yes. The check that decides whether a story gets the newer feedback
  * bar says no too, so that bar's render answers null wherever else it's drawn.
  */
-internal fun BytecodePatchContext.hideStoryReplyBar() {
+internal fun hideStoryReplyBar() {
     val section = namedSection(REPLY_BAR_SECTION)
     val reactions = namedSection(REACTION_BAR_SECTION)
     val holders = mutableListOf<ClassDef>()
@@ -917,7 +1013,7 @@ internal fun BytecodePatchContext.hideStoryReplyBar() {
     val check = mutableClassDefBy(owner).methods.singleOrNull { it.name == FEEDBACK_BAR_CHECK && it.returnType == "Z" }
         ?: refuse("$owner has no one $FEEDBACK_BAR_CHECK")
     check.requireLocals(STORY_VIEWER_CLEANUP_PATCH, 1)
-    check.addInstructionsWithLabels(
+    check.addInstructions(
         0,
         """
             invoke-static { }, $HIDE_REPLY_BAR
@@ -979,7 +1075,7 @@ internal fun swipeUpCheck(handler: Method): SwipeUpCheck? {
  * (#542). Right after the drag handler checks the sheet isn't open already, it asks the reply bar's
  * switch, and on a yes goes where it goes for a swipe it already took, so the story keeps playing.
  */
-internal fun BytecodePatchContext.keepSwipeUpReplyClosed() {
+internal fun keepSwipeUpReplyClosed() {
     val handlers = classDefByStrings(SWIPE_UP_SOURCE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { it.methods }.filter(::isStoryDragHandler)
@@ -988,7 +1084,7 @@ internal fun BytecodePatchContext.keepSwipeUpReplyClosed() {
     val check = swipeUpCheck(handler) ?: refuse("the story drag handler doesn't check a swipe up it already took")
     if (check.register > 255) refuse("the story drag handler keeps its taken flag in v${check.register}, past what move-result reaches")
     val method = mutableOf(handler.definingClass, handler)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         check.at,
         """
             invoke-static { }, $HIDE_REPLY_BAR
@@ -1019,7 +1115,7 @@ private fun tagsAsked(method: Method, classOf: (String) -> ClassDef?): List<Meth
     .orEmpty()
 
 /** Hooks the "Add to story" card's source to hand back the list it was given, its own answer when it adds nothing. */
-internal fun BytecodePatchContext.hideCreateStoryCards() {
+internal fun hideCreateStoryCards() {
     val found = CREATE_CARD_SOURCES.flatMap { classDefByStrings(it, StringComparisonType.EQUALS) }
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
     val source = createCardSource(found) { classDefByOrNull(it) }
@@ -1029,7 +1125,7 @@ internal fun BytecodePatchContext.hideCreateStoryCards() {
             it.parameterTypes.map(CharSequence::toString) == source.parameterTypes.map(CharSequence::toString)
     }
     method.requireLocals(STORY_VIEWER_CLEANUP_PATCH, 1)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             invoke-static { }, $HIDE_CREATE_STORY_CARD
@@ -1082,14 +1178,33 @@ private fun Instruction.lastRegister(): Int? = when (this) {
 }
 
 /**
+ * The goto closing the loop round the ask at [ask]: whatever runs after the answer is kept in [list]
+ * goes back above the ask, never returns and leaves [list] alone, and the last of it is that goto. Up
+ * to 589 it's the one instruction there. 591 first notes whether the source it just asked had more to
+ * give (arm64 `LX/0Byz;->A02`), with two branches going back up before the goto. Null otherwise.
+ */
+private fun stepBack(flow: ControlFlow, ask: Int, list: Int): Int? {
+    val after = mutableSetOf<Int>()
+    val pending = ArrayDeque(listOf(ask + 2))
+    while (pending.isNotEmpty()) {
+        val at = pending.removeLast()
+        if (at <= ask || !after.add(at)) continue
+        if (flow.normal[at].isEmpty() || writesRegister(flow.instructions[at], list)) return null
+        pending += flow.normal[at]
+    }
+    return after.maxOrNull()?.takeIf { flow.instructions[it].opcode in GOTOS && flow.normal[it].single() <= ask }
+}
+
+/**
  * The one place in [runner] where a source is asked for the list (session, flags and the list so
  * far in, a list out), its answer goes back into the list's own register, and the loop steps back
- * up, with a branch before it coming out of the loop right after that step. Null unless there's
- * exactly one.
+ * up ([stepBack]), with a branch before it coming out of the loop right after that step. Null unless
+ * there's exactly one.
  */
 internal fun sourcesDone(runner: Method): SourcesDone? {
     val code = runner.implementation?.instructions?.toList() ?: return null
     val at = code.runningFold(0) { offset, it -> offset + it.codeUnits }
+    val flow by lazy { ControlFlow.of(runner) }
     val found = (0 until code.size - 3).mapNotNull { i ->
         val ask = code[i]
         if (ask.opcode != Opcode.INVOKE_INTERFACE && ask.opcode != Opcode.INVOKE_INTERFACE_RANGE) return@mapNotNull null
@@ -1101,12 +1216,11 @@ internal fun sourcesDone(runner: Method): SourcesDone? {
         val list = ask.lastRegister() ?: return@mapNotNull null
         val kept = code[i + 1]
         if (kept.opcode != Opcode.MOVE_RESULT_OBJECT || (kept as OneRegisterInstruction).registerA != list) return@mapNotNull null
-        val step = code[i + 2]
-        if (step.opcode !in GOTOS || at[i + 2] + (step as OffsetInstruction).codeOffset > at[i]) return@mapNotNull null
+        val done = (stepBack(flow, i, list) ?: return@mapNotNull null) + 1
         val out = (0 until i).any { j ->
-            code[j].opcode in CONDITIONALS && at[j] + (code[j] as OffsetInstruction).codeOffset == at[i + 3]
+            code[j].opcode in CONDITIONALS && at[j] + (code[j] as OffsetInstruction).codeOffset == at[done]
         }
-        if (out) SourcesDone(i + 3, list) else null
+        if (out) SourcesDone(done, list) else null
     }
     return found.singleOrNull()
 }
@@ -1141,7 +1255,7 @@ internal fun MutableMethod.dropCreateCardsAt(done: SourcesDone) {
  * turn (#521), whichever source or tray load put them there. The extension's question about a bucket
  * is filled in first, with an instance-of on the card's class.
  */
-internal fun BytecodePatchContext.dropCreateCardsFromViewerList() {
+internal fun dropCreateCardsFromViewerList() {
     val runners = classDefByStrings(BUCKET_DATA_RUN, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
     val runner = listRunner(runners) ?: refuse("expected one story list runner opening $BUCKET_DATA_RUN")
@@ -1237,7 +1351,7 @@ internal fun MutableMethod.turnThroughExtension(index: Int) {
  * keeps it square to the screen with the flat slide switch on. How far a page slides, its pivot and
  * when it shows stay Facebook's, so a page that doesn't turn just slides.
  */
-internal fun BytecodePatchContext.flattenStoryCube() {
+internal fun flattenStoryCube() {
     val holders = classDefByStrings(ITEM_POSITIONER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
     val placer = pagePlacer(holders) ?: refuse("expected one page positioner opening $ITEM_POSITIONER")

@@ -7,17 +7,19 @@
 package app.morphe.patches.facebook.misc.extension
 
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.returnEarly
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import java.util.BitSet
 
 /** The package of the Facebook extension, as a smali descriptor prefix. */
@@ -31,7 +33,7 @@ internal const val SETTINGS_STATUS = "$EXTENSION_PACKAGE/settings/SettingsStatus
  * settings screen shows its switch. Call it from the feature patch's execute block; the patch must
  * depend on the Facebook extension patch, which is what merges `SettingsStatus` into the APK.
  */
-internal fun BytecodePatchContext.enableStatus(name: String) {
+internal fun enableStatus(name: String) {
     val method = statusMethod(name)
     method.returnEarly(true)
 }
@@ -42,11 +44,11 @@ internal fun BytecodePatchContext.enableStatus(name: String) {
  * should call this first, so a missing method refuses before anything is mutated rather than after,
  * through [enableStatus], once the patch's own hooks are already in.
  */
-internal fun BytecodePatchContext.requireStatusMethod(name: String) {
+internal fun requireStatusMethod(name: String) {
     statusMethod(name)
 }
 
-private fun BytecodePatchContext.statusMethod(name: String): MutableMethod =
+private fun statusMethod(name: String): MutableMethod =
     mutableClassDefBy(SETTINGS_STATUS).methods.singleOrNull {
         it.name == name && it.returnType == "Z" && it.parameterTypes.isEmpty()
     } ?: throw PatchException("SettingsStatus has no boolean method $name()")
@@ -89,6 +91,39 @@ internal fun Method.requireThisIntact(what: String, readAt: Collection<Int>) {
     }
     val register = localRegisterCount()
     requireEntryValueAt(what, "this (v$register)", setOf(register), readAt)
+}
+
+private val objectMoves = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+
+/**
+ * Whether [register] holds this instance method's `this` as the instruction at [index] starts, on
+ * every way in: it is the parameter register itself, never written, or every write reaching there
+ * copies it from that parameter register while that is still unwritten.
+ */
+internal fun Method.holdsThis(index: Int, register: Int): Boolean {
+    if (AccessFlags.STATIC.isSet(accessFlags)) return false
+    val self = localRegisterCount()
+    val code = implementation!!.instructions.toList()
+    val writers = writersReaching(index, register)
+    return writers.isNotEmpty() && writers.all { writer ->
+        if (writer == -1) return@all register == self
+        val write = code[writer]
+        write.opcode in objectMoves && (write as TwoRegisterInstruction).registerB == self &&
+            writersReaching(writer, self) == listOf(-1)
+    }
+}
+
+/**
+ * The register a hook at [index] can read `this` from: its own, or, where the method has reused
+ * that one by then, a copy it made first (591 copies `this` low and gives v9 to a String and a
+ * callback in the constructor Default playback quality hooks). Null when nothing holds it there.
+ */
+internal fun Method.registerHoldingThis(index: Int): Int? {
+    if (AccessFlags.STATIC.isSet(accessFlags)) return null
+    val self = localRegisterCount()
+    val copies = implementation!!.instructions.filter { it.opcode in objectMoves }.map { it as TwoRegisterInstruction }
+        .filter { it.registerB == self }.map { it.registerA }.distinct()
+    return (listOf(self) + copies).firstOrNull { holdsThis(index, it) }
 }
 
 /** Throws unless nothing that can run before one of [readAt] writes any of [registers], which hold [held] on entry. */

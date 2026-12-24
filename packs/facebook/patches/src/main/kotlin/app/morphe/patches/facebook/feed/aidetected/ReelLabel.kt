@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.feed.aidetected
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.TREE_JNI
 import app.morphe.patches.facebook.feed.isStringTableCall
 import app.morphe.patches.facebook.feed.tableIndexAt
@@ -116,7 +117,9 @@ private fun writes(instruction: Instruction, register: Int): Boolean {
  * parameter's place, until something writes that register again. A load is a const-string of the
  * literal, or, with [resolve], the result of asking a string table [resolve] reads for it (582's
  * armeabi-v7a build hands the finder the literal that way). A void call answers nothing, so it
- * can't be the finder: 582's own loop helper (arm64 LX/5LI;->A04) takes the literal that way.
+ * can't be the finder: 582's own loop helper (arm64 LX/5LI;->A04) takes the literal that way. Nor
+ * can a call taking the name alone, which has no model to look in: 591 makes an attribution of its
+ * own with one (arm64 LX/09bg;->A01, a newTreeBuilder for the type name).
  */
 internal fun finderCalls(
     method: Method,
@@ -133,7 +136,9 @@ internal fun finderCalls(
         for (next in body.subList(index + 1, body.size)) {
             val registers = argumentRegisters(next)
             val call = next.methodReference
-            if (call != null && next.opcode.name.startsWith("invoke-static") && call.returnType != "V" && register in registers) {
+            if (call != null && next.opcode.name.startsWith("invoke-static") && call.returnType != "V" &&
+                call.parameterTypes.size > 1 && register in registers
+            ) {
                 val at = registers.indexOf(register)
                 if (call.parameterTypes.getOrNull(at)?.toString() == STRING) calls += call
             }
@@ -340,7 +345,7 @@ internal fun hasPublicTreeReader(tree: ClassDef, name: String): Boolean = tree.m
  * Stops the patch unless TreeJNI keeps the public readers the attribution's flag is read through,
  * and the one the Reels tab's items are read through.
  */
-internal fun BytecodePatchContext.requireTreeReaders() {
+internal fun requireTreeReaders() {
     val tree = classDefBy(TREE_JNI)
     if (!hasPublicIntReader(tree, TREE_BOOLEAN_READER)) {
         throw PatchException("TreeJNI has no public $TREE_BOOLEAN_READER(int)")
@@ -364,7 +369,7 @@ internal fun BytecodePatchContext.requireTreeReaders() {
  * patch on both fixture builds (2026-09-26). The call names the two as a range, which no 4-bit
  * operand limits, and the model is always right below the name.
  */
-internal fun BytecodePatchContext.fillFinderStub(stubClass: String, stubName: String, finder: MethodReference) {
+internal fun fillFinderStub(stubClass: String, stubName: String, finder: MethodReference) {
     val stub = mutableClassDefBy(stubClass).methods.singleOrNull {
         it.name == stubName && AccessFlags.STATIC.isSet(it.accessFlags) &&
             it.returnType == OBJECT && it.parameterTypes.map { type -> type.toString() } == listOf(OBJECT, STRING)

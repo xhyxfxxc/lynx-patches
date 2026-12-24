@@ -33,21 +33,23 @@ Clear diagnostic data	Изчисти диагностичните данни
 Copy or save a report to send with a bug report. Links, IDs, cookies and sign-in details are left out. Check it before sharing.	Копирай или запази отчет, който да изпратиш с доклада за грешка. Връзките, ID-тата, бисквитките и данните за вход се пропускат. Провери го, преди да го споделиш.
 Copy quick report	Копирай бърз отчет
 Copying to the gallery	Копиране в галерията
-Couldn't import the settings, and couldn't put back the ones you had. Check the switches on this screen.	Настройките не можаха да бъдат импортирани, а предишните ти настройки не можаха да се върнат. Провери превключвателите на този екран.
-Couldn't import the settings. Nothing was changed.	Настройките не можаха да бъдат импортирани. Нищо не е променено.
-Couldn't open or share that saved file. Try again.	Запазеният файл не можа да се отвори или сподели. Опитай пак.
+Import failed and couldn't undo. Check your switches.	Импорт и връщане неуспешни. Провери превключвателите.
+Import failed. Nothing was changed.	Импортът не стана. Нищо не е променено.
+Couldn't open or share that saved file. Try again.	Файлът не можа да се отвори или сподели. Опитай пак.
 Couldn't open that file. Nothing was changed.	Файлът не можа да се отвори. Нищо не е променено.
 Couldn't open the file picker. Try again.	Избирачът на файлове не можа да се отвори. Опитай пак.
-Couldn't put back the diagnostic data. Try again.	Диагностичните данни не можаха да се върнат. Опитай пак.
+Couldn't put back the diagnostic data. Try again.	Диагностиката не се върна. Опитай пак.
 Couldn't save the settings file. Try again.	Файлът с настройки не можа да се запише. Опитай пак.
-Couldn't save this video. Play it for a moment, then try again.	Видеото не можа да се запази. Пусни го за малко и опитай пак.
+Couldn't save it. Play it a moment and try again.	Не е запазено. Пусни го за миг и опитай пак.
 Couldn't start that. Try again in a moment.	Това не можа да започне. Опитай пак след малко.
-Couldn't start the report export. Try again shortly.	Експортирането на отчета не можа да започне. Опитай пак след малко.
+Couldn't start the report export. Try again shortly.	Експортът не започна. Опитай след малко.
 Couldn't turn Hushfacebook back on. Try again.	Hushfacebook не можа да се включи отново. Опитай пак.
+# context: toast when Resume can't delete the safe mode file; the status card names the file and its folder
+The safe mode file is still there. Delete it first.	Файлът за безопасен режим още е тук. Изтрий го първо.
 Dark mode uses black instead of dark gray. Turn on dark mode in Facebook to see it.	Тъмният режим използва черно вместо тъмносиво. Включи тъмния режим във Facebook, за да го видиш.
 Dark mode uses %1$s instead of dark gray. Turn on dark mode in Facebook to see it.	Тъмният режим използва %1$s вместо тъмносиво. Включи тъмния режим във Facebook, за да го видиш.
 Debug logging	Подробен дневник
-Diagnostic data cleared. Tap again to put it back.	Диагностичните данни са изчистени. Докосни пак, за да ги върнеш.
+Diagnostic data cleared. Tap again to put it back.	Диагностиката е изчистена. Докосни пак за връщане.
 Diagnostic data put back.	Диагностичните данни са върнати.
 Diagnostic report copied to the clipboard.	Диагностичният отчет е копиран в клипборда.
 Download	Изтегляне
@@ -55,6 +57,8 @@ Download button on reels	Бутон „Изтегляне“ в клиповет
 Download failed. Try again in a moment.	Изтеглянето не успя. Опитай пак след малко.
 Download feed and Watch videos	Изтегляне на видеа от новините и Watch
 Save any photo	Запазване на всяка снимка
+Open photos at full size	Отваряне на снимките в пълен размер
+Opens photos at the biggest size Facebook has instead of about your screen's size, so you can zoom in further. Uses more data.	Отваря снимките в най-големия размер, който Facebook има, вместо в размер колкото екрана ти, за да можеш да увеличаваш повече. Използва повече данни.
 Shows Save photo on every photo you open, even where saving is turned off, and saves the biggest size. Off or paused, Facebook decides again.	Показва „Запази снимката“ на всяка снимка, която отвориш, дори там, където запазването е изключено, и запазва най-големия размер. Когато е изключено или на пауза, Facebook отново решава сам.
 Download to phone	Изтегляне на телефона
 Downloading	Изтегля се
@@ -75,15 +79,14 @@ Try Facebook without Hushfacebook. From the next start, switches act as if off, 
 Hides Stories shown between posts, from the next time the feed loads. The Stories tray at the top has its own switch.	Скрива историите, показвани между публикациите, от следващото зареждане на новините. Лентата с истории най-горе има собствен превключвател.
 Open	Отвори
 Photo saved	Снимката е запазена
-Settings exported. Hushfacebook couldn't read the file back to check it.	Настройките са експортирани. Hushfacebook не можа да прочете файла обратно, за да го провери.
+Settings exported, but the file couldn't be checked.	Експортирано, но файлът не е проверен.
 Share	Споделяне
 That saved file is no longer available.	Този запазен файл вече не е наличен.
-The app holding that file is taking too long, so Hushfacebook stopped waiting. Nothing was changed.	Приложението, в което е файлът, се бави твърде много, затова Hushfacebook спря да чака. Нищо не е променено.
-The app holding the last settings file still hasn't answered. Try again later.	Приложението с последния файл с настройки още не е отговорило. Опитай по-късно.
-The app holding the settings file is taking too long, so Hushfacebook stopped waiting. That app may still finish saving it, so check the file before you rely on it.	Приложението, в което е файлът с настройки, се бави твърде много, затова Hushfacebook спря да чака. То може все пак да довърши записа, затова провери файла, преди да разчиташ на него.
+That app took too long. Nothing was changed.	Приложението се забави. Нищо не е променено.
+That app took too long. Check the saved file.	Приложението се забави. Провери запазения файл.
 The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.	Файлът %1$s не можа да бъде премахнат. Изтрий го от %2$s и докосни „Възобновяване“ отново.
-The settings file was saved, but it doesn't match what Hushfacebook wrote. Save it again as a new file.	Файлът с настройки е запазен, но не съвпада с това, което Hushfacebook записа. Запази го отново като нов файл.
-There's no app here that can open or share this saved file.	Тук няма приложение, което да отвори или сподели този запазен файл.
+The file doesn't match. Save it again as a new file.	Файлът не съвпада. Запази го като нов файл.
+No app here can open or share this file.	Няма приложение, което да отвори или сподели файла.
 # context: line at the top of a settings page while paused; Lock Facebook keeps working while paused
 Until you resume, every switch but Debug logging and Lock Facebook acts as if it were off. Changes made when you patched stay in.	Докато не възобновиш, всеки превключвател освен „Подробен дневник“ и „Заключване на Facebook“ действа, сякаш е изключен. Промените, направени при пачването, остават в сила.
 Shows your phone's own emoji instead of Facebook's, or the ones in a font file you choose below. Reactions and stickers don't change. Restart Facebook to see the change.	Показва емоджитата на телефона ти вместо тези на Facebook или тези от файл с шрифт, който избереш по-долу. Реакциите и стикерите не се променят. Рестартирай Facebook, за да видиш промяната.
@@ -133,14 +136,9 @@ Draws Facebook's text in your phone's font, or in a font file you choose below. 
 Font file	Файл с шрифт
 Use your phone's font	Използване на шрифта на телефона
 Copying the font file	Копиране на файла с шрифт
-That isn't a .ttf or .otf font file. Your font didn't change.	Това не е шрифт .ttf или .otf. Шрифтът ти не е променен.
-That font file is over %1$d MB. Your font didn't change.	Файлът с шрифт е над %1$d MB. Шрифтът ти не е променен.
-Android couldn't use that font file. Your font didn't change.	Android не можа да използва този шрифт. Шрифтът ти не е променен.
-Couldn't save a copy of that font. Check that the phone has room, then try again.	Копие на този шрифт не можа да се запази. Провери дали в телефона има място и опитай пак.
-Couldn't open that file. Your font didn't change.	Файлът не можа да се отвори. Шрифтът ти не е променен.
+Couldn't copy that font. Free up space and try again.	Шрифтът не е копиран. Освободи място и опитай пак.
 Couldn't go back to your phone's font. Try again.	Шрифтът на телефона не можа да се върне. Опитай пак.
-The app holding that font file is taking too long, so Hushfacebook stopped waiting. Your font didn't change.	Приложението, в което е файлът с шрифта, се бави твърде много, затова Hushfacebook спря да чака. Шрифтът ти не е променен.
-The app holding the last font file still hasn't answered. Try again later.	Приложението с последния файл с шрифт още не е отговорило. Опитай по-късно.
+The last app hasn't answered yet. Try again later.	Последното приложение не отговаря. Опитай по-късно.
 Full report saved to %1$s	Пълният отчет е запазен в %1$s
 The GPL-3.0 license, plus notices for the projects this is built on	Лицензът GPL-3.0 и бележките за проектите, на които се основава
 Hide "People you may know"	Скриване на „Хора, които може би познаваш“
@@ -165,7 +163,7 @@ Import	Импортиране
 Import settings	Импортиране на настройки
 Importing settings	Настройките се импортират
 Licenses	Лицензи
-Link expired. Reopen the item and try again.	Връзката е изтекла. Отвори елемента отново и опитай пак.
+Link expired. Reopen the item and try again.	Връзката изтече. Отвори елемента пак.
 Links	Връзки
 Privacy	Поверителност
 Material You theme	Тема Material You
@@ -214,13 +212,17 @@ Save folder	Папка за запазване
 Save full report	Запази пълния отчет
 Saved to %1$s	Запазено в %1$s
 Saved to the gallery	Запазено в галерията
-Saved to %1$s in lower quality than on Facebook	Запазено в %1$s с по-ниско качество от това във Facebook
-Saved to the gallery in lower quality than on Facebook	Запазено в галерията с по-ниско качество от това във Facebook
+Saved to %1$s in lower quality	Запазено в %1$s с по-ниско качество
+Saved to the gallery in lower quality	Запазено в галерията с по-ниско качество
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the folder, %2$s the smaller file's quality, such as 480p
-Saved to %1$s at %2$s, since the bigger file is over 512 MB	Запазено в %1$s с %2$s, понеже по-големият файл е над 512 MB
+Saved at %2$s, under 512 MB, to %1$s	Запазено в %1$s в %2$s, под 512 МБ
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the smaller file's quality, such as 480p
-Saved to the gallery at %1$s, since the bigger file is over 512 MB	Запазено в галерията с %1$s, понеже по-големият файл е над 512 MB
-Saved. Restart Facebook to see the change.	Запазено. Рестартирай Facebook, за да видиш промяната.
+Saved to the gallery at %1$s, under 512 MB	Запазено в галерията в %1$s, под 512 МБ
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the folder, %2$s the saved quality, such as 360p, %3$s the quality it fell short of, such as 1080p
+Saved at %2$s, not %3$s, to %1$s	Запазено в %1$s в %2$s, не %3$s
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the saved quality, such as 360p, %2$s the quality it fell short of, such as 1080p
+Saved to the gallery at %1$s, not %2$s	Запазено в галерията в %1$s, не %2$s
+Saved. Restart Facebook to see the change.	Запазено. Рестартирай Facebook.
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	Записва превключвателите и изборите ти за изтегляне във файл, за резервно копие или за прехвърляне на друг телефон. „Пауза“, „Подробен дневник“ и проверката за актуализации не се включват.
 # The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
 Check for new Hushfacebook releases	Проверка за нови версии на Hushfacebook
@@ -244,7 +246,7 @@ Saving the settings file	Файлът с настройки се записва
 Saving...	Запазва се...
 Set when you patched	Зададено при пачването
 Settings couldn't open	Настройките не можаха да се отворят
-Settings couldn't refresh completely. Reopen settings and try again.	Настройките не можаха да се обновят напълно. Отвори ги отново и опитай пак.
+Couldn't refresh settings. Reopen them and try again.	Настройките не се обновиха. Отвори ги пак.
 Settings exported.	Настройките са експортирани.
 Settings imported. %1$d switch changed.	Настройките са импортирани. Променен е %1$d превключвател.
 Settings imported. %1$d switches changed.	Настройките са импортирани. Променени са %1$d превключвателя.
@@ -254,26 +256,25 @@ Stays in while paused	Остава в сила и при пауза
 Stories	Истории
 Removes tracking tags like mibextid from links you share or copy. A facebook.com/share/ link is unique to each share, so Facebook can still trace it.	Премахва етикетите за проследяване, като mibextid, от връзките, които споделяш или копираш. Връзката facebook.com/share/ е различна при всяко споделяне, така че Facebook пак може да я проследи.
 Tap to turn it back on.	Докосни, за да го включиш отново.
-That file is too large to be a settings file. Nothing was changed.	Файлът е твърде голям за файл с настройки. Нищо не е променено.
-That file isn't readable text, so it may have been damaged on the way. Nothing was changed.	Този файл не е четим текст, така че може да се е повредил по пътя. Нищо не е променено.
-That file lists a setting twice, so Hushfacebook can't tell which value to use. Nothing was changed.	В този файл една настройка е посочена два пъти, така че Hushfacebook не може да реши коя стойност да използва. Нищо не е променено.
-That isn't a Hushfacebook settings file. Nothing was changed.	Това не е файл с настройки на Hushfacebook. Нищо не е променено.
-That settings file holds a value Hushfacebook can't read. Nothing was changed.	Този файл с настройки съдържа стойност, която Hushfacebook не може да прочете. Нищо не е променено.
+That file is too large. Nothing was changed.	Файлът е твърде голям. Нищо не е променено.
+That file isn't readable text. Nothing was changed.	Файлът не е четим текст. Нищо не е променено.
+That file lists a setting twice. Nothing was changed.	Файлът повтаря настройка. Нищо не е променено.
+Not a Hushfacebook settings file. Nothing was changed.	Не е файл на Hushfacebook. Нищо не е променено.
+That file has an unreadable value. Nothing was changed.	Нечетима стойност във файла. Нищо не е променено.
 # context: a settings file refused on import: its word lists, beside one it leaves as it is, take more than the room the two lists share
-The word lists in that file are longer than the two lists have room for. Nothing was changed.	Списъците с думи в този файл са по-дълги, отколкото позволява мястото на двата списъка. Нищо не е променено.
-That settings file is damaged or only partly downloaded. Nothing was changed.	Този файл с настройки е повреден или изтеглен само отчасти. Нищо не е променено.
-That settings file was written by a newer Hushfacebook than this one. Nothing was changed.	Този файл с настройки е записан от по-нова версия на Hushfacebook от тази. Нищо не е променено.
-The diagnostic report couldn't be saved yet. Try again in a moment.	Диагностичният отчет още не можа да се запази. Опитай пак след малко.
-The diagnostic report couldn't be saved. Try again.	Диагностичният отчет не можа да се запази. Опитай пак.
+The word lists are too long. Nothing was changed.	Списъците с думи са твърде дълги. Нищо не е променено.
+That file is damaged or cut off. Nothing was changed.	Повреден или непълен файл. Нищо не е променено.
+Needs a newer Hushfacebook. Nothing was changed.	Иска по-нов Hushfacebook. Нищо не е променено.
+The report couldn't be saved yet. Try again soon.	Докладът още не е запазен. Опитай след малко.
 The file %1$s couldn't be removed. Delete it from %2$s to turn Hushfacebook back on.	Файлът %1$s не можа да бъде премахнат. Изтрий го от %2$s, за да включиш Hushfacebook отново.
 Hides friend suggestions between posts and on your own profile.	Скрива предложенията за приятели между публикациите и в собствения ти профил.
 Hides the row of stories at the top of the feed, including Create story.	Скрива реда с истории най-горе в новините, включително „Създаване на история“.
 Hides rows of reels between posts, and the reels Facebook adds where your feed ends.	Скрива редовете с клипове между публикациите и клиповете, които Facebook добавя там, където свършват новините ти.
-The setting couldn't finish updating. Its saved value is shown.	Настройката не можа да се обнови докрай. Показана е запазената ѝ стойност.
+Couldn't update the setting. Showing its saved value.	Не се обнови. Показва се запазената стойност.
 There's no diagnostic data to clear.	Няма диагностични данни за изчистване.
 There's no diagnostic data to put back.	Няма диагностични данни за връщане.
 They're chosen in Morphe Manager when you patch, and Pause doesn't turn them off. Patch again to change them.	Те се избират в Morphe Manager при пачването и „Пауза“ не ги изключва. Пачни отново, за да ги промениш.
-This phone has no file picker, so there's no way to choose a file here.	Този телефон няма избирач на файлове, така че тук не може да се избере файл.
+This phone has no file picker.	Телефонът няма избор на файлове.
 Try again, or go back to Facebook.	Опитай пак или се върни във Facebook.
 A change shows the next time you pull down to refresh.	Промяната се вижда при следващото дръпване надолу за опресняване.
 Use the system font	Използване на системния шрифт
@@ -315,8 +316,8 @@ Hide post cards between reels	Скриване на картите с публи
 Hides the carousels of posts Facebook puts between reels, like "Catch up on conversations" from your groups. Off by default.	Скрива въртележките с публикации, които Facebook слага между клиповете, като „Наваксай с разговорите“ от групите ти. По подразбиране е изключено.
 Only reels from accounts I follow	Само клипове от акаунти, които следвам
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	Разделът Reels показва само клипове от хора и страници, които следваш, като се започне от следващата порция, която Facebook зареди. Разделът може да се запълва по-бавно. По подразбиране е изключено.
-Facebook has no more reels your filters would keep, so these reels aren't filtered for now.	Facebook няма повече клипове, които филтрите ти биха оставили, затова засега тези клипове не се филтрират.
-Hush hid the suggested posts after this, so Home ends here.	Hush скри предложените публикации след това, затова „Начало“ свършва тук.
+Filters ran out of reels, so these aren't filtered.	Филтрите нямат клипове. Тези са без филтър.
+Home ends here. Suggested posts past it are hidden.	Началото свършва тук. Предложенията са скрити.
 Download quality	Качество на изтегляне
 Choose quality on each save	Избор на качество при всяко запазване
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Бутонът „Изтегляне“ на клипа и „Изтегляне на телефона“ на видеото първо показват качествата, а запазването е в това, което избереш. „Качество на изтегляне“ остава както е.
@@ -340,7 +341,10 @@ Saved photos will be named %1$s.	Запазените снимки ще се и�
 File name	Име на файла
 File name set to %1$s.	Името на файла е зададено на %1$s.
 Hide AI-detected reels and videos	Скриване на клиповете и видеата, разпознати като ИИ
-No app on this phone can open the link. The address is %1$s.	Нито едно приложение на телефона не може да отвори връзката. Адресът е %1$s.
+# context: toast when no browser or app takes a link; the address follows on a toast of its own
+No app on this phone can open the link.	Нито едно приложение не може да отвори връзката.
+# context: toast on the Recently watched list for a story saved without the story tray it belongs to, so it has no address
+This story has no link to open.	Тази история няма връзка за отваряне.
 Hushfacebook pauses when Facebook restarts.	Hushfacebook минава на пауза, когато Facebook се рестартира.
 Pause, backup and diagnostics	Пауза, резервно копие и диагностика
 Updates	Актуализации
@@ -353,7 +357,7 @@ Stops Facebook sending usage statistics in the background and running its on-pho
 # context: switch title under Privacy; camera roll means the photos and videos saved on the phone, and sharing suggestions is Facebook's own feature name, so use Facebook's wording in your language if you know it
 Hold back camera roll processing	Задържане на обработката на галерията
 # context: description of that switch; the report is a count of the photos and videos on the phone
-Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.	Спира обработката на галерията, която стои зад предложенията за споделяне (тя преглежда снимките и видеата ти и качва снимки и данни за тях), и спира отчета колко снимки и видеа имаш. Рестартирай Facebook, за да видиш промяната.
+Prevents the scans and uploads for Facebook's “Get creative ideas made for you by allowing camera roll cloud processing” setting. Also stops Facebook from reporting how many photos and videos you have. Restart Facebook to apply.	Спира сканирането и качването за настройката „Получавайте творчески идеи за вас, като разрешите обработка на снимките от камерата в облака“ във Facebook. Спира и изпращането на броя на снимките и видеоклиповете ви. Рестартирайте Facebook.
 # context: switch title under Privacy; the motion sensors are the phone's accelerometer and the like
 Hold back motion sensors	Задържане на сензорите за движение
 # context: description of that switch; shake to report is Facebook's own feature (shake the phone to report a problem), so use Facebook's wording in your language if you know it; a flashlight shake is a phone gesture that turns the flashlight on
@@ -405,7 +409,7 @@ With %1$s on, Facebook will open on %2$s.	При включено „%1$s“ Fac
 # context: switch title under Opening Facebook; Following is Facebook's feed of the friends, Pages and groups you follow, and Home is the tab
 Following feed on Home	Лентата „Следвани“ в „Начало“
 # context: summary of that switch; the ranked feed is the one Facebook orders for you, and the Feeds tab has its own filters
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	„Начало“ показва най-новите публикации от приятели, групи и страници, които следваш, като „Всички“ в раздела „Емисии“, или филтъра, който избереш по-долу. Филтрите в раздела „Емисии“ не се променят.
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	„Начало“ показва най-новите публикации от приятели, групи и страници, които следваш, като „Всички“ в раздела „Емисии“, или филтъра, който избереш по-долу. Филтрите в раздела „Емисии“ не се променят. Facebook може да не показва реда с reels в този канал.
 Jump to a section	Преминаване към раздел
 Go straight to one group of settings. Back returns to where you were.	Отиди направо на група настройки. „Назад“ те връща там, където беше.
 # context: switch title under Downloads; on, every video save keeps to formats other apps accept
@@ -436,8 +440,8 @@ Hide chat list promotions	Скриване на рекламите в списъ
 Hides the banners at the top of Chats, like the one asking you to turn on notifications.	Скрива банерите най-горе в „Чатове“, като този, който те подканва да включиш известията.
 # context: switch title under Chats; Meta AI is Meta's assistant and keeps its name; the button sits beside the search box at the top of Chats and on Chats' search screen
 Hide the Meta AI button in Chats	Скриване на бутона Meta AI в „Чатове“
-# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list
-Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The search box stays, and so do your chats with Meta AI.	Премахва бутона Meta AI до полето за търсене в „Чатове“, най-горе в списъка и на екрана за търсене. Полето за търсене остава, както и чатовете ти с Meta AI.
+# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list; Muse is Meta's agent, a brand name kept as is, with a round button and a chat of its own
+Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The Muse button and chat go too. The search box stays, and so do your chats with Meta AI.	Премахва бутона Meta AI до полето за търсене в „Чатове“, най-горе в списъка и на екрана за търсене. Бутонът и чатът на Muse също изчезват. Полето за търсене остава, както и чатовете ти с Meta AI.
 # context: switch title under Chats; on, Facebook's Messenger icon opens the Messenger app
 Open the Messenger app	Отваряне на приложението Messenger
 # context: summary of that switch; Messenger is the app's name, Chats is Facebook's own chat screen as named above
@@ -529,6 +533,15 @@ Open every reply thread	Отваряне на всяка нишка с отго�
 Comments show their replies right away, so there's no View replies to tap.	Коментарите показват отговорите си веднага, така че няма „Виж отговорите“, което да докосваш.
 # context: switch title under Comments; it makes an open reply thread load the rest of its replies by itself as the list is scrolled
 Load whole reply threads	Зареждане на целите нишки с отговори
+Open missing replies on the web	Отваряне на липсващите отговори в уеб
+When you tap View replies and Facebook sends none back, the comment opens on Facebook's website, right in the app. You're signed out there, so it works for public posts.	Когато докоснеш „Виж отговорите“ и Facebook не върне нито един, коментарът се отваря в сайта на Facebook, направо в приложението. Там не си влязъл в профила си, затова работи за публични публикации.
+Facebook sent no replies. Opened on the web.	Няма отговори от Facebook. Отворено в уеб.
+# context: a toast after a tap on View replies led to a post that a visitor who is not signed in may not see
+Only public posts show replies on the web.	В уеб се виждат отговори само на публични постове.
+# context: a toast after View replies came up empty; Android System WebView is the name of an app in the Play Store
+No replies. Update Android System WebView.	Няма отговори. Обнови Android System WebView.
+# context: the title over Facebook's website when it opens inside the app for missing replies; the reader is not signed in on it
+Facebook's website, signed out	Сайтът на Facebook, без вход в профила
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Отворената нишка с отговори продължава да се зарежда, докато превърташ, така че няма „Виж още отговори“, което да докосваш.
 # context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
@@ -549,7 +562,7 @@ Hide reaction counts	Скриване на броя на реакциите
 # context: summary of that row; Preferences and Reaction preferences are the names Facebook's own settings use
 Facebook has its own setting for this. Open Facebook's settings, then Preferences and Reaction preferences.	Facebook има собствена настройка за това. Отвори настройките на Facebook, след това „Предпочитания“ и „Предпочитания за реакции“.
 # context: message shown when Facebook's own settings could not be opened from that row
-Facebook's settings didn't open. You'll find Reaction preferences in its Settings, under Preferences.	Настройките на Facebook не се отвориха. Ще намериш „Предпочитания за реакции“ в „Настройки“, под „Предпочитания“.
+Didn't open. See Preferences in Facebook's settings.	Не се отвори. Виж Предпочитания във Facebook.
 # context: title of the list of comment orders, and of its dialog
 Comment order	Ред на коментарите
 # context: entry of that list: the order Facebook's servers pick, which is what happens without Hushfacebook
@@ -610,7 +623,7 @@ Ignore taps beside the buttons	Пренебрегване на докосван�
 A tap on the empty part of the row under a post, between the buttons and the reaction icons, does nothing instead of opening the comments or who reacted. The buttons work as before.	Докосването на празната част от реда под публикацията, между бутоните и иконите на реакциите, не прави нищо, вместо да отвори коментарите или кой е реагирал. Бутоните работят както преди.
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
-Hushfacebook settings can't open here. Long-press the Facebook logo instead.	Настройките на Hushfacebook не могат да се отворят оттук. Вместо това натисни дълго логото на Facebook.
+Can't open here. Long-press the Facebook logo instead.	Не се отваря тук. Задръж логото на Facebook.
 # context: switch title under News feed; the row of groups Facebook suggests joining, shown between posts
 Hide suggested groups	Скриване на предложените групи
 # context: summary of that switch; Discover more groups is the label of Facebook's own button under that row
@@ -776,10 +789,10 @@ Hides Meta AI cards between posts and cards promoting the Vibes app. People's po
 Hide AI character posts	Скриване на публикациите от ИИ герои
 Hides posts featuring Meta's AI characters, the chatbots people make with Meta AI Studio. Off by default, since it hasn't been tried on a real feed yet.	Скрива публикациите с ИИ героите на Meta, чатботовете, които хората правят с Meta AI Studio. По подразбиране е изключено, защото още не е изпробвано с истински новини.
 # context: summary of that switch; the AI label is the one Facebook shows next to the poster's name on such posts
-Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	Скрива и публикациите, които авторът им е отбелязал като създадени с ИИ, а не само тези, които Facebook разпознава сам. По подразбиране е изключено, защото още не е изпробвано с истински новини.
+Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.	Скрива публикациите, които Facebook или авторът е отбелязал като създадени с ИИ. Скрива и публикациите от страници, които Facebook обозначава като създадени с ИИ, дори когато са споделени. По подразбиране е изключено.
 Return to regular Facebook	Връщане към обикновения Facebook
 Restore the normal tabs at the next restart. Your other settings stay saved.	Върни обичайните раздели при следващото рестартиране. Другите ти настройки остават запазени.
-Marketplace only and Events only are off. Restart Facebook to restore its normal tabs.	„Само Marketplace“ и „Само събития“ са изключени. Рестартирай Facebook, за да върнеш обичайните му раздели.
+Marketplace and Events only are off. Restart Facebook.	„Само…“ режимите са спрени. Рестартирай Facebook.
 Couldn't save the change. Try again.	Промяната не можа да се запази. Опитай пак.
 Marketplace only chooses the opening tab. Your previous choice stays saved.	„Само Marketplace“ избира раздела при отваряне. Предишният ти избор остава запазен.
 # context: summary of the tab rows under Opening Facebook while Events only is on
@@ -848,7 +861,7 @@ The app Android picks	Приложението, което Android избира
 # context: a list entry for an app picked before that's no longer installed; %1$s is its package name
 %1$s (not installed)	%1$s (не е инсталирано)
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	Android не може да потвърди пачнат Facebook за връзките към Facebook. Ако сам избереш адресите, тези връзки ще идват тук. Другите ти настройки за връзки остават.
-Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	Настройките на Android за това приложение не се отвориха. Отвори „Информация за приложението“ от иконата на Facebook, после „Отваряне по подразбиране“.
+Settings didn't open. Try Facebook's App info.	Не се отвори. Опитай от иконата на Facebook.
 # context: title of a row under Links; Meta App Manager is the name of Meta's preinstalled app, keep it as is
 Meta App Manager	Meta App Manager
 # context: that row once Facebook's web addresses go to this app
@@ -856,7 +869,7 @@ Facebook's web addresses open here now.	Уеб адресите на Facebook в
 # context: that row's description; "Open supported links" is Android's own switch, "Supported links" is the row above
 Meta App Manager can claim Facebook's web addresses for itself, so their links skip this app. Tap, turn off Open supported links there, then recheck Supported links above.	Meta App Manager може да присвои уеб адресите на Facebook за себе си, така че връзките към тях подминават това приложение. Докосни, изключи „Отваряне на поддържаните връзки“ там и после провери отново „Поддържани връзки“ по-горе.
 # context: message when Android's page for Meta App Manager doesn't open; "Open by default" is Android's page name
-Meta App Manager's settings didn't open. Find it in Android's app list with system apps shown, then Open by default.	Настройките на Meta App Manager не се отвориха. Намери го в списъка с приложения на Android, като покажеш системните приложения, после „Отваряне по подразбиране“.
+Didn't open. Find Meta App Manager among system apps.	Не се отвори. Търси Meta App Manager в системните.
 # context: title of a row under Links; Messenger is the name of Meta's app, keep it as is
 Messenger	Messenger
 # context: title of a row under Links; Instagram is the name of Meta's app, keep it as is
@@ -866,9 +879,9 @@ Messenger can claim facebook.com and m.me links for itself, which turns this app
 # context: the Instagram row's description; "Open supported links" is Android's own switch, "Supported links" is the row above
 Instagram can claim facebook.com links for itself, which turns this app's link switches back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	Instagram може да присвои връзките към facebook.com за себе си, което изключва отново превключвателите за връзки на това приложение. Докосни, изключи „Отваряне на поддържаните връзки“ там (на по-нов Android избери „Във вашия браузър“) и после провери отново „Поддържани връзки“ по-горе.
 # context: message when Android's page for Messenger doesn't open; "App info" and "Open by default" are Android's page names
-Messenger's settings didn't open. Open App info from Messenger's icon, then Open by default.	Настройките на Messenger не се отвориха. Отвори „Информация за приложението“ от иконата на Messenger, после „Отваряне по подразбиране“.
+Settings didn't open. Try Messenger's App info.	Не се отвори. Опитай от иконата на Messenger.
 # context: message when Android's page for Instagram doesn't open; "App info" and "Open by default" are Android's page names
-Instagram's settings didn't open. Open App info from Instagram's icon, then Open by default.	Настройките на Instagram не се отвориха. Отвори „Информация за приложението“ от иконата на Instagram, после „Отваряне по подразбиране“.
+Settings didn't open. Try Instagram's App info.	Не се отвори. Опитай от иконата на Instagram.
 # context: the Messenger row's description once both addresses open in this app; keep facebook.com and m.me as is
 facebook.com and m.me links open here now.	Връзките към facebook.com и m.me вече се отварят тук.
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
@@ -878,9 +891,9 @@ facebook.com links open here now.	Връзките към facebook.com вече 
 # context: that row's description once the addresses that app (%1$s) held open in this app
 The addresses %1$s held open here now.	Адресите, които държеше %1$s, вече се отварят тук.
 # context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
-%1$s's settings didn't open. Open App info from its icon, then Open by default.	Настройките на %1$s не се отвориха. Отвори „Информация за приложението“ от иконата му, после „Отваряне по подразбиране“.
+Settings didn't open. Try its App info.	Не се отвори. Опитай от иконата му.
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
-Saving... To cancel, open Downloads in Hushfacebook settings.	Запазва се... За отказ отвори „Изтегляния“ в настройките на Hushfacebook.
+Saving... Cancel it in Hushfacebook Downloads.	Запазване… Откажи от Изтегляния в Hushfacebook.
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it
 Turn off double tap to like	Без харесване с двойно докосване
 # context: summary of that switch; Like is the name of Facebook's own button, as Facebook shows it in this language
@@ -998,13 +1011,13 @@ Test the Messenger link	Тест на връзката с Messenger
 # context: summary of that row; Debug logging is the switch's name as this table gives it
 Checks now whether Facebook can reach Messenger, the way it does at startup, and shows each result. Appears while Debug logging is on.	Проверява веднага дали Facebook може да се свърже с Messenger, както при стартиране, и показва всеки резултат. Появява се, докато „Подробен дневник“ е включен.
 # context: toast when the test can't begin
-The Messenger link test couldn't start. Try again.	Тестът на връзката с Messenger не започна. Опитай пак.
+The Messenger link test couldn't start. Try again.	Тестът на Messenger не тръгна. Опитай пак.
 # context: toast on a build without the test
 This build can't run the Messenger link test.	Тази компилация няма теста на връзката с Messenger.
 # context: toast when Facebook has no signed-in account
-No signed-in account to test with. Sign in to Facebook and try again.	Няма вписан акаунт за теста. Влез във Facebook и опитай пак.
+No account signed in. Sign in and try again.	Няма вписан профил. Впиши се и опитай пак.
 # context: toast with the test's result; each placeholder is one of: answered, no answer, failed (...)
-Opt-out read: %1$s. Triggered read: %2$s.	Четене на отказа: %1$s. Задействано четене: %2$s.
+Opt-out read: %1$s. Triggered read: %2$s.	Отказ: %1$s. Задействане: %2$s.
 # context: a read's result in that toast
 no answer	няма отговор
 # context: a read's result in that toast
@@ -1042,9 +1055,9 @@ Not in this build: %1$s. Morphe Manager selects it by default. Patch again with 
 # context: that row's summary once opened, several patches missing; the placeholder is their English names joined as a list
 Not in this build: %1$s. Morphe Manager selects them by default. Patch again with them selected to get what they do.	Липсват в тази компилация: %1$s. Morphe Manager ги избира по подразбиране. Пачни отново, като ги оставиш избрани, за да получиш това, което правят.
 # context: Toast at the end of a video save whose file uses a codec WhatsApp and some video editors can't open (AV1, VP9, HEVC or xHE-AAC). A notification with a button to the fix is showing too. Keep it short: Android shows two lines at most.
-Saved, but WhatsApp and some editors may not accept it	Запазено, но може да не се отвори в WhatsApp и редактори
+Saved, but WhatsApp and some editors may not accept it	Запазено. WhatsApp и редактори може да го откажат
 # context: Toast at the end of a video save whose file WhatsApp may not open, when no notification can be shown. Downloads is the section of Hushfacebook settings with the fix. Two lines at most.
-Saved, but WhatsApp may not accept it. Open Downloads in Hushfacebook settings to fix that.	Запазено, но WhatsApp може да не го приеме. Поправи това в „Изтегляния“ в настройките на Hushfacebook.
+Saved, but WhatsApp may refuse it. Fix in Downloads.	Запазено, но WhatsApp може да откаже. Виж Изтегляния.
 # context: Second line of the notification after such a save. %1$s is the switch's name, Save videos other apps can open. They: WhatsApp and the editors.
 Turn on %1$s to save videos that WhatsApp and these editors accept.	Включи „%1$s“, за да запазваш видеа, които WhatsApp и тези редактори приемат.
 # context: Title of the notification after a video save whose file uses a codec WhatsApp and some video editors can't open.
@@ -1148,6 +1161,8 @@ Adds See who shared to a post's menu. It opens Facebook's list of the people who
 # context: switch title under News feed; a post's photos and videos shown one at a time in a row you swipe, instead of a grid
 Photo carousel	Въртележка със снимки
 A post with several photos or videos shows them in a row you swipe through, one at a time, instead of a grid.	Публикация с няколко снимки или видеа ги показва в редица, която прелистваш с плъзгане, една по една, вместо в мрежа.
+Rounded feed photos and videos	Заоблени снимки и видеа в новините
+Gives the photos and videos in posts rounded corners. A change shows on the posts drawn after it.	Дава заоблени ъгли на снимките и видеата в публикациите. Промяната се вижда в публикациите, показани след нея.
 # context: message shown when tapping that row doesn't open the list
 Couldn't open the list of shares.	Списъкът със споделяния не можа да се отвори.
 # context: switch title under News feed; the Feeds header is the row at the top of the Feeds tab with Feeds, the menu and search, and the filters under it, All, Favorites, Friends, Groups and Pages
@@ -1205,7 +1220,7 @@ The ID of the app that gets the links, such as %1$s for YTDLnis or %2$s for Seal
 # context: Hint in the send-to app field
 App ID	ID на приложението
 # context: Toast when what was typed in the send-to app row isn't a package name; %1$s is what was typed
-%1$s isn't a valid app ID, so the app stays as it was.	%1$s не е валидно ID, приложението не е сменено.
+%1$s isn't a valid app ID.	%1$s не е валидно ID на приложение.
 # context: Summary of the send-to app row with no app named
 Android asks which app each time.	Android пита всеки път кое приложение.
 # context: Summary of the send-to app row; %1$s is the package name
@@ -1254,7 +1269,7 @@ Adds Watch history, the videos and reels you've watched, to the menu you get by 
 # context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
 Likes and reactions	Харесвания и реакции
 Likes and reactions shortcut	Пряк път към харесванията и реакциите
-Likes and reactions isn't available in this build.	Харесванията и реакциите не са налични в тази компилация.
+Likes and reactions isn't available in this build.	Харесвания и реакции липсва в тази версия.
 Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	Добавя „Харесвания и реакции“, тоест публикациите и коментарите, които си харесал или на които си реагирал, в менюто, което се отваря при задържане на иконата на Facebook, ако има място, и ред „Харесвания и реакции“ в „Настройки и поверителност“. Съществуващите преки пътища остават.
 Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Добавя „Харесвания и реакции“, тоест публикациите и коментарите, които си харесал или на които си реагирал, в менюто, което се отваря при задържане на иконата на Facebook, ако има място. Съществуващите преки пътища остават.
 # context: The optional matching mode for both post word lists.
@@ -1273,6 +1288,8 @@ Tap Resume, then restart Facebook.	Докосни „Възобновяване�
 Turn off haptics	Изключване на вибрациите при докосване
 Stops the small vibrations Facebook makes when you tap or swipe. Your keyboard and phone vibrations aren't affected.	Спира леките вибрации, които Facebook прави при докосване или плъзгане. Вибрациите на клавиатурата и телефона ти не се засягат.
 Turn off screen transitions	Изключване на анимациите при смяна на екрани
+Black background for photos	Черен фон за снимките
+Show plain black around full-screen photos instead of a blurred copy of the photo.	Черен фон около снимките на цял екран вместо размазано копие на снимката.
 Tabs, the Menu, photos and screens that open over Facebook appear at once instead of sliding or zooming in. Swiping between tabs still works.	Разделите, „Меню“, снимките и екраните, които се отварят върху Facebook, се появяват веднага, вместо да се плъзгат или увеличават. Плъзгането между разделите пак работи.
 # context: switch title under Playback; Android's own name for the floating video window
 Picture-in-picture	Картина в картината
@@ -1319,8 +1336,8 @@ Takes out the empty band some phones show above a listing's top row, like Pixels
 # context: the Save Facebook's notification sound row under Notifications and its toasts (#83)
 Save Facebook's notification sound	Запазване на звука за известия на Facebook
 Adds Facebook's chime to your phone's notification sounds, for categories set to None. Then pick it in Android's notification settings for Facebook, under Sound.	Добавя звънчето на Facebook към звуците за известия на телефона, за категориите, зададени на „Няма“. След това го избери в настройките за известия на Android за Facebook, под „Звук“.
-Saved as %1$s in the Notifications folder. Pick it under Sound in Android's notification settings for Facebook.	Запазено като %1$s в папката Notifications. Избери го под „Звук“ в настройките за известия на Android за Facebook.
-%1$s is already in your notification sounds.	%1$s вече е в звуците ти за известия.
+Saved to Notifications. Pick it under Sound.	Запазено в Notifications. Избери го в Звук.
+It's already in your notification sounds.	Вече е в звуците ти за известия.
 This build has no notification sound to save.	Тази компилация няма звук за известия за запазване.
 Couldn't save the sound. Try again.	Звукът не можа да се запази. Опитай пак.
 # context: switch title on the Feed page; the composer row is the "What's on your mind?" box at the top of Home where a post starts
@@ -1384,9 +1401,11 @@ With Save any photo on, a post with photos gets Save photo in its three-dot menu
 Search photo	Търси по снимката
 Search photo with	Търсене по снимка с
 Search photo in post menus	„Търси по снимката“ в менютата на публикациите
+Copy text with Google Lens	Копиране на текст с Google Lens
+From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.	От менюто с трите точки изберете приложение за четене на текст от снимка или текущия кадър. Първо изключете разрешаването на екранни снимки.
 With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.	При включено „Запазване на всяка снимка“ публикация с една снимка получава „Търси по снимката“ в менюто с три точки. То предава снимката на избраното от теб приложение, например Google Lens, за да разбереш какво има на нея или да копираш текста ѝ.
 No app on this phone can search with a photo	Няма приложение на телефона, което търси по снимка
-Couldn't get this photo. Try again in a moment.	Снимката не можа да се вземе. Опитай пак след малко.
+Couldn't get this photo. Try again in a moment.	Снимката не се зареди. Опитай след малко.
 # context: menu item in a post's three-dot menu that saves the post's one photo to the phone
 Save photo	Запази снимката
 # context: primary save row for a Story that reshares a Reel
@@ -1396,16 +1415,15 @@ Save all photos	Запази всички снимки
 # context: menu item in a post's three-dot menu that saves every video of a post with several videos
 Save all videos	Запази всички видеа
 # context: short message shown when the photos of a post could not start saving
-Couldn't save this post's photos. Try again in a moment.	Снимките не можаха да се запазят. Опитай пак след малко.
+Couldn't save the photos. Try again in a moment.	Снимките не са запазени. Опитай след малко.
 # context: row in a comment's long-press sheet that saves the GIF the comment holds; keep it short like Save photo
 Save GIF	Запази GIF
 # context: message after a tap on Save GIF when the save didn't start
 Couldn't save this GIF. Try again in a moment.	GIF-ът не можа да се запази. Опитай пак след малко.
-Couldn't save this photo. Try again in a moment.	Снимката не можа да се запази. Опитай пак след малко.
+Couldn't save this photo. Try again in a moment.	Снимката не е запазена. Опитай след малко.
 # context: sentence added after the summary of the Save any photo switch; Save GIF is the row's name, keep it as translated for that row
 A GIF comment gets Save GIF when you long-press it.	Коментар с GIF получава „Запази GIF“ при дълго натискане.
-Couldn't save this story's photo. Try again in a moment.	Снимката от историята не можа да се запази. Опитай пак след малко.
-Too many saves at once. Try again when one finishes.	Твърде много запазвания наведнъж. Опитай пак, когато някое свърши.
+Too many saves at once. Try again when one finishes.	Твърде много изтегляния. Изчакай едно да свърши.
 # context: settings switch under Block Instant Games ads that makes a game's rewarded ad count as watched
 Answer rewarded game ads as watched	Отчитане на рекламите с награда като гледани
 # context: description under that switch
@@ -1450,6 +1468,8 @@ Hide the Menu tab badge	Скриване на значката на „Меню�
 Hide the Groups tab badge	Скриване на значката на „Групи“
 # context: switch that takes the new-item dot and count off every tab without a switch of its own
 Hide other tabs' badges	Скриване на значките на другите раздели
+Hide tab sparkles	Скриване на искрите около разделите
+Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.	Скрива сините искри около Marketplace и другите раздели. Настройките за точките и броячите се запазват.
 # context: switch that keeps Facebook from putting its count on the launcher icon
 Hide the app icon count	Скриване на брояча на иконата на приложението
 # context: summary of the switch for the badges on every tab without a switch of its own
@@ -1475,7 +1495,7 @@ Download the video you copied?	Да се изтегли ли копиранот�
 # context: button of that dialog that declines; the same link is never offered again
 No thanks	Не, благодаря
 # context: toast when a copied share link couldn't be followed to a video, so Facebook opened the link itself
-Couldn't find the video in that link, so it opened in Facebook instead.	Видеото в тази връзка не беше намерено, затова тя се отвори във Facebook.
+No video found in that link, so it opened in Facebook.	Няма видео в линка, затова се отвори във Facebook.
 # context: toast when Download on a copied link opens the video first, so Facebook loads it and the save can start
 Opening the video to save it	Видеото се отваря, за да се запази
 # context: switch title under Stories, View stories anonymously's second switch; it adds an eye button over each story
@@ -1535,8 +1555,8 @@ A few seconds after you leave Facebook, it closes all the way and leaves your re
 # context: summary of the Lock Facebook switch; the time below is the Lock after row under it
 Facebook asks for your fingerprint, face or screen lock at startup and when you return after the time below. Your phone needs a screen lock.	Facebook иска пръстов отпечатък, лице или заключването на екрана при стартиране и когато се върнеш след времето по-долу. Телефонът ти трябва да има заключване на екрана.
 # context: toast when Lock Facebook is turned on and the phone has no screen lock to ask for
-Set a screen lock in your phone's settings first, so Facebook has something to ask for.	Първо задай заключване на екрана в настройките на телефона, за да има какво да поиска Facebook.
-Lock Facebook needs Android 10 or newer.	„Заключване на Facebook“ изисква Android 10 или по-нов.
+Set a screen lock in your phone's settings first.	Първо задай заключване на екрана в настройките.
+Lock Facebook needs Android 10 or newer.	Заключване на Facebook иска Android 10 или по-нов.
 # context: title of the row and list that picks how long Facebook may be away before it locks
 Lock after	Заключване след
 # context: Lock after choice: Facebook locks the moment you leave it
@@ -1792,7 +1812,7 @@ A diagnostic report is already being exported.	Вече се експортир�
 Copying diagnostic report...	Копиране на диагностичния отчет...
 Diagnostic report copied.	Диагностичният отчет е копиран.
 Diagnostic report saved.	Диагностичният отчет е запазен.
-Font file cleared. Restart Facebook to apply the font change.	Файлът с шрифт е изчистен. Рестартирай Facebook, за да се приложи промяната.
+Font cleared. Restart Facebook to apply it.	Шрифтът е махнат. Рестартирай Facebook.
 Last save	Последно запазване
 Line %1$d can't be saved. Check its length or use the profile or Page ID, then save again.	Ред %1$d не може да се запази. Провери дължината му или използвай ID на профила или страницата и запази отново.
 No file chosen. Choose a .ttf or .otf font file of up to %1$d MB.	Няма избран файл. Избери файл с шрифт .ttf или .otf до %1$d MB.
@@ -1800,17 +1820,15 @@ Removes the saved font file. Restart Facebook to use your phone's font.	Прем
 Removes the saved font file. Use the system font stays off.	Премахва запазения файл с шрифт. „Използване на системния шрифт“ остава изключено.
 Saving diagnostic report...	Запазване на диагностичния отчет...
 Selected %1$s. Font changes apply after restarting Facebook.	Избран е %1$s. Промените на шрифта важат след рестартиране на Facebook.
-Selected %1$s. Restart Facebook to apply the font change.	Избран е %1$s. Рестартирай Facebook за новия шрифт.
-Selected %1$s. Turn on Use the system font and restart Facebook to use it.	Избран е файлът %1$s. Включи „Използване на системния шрифт“ и рестартирай Facebook, за да го използваш.
+Selected. Turn on Use the system font, then restart.	Избрано. Включи „Използване на системния шрифт“.
 Selected %1$s. Use the system font is off. Turn it on and restart Facebook to use this file.	Избран е файлът %1$s. „Използване на системния шрифт“ е изключено. Включи го и рестартирай Facebook, за да използваш този файл.
-The diagnostic report couldn't be copied. Try again.	Диагностичният отчет не можа да се копира. Опитай пак.
 The list holds up to %1$d people, Pages or sites. Remove some, then save again.	Списъкът побира до %1$d души, страници или сайтове. Премахни някои и запази отново.
 The photo wasn't saved. Try again.	Снимката не е запазена. Опитай пак.
 The report couldn't be copied. Try again.	Отчетът не можа да се копира. Опитай пак.
 The report couldn't be saved. Try again.	Отчетът не можа да се запази. Опитай пак.
 The saved copy of %1$s is missing. Choose the file again.	Запазеното копие на %1$s липсва. Избери файла отново.
 The video wasn't saved. Try again.	Видеото не е запазено. Опитай пак.
-This list needs more room than it has. Shorten it, then save again.	Списъкът не се побира. Съкрати го и запази пак.
+This list is too long. Shorten it, then save again.	Списъкът е твърде дълъг. Съкрати го и запази.
 Your settings already match that file, so nothing will change.	Настройките ти вече съвпадат с този файл, така че нищо няма да се промени.
 # context: summary of that row; after the restart the settings screen opens again on the same page
 Facebook closes and reopens on this page.	Facebook се затваря и се отваря отново на тази страница.
@@ -1822,17 +1840,17 @@ Opens a GitHub report with your versions and settings filled in. Add what happen
 # context: toast and Last save row: a save failed for want of a connection
 The connection failed. Check your internet and try again.	Връзката прекъсна. Провери интернета и опитай пак.
 # context: toast and Last save row: the server answered a save with an error, not the file
-Facebook's server didn't send the file. Try again in a moment.	Сървърът на Facebook не изпрати файла. Опитай пак след малко.
+Facebook didn't send the file. Try again in a moment.	Facebook не изпрати файла. Опитай след малко.
 # context: toast and Last save row: the file a save fetched came empty or cut short
-The download ended before the whole file arrived. Try again.	Изтеглянето спря преди целия файл. Опитай пак.
+The download was cut short. Try again.	Изтеглянето прекъсна. Опитай пак.
 # context: toast and Last save row: a save's work file couldn't be written, for a reason the phone didn't give
-Your phone couldn't write the file. Check your free space and try again.	Телефонът не успя да запише файла. Провери свободното място и опитай пак.
+Couldn't write the file. Free up space and try again.	Файлът не е записан. Освободи място и опитай пак.
 # context: toast and Last save row: the phone was measured and has too little free space for a save
-Not enough free space to save this. Free some up and try again.	Няма достатъчно свободно място. Освободи малко и опитай пак.
+Not enough space. Free some up and try again.	Няма място. Освободи малко и опитай пак.
 # context: toast and Last save row: a video's picture and sound couldn't be converted or joined; Download quality is the setting's name
-Your phone couldn't put this video together. Try another Download quality.	Телефонът не успя да сглоби това видео. Опитай с друго „Качество на изтегляне“.
+Couldn't assemble the video. Try another quality.	Видеото не се сглоби. Избери друго качество.
 # context: toast and Last save row: the gallery refused a finished photo or video
-The file couldn't be copied into your phone's gallery. Try again in a moment.	Файлът не можа да се копира в галерията на телефона. Опитай пак след малко.
+Couldn't add it to your gallery. Try again soon.	Не е копирано в галерията. Опитай след малко.
 # context: title of a switch on the Menu settings page: whether the Hushfacebook settings shortcut shows when you hold Facebook's launcher icon
 Settings shortcut on the app icon	Пряк път към настройките на иконата
 # context: title of a switch on the Menu settings page: whether a long press on the Facebook logo opens the Hushfacebook settings
@@ -1992,6 +2010,10 @@ Hides the stacked reaction icons and the reactions count under posts. The space 
 Show reactions on the Like button	Показване на реакциите върху бутона „Харесвам“
 # context: summary of that switch; the faces are those reaction icons; "Hide the reaction preview on posts" is another switch, match its own row
 Moves a post's reaction faces from the end of its button row onto the Like button, right before the count. The Like button likes and reacts as before. A video showing its views there gets one Like face, or your own reaction once you react. Hide the reaction preview on posts overrules it. A change shows on the posts drawn after it.	Премества иконите с реакции на публикацията от края на реда с бутони върху бутона „Харесвам“, точно преди броя. Бутонът „Харесвам“ харесва и реагира както преди. Видео, което показва там гледанията си, получава една икона „Харесвам“ или твоята реакция, след като реагираш. „Скриване на прегледа на реакциите в публикациите“ е с предимство пред това. Промяната се вижда в публикациите, показани след нея.
+# context: switch title under Feed, after Show reactions on the Like button; the blue Like face on a Like button that shows no count (#541)
+Blue Like on posts with no count	Син „Харесвам“ при публикации без брой
+# context: summary of the Blue Like on posts with no count switch under Feed; names the Show reactions on the Like button switch (#541)
+With Show reactions on the Like button on, a post nobody reacted to, or one whose count is hidden, gets the blue Like face on its button like the posts with a count, instead of Facebook's plain thumb. Your own reaction shows there once you react. A change shows on the posts drawn after it.	Когато „Показване на реакциите върху бутона „Харесвам““ е включено, публикация, на която никой не е реагирал, или такава със скрит брой получава синята икона „Харесвам“ на бутона си като публикациите с брой, вместо обикновения палец на Facebook. Твоята реакция се показва там, след като реагираш. Промяната се вижда при публикациите, показани след нея.
 # context: switch title under Comments; the reaction preview is the stack of reaction icons in the corner of a comment
 Hide the reaction preview on comments	Скриване на прегледа на реакциите в коментарите
 Hide reaction counts on comments	Скриване на броя на реакциите в коментарите
@@ -2051,7 +2073,7 @@ Open in another app	Отвори в друго приложение
 # context: title of Android's app chooser, shown over the apps that can play a video
 Open the video with	Отваряне на видеото с
 # context: toast when the video has no single file to hand to another app
-Couldn't find a file for this video. Play it for a moment, then try again.	Не беше намерен файл за това видео. Пусни го за малко и опитай пак.
+No video file yet. Play it a moment and try again.	Още няма видеофайл. Пусни го за миг и опитай пак.
 # context: toast when Android has no app that plays a video file
 No app on this phone can open this video	Няма приложение на телефона, което да отвори видеото
 New	Ново
@@ -2094,6 +2116,10 @@ Comments will open at half height.	Коментарите ще се отваря
 Comments will open where Facebook stops them.	Коментарите ще се отварят докъдето ги спира Facebook.
 # context: switch title under Appearance; on, Android's status bar (clock, battery) is hidden on Facebook's main screen
 Hide the status bar	Скриване на лентата на състоянието
+# context: switch title under Appearance, right under Hide the status bar; on, the Reels tab stops below the phone's camera cutout (notch or punch hole) while the status bar is hidden
+Keep reels below the camera	Reels да остават под камерата
+# context: description of the switch Keep reels below the camera; Hide the status bar is the switch above it, the camera is the notch or punch hole at the top of the screen
+With Hide the status bar on, the Reels tab stops below the phone's camera instead of running up under it.	При включено Скриване на лентата на състоянието разделът Reels спира под камерата на телефона, вместо да се качва зад нея.
 # context: summary of that switch; a swipe down from the top edge shows the bar briefly
 Takes the phone's status bar, with the time and battery, off Facebook's main screen, so the app gets the whole screen. Swipe down from the top edge to see it for a moment.	Премахва лентата на състоянието на телефона, с часа и батерията, от главния екран на Facebook, така че приложението заема целия екран. Плъзни надолу от горния край, за да я видиш за момент.
 Center the feed on big screens	Центриране на новините на големи екрани
@@ -2108,6 +2134,8 @@ Replay feed videos in place	Повторно пускане на видеата 
 Watch again at the end of a feed video plays it again right there, instead of opening it in Reels.	Бутонът „Гледай отново“ в края на видео в новините го пуска пак на място, вместо да го отваря в Reels.
 # context: switch title under Reels and Watch; on, a video tapped in Facebook's Saved list plays in the regular video player instead of the Reels viewer
 Open saved videos in the video player	Отваряне на запазените видеа във видеоплейъра
+Sort saved collections A to Z	Сортиране на запазените колекции по азбучен ред
+When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	При запазване на публикация или рийл колекциите се показват по азбучен ред. Facebook може да предложи колекция най-отгоре.
 # context: summary of that switch; Saved is Facebook's own list of things you saved, so use Facebook's name for it in your language if you know it
 A video you tap in Saved plays in the video player instead of Reels, where the next swipe is a suggested reel.	Видео, което докоснеш в „Запазено“, се пуска във видеоплейъра вместо в Reels, където следващото плъзгане води до предложен клип.
 # context: switch title under Reels and Watch; on, a reel opened from Facebook's Saved list goes on to the next saved video when it ends or is swiped past, instead of Facebook's suggested reels
@@ -2167,6 +2195,10 @@ Hides the For you searches Facebook suggests when you open search. Your recent s
 Hide "People you may know" in search	Скриване на „Хора, които може би познаваш“ в търсенето
 # context: summary of that switch; recent searches are the user's own past searches, and the suggestions as you type are the ones under the search box while typing
 Hides the People you may know row Facebook shows when you open search. Your recent searches and the suggestions as you type stay.	Скрива реда „Хора, които може би познаваш“, който Facebook показва, когато отвориш търсенето. Скорошните ти търсения и предложенията, докато пишеш, остават.
+# context: switch title under Search; suggested reels are the grid of short videos Facebook shows on the search screen before anything is typed
+Hide suggested reels in search	Скриване на предложените клипове в търсенето
+# context: summary of that switch; recent searches are the user's own past searches, the suggestions as you type are the ones under the search box while typing, and reels in search results are the ones found after typing a search
+Hides the reels Facebook suggests when you open search. Your recent searches, the suggestions as you type and reels in your search results stay.	Скрива клиповете, които Facebook предлага, когато отвориш търсенето. Скорошните ти търсения, предложенията, докато пишеш, и клиповете в резултатите от търсенето остават.
 # context: switch title under News feed; People you may know is the list of friend suggestions Facebook shows in its Friends tab below your friend requests, as in Hide "People you may know"
 Hide "People you may know" in the Friends tab	Скриване на „Хора, които може би познаваш“ в „Приятели“
 Hides the People you may know list in the Friends tab. Your friend requests stay.	Скрива списъка „Хора, които може би познаваш“ в раздела „Приятели“. Заявките ти за приятелство остават.
@@ -2258,24 +2290,12 @@ The saved copy of %1$s is missing. Choose the picture again.	Запазенот�
 Selected %1$s. It shows at the top of Home in place of your words and Facebook's logo.	Избрана е %1$s. Тя се показва горе в „Начало“ вместо твоите думи и логото на Facebook.
 # context: summary under Home header picture while the picked picture is copied
 Copying the picture	Копиране на картинката
-# context: toast after a picture is picked; %1$s is the picked file's name
-Selected %1$s. Restart Facebook to see it at the top of Home.	Избрана е %1$s. Рестартирай Facebook, за да я видиш.
-# context: toast when the picked file isn't a picture
-That isn't a picture Android can open. The top of Home didn't change.	Android не може да отвори тази картинка. Заглавието не е променено.
-# context: toast when the picked picture is too large; %1$d is the limit in megabytes
-That picture is over %1$d MB. The top of Home didn't change.	Картинката е над %1$d MB. Заглавието не е променено.
 # context: toast when the picture's copy can't be written
-Couldn't save a copy of that picture. Check that the phone has room, then try again.	Копие на картинката не можа да се запази. Провери дали в телефона има място и опитай пак.
-# context: toast when the picked file can't be read
-Couldn't open that file. The top of Home didn't change.	Файлът не можа да се отвори. Заглавието не е променено.
+Couldn't copy that picture. Free up space and try again.	Снимката не е копирана. Освободи място и опитай пак.
 # context: toast after Remove the header picture
-Header picture removed. Restart Facebook to see the change.	Картинката е премахната. Рестартирай Facebook, за да видиш промяната.
+Header picture removed. Restart Facebook.	Заглавната снимка е махната. Рестартирай Facebook.
 # context: toast when Remove the header picture couldn't save
 Couldn't remove the header picture. Try again.	Картинката не можа да се премахне. Опитай пак.
-# context: toast when the app holding the picked picture stalls
-The app holding that picture is taking too long, so Hushfacebook stopped waiting. The top of Home didn't change.	Приложението, в което е картинката, се бави твърде много, затова Hushfacebook спря да чака. Горната част на „Начало“ не се промени.
-# context: toast when a tap on Home header picture comes while the last stalled app still holds a worker
-The app holding the last picture still hasn't answered. Try again later.	Приложението с последната картинка още не е отговорило. Опитай по-късно.
 Inline feed video controls	Контроли на видеата в новините
 Adds a play/pause button to feed videos. Tap the video itself to open it full screen. Ads keep their own controls. With Tap to play on too, Facebook's own Autoplay setting stays as you set it so the button can show, and videos still wait for your tap.	Добавя бутон за пускане и пауза към видеата в новините. Докосни самото видео, за да го отвориш на цял екран. Рекламите запазват своите контроли. При включено и „Докосни за пускане“ настройката „Автоматично пускане“ на Facebook остава, както си я задал, за да може бутонът да се показва, а видеата пак чакат да ги докоснеш.
 Play feed video	Пусни видеото
@@ -2357,6 +2377,22 @@ Most liked	Най-харесвани
 Of the reels Facebook has loaded, the ones with the most reactions play first.	От клиповете, които Facebook е заредил, първи се пускат тези с най-много реакции.
 Of the reels Facebook has loaded, the newest posted play first.	От заредените клипове първо се пускат най-новите.
 Reels order will be set to %1$s.	Редът на клиповете ще бъде „%1$s“.
+# context: switch title; on, groups open in the order picked in the list below it
+Default group order	Ред в групите по подразбиране
+# context: summary of that switch; yours = the order you picked in that group's own sort menu
+Groups open in the order below. A group where you've picked another order keeps yours.	Групите се отварят в реда по-долу. Група, в която си избрал друг ред, запазва твоя.
+# context: title of the list below that switch
+Group order	Ред в групите
+# context: entry of that list; Facebook's own name for this order in a group's sort menu
+Recent activity	Скорошна активност
+# context: entry of that list; Facebook's own name for this order in a group's sort menu: newest posts first
+New posts	Нови публикации
+# context: summary of the list when no order is picked
+Groups open in the order Facebook picks.	Групите се отварят в реда, който Facebook избере.
+# context: summary of the list; %1$s is one of the order names, as the group's sort menu shows it
+Groups open sorted by %1$s, where the group offers it.	Групите се отварят, подредени по „%1$s“, ако групата го предлага.
+# context: settings import preview; %1$s is one of the order names
+Group order will be set to %1$s.	Редът в групите ще бъде „%1$s“.
 Cast button on feed videos	Бутон за предаване на видеата в новините
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	Добавя бутон за предаване към видеата в новините. Той подава видеото на приложение за предаване, което имаш, например Web Video Caster, а то го праща към телевизора ти. Facebook вече няма собствено предаване.
 Cast this video	Предай това видео
@@ -2369,9 +2405,12 @@ Ahead 10 seconds	Напред с 10 секунди
 Playback speed	Скорост на възпроизвеждане
 Adds buttons to feed videos that jump back or ahead 10 seconds, like Facebook's own player has. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	Добавя към видеата в новините бутони за връщане назад или прескачане напред с 10 секунди, като тези в плейъра на Facebook. Видеата на живо и рекламите запазват своите контроли. При включено „Докосни за пускане“ трябва да е включено и „Контроли на видеата в новините“.
 Adds a button to feed videos that shows their speed. Each tap moves to the next one: 1x, 1.25x, 1.5x, 2x, then 0.5x. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	Добавя към видеата в новините бутон, който показва скоростта им. Всяко докосване минава към следващата: 1x, 1.25x, 1.5x, 2x, след това 0.5x. Видеата на живо и рекламите запазват своите контроли. При включено „Докосни за пускане“ трябва да е включено и „Контроли на видеата в новините“.
+Facebook's full screen player gets it too, at its top right. With Keep the video speed on, the speed you pick stays for the next videos.	Плейърът на Facebook на цял екран също го получава, горе вдясно. При включено „Запазване на скоростта на видеата“ избраната скорост остава за следващите видеа.
 Shows how far into a feed video you are at the left end of its seek bar, and how much is left at the right end. Needs Seek bar on feed videos on.	Показва докъде си стигнал във видеото в новините в левия край на лентата за превъртане и колко остава в десния. Изисква включено „Лента за превъртане на видеата в новините“.
 Full length on the seek bar	Пълна дължина на лентата за превъртане
+Times together on the seek bar	Времената заедно на лентата за превъртане
 Shows a feed video's full length at the right end of its seek bar, in place of the time left. Needs Times on the seek bar on.	Показва цялата дължина на видеото в новините в десния край на лентата за превъртане вместо оставащото време. Изисква включено „Време на лентата за превъртане“.
+Shows a feed video's time so far and its length together at the left end of its seek bar, like 0:03 / 2:27, in place of one at each end. Needs Times on the seek bar on.	Показва изминалото време и дължината на видеото в новините заедно в левия край на лентата за превъртане, например 0:03 / 2:27, вместо по едно във всеки край. Изисква включено „Време на лентата за превъртане“.
 Adds a button to feed videos that opens the video in Facebook's own full player, with all its controls. Live videos get it too. With Tap to play on, it needs Inline feed video controls on too.	Добавя към видеата в новините бутон, който отваря видеото в пълния плейър на Facebook с всичките му контроли. Получават го и видеата на живо. При включено „Докосни за пускане“ трябва да е включено и „Контроли на видеата в новините“.
 # context: switch title under Playback; on, the full player button sits in a feed video's bottom corner next to Facebook's speaker (mute) button
 Full player button by the speaker	Бутон за пълен плейър до бутона за звук
@@ -2447,6 +2486,7 @@ The thin line along the top of the comment box goes away.	Тънката лин�
 Show Comment when comments are off	Показване на „Коментар“ при изключени коментари
 Show the post date on reels	Показване на датата на публикуване в клиповете
 Shows when a reel or a video you open full screen was posted, under the name of who posted it. A change shows from the next reel.	Показва кога е публикуван клипът или видеото, което отваряш на цял екран, под името на публикувалия го. Промяната се вижда от следващия клип.
+Shows when a reel or a video you open full screen was posted, at the end of its caption. A change shows from the next reel.	Показва кога е публикуван клипът или видеото, което отваряш на цял екран, в края на описанието му. Промяната се вижда от следващия клип.
 Keeps the Comment button on reels whose comments are turned off, so you can still read the ones already there. A change shows from the next reel.	Запазва бутона „Коментар“ в клиповете с изключени коментари, за да можеш пак да четеш вече написаните. Промяната се вижда от следващия клип.
 # context: switch title under Reels; on, a long video in the Reels viewer (a film or a live replay) gets Facebook's Like, Comment, Share and Save buttons down its right side, which Facebook leaves off
 Side buttons on long videos	Странични бутони в дългите видеа
@@ -2566,7 +2606,7 @@ Remove %1$s	Премахни %1$s
 # context: line under the Recently watched list, next to its Undo button, after one entry was removed; %1$s is that row's title
 Removed %1$s	Премахнато: %1$s
 # context: toast when Undo can't put a removed entry back
-It wasn't put back. It was watched again since, or its time on the list is up.	Не беше върнато. Междувременно е гледано отново или времето му в списъка е изтекло.
+Couldn't put it back. It was watched again or expired.	Не се върна. Гледано е пак или е изтекло.
 # context: import preview and toast; Recently watched is the list's name
 Recently watched will keep entries until you clear them.	„Наскоро гледани“ ще пази записите, докато не ги изчистиш.
 # context: import preview and toast; Recently watched is the list's name and %1$s is 7 days or 30 days
@@ -2634,8 +2674,8 @@ Hide titles with	Скриване на заглавия с
 Only show listings in	Само обяви в
 Go	Търси
 Clear all	Изчисти всичко
-Search box not found. Type the search again.	Полето за търсене не е намерено. Въведи търсенето пак.
-The search box didn't open. Type the search again.	Полето за търсене не се отвори. Въведи търсенето пак.
+Search box not found. Type the search again.	Полето за търсене липсва. Напиши търсенето пак.
+The search box didn't open. Type the search again.	Търсенето не се отвори. Напиши го пак.
 Hide stories from Pages	Скриване на историите от страници
 Hide seen stories	Скриване на видените истории
 Shows only people's stories in the Stories tray, without the Pages you follow. Applies when Facebook next loads the tray.	Показва в лентата с истории само историите на хора, без страниците, които следваш. Важи, когато Facebook зареди лентата следващия път.
@@ -2717,13 +2757,11 @@ Friends no longer on your list	Приятели, които вече не са �
 # context: summary of that row
 People who were on your friends list one time you scrolled it to the end and weren't the next. Tap one to open their profile.	Хора, които бяха в списъка ти с приятели веднъж, когато го превъртя до края, и ги нямаше следващия път. Докосни някого, за да отвориш профила му.
 # context: toast the first time your friends list is kept; %1$d is how many friends are on it
-Hushfacebook kept a copy of your %1$d friends. Next time you scroll the list to its end, it tells you who's no longer on it.	Hushfacebook запази копие на твоите %1$d приятели. Следващия път, когато превъртиш списъка до края, ще ти каже кой вече не е в него.
+Saved a list of %1$d friends to spot who drops off.	Приятели в списъка: %1$d. Ще видиш кой напуска.
 # context: toast; %1$s is one person's name
-%1$s is no longer on your friends list.	%1$s вече не е в списъка ти с приятели.
-# context: toast; %1$s is two or three people's names separated by commas
-No longer on your friends list: %1$s.	Вече не са в списъка ти с приятели: %1$s.
+%1$s dropped off your friends list.	%1$s вече не е в списъка с приятели.
 # context: toast; %1$s is three people's names separated by commas, %2$d how many other people
-No longer on your friends list: %1$s and %2$d more.	Вече не са в списъка ти с приятели: %1$s и още %2$d.
+%1$s and %2$d more dropped off your list.	%1$s и още %2$d вече не са в списъка.
 # context: toast when tapping a person in that list doesn't open their profile
 Their profile can't open here.	Профилът не може да се отвори тук.
 # context: shown in place of a person's name when Facebook gave none
@@ -2834,12 +2872,15 @@ Like "%1$s". A change shows from the next reel.	Като „%1$s“. Промя�
 Reel post dates will show how long ago they were posted.	Датите на клиповете ще показват преди колко време са публикувани.
 Reel post dates will show the day they were posted.	Датите на клиповете ще показват деня на публикуване.
 Hide pictures on the Blocked list	Скриване на снимките в списъка с блокирани
+Count blocked accounts	Брой блокирани акаунти
+Count people as the Blocking page loads them. Scroll to the bottom for the full count.	Брои хората, докато страницата за блокиране ги зарежда. Превъртете до края за общия брой.
+Blocked accounts	Блокирани акаунти
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Блокираните от теб хора се показват без профилните си снимки на страницата „Блокиране“ в настройките на Facebook. Отвори страницата отново, ако вече е отворена.
 Hide Up next on videos	Скриване на „Следва“ във видеата
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	Маха лентата „Следва“ със следващото видео от долната част на видеото, което отвориш от новините, както и празното място, оставено за нея, така че лентата за превъртане остава най-долу. Промяната се вижда от следващото видео, което отвориш.
-Icons look soft on this screen. Repatch with the 120-480dpi bundle.	Иконите изглеждат размазани на този екран. Пачни отново с пакета 120-480dpi.
+Icons look soft. Repatch with the arm64-v8a bundle.	Иконите са размазани. Пачни пак със arm64-v8a.
 Icons look soft on this screen	Иконите изглеждат размазани на този екран
-The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has images for every screen.	Facebook, който си пачнал, няма изображения за този екран, затова някои икони са увеличени. Пачни Facebook отново от пакета (arm64-v8a) (120-480dpi) в APKMirror, който има изображения за всеки екран.
+The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the arm64-v8a bundle on APKMirror, which has images for every screen.	Facebook, който си пачнал, няма изображения за този екран, затова някои икони са увеличени. Пачни Facebook отново от пакета arm64-v8a в APKMirror, който има изображения за всеки екран.
 Let each post come back once	Всяка публикация може да се върне веднъж
 A post you scrolled past shows up one more time, and scrolling past it again hides it. Fewer posts go missing after a quick scroll.	Публикация, която си подминал при превъртане, се показва още веднъж, а като я подминеш отново, се скрива. След бързо превъртане се губят по-малко публикации.
 There's no Facebook link in what you shared.	В споделеното няма връзка към Facebook.
@@ -2892,6 +2933,10 @@ Shows a bar along the bottom of a video story that you drag to move through it. 
 With Seek bar on stories on, the bar fades a few seconds after the story starts or you last touched it. A touch or a pause brings it back.	При включено „Лента за превъртане в историите“ лентата избледнява няколко секунди след началото на историята или след последното ти докосване. Докосване или пауза я връща.
 Clean mode	Чист режим
 Clean mode button on reels	Бутон „Чист режим“ в клиповете
+# context: switch title; Not interested is the name of Facebook's own button
+Not interested button on reels	Бутон „Не ме интересува“ в клиповете
+# context: summary of that switch; Not interested and Undo are Facebook's own words
+Adds a Not interested button beside reels. It does what Facebook's own Not interested does when you hold a reel down, Undo included.	Добавя бутон „Не ме интересува“ до клиповете. Прави същото като „Не ме интересува“ на Facebook при задържане на клип, включително „Отмени“.
 Faint Clean mode button	Блед бутон „Чист режим“
 Facebook's button for leaving Clean mode shows faint, so the text in the video under it stays readable. It still works when you tap it.	Бутонът на Facebook за излизане от чистия режим е бледен, за да се чете текстът във видеото под него. Пак работи, когато го докоснеш.
 Adds a Clean mode button to the buttons down the side of a reel. Tap it to hide them, and Clean mode stays on as you swipe. Facebook's own Clean mode button brings them back.	Добавя бутон „Чист режим“ към бутоните отстрани на клипа. Докосни го, за да ги скриеш, и чистият режим остава включен, докато плъзгаш. Бутонът на Facebook за чист режим ги връща.
@@ -2958,6 +3003,10 @@ Percent of its full height the rounded tab bar keeps, from %1$s to %2$s, trimmed
 The rounded tab bar keeps %1$s percent of its height.	Заоблената лента с раздели запазва %1$s процента от височината си.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	Стъклена лента с раздели
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	Плъзгане по лентата с раздели
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	Плъзнете пръст настрани по лентата с раздели, за да минавате между разделите. Всеки раздел се отваря, щом пръстът стигне до него, а този под пръста остава отворен, когато го вдигнете. Докосването работи както преди.
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	С включена „Заоблена лента с раздели“ лентата получава светъл стъклен ръб и мека сянка, а подсветката зад раздела, в който си, се плъзга към раздела, който избереш.
 # context: title of a row under About that picks how long a dot marks settings an update added
@@ -3008,7 +3057,7 @@ While the search box holds words, comments without them are hidden. Clearing the
 Queue reel saves	Опашка за запазване на клипове
 Each reel you tap Download on joins a queue that saves one reel at a time in the background. Pause or cancel it from its notification or from Downloads here. A reel already in the queue is skipped, and one that fails gets one more try. The queue lasts until Facebook closes. Hold Download to save that reel and the ones after it, 10 to 150 at a time.	Всеки клип, на който докоснеш „Изтегляне“, влиза в опашка, която запазва по един клип наведнъж на заден план. Спри я на пауза или я отмени от известието ѝ или от „Изтегляния“ тук. Клип, който вече е в опашката, се пропуска, а неуспешният получава още един опит. Опашката трае, докато Facebook се затвори. Задръж „Изтегляне“, за да запазиш този клип и следващите след него, от 10 до 150 наведнъж.
 Added to the reel queue	Добавено в опашката за клипове
-Added to the reel queue. To pause or cancel it, open Downloads in Hushfacebook settings.	Добавено в опашката за клипове. За да я спреш на пауза или отмениш, отвори „Изтегляния“ в настройките на Hushfacebook.
+Added to the reel queue. See Hushfacebook Downloads.	Добавено в опашката. Виж Изтегляния.
 Already in the reel queue	Вече е в опашката за клипове
 That reel is already saved	Клипът вече е запазен
 The reel queue is full. Try again when it's shorter.	Опашката за клипове е пълна. Опитай пак, когато намалее.
@@ -3020,7 +3069,7 @@ Reel queue canceled	Опашката за клипове е отменена
 Cancel the reel queue	Отмени опашката за клипове
 Save this reel and the ones after it	Запази този клип и следващите
 %1$d reels	%1$d клипа
-Going through %1$d reels for the reel queue. Hold Download again or cancel the queue to stop.	Преглеждат се %1$d клипа за опашката. Задръж „Изтегляне“ пак или отмени опашката, за да спреш.
+Queuing %1$d reels. Hold Download again to stop.	В опашката: %1$d. Задръж Изтегляне, за да спреш.
 Put %1$d reels in the reel queue	Добави %1$d клипа в опашката
 No more reels came. %1$d went in the reel queue.	Няма повече клипове. %1$d отидоха в опашката.
 Stopped going through reels	Преминаването през клиповете спря
@@ -3037,7 +3086,7 @@ A story you scrolled past in the Stories tray leaves it the next time you open F
 # context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
 Gray out watched stories	Посивяване на гледаните истории
 # context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
-Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	Историите, които вече сте гледали, се показват избледнели и сиви в реда с истории в „Начало“, за да се открояват новите. Работи и с Анонимно гледане на истории. Важи, когато „Начало“ зареди историите следващия път.
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too, and then the ring on a profile picture or in search also turns gray once you've watched all of that person's or Page's stories. The stories row changes the next time Home loads its stories.	Историите, които вече сте гледали, се показват избледнели и сиви в реда с истории в „Начало“, за да се открояват новите. Работи и с Анонимно гледане на истории, като тогава и кръгът около профилна снимка или в търсенето посивява, след като сте гледали всички истории на този човек или страница. Редът с истории се променя, когато „Начало“ зареди историите следващия път.
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	Използвай логото на Hushfacebook
 # context: summary under Use the Hushfacebook logo
@@ -3073,7 +3122,17 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: row title in News feed settings: the rows of a post's 3-dot menu the user picks to hide
 3-dot menu items to hide	Елементи от менюто с три точки за скриване
 # context: title of that row's list of checkboxes
-Hide from the 3-dot menus of posts and reels	Скриване от менютата с три точки на публикации и клипове
+Hide from the 3-dot menus of posts, reels and stories	Скриване от менютата с три точки на публикации, клипове и истории
+Stories: %1$s	Истории: %1$s
+# context: entry of the 3-dot menu items to hide list: a button Facebook shows when a reel is held down; %1$s is the button's name
+Long press: %1$s	Дълго натискане: %1$s
+# context: name of a button Facebook shows when a reel is held down: hides the reel
+Hide	Скриване
+# context: name of a button Facebook shows when a reel is held down: its sound setting
+Reels sound	Звук на клиповете
+Mute	Заглушаване
+Save photo or video	Запази снимката или видеото
+Create a story	Създай история
 # context: import preview and toast, no 3-dot menu row will be in that list after the import
 Your list of 3-dot menu items to hide will be empty.	Списъкът за скриване от менюто с три точки ще е празен.
 # context: import preview and toast, one 3-dot menu row will be in that list after the import
@@ -3099,14 +3158,14 @@ Reset settings	Нулирай настройките
 Turns every switch and choice that Export settings saves back to how a new install has them. Pause, Debug logging and the update check stay as they are.	Връща всеки превключвател и избор, който „Експортиране на настройките“ запазва, към стойностите при нова инсталация. „Пауза“, „Подробен дневник“ и проверката за обновления остават както са.
 Undo the reset	Отмени нулирането
 Brings back the switches and choices you had before the last reset.	Връща превключвателите и изборите, които имаше преди последното нулиране.
-Couldn't reset the settings. Nothing was changed.	Настройките не можаха да се нулират. Нищо не е променено.
+Couldn't reset the settings. Nothing was changed.	Нулирането не стана. Нищо не е променено.
 Your settings already match a new install.	Настройките ти вече съвпадат с нова инсталация.
 Resetting settings	Нулиране на настройките
-Settings reset. Undo the reset puts yours back.	Настройките са нулирани. „Отмени нулирането“ връща твоите.
+Settings reset. Undo the reset puts yours back.	Нулирано. „Отмени нулирането“ връща твоите.
 Couldn't undo the reset. Nothing was changed.	Нулирането не можа да се отмени. Нищо не е променено.
 Putting your settings back	Връщане на настройките ти
-Your settings are back the way they were before the reset.	Настройките ти са такива, каквито бяха преди нулирането.
-Couldn't finish, and couldn't put back the settings you had. Check the switches on this screen.	Действието не можа да завърши, а предишните ти настройки не можаха да се върнат. Провери превключвателите на този екран.
+Your settings are back as before the reset.	Настройките са като преди нулирането.
+Couldn't finish or undo. Check your switches.	Не завърши и не се отмени. Провери превключвателите.
 Show every reaction on comments	Показване на всяка реакция в коментарите
 Where Facebook shows only a comment's top reaction next to its count, keeps Like, Reply and every reaction instead. A change shows on the comments drawn after it.	Там, където Facebook показва само основната реакция на коментар до броя им, запазва вместо това „Харесвам“, „Отговор“ и всички реакции. Промяната се вижда в коментарите, показани след нея.
 Move seen stories to the end	Преместване на видените истории накрая
@@ -3122,7 +3181,7 @@ React to this story?	Да реагираш ли на историята?
 # context: In-app proxy, an HTTP proxy address (host:port) Facebook's connections go through
 In-app proxy	Прокси в приложението
 The address and port of an HTTP proxy for Facebook's connections, like %1$s. The local proxy port of a VLESS or V2Ray app such as v2rayNG works here. Leave it blank to connect the way your phone does.	Адресът и портът на HTTP прокси за връзките на Facebook, например %1$s. Тук става и локалният прокси порт на приложение за VLESS или V2Ray, например v2rayNG. Остави празно, за да се свързва така, както се свързва телефонът ти.
-Type an HTTP proxy's address and port, like %1$s.	Въведи адреса и порта на HTTP прокси, например %1$s.
+Type a proxy as host:port, like %1$s.	Прокси: напиши хост:порт, напр. %1$s.
 Facebook connects the way your phone does. Type a proxy's address and port to send its connections through it.	Facebook се свързва така, както се свързва телефонът ти. Въведи адреса и порта на прокси, за да минават връзките му през него.
 Facebook's connections go through the proxy at %1$s.	Връзките на Facebook минават през проксито на %1$s.
 # context: switch title on the Downloads page; on, a tap on a download button asks first
@@ -3145,27 +3204,23 @@ Selected %1$s. Emoji changes apply after restarting Facebook.	Избран е %1
 # context: under Emoji font file while the switch is off; %1$s is the file's name
 Selected %1$s. Use the phone's emoji is off. Turn it on and restart Facebook to use this file.	Избран е %1$s. „Използване на емоджитата на телефона“ е изключено. Включи го и рестартирай Facebook, за да използваш този файл.
 # context: toast after an emoji font is picked; %1$s is the file's name
-Selected %1$s. Restart Facebook to apply the emoji change.	Избран е %1$s. Рестартирай Facebook за новите емоджи.
+%1$s selected. Restart Facebook.	%1$s избран. Рестартирай Facebook.
 # context: toast after an emoji font is picked while the switch is off; %1$s is the file's name
-Selected %1$s. Turn on Use the phone's emoji and restart Facebook to use it.	Избран е %1$s. Включи „Използване на емоджитата на телефона“ и рестартирай Facebook, за да го използваш.
+Selected. Turn on Use the phone's emoji, then restart.	Избрано. Включи „Използване на емоджитата на телефона“.
 # context: under Emoji font file while the picked file is copied
 Copying the emoji font file	Копиране на файла с шрифт за емоджи
 # context: toast when the file picked as an emoji font isn't a font
-That isn't a .ttf or .otf font file. Your emoji didn't change.	Това не е шрифт .ttf или .otf. Емоджитата ти не са променени.
+That isn't a .ttf or .otf font. Nothing was changed.	Не е шрифт .ttf или .otf. Нищо не е променено.
 # context: toast when the emoji font is too large; %1$d is a number of megabytes
-That font file is over %1$d MB. Your emoji didn't change.	Файлът с шрифт е над %1$d MB. Емоджитата ти не са променени.
+That font is over %1$d MB. Nothing was changed.	Шрифтът е над %1$d МБ. Нищо не е променено.
 # context: toast when Android can't load the picked emoji font
-Android couldn't use that font file. Your emoji didn't change.	Android не можа да използва този шрифт. Емоджитата ти не са променени.
+Android can't use that font. Nothing was changed.	Android не може да ползва шрифта. Нищо не е променено.
 # context: toast when the font picked as an emoji font is a text font
-That font has no emoji in it. Your emoji didn't change.	В този шрифт няма емоджи. Емоджитата ти не са променени.
-# context: toast when the picked emoji font can't be read
-Couldn't open that file. Your emoji didn't change.	Файлът не можа да се отвори. Емоджитата ти не са променени.
+That font has no emoji. Nothing was changed.	Шрифтът няма емоджи. Нищо не е променено.
 # context: toast after Remove emoji font file
-Emoji font file cleared. Restart Facebook to apply the emoji change.	Файлът с шрифт за емоджи е изчистен. Рестартирай Facebook, за да се приложи промяната.
+Emoji font cleared. Restart Facebook to apply it.	Емоджи шрифтът е махнат. Рестартирай Facebook.
 # context: toast when Remove emoji font file fails
-Couldn't go back to your phone's emoji. Try again.	Емоджитата на телефона не можаха да се върнат. Опитай пак.
-# context: toast when the app holding the emoji font doesn't answer in time
-The app holding that font file is taking too long, so Hushfacebook stopped waiting. Your emoji didn't change.	Приложението, в което е файлът с шрифта, се бави твърде много, затова Hushfacebook спря да чака. Емоджитата ти не са променени.
+Couldn't go back to your phone's emoji. Try again.	Емоджитата на телефона не се върнаха. Опитай пак.
 Never	Никога
 Back to Clean mode	Обратно в чист режим
 When the comments or a menu close	Когато коментарите или менюто се затворят
@@ -3191,7 +3246,7 @@ Copy photo	Копирай снимката
 Long press to copy feed photos	Копиране на снимки от Новини с дълго натискане
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
 With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	При включено „Запазване на всяка снимка“ дълго натискане върху снимка в Новини предлага „Копирай снимката“, което поставя снимката в клипборда, за да я поставиш в чат или друго приложение.
-# context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
+# context: names of the places ticked in the lists Where your words work and Where link posts are hidden, shown where changed settings are listed; Home, the Reels tab and Pages are Facebook's own names for them
 Your words on Home	Твоите думи в „Начало“
 Your words on the Reels tab	Твоите думи в раздела Reels
 Your words in groups	Твоите думи в групите
@@ -3200,14 +3255,29 @@ Link posts on Home	Публикации с връзки в „Начало“
 Link reels on the Reels tab	Клипове с връзки в раздела Reels
 Link posts in groups	Публикации с връзки в групите
 Link posts on profiles and Pages	Публикации с връзки в профилите и страниците
-Posts on Home, the feed Facebook opens on.	Публикациите в „Начало“, където се отваря Facebook.
-Reels on the Reels tab, going by their captions.	Клиповете в раздела Reels, според описанията им.
-Posts in a group's feed, on the Groups tab and in a member's posts in a group. Posts waiting for an admin stay.	Публикации в група, в раздела „Групи“ и в публикациите на член в група. Публикациите, които чакат преглед от администратор, остават.
-Posts on people's profiles and on Pages.	Публикациите в профилите на хората и в страниците.
-# context: the search results switches under Hide posts with words you choose and Hide link posts, which start off; search results is Facebook's own name for the page a search opens
+# context: the search results place of those two lists, which starts off; search results is Facebook's own name for the page a search opens
 Your words in search results	Твоите думи в резултатите от търсенето
 Link posts in search results	Публикации с връзки в резултатите от търсенето
-Posts in search results. Off to begin with, so what you search for still shows.	Публикации в резултатите от търсенето. Отначало е изключено, за да се показва това, което търсиш.
+# context: the same for the list Where AI posts are hidden; AI posts are the ones Facebook marked or their creator labeled as made with AI
+AI posts on Home	Публикации с ИИ в „Начало“
+AI posts in groups	Публикации с ИИ в групите
+AI posts on profiles and Pages	Публикации с ИИ в профилите и страниците
+AI posts in search results	Публикации с ИИ в резултатите от търсенето
+# context: titles of the three rows that open a list of places to tick, for the words, link posts and AI posts filters
+Where your words work	Къде важат твоите думи
+Where link posts are hidden	Къде се скриват публикациите с връзки
+Where AI posts are hidden	Къде се скриват публикациите с ИИ
+# context: places in those lists, next to News feed and Groups; the Reels tab, profiles and Pages are Facebook's own
+Reels tab	Раздел Reels
+Profiles and Pages	Профили и страници
+Search results	Резултати от търсенето
+# context: note under those lists and in the row's summary; "stay" means the posts are still shown
+Facebook seldom marks posts in search results, so most of those stay.	Facebook рядко отбелязва публикации в резултатите от търсенето, затова повечето от тях остават.
+Reels go by their captions, and posts waiting for a group admin stay.	Клиповете се преценяват по описанията им, а публикациите, които чакат администратор на група, остават.
+# context: summary of such a row with nothing ticked
+No place picked, so nothing is hidden.	Няма избрано място, затова нищо не се скрива.
+# context: summary of such a row; the placeholder is the ticked places joined as a list, such as News feed and Groups
+Hides them in: %s.	Скрива ги в: %s.
 # context: title of the list under Video quality that picks how much of a video loads before it starts and while it plays
 Video buffer	Видеобуфер
 # context: the three sizes in the Video buffer list, from the least loaded ahead to the most
@@ -3256,9 +3326,9 @@ Something went wrong	Нещо се обърка
 Mark all notifications as read	Отбележи всички известия като прочетени
 Clears every unread dot in the Notifications tab at once, like Mark all as read in the three-dot menu there, which some accounts don't have.	Изчиства наведнъж всички точки за непрочетено в раздела „Известия“, като „Маркирай всички като прочетени“ в менюто с три точки там. Тази опция липсва в някои акаунти.
 All your notifications are marked as read.	Всички известия са отбелязани като прочетени.
-Nothing was marked, since Facebook didn't say who's signed in. Open the Notifications tab once, then try again.	Нищо не беше отбелязано, защото Facebook не съобщи кой е влязъл. Отвори веднъж раздела „Известия“ и опитай пак.
-This build can't mark notifications as read.	Тази компилация не може да отбелязва известията като прочетени.
-Facebook couldn't mark your notifications as read. Try again in a moment.	Facebook не можа да отбележи известията ти като прочетени. Опитай пак след малко.
+Nothing marked. Visit Notifications and try again.	Нищо не е отбелязано. Отвори Известия и опитай пак.
+This build can't mark notifications as read.	Тази версия не отбелязва прочетени известия.
+Couldn't mark them as read. Try again in a moment.	Не се отбелязаха като прочетени. Опитай пак.
 # context: Share to Facebook chats, a switch on the Chats page and the share target it adds; the notes are short toasts
 Share to Facebook chats	Споделяне в чатовете на Facebook
 Adds Facebook chats to Android's share menu. A photo or video you share there is saved to your gallery and text is copied, then your chats open so you can pick one and send it.	Добавя чатовете на Facebook в менюто за споделяне на Android. Снимка или видео, които споделиш оттам, се запазват в галерията, а текстът се копира, след което се отварят чатовете ти, за да избереш един и да го изпратиш.
@@ -3271,6 +3341,8 @@ Copied. Pick a chat and paste it.	Копирано. Избери чат и го 
 Open your chats to pick one.	Отвори чатовете си, за да избереш.
 Post date after the caption	Дата на публикуване след описанието
 With Show the post date on reels on, puts the date at the end of the caption instead of under the name, where the song and other labels crowd it. A change shows from the next reel.	При включено „Показване на датата на публикуване в клиповете“ слага датата в края на описанието вместо под името, където е натясно с песента и другите етикети. Промяната се вижда от следващия клип.
+Pinch to hide reel buttons	Скриване на бутоните на клипа с два пръста
+Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. Pinch to zoom reels and Fill the screen with reels take priority.	Раздалечете два пръста, за да скриете бутоните и описанието на този клип. Съберете ги, за да ги върнете. „Мащабиране с два пръста в Reels“ и „Клиповете на цял екран“ са с предимство.
 Fill every reel	Всеки клип на цял екран
 With Fill the screen with reels on, every reel fills the screen, even when that cuts a lot off the edges. Made for foldables and tablets, where most reels would keep their bars.	При включено „Клиповете на цял екран“ всеки клип запълва екрана, дори когато това отрязва много от краищата. Направено за сгъваеми телефони и таблети, където повечето клипове иначе остават с празни ленти около тях.
 Chat background	Фон на чатовете
@@ -3298,7 +3370,7 @@ A tap on a post's text no longer opens its comments. The Comment button still do
 Settings language	Език на настройките
 Same as Facebook	Като във Facebook
 Show feed reels uncropped	Клиповете в новините без изрязване
-Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. Reels drawn after a change pick it up.	Клиповете в новините ти показват целия кадър в собствената си форма, вместо да се изрязват според рамката на Facebook. Промяната важи за клиповете, показани след нея.
+Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. A reel you open from the feed sits evenly between the status bar and the comment box. Reels drawn after a change pick it up. A reel or video shared into a story shows whole too, when its shape is far from the story's.	Клиповете в новините ти показват целия кадър в собствената си форма, вместо да се изрязват според рамката на Facebook. Клип, който отвориш от новините, стои равномерно между лентата за състоянието и полето за коментар. Промяната важи за клиповете, показани след нея. Клип или видео, споделено в история, също се показва цяло, когато формата му е доста различна от тази на историята.
 Remix this reel	Ремикс на този клип
 Hold the profile tab for Activity log	Задръжте раздела на профила за регистъра на дейностите
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	Задръжте раздела на профила, за да отворите регистъра на дейностите си вместо смяна на акаунта. При акаунти с раздел Меню на негово място това прави този раздел. Пак можете да сменяте акаунти от Менюто.
@@ -3463,19 +3535,15 @@ Takes the picture away from behind your Home feed, so Facebook's own background 
 # context: summary under Home feed picture when nothing is picked
 No picture chosen. Choose one to show behind your Home feed.	Няма избрана картинка. Избери една, която да се показва зад новините в „Начало“.
 # context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
-Selected %1$s. It shows behind your Home feed.	Избрана е %1$s. Показва се зад новините в „Начало“.
+%1$s now shows behind your feed.	%1$s вече е зад емисията.
 # context: toast when the file picked for Home feed picture can't be read as a picture
-That isn't a picture Android can open. The picture behind your feed didn't change.	Android не може да отвори тази картинка. Картинката зад новините не е променена.
+That picture won't open. Nothing was changed.	Снимката не се отваря. Нищо не е променено.
 # context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
-That picture is over %1$d MB. The picture behind your feed didn't change.	Картинката е над %1$d MB. Картинката зад новините не е променена.
-# context: toast when the file picked for Home feed picture can't be opened
-Couldn't open that file. The picture behind your feed didn't change.	Файлът не можа да се отвори. Картинката зад новините не е променена.
+That picture is over %1$d MB. Nothing was changed.	Снимката е над %1$d МБ. Нищо не е променено.
 # context: toast after Remove the feed picture
 Feed picture removed.	Картинката зад новините е премахната.
 # context: toast when Remove the feed picture couldn't save
-Couldn't remove the feed picture. Try again.	Картинката зад новините не можа да се премахне. Опитай пак.
-# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
-The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	Приложението, в което е картинката, се бави твърде много, затова Hushfacebook спря да чака. Картинката зад новините не е променена.
+Couldn't remove the feed picture. Try again.	Снимката зад емисията не е махната. Опитай пак.
 # context: settings home: short line under the Chats and Messenger section saying what's in it
 Messenger and a cleaner Chats list	Messenger и по-чист списък с чатове
 # context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
@@ -3514,6 +3582,8 @@ About your account	За твоя акаунт
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook не позволява променени версии на приложението си. Досега не сме виждали сигнали за блокирани акаунти във Facebook заради тези пачове. Превключвателите с червен ! променят какво приложението казва на Meta, така че Meta може да види, когато са включени. Остави ги изключени, ако предпочиташ това да остане лично.
 # context: button that closes the notice under the settings header for good
 Got it	Разбрах
+Show About your account	Покажи „За твоя акаунт“
+Puts the card about what Meta can see back at the top of this page.	Връща картата за това какво вижда Meta в горната част на тази страница.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta може да види това.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections
@@ -3572,8 +3642,8 @@ Takes the "Show your support" label off reels and Watch videos, under the captio
 Setting name copied	Името на настройката е копирано
 # context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
 View-only comments	Коментари само за четене
-# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
-Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	Коментарите са само за четене. „Харесвам“, „Отговор“ и палецът надолу изчезват от реда под всеки коментар, полето за коментар изчезва, а при задържане на коментар вече не се предлагат реакции и „Отговор“. „Копиране“ и „Споделяне“ остават.
+# context: summary of that switch; Like, Reply and Copy are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy stays.	Коментарите са само за четене. „Харесвам“, „Отговор“ и палецът надолу изчезват от реда под всеки коментар, полето за коментар изчезва, а при задържане на коментар вече не се предлагат реакции и „Отговор“. „Копиране“ остава.
 # context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
 App icon in recent apps	Иконата на приложението в последните приложения
 # context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
@@ -3629,12 +3699,24 @@ Hides listings you can only have shipped, the ones with "Ships for" under the pr
 Hide eBay listings in Marketplace	Скриване на обявите от eBay в Marketplace
 # context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
 Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Скрива обявите, които Facebook взема от eBay, от емисията и резултатите от търсенето в Marketplace. Обявите, публикувани от хора във Facebook, остават.
+# context: a switch under Marketplace; made-up prices are numbers like $1 or $1,234 that sellers type when they do not want to say the price
+Hide made-up prices in Marketplace	Скриване на измислените цени в Marketplace
+# context: summary of Hide made-up prices in Marketplace; the numbers are examples, keep the digits
+Hides listings priced at numbers sellers put in when they won't say the price, like $1, $123, $1,234 or $1,111, from Marketplace's feed and search results. Free listings stay.	Скрива от емисията и резултатите от търсене в Marketplace обявите с числа, които продавачите слагат, когато не искат да кажат цената, например $1, $123, $1234 или $1111. Безплатните обяви остават.
+# context: a switch under Marketplace; it hides listings whose price is Free
+Hide free listings in Marketplace	Скриване на безплатните обяви в Marketplace
+# context: summary of Hide free listings in Marketplace; Free stuff is Facebook's own shortcut in Marketplace, described here in words since Facebook's own wording per language isn't known; the top price is the highest price in the search filter
+Hides listings marked Free from Marketplace's feed and search results. They still show when you open Free stuff, search for something free or set the top price to zero.	Скрива безплатните обяви от емисията и резултатите от търсене в Marketplace. Те пак се показват, когато отвориш страницата с безплатни неща, търсиш нещо безплатно или зададеш най-висока цена нула.
+# context: a switch under Marketplace; your words are the ones in the Words to hide list
+Hide listings with your words	Скриване на обявите с твоите думи
+# context: summary of Hide listings with your words; Words to hide, News feed and Words that keep a post are named as the settings name them
+Hides listings whose title has a word from your Words to hide list in News feed. Words that keep a post keep a listing too.	Скрива обявите, в чието заглавие има дума от списъка ти „Думи за скриване“ в Новини. Думите, които запазват публикацията, запазват и обявата.
 # context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
 Hide the Discover button in Groups	Скриване на бутона „Откриване“ в „Групи“
 # context: summary under the Hide the Discover button in Groups switch
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	Премахва „Откриване“ от бутоните в горната част на раздела „Групи“. Ако разделът се отваряше на „Откриване“, ще се отваря на първия останал бутон.
 # context: toast as Save all photos starts on an album Facebook sent only part of
-Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	Запазват се %1$d снимки. Facebook не зареди другите %2$d с публикацията, затова отвори албума, за да ги запазиш.
+Saving %1$d photos. Open the album for the other %2$d.	Запазват се %1$d снимки. Другите %2$d са в албума.
 # context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
 Hold a video story for 2x	Задържане на видеоистория за 2x
 # context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
@@ -3665,6 +3747,8 @@ Black, or your Background color, in dark mode. Turn it off for Facebook's own da
 3-dot menu order for reels	Ред на менюто с три точки за клипове
 # context: summary of a 3-dot menu order row with nothing picked (#705)
 As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Както е във Facebook. Докосни, за да избереш елементите, които да са най-отгоре, в реда, който искаш.
+# context: added to the summary of the reel menu's 3-dot menu order row
+The buttons you get when you hold down a reel follow this order too.	Бутоните, които се показват при задържане на клип, също следват този ред.
 # context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
 On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	Най-отгоре, в този ред: %1$s. Всеки елемент се мести в своята част от менюто, а останалите запазват реда на Facebook.
 # context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
@@ -3675,3 +3759,196 @@ Download, Save photo, Search photo and Open in another app	Изтегляне, �
 Your 3-dot menus will keep Facebook's order.	Менютата с три точки ще запазят реда на Facebook.
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	Менютата с три точки ще сложат избраните от теб елементи най-отгоре.
+Hide photo posts in Reels	Скриване на публикации със снимки в Reels
+The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	Разделът Reels пропуска публикациите със статични снимки, които Facebook вмъква между видеоклиповете, като се започне от следващата партида, която Facebook зарежда. Изключено по подразбиране.
+Upload photos in HD	Качване на снимките в HD
+Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Снимките, които публикувате в емисията си, се качват чрез HD качването на самия Facebook, до 6144 пиксела по дългата страна вместо 2048. Важи за следващата снимка, която публикувате.
+Appear offline	Показване като офлайн
+Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Приятелите ви не ви виждат като активни, докато използвате Facebook, а вие продължавате да виждате кой е активен. Влиза в сила следващия път, когато Facebook отиде във фонов режим или се върне.
+Show them	Покажи ги
+Turn them all off	Изключи всички
+None of them are on.	Нито един не е включен.
+Switches Meta can see are off.	Превключвателите, които Meta вижда, са изключени.
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	Хора, страници и сайтове в групите
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	Скрива и публикации в емисията на група и в раздела „Групи“ от хора, страници или сайтове от списъка ти, включително споделяния. Група от списъка изчезва от раздела „Групи“, но все още показва своите публикации, когато я отвориш.
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	Скриване на споделяния в групи от страници, които не следваш
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	В емисията на група и в раздела „Групи“ скрива публикация, която споделя публикация на страница, която не следваш. Споделянията на страници, които следваш, остават, както и тези, чиято страница не може да се определи. Изключено по подразбиране, понеже още не е изпробвано с истински новини.
+# context: switch title under Hide posts with words you choose: also match words written inside photos (#715)
+Your words in pictures	Твоите думи в снимките
+# context: that switch's summary (#715)
+Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	Проверява думите ти и в надписите в снимките, както ги изписват собствените описания на Facebook, така че текстът на реклама със снимка също се брои. Чете само това, което Facebook вече е изпратил, и нищо не напуска телефона. Изключено по подразбиране, понеже още не е изпробвано с истински новини.
+# context: switch title under News feed: holding text Facebook does nothing with (a profile's intro) opens it to select and copy (#715)
+Select text Facebook doesn't copy	Избиране на текст, който Facebook не копира
+# context: that switch's summary; it names the switch Select part of a post's text by its title (#715)
+Holding text that Facebook does nothing with, like a profile's intro, opens it in a box where you can select and copy part of it, the way Select part of a post's text does. A hold Facebook uses for something stays Facebook's. Off by default, since it hasn't been tried on a real phone yet.	Задържането върху текст, с който Facebook не прави нищо, като представянето в профил, го отваря в поле, където можеш да избереш и копираш част от него, както прави „Избиране на част от текста на публикация“. Задържане, което Facebook използва за нещо, остава за Facebook. Изключено по подразбиране, понеже още не е изпробвано на истински телефон.
+Hide the Reels title in the feed	Скриване на заглавието Reels в новините
+Takes the word Reels and its icon off the top of a row of reels in your feed. The three-dot menu stays. Hide the Reels title covers the Reels tab. A change shows on the rows drawn after it.	Маха думата Reels и иконата ѝ от горната част на ред с Reels в новините ти. Менюто с три точки остава. „Скриване на заглавието Reels“ се грижи за раздела Reels. Промяната се вижда в редовете, показани след нея.
+# context: switch title under Search; puts the groups with the most members first in search results (#683)
+Biggest groups first	Първо най-големите групи
+# context: summary of the Biggest groups first switch under Search (#683)
+Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	Резултатите от търсенето показват първо групите с най-много членове, като подреждат заредените досега резултати партида по партида, както ги изпраща Facebook. Група, която не показва броя на членовете си, остава на мястото си.
+# context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
+Search tab	Раздел Търсене
+# context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
+Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Добавя собствения раздел Търсене на Facebook в лентата с раздели, преди последния раздел, и премахва бутона за търсене от горната лента. Някои профили вече получават този раздел от Facebook. Рестартирай Facebook, за да видиш промяната.
+# context: switch title under Tabs and navigation > Tab bar; puts back the older tab bar with Home first and a Menu tab (#724)
+Classic Home and Menu tabs	Класически раздели Начало и Меню
+# context: summary of the Classic Home and Menu tabs switch under Tabs and navigation > Tab bar; Home, Reels, Feed and Menu are Facebook's tab names (#724)
+For accounts Facebook moved to Reels first with a Feed tab and the profile where Menu was. Home goes back first with its house, Reels second, and Menu back in the tab bar, with the Facebook logo in the top bar again. Your profile stays a tap away in Menu. Restart Facebook to see the change.	За профили, които Facebook премести на Reels най-отпред с раздел Емисия и профила на мястото на Меню. Начало се връща първо с иконата на къщичка, Reels е второ, а Меню се връща в лентата с раздели, заедно с логото на Facebook в горната лента. Профилът ти остава на едно докосване в Меню. Рестартирай Facebook, за да видиш промяната.
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	Отваряй „Виж още“ в менюто
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	Менюто на Facebook показва всички плочки, все едно си докоснал „Виж още“, и редът „Виж още“ изчезва.
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	Плочки в менюто преди „Виж още“
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	Колко плочки показва менюто на Facebook преди „Виж още“, от %1$s до %2$s. Остави празно за толкова, колкото избере Facebook. Превключвателят за отваряне на „Виж още“ ги показва всичките.
+# context: summary of that row while it's blank
+As many as Facebook picks.	Колкото избере Facebook.
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	Плочки преди „Виж още“: %1$s.
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	Ред на плочките в менюто
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	Както е във Facebook. Докосни, за да избереш кои плочки да са първи и в какъв ред.
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	Първи, в този ред: %1$s. Останалите плочки запазват реда на Facebook.
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	Докосни плочка, за да я сложиш първа. Докосни я пак, за да я преместиш нагоре.
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	Плочките в менюто ще запазят реда на Facebook.
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	Менюто ще сложи избраните от теб плочки първи.
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	„Блокирай“ в менюто на публикацията
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	Менюто на публикацията получава „Блокирай“ и името на човека, който я е публикувал. Едно докосване отваря собствения екран за блокиране на Facebook за този човек.
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	Блокирай %1$s
+# context: label of a switch on the Reels and Watch page, under Hold a reel for 2x; pulling down while a reel is held, then lifting, keeps it at double speed
+Pull down to lock a reel at 2x	Плъзни надолу, за да заключиш клипа на 2x
+# context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
+With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	При включено „Задържане на клип за 2x“ плъзни надолу, докато задържаш клип, и пусни, за да остане на 2x. Докосни клипа, за да се върнеш. Преминаването към друг клип също връща скоростта.
+# context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
+Delete your posts in bulk	Масово изтриване на твоите публикации
+# context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Пази списък с твоите публикации, които собственият ти профил показва, докато превърташ, за да избереш някои и да ги изтриеш. Нищо не се изтрива, докато не докоснеш „Изтрий“ под списъка.
+# context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
+Deletes a day	Изтривания на ден
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	Публикациите и прегледите на коментари имат общ дневен лимит от %1$s до %2$s. Оставете празно за %3$s.
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	До %1$s на ден през 3 секунди. След грешка най-много 25 на ден през 5 секунди.
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	Вашите коментари
+Review archived stories	Преглед на архивираните истории
+Open each archived story's menu to add it here. Confirm each deletion in Facebook.	Отвори менюто на всяка архивирана история, за да я добавиш тук. Потвърди всяко изтриване във Facebook.
+Story archive	Архив с истории
+Review next	Прегледай следващия
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	Натиснете и задръжте свой коментар. Ако Facebook предлага „Изтриване“, ще го видите тук. Потвърдете всяко изтриване във Facebook.
+Couldn't open the story archive.	Архивът с истории не се отвори.
+Daily limit reached.	Достигнахте дневния лимит.
+# context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
+Your posts to delete	Твоите публикации за изтриване
+# context: summary of the Your posts to delete row (#635)
+Pick posts of yours by kind and date, read the list, then delete them.	Избери публикациите си по вид и дата, прегледай списъка, после ги изтрий.
+# context: check box over the Your posts to delete list; shows your own posts (#635)
+Posts	Публикации
+# context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
+Shared posts	Споделени публикации
+# context: kind shown on one row of the Your posts to delete list, before its date (#635)
+Post	Публикация
+# context: kind shown on one row of the Your posts to delete list, before its date: a post where you shared someone else's post (#635)
+Shared post	Споделена публикация
+# context: label before the start date button over the Your posts to delete list (#635)
+From	От
+# context: label before the end date button over the Your posts to delete list (#635)
+To	До
+# context: a date button when no date is picked, and the date picker's button that clears the date (#635)
+Any date	Всяка дата
+# context: check box that ticks every post the Your posts to delete list shows (#635)
+Select all	Избери всички
+# context: button under the Your posts to delete list; deletes the %1$d ticked posts (#635)
+Delete %1$d	Изтрий %1$d
+# context: button under the Your posts to delete list that stops a delete part way (#635)
+Stop	Спри
+# context: line over the Your posts to delete list; %1$d is how many of your posts it holds (#635)
+%1$d found. Scroll your own profile to find more.	Намерени: %1$d. Превърти собствения си профил, за да намериш още.
+# context: line over the Your posts to delete list when this patched Facebook has no delete for the list to use (#635)
+This build can't delete posts from here.	Тази версия не може да изтрива публикации оттук.
+# context: line under the Your posts to delete list; how many posts are ticked (#635)
+%1$d selected	Избрани: %1$d
+# context: line under the Your posts to delete list while posts are being deleted; %1$d deleted so far, %2$d picked, %3$d that Facebook didn't delete (#635)
+Deleted %1$d of %2$d, %3$d failed	Изтрити %1$d от %2$d, неуспешни: %3$d
+# context: toast when a delete run finishes; keep it to two short lines (#635)
+Posts deleted: %1$d	Изтрити публикации: %1$d
+# context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
+Stopped. Posts deleted: %1$d	Спряно. Изтрити публикации: %1$d
+# context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
+Daily limit reached. Posts deleted: %1$d	Дневният лимит е достигнат. Изтрити: %1$d
+# context: shown when the Your posts to delete list is empty; Delete your posts in bulk is the switch above, use its translated name (#635)
+Nothing yet. With Delete your posts in bulk on, scroll your own profile, and each post of yours it shows joins this list.	Още няма нищо. При включено „Масово изтриване на твоите публикации“ превърти собствения си профил и всяка твоя публикация, която покаже, влиза в този списък.
+# context: first line of a row on the Your posts to delete list, for a post that has no text (#635)
+A post with no words	Публикация без текст
+# context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
+A shared post with no words	Споделена публикация без текст
+Saving the %1$d photos Facebook sent with the post.	Запазват се %1$d снимки, дошли с публикацията.
+# context: toast when Download under a big album's post starts fetching the photos Facebook didn't send with the post and saving them all, with how many it will save (#702)
+Saving %1$d photos...	Запазват се %1$d снимки...
+# context: toast when an album's saves end, with how many photos were actually saved (#702)
+Photos saved: %1$d.	Запазени снимки: %1$d.
+Photos saved: %1$d of %2$d.	Запазени снимки: %1$d от %2$d.
+# context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
+Picture: %1$s, %2$s, then %3$s	Изображение: %1$s, %2$s, след това %3$s
+Story priorities	Приоритет на историите
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	Избери хора или страници от лентата с истории. При следващото зареждане по-малките числа са първи.
+Open Home to load some stories, then come back here.	Отвори началната страница, за да заредиш истории, и се върни тук.
+No priority	Без приоритет
+If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	Ако някой ви е изпратил готов APK, приложете промените във Facebook сами с Morphe Manager, преди да влезете.
+Fewest views	Минимум гледания
+Fewest comments	Минимум коментари
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Скрий в раздела Reels клиповете под този праг. Въведи число от 1 до %1$s или остави празно, за да изключиш филтъра. Клиповете без данни за броя остават видими.
+Minimum view count of %1$s.	Поне %1$s гледания.
+Minimum comment count of %1$s.	Поне %1$s коментара.
+Reel buttons in a row	Бутони на Reels в редица
+Reel buttons in the accent color	Бутони на Reels в акцентния цвят
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	Мести бутоните отстрани в редица над описанието. Ако няма място, остават отстрани.
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	Оцветява бутоните и броячите с акцентния цвят както в редица, така и отстрани.
+Review sent requests	Преглед на изпратените покани
+On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.	В „Изпратени покани“ избери кои покани за приятелство да отмениш. Facebook получава по една отмяна на всеки 3 секунди, до 50 на ден.
+Cancel selected	Отмяна на избраните
+Daily cancellation limit reached.	Достигнат е дневният лимит за отмяна.
+The list changed. Review sent requests again.	Промяна в списъка. Провери поканите.
+Keep story order	Запази реда на историите
+New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Новите истории се добавят накрая, докато не дръпнеш надолу за обновяване на началната страница или не рестартираш Facebook. Приоритетите ти за истории продължават да важат.
+Local profile badge	Локална значка в профила
+Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	Следващия път, когато отвориш профила си, ще видиш синя отметка до името си. Само ти я виждаш на този телефон. Тя не потвърждава профила ти.
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	Пряк път към историите
+Stories isn't available in this build.	Историите липсват в тази версия.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	Добавя „Истории“, страница само с истории, в менюто, което се отваря при задържане на иконата на Facebook, ако има място, и ред „Истории“ в „Настройки и поверителност“. Съществуващите преки пътища остават.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Добавя „Истории“, страница само с истории, в менюто, което се отваря при задържане на иконата на Facebook, ако има място. Съществуващите преки пътища остават.
+Facebook opens on a page with only stories. Back goes to Home.	Facebook се отваря на страница само с истории. Бутонът за назад води към „Начало“.
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	Запази мястото ми в реда с истории
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	Редът с истории в „Начало“ остава там, където си го оставил, когато затвориш история. Докосването на „Начало“ или дърпането надолу за обновяване пак те връща в началото му.
+# context: switch title; Facebook covers some photos and videos with a "Sensitive content" warning and a button, and this shows them without it
+Skip sensitive content covers	Пропускане на екраните за деликатно съдържание
+# context: summary of that switch
+Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	Снимките и видеата, които Facebook крие зад предупреждение, се показват веднага, без да докосваш нищо. Видеата може да тръгнат сами. Постовете с възрастова граница или проверка на фактите остават закрити.
+# context: title of a row under Marketplace, and of the list it opens; the list holds people and shops whose listings are hidden
+Sellers to hide	Продавачи за скриване
+# context: summary of Sellers to hide while no seller is picked; them is the seller of that listing
+Open someone's listing in Marketplace, then pick them here to keep their listings out of the feed and search results.	Отвори обява на някого в Marketplace, после го избери тук, за да не виждаш обявите му в емисията и резултатите от търсене.
+# context: short message when Sellers to hide is tapped before any listing was opened; keep it under two short lines
+Open a listing in Marketplace first.	Първо отвори обява в Marketplace.
+# context: in the check before a settings file is imported; names the list Sellers to hide
+Your list of Marketplace sellers to hide will be empty.	Списъкът с продавачи за скриване в Marketplace ще е празен.
+# context: in the check before a settings file is imported; %1$d is always 1
+Your list of Marketplace sellers to hide will hold %1$d seller.	В списъка с продавачи за скриване в Marketplace ще има %1$d продавач.
+# context: in the check before a settings file is imported; %1$d is a number
+Your list of Marketplace sellers to hide will hold %1$d sellers.	В списъка с продавачи за скриване в Marketplace ще има %1$d продавачи.

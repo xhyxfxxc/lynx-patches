@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.comments.options
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -37,7 +38,6 @@ import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.namedRegisters
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -356,6 +356,9 @@ internal const val GRAPHQL_COMMENT = "Lcom/facebook/graphql/model/GraphQLComment
  * pager first thing in its render, which Facebook runs as the pager is laid out near the screen.
  * While the switch is on it runs the pager's loader once per page, the way a tap would, so the rest
  * of a thread follows as it's scrolled, a page at a time and only as far as the reader goes.
+ * Replies the server sends along with their comment are drawn as an open thread with no pager, only
+ * the View more replies row, and sponsored posts have a comment section of their own. Both are in
+ * [adsReplyThreads]'s file (#740).
  *
  * Show hidden comments (#678) adds no bytecode: the View hidden comments row, and View more hidden
  * comments after it, are the same pager with its loader's `$isFoldedPager` capture true (588
@@ -418,7 +421,8 @@ internal const val GRAPHQL_COMMENT = "Lcom/facebook/graphql/model/GraphQLComment
  *
  * Hide who is typing in comments (#170), Hide the new comments pop-up (#185) and Show every reaction
  * on comments (#241) are nameless patches this one carries, [incomingCommentTypingPatch],
- * [newCommentsPillPatch] and [commentReactionRowPatch].
+ * [newCommentsPillPatch] and [commentReactionRowPatch]. Block in a post's menu (#714) is another,
+ * [postBlockPatch].
  *
  * In the default selection with every switch off, so nothing changes until one is turned on.
  */
@@ -428,15 +432,15 @@ val commentSheetOptionsPatch = patch(
     name = "Comment sheet options",
     description = "Small fixes for comments. Stop a long press on Like from opening reactions, or only a hold whose " +
         "finger stopped the scrolling feed, hide the GIF and " +
-        "sticker buttons, have the sticker button open plain emoji, keep stickers out of the comment box, show every reply without tapping View replies, load a whole reply thread as you " +
-        "scroll, load the comments Facebook hides behind View hidden comments, close an open reply thread with a Hide replies button, open more replies with a tap anywhere on their row, hide the comments under feed posts, hide the thumbs-down on comments or turn it into a Block button, put Block on reaction lists, hide Like on comments, hide Reply on comments, make comments read only with Like, Reply and the comment box gone in one switch, hide badges like Top fan on comments, hide Related groups under group posts, hide comments with shop links or your words, show only the comments a search matches, hide who is typing and the new comments pop-up, keep every reaction beside a comment's count, hide the emoji row over the comment box, keep the keyboard closed when comments open, stop a tap on a post's text from opening its comments, hide the reactions, Reply, Copy, Report, Hide comment, Share and View edit history a held comment offers, hide the line over the comment box, hide the comment box under full-screen videos, and hide the comment box and reactions along the bottom of live videos. Starts off. Turn on the parts you want in " +
+        "sticker buttons, have the sticker button open plain emoji, keep stickers out of the comment box, show every reply without tapping View replies, open a public post's comment on Facebook's website when View replies comes up empty, load a whole reply thread as you " +
+        "scroll, load the comments Facebook hides behind View hidden comments, close an open reply thread with a Hide replies button, open more replies with a tap anywhere on their row, hide the comments under feed posts, hide the thumbs-down on comments or turn it into a Block button, put Block on reaction lists and in a post's menu, hide Like on comments, hide Reply on comments, make comments read only with Like, Reply and the comment box gone in one switch, hide badges like Top fan on comments, hide Related groups under group posts, hide comments with shop links or your words, show only the comments a search matches, hide who is typing and the new comments pop-up, keep every reaction beside a comment's count, hide the emoji row over the comment box, keep the keyboard closed when comments open, stop a tap on a post's text from opening its comments, hide the reactions, Reply, Copy, Report, Hide comment, Share and View edit history a held comment offers, hide the line over the comment box, hide the comment box under full-screen videos, and hide the comment box and reactions along the bottom of live videos. Starts off. Turn on the parts you want in " +
         "Hushfacebook settings > Comments and writing.",
 ) {
     category("Comments")
-    dependsOn(settingsPatch, facebookExtensionPatch, incomingCommentTypingPatch, newCommentsPillPatch, commentBlockPatch, reactorBlockPatch, commentReactionRowPatch)
+    dependsOn(settingsPatch, facebookExtensionPatch, incomingCommentTypingPatch, newCommentsPillPatch, commentBlockPatch, reactorBlockPatch, postBlockPatch, commentReactionRowPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // Everything is found before anything changes, so a build missing one part is left as it was.
         requireStatusMethod("commentSheetOptions")
         val buttons = buttonSocket(
@@ -521,6 +525,15 @@ val commentSheetOptionsPatch = patch(
         mutableClassDefBy(threads.initialState.definingClass).methods
             .single { it.descriptor() == threads.initialState.descriptor() }
             .openReplyThreads(threads)
+        // #740: a sponsored post's comments are drawn by a section of their own; a build without it warns and keeps the rest.
+        val adsThreads = adsReplyThreads(holders(ADS_COMMENT_SECTION)) { types ->
+            types.mapNotNull { classDefByOrNull(it) }.associateBy { it.type }
+        }
+        adsThreads?.let { ads ->
+            mutableClassDefBy(ads.initialState.definingClass).methods
+                .single { it.descriptor() == ads.initialState.descriptor() }
+                .openReplyThreads(ads)
+        }
         mutableClassDefBy(drawn.render.definingClass).methods.single { it.descriptor() == drawn.render.descriptor() }
             .hideComments(drawn)
         mutableClassDefBy(replyRow.render.definingClass).methods.single { it.descriptor() == replyRow.render.descriptor() }
@@ -578,6 +591,10 @@ val commentSheetOptionsPatch = patch(
             mutable(part.method).insertAll(part.insertions)
         }
         filter?.let { filterComments(it) }
+        // #740: the same row under replies sent along with their comment; a build without it warns and keeps the rest.
+        previewListener(holders(LOAD_MORE_REPLIES))?.let { mutable(replyRow.render).loadRestOfPreview(it) }
+        // D#336: what became of a tap on View replies; a build it doesn't fit warns and keeps the rest.
+        watchMissingReplies(listOfNotNull(threads.initialState, adsThreads?.initialState), ::holders)
         // #537: the live video's bar, on its own; a build without it warns and keeps the rest.
         hideLiveCommentBar(PATCH)
         // #594: the params comments open with, on their own; a build without them warns and keeps the rest.
@@ -635,7 +652,7 @@ internal fun emojiRowCheck(holders: List<ClassDef>): Method? {
 
 /** First thing in the pre-input socket's applies check: for plugin 0, the emoji row, answer no while the extension says so. */
 internal fun MutableMethod.holdEmojiRow() {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             if-nez p1, :check
@@ -778,7 +795,7 @@ internal fun MutableMethod.flattenSocketLine(found: SocketBackground) {
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
-private fun BytecodePatchContext.holders(string: String) =
+private fun holders(string: String) =
     classDefByStrings(string, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
 
 private fun calls(method: Method): List<MethodReference> =
@@ -1033,7 +1050,7 @@ internal fun reactionPicker(holders: List<ClassDef>): Method {
  */
 internal fun MutableMethod.holdButtons(table: Method, hook: String = HOLDS_BUTTON) {
     val number = implementation!!.registerCount - 1
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { v$number .. v$number }, ${table.descriptor()}
@@ -1053,7 +1070,7 @@ internal fun MutableMethod.holdButtons(table: Method, hook: String = HOLDS_BUTTO
  * extension's [call] says so, return nothing.
  */
 internal fun MutableMethod.holdBuild(call: String) {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $call
@@ -1089,7 +1106,7 @@ internal fun MutableMethod.holdDislike(build: DislikeBuild) {
 }
 
 /** The static methods of the classes naming FeedbackLoggingParams, where 589 builds the thumbs-down in a switch. */
-internal fun BytecodePatchContext.dislikeSwitches(): List<Method> = buildList {
+internal fun dislikeSwitches(): List<Method> = buildList {
     classDefForEachReferencing(types = listOf(DISLIKE_COMPONENT_PARAMS[0]!!)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
         classDef.methods.filterTo(this) { AccessFlags.STATIC.isSet(it.accessFlags) && inlinedDislike(it) != null }
@@ -1098,7 +1115,7 @@ internal fun BytecodePatchContext.dislikeSwitches(): List<Method> = buildList {
 
 /** First thing where the reaction picker opens: while the extension says so, return before it does. */
 internal fun MutableMethod.skipPicker() {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $SKIP_PICKER
@@ -1272,15 +1289,23 @@ internal fun replyThreads(
     updates: List<Method>,
     classes: (Set<String>) -> Map<String, ClassDef>,
 ): ReplyThreads {
-    val named = sections.filter { section ->
-        section.methods.any { it.name == "<init>" && holdsString(it, COMMENT_SECTION) }
-    }.distinctBy { it.type }
-    val section = named.singleOrNull()
-        ?: refuse("expected one class naming itself \"$COMMENT_SECTION\", found ${named.size}")
+    val section = sectionNamed(sections, COMMENT_SECTION)
     val sent = updates.distinctBy { it.descriptor() }
     val update = sent.singleOrNull() ?: refuse("expected one method sending \"$EXPAND_REPLIES\", found ${sent.size}")
     val (type, number) = expandUpdate(update, classes)
+    return threadStart(section, openFlag(sectionState(section, classes), type, number))
+}
 
+/** The one class of [sections] whose constructor names itself [name]. */
+internal fun sectionNamed(sections: List<ClassDef>, name: String): ClassDef {
+    val named = sections.filter { section ->
+        section.methods.any { it.name == "<init>" && holdsString(it, name) }
+    }.distinctBy { it.type }
+    return named.singleOrNull() ?: refuse("expected one class naming itself \"$name\", found ${named.size}")
+}
+
+/** The state of [section]: the one class its no-argument methods make. [classes] reads it. */
+internal fun sectionState(section: ClassDef, classes: (Set<String>) -> Map<String, ClassDef>): ClassDef {
     val made = section.methods.filter {
         !AccessFlags.STATIC.isSet(it.accessFlags) && it.parameterTypes.isEmpty() && it.returnType.startsWith("L")
     }.flatMap { method ->
@@ -1288,9 +1313,15 @@ internal fun replyThreads(
             .map { ((it as ReferenceInstruction).reference as TypeReference).type }
     }.toSet()
     val stateType = made.singleOrNull() ?: refuse("expected one state class made by ${section.type}, found ${made.size}")
-    val state = classes(setOf(stateType))[stateType] ?: refuse("$stateType isn't in this APK")
-    val flag = openFlag(state, type, number)
+    return classes(setOf(stateType))[stateType] ?: refuse("$stateType isn't in this APK")
+}
 
+/**
+ * The initial-state method of [section], its one instance (x)V method that writes [flag], a boolean
+ * of its state, without reading it. It must write it once, from a literal false, then run straight
+ * to its one return-void with nothing jumping in and the state's register kept.
+ */
+internal fun threadStart(section: ClassDef, flag: FieldReference): ReplyThreads {
     fun touching(method: Method, opcode: Opcode) = method.implementation?.instructions?.toList().orEmpty()
         .withIndex().filter { (_, instruction) -> instruction.opcode == opcode && instruction.field()?.sameAs(flag) == true }
         .map { it.index }
@@ -1376,7 +1407,7 @@ internal fun commentDraw(sections: List<ClassDef>): CommentDraw {
 internal fun MutableMethod.hideComments(drawn: CommentDraw) {
     val props = drawn.props.let { "${it.definingClass}->${it.name}:${it.type}" }
     val comment = drawn.comment.let { "${it.definingClass}->${it.name}:${it.type}" }
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, p0
@@ -1673,7 +1704,7 @@ private fun Instruction.targetRegister() = (this as OneRegisterInstruction).regi
  * Whether only the instruction before [at] runs into it, or for the first instruction nothing jumps
  * back to it, so nothing jumps past code put there. 587's reply sender switches first thing.
  */
-private fun ranIntoOnlyFromBefore(method: Method, at: Int): Boolean {
+internal fun ranIntoOnlyFromBefore(method: Method, at: Int): Boolean {
     val flow = ControlFlow.of(method)
     if (at == 0) return flow.instructions.indices.none { index -> 0 in flow.normal[index] || 0 in flow.exceptional[index] }
     return at > 0 && at in flow.normal[at - 1] && flow.instructions.indices.none { index ->
@@ -1810,11 +1841,18 @@ private fun hideInSender(sender: Method, senderKind: SenderKind, expand: ExpandU
 
     val build = expand.at
     val inlined = expand.inlined
+    val number = code[build].namedRegisters().last()
     // With the number handed over, the hook goes in front of the build and swaps it. 589's arm
     // (arm64 `LX/0IIf;->invoke`) builds from the Object[] alone, so the hook goes past the
     // move-result, and on Hide replies makes the update again over what the factory made.
-    val at = if (inlined == null) build else build + 2
-    val number = code[build].namedRegisters().last()
+    // 590's Android 9 sender (`LX/0GhO;->A0H`, a static (lambda, int) method of four registers, read
+    // 2026-12-13) makes the update in the lambda's own register right before the build, so there the
+    // hook goes in front of that new-instance, where the lambda is still there and the number is set.
+    val sameLambda = { index: Int ->
+        sender.writersReaching(index, self).toSet() == sender.writersReaching(senderKind.readAt, self).toSet()
+    }
+    val overwrite = if (inlined == null && !sameLambda(build)) lambdaOverwrite(sender, build, self, number)?.takeIf(sameLambda) else null
+    val at = overwrite ?: if (inlined == null) build else build + 2
     val made = if (inlined == null) number else code.getOrNull(build + 1)
         ?.takeIf { it.opcode == Opcode.MOVE_RESULT_OBJECT }?.targetRegister() ?: refuse("$where drops the update it builds")
     if (inlined == null && number > 255) refuse("$where builds its update with a number out of a const's reach")
@@ -1838,7 +1876,11 @@ private fun hideInSender(sender: Method, senderKind: SenderKind, expand: ExpandU
     // 588's arm (arm64 `LX/0HFT;->A0I`) has all three locals in use, but the switch's own number is
     // spent by then, so that argument can hold the kind.
     val spent = listOf(on).filter { it !in taken && it !in RegisterLiveness.of(sender).liveInto(at) }
-    val free = (lowRegistersFree(sender, at, taken) + spent).distinct()
+    // In front of the lambda's overwrite nothing reads the lambda after the hook's own read, so its
+    // register, a parameter that lowRegistersFree never offers, can carry the kind: 590's Android 9
+    // sender has both its locals in use there (the Object[] and the number).
+    val reused = listOf(self).filter { overwrite != null && it !in RegisterLiveness.of(sender).liveInto(at) }
+    val free = (lowRegistersFree(sender, at, taken) + spent + reused).distinct()
     val read = free.firstOrNull() ?: refuse("$where has no free low register at instruction $at")
     // With the number inlined, [number] is the Object[] the factory took, and [read] carries Hide
     // replies' number into the update once the kind has been compared.
@@ -1886,6 +1928,20 @@ private fun hideInSender(sender: Method, senderKind: SenderKind, expand: ExpandU
             """,
         ),
     )
+}
+
+/**
+ * Where [sender] writes over the lambda in [self] on the straight way into the update's [build]: the
+ * one write of [self] that reaches the build, with each instruction from there on run into only from
+ * the one before it and [number], the register the build reads the update's number from, already set
+ * there. Null when it isn't so.
+ */
+private fun lambdaOverwrite(sender: Method, build: Int, self: Int, number: Int): Int? {
+    val writer = sender.writersReaching(build, self).singleOrNull()?.takeIf { it in 0 until build } ?: return null
+    val code = sender.code()
+    if ((writer + 1..build).any { !ranIntoOnlyFromBefore(sender, it) }) return null
+    if ((writer until build).any { code[it].writes(number) }) return null
+    return writer
 }
 
 /** Whether [instruction] calls a static factory making a [type] from a context and an arm, as 589's (arm64 `LX/07cI;->A0y`). */
@@ -2382,7 +2438,7 @@ internal fun hideRepliesParts(
 /** Puts [insertions] in, the last place first so the others' places stay good. */
 internal fun MutableMethod.insertAll(insertions: List<Insertion>) {
     insertions.sortedByDescending { it.at }.forEach { insertion ->
-        addInstructionsWithLabels(insertion.at, insertion.smali, ExternalLabel("keep", getInstruction(insertion.at)))
+        addInstructions(insertion.at, insertion.smali, ExternalLabel("keep", getInstruction(insertion.at)))
     }
 }
 
@@ -2408,7 +2464,7 @@ internal fun isStickerLabel(method: Method): Boolean =
  * The classes outside the extension that may call a sticker label ([isStickerLabel]) among
  * [holders], the classes loading [VIEWER_STICKER]; empty when none of them has one.
  */
-internal fun BytecodePatchContext.stickerLabelCallers(holders: List<ClassDef>): List<ClassDef> {
+internal fun stickerLabelCallers(holders: List<ClassDef>): List<ClassDef> {
     val owners = holders.filter { owner -> owner.methods.any(::isStickerLabel) }.map { it.type }.toSet()
     if (owners.isEmpty()) return emptyList()
     val found = mutableListOf<ClassDef>()
@@ -2448,15 +2504,37 @@ internal fun viewerButtons(holders: List<ClassDef>, gifAction: String? = null, c
     )
     val where = render.descriptor()
     val code = render.implementation!!.instructions.toList()
+    val flow = ControlFlow.of(render)
 
-    /** The index of the move-result that keeps the button built by [call] from what [load] loads, [what]. */
-    fun kept(load: Int, call: Int, what: String): Int {
+    /**
+     * The index of the move-result that keeps the button built by [call] from what [load] loads,
+     * [what], with [passed] the instructions run between them (straight down unless a goto led there).
+     */
+    fun kept(load: Int, call: Int, what: String, passed: List<Int> = (load + 1 until call).toList()): Int {
         val named = (code[load] as OneRegisterInstruction).registerA
-        if ((load + 1 until call).any { code[it].writes(named) } || named !in code[call].namedRegisters()) {
+        if (passed.any { code[it].writes(named) } || named !in code[call].namedRegisters()) {
             refuse("$where doesn't hand $what to the call after it")
         }
         if (code.getOrNull(call + 1)?.opcode != Opcode.MOVE_RESULT_OBJECT) refuse("$where doesn't keep what it builds from $what")
         return call + 1
+    }
+
+    /**
+     * The first call run after [load] and the instructions passed on the way there, going straight
+     * down and following each goto: 590's bar (`LX/06mG;->render`) loads the sticker's name at its
+     * end, as the fallback for a label a server switch turns off, and jumps back to the builder the
+     * label goes to. Null when it ends first or comes back around.
+     */
+    fun runTo(load: Int): Pair<Int, List<Int>>? {
+        val passed = mutableListOf<Int>()
+        var at = load + 1
+        while (at < code.size && at !in passed) {
+            if (code[at].call() != null) return at to passed
+            passed += at
+            val jumps = code[at].opcode == Opcode.GOTO || code[at].opcode == Opcode.GOTO_16 || code[at].opcode == Opcode.GOTO_32
+            at = if (jumps) flow.normal[at].singleOrNull() ?: return null else at + 1
+        }
+        return null
     }
 
     /**
@@ -2469,9 +2547,8 @@ internal fun viewerButtons(holders: List<ClassDef>, gifAction: String? = null, c
                 name == VIEWER_STICKER && at > 0 && code[at].opcode == Opcode.MOVE_RESULT_OBJECT && asksLabel(code[at - 1])
         }
         val load = loads.singleOrNull() ?: refuse("$where loads \"$name\" ${loads.size} times, not once")
-        val call = (load + 1 until code.size).firstOrNull { code[it].call() != null }
-            ?: refuse("$where makes nothing of \"$name\"")
-        return kept(load, call, "\"$name\"")
+        val (call, passed) = runTo(load) ?: refuse("$where makes nothing of \"$name\"")
+        return kept(load, call, "\"$name\"", passed)
     }
     val stickerKept = built(VIEWER_STICKER)
     // 585 lost the GIF button's name; the enum constant the bar hands its builder stands in for it.
@@ -2495,7 +2572,6 @@ internal fun viewerButtons(holders: List<ClassDef>, gifAction: String? = null, c
         refuse("$where writes over a button before the hook")
     }
 
-    val flow = ControlFlow.of(render)
     for (index in code.indices) {
         for (next in flow.normal[index] + flow.exceptional[index]) {
             if (next == at && index != at - 1) refuse("$where has a jump to instruction $at, where the hook goes")
@@ -2515,7 +2591,7 @@ internal fun viewerButtons(holders: List<ClassDef>, gifAction: String? = null, c
  */
 internal fun MutableMethod.holdViewerButtons(buttons: ViewerButtons) {
     fun clear(register: Int) = if (register < 16) "const/4 v$register, 0x0" else "const/16 v$register, 0x0"
-    addInstructionsWithLabels(
+    addInstructions(
         buttons.at,
         """
             invoke-static {}, $HOLDS_VIEWER_BUTTONS
@@ -2639,7 +2715,7 @@ private fun barCalls(method: Method, builders: Map<String, Method>): List<Inline
 internal fun MutableMethod.hideVideoCommentComposer() {
     if (!returnType.startsWith("L")) refuse("${descriptor()} doesn't return an object")
     if (localRegisterCount() < 1) refuse("${descriptor()} has no local register for the hook")
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $HIDES_VIDEO_COMMENT_COMPOSER
@@ -2660,7 +2736,7 @@ internal fun MutableMethod.hideVideoCommentComposer() {
  */
 internal fun MutableMethod.hideInlineCommentBar(bar: InlineCommentBar) {
     val clear = if (bar.bar < 16) "const/4 v${bar.bar}, 0x0" else "const/16 v${bar.bar}, 0x0"
-    addInstructionsWithLabels(
+    addInstructions(
         bar.at,
         """
             invoke-static {}, $HIDES_VIDEO_COMMENT_COMPOSER

@@ -11,6 +11,7 @@ import static org.junit.Assert.assertTrue;
 
 import com.facebook.graphql.model.GraphQLStory;
 import com.facebook.graphql.modelutil.BaseModelWithTree;
+import com.facebook.graphservice.tree.TreeJNI;
 
 import org.junit.After;
 import org.junit.Rule;
@@ -66,6 +67,7 @@ public class GenAiLabelRuleTest {
         PauseForTests.resume();
         Settings.HIDE_AI_DETECTED_POSTS.resetToDefault();
         Settings.HIDE_AI_LABELLED_POSTS.resetToDefault();
+        Settings.AI_POSTS_ON_FEED.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
         LogBufferManager.clearLogBuffer();
         StoryFlag.cachedMembers = null;
@@ -111,6 +113,66 @@ public class GenAiLabelRuleTest {
         assertFalse("the switch has to start off until a labelled post has been seen going on a signed-in feed",
                 Settings.HIDE_AI_LABELLED_POSTS.defaultValue);
         assertFalse(Settings.HIDE_AI_LABELLED_POSTS.get());
+    }
+
+    /**
+     * News feed is one of the AI list's places (#769). It starts ticked, so the switches work where
+     * they did. Unticked, the feed keeps both kinds of post and reads neither flag.
+     */
+    @Test
+    public void theFeedIsAPlaceThatStartsTicked() {
+        assertTrue(Settings.AI_POSTS_ON_FEED.defaultValue);
+        Settings.HIDE_AI_DETECTED_POSTS.save(true);
+        Settings.HIDE_AI_LABELLED_POSTS.save(true);
+        Settings.AI_POSTS_ON_FEED.save(false);
+        Answer detected = new Answer(FeedGuardForTests.detectedInfo(true));
+        Answer label = new Answer(FeedGuardForTests.selfDisclosureInfo(true));
+        assertFalse(guard(new GraphQLStory(), detected, label));
+        assertEquals("the flag was read for a place left out", 0, detected.calls + label.calls);
+        assertNull(line(FeedFilter.AI_ROUTE));
+
+        Settings.AI_POSTS_ON_FEED.save(true);
+        assertTrue(guard(new GraphQLStory(), detected, label));
+    }
+
+    /** The story fragment behind the feed menu's ai_creator_row on 589 and 590. */
+    private static GraphQLStory withDisclosure(TreeJNI disclosure) {
+        GraphQLStory post = new GraphQLStory();
+        post.with(0x641add47, disclosure);
+        return post;
+    }
+
+    @Test
+    public void aPageDisclosureFollowsOnlyTheLabelSwitchOnPostsAndShares() {
+        TreeJNI disclosure = new TreeJNI().holding(0x631b6320, true).holding("is_page", true);
+        GraphQLStory post = withDisclosure(disclosure);
+        GraphQLStory share = new GraphQLStory();
+        Answer none = new Answer(null);
+
+        Settings.HIDE_AI_DETECTED_POSTS.save(true);
+        assertFalse(guard(post, none, none));
+        assertFalse(shareGuard(share, story -> post, none, none));
+        assertEquals(0, disclosure.booleanReads);
+
+        Settings.HIDE_AI_DETECTED_POSTS.save(false);
+        Settings.HIDE_AI_LABELLED_POSTS.save(true);
+        assertTrue(guard(post, none, none));
+        assertTrue(feedLine(), feedLine().contains("Last reason: AI-generated Page"));
+        assertTrue(shareGuard(share, story -> post, none, none));
+        assertTrue(feedLine(), feedLine().contains("Last reason: shared AI-generated Page"));
+    }
+
+    @Test
+    public void aPageAndAnActiveDisclosureAreBothRequired() {
+        Settings.HIDE_AI_LABELLED_POSTS.save(true);
+        Answer none = new Answer(null);
+        assertFalse(guard(withDisclosure(new TreeJNI().holding(0x631b6320, true).holding("is_page", false)), none, none));
+        assertFalse(guard(withDisclosure(new TreeJNI().holding(0x631b6320, false).holding("is_page", true)), none, none));
+        assertFalse(guard(withDisclosure(new TreeJNI().holding(0x631b6320, true)), none, none));
+        assertFalse(guard(withDisclosure(new TreeJNI().holding("is_page", true)), none, none));
+        TreeJNI released = new TreeJNI().holding(0x631b6320, true).holding("is_page", true).releasedTree();
+        assertFalse(guard(withDisclosure(released), none, none));
+        assertEquals(0, released.booleanReads);
     }
 
     /** With the switch on, a post only its creator labelled goes, on the label's own route and kind. */

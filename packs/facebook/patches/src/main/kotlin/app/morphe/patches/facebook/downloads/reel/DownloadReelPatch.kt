@@ -8,11 +8,17 @@
 package app.morphe.patches.facebook.downloads.reel
 
 import app.morphe.patcher.StringComparisonType
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.refresh.enumConstant
 import app.morphe.patches.facebook.feed.resolveStatic
+import app.morphe.patches.facebook.media.hdr.textureVideoPatch
 import app.morphe.patches.facebook.media.resume.TRACK_START
 import app.morphe.patches.facebook.media.resume.paramsGetters
 import app.morphe.patches.facebook.media.resume.reportedValues
@@ -31,14 +37,12 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.reels.REEL_SPEAKER_LAYOUT
 import app.morphe.patches.facebook.misc.extension.requireParameterIntact
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.singleOrPatchException
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.readsAfter
@@ -124,15 +128,25 @@ private const val CLEAN_TEST_ID = "clean_mode_button"
 private const val CLEAN_LABEL = "$CLEAN_MODE->cleanLabel()Ljava/lang/String;"
 internal const val CLEAN_ICON = "SIDEBAR_RIGHT_BLANK"
 
-/** Asked inside the helper, once the sidebar's switch said yes, for each of the three buttons. */
+/** The Not interested button (D#763), whose tap goes to Facebook's own Not interested; see NotInterestedButton.kt. */
+private const val NOT_INTERESTED_TEST_ID = "not_interested_button"
+private const val NOT_INTERESTED_LABEL = "$NOT_INTERESTED->notInterestedLabel()Ljava/lang/String;"
+internal const val NOT_INTERESTED_ICON = "MINUS_CIRCLE"
+
+/** Handed the session and the scoped context, returns what that button's handlers hold in place of the player. */
+private const val NOT_INTERESTED_TARGET = "$NOT_INTERESTED->target(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;"
+
+/** Asked inside the helper, once the sidebar's switch said yes, for each of the four buttons. */
 private const val DOWNLOAD_BUTTON = "$HANDLER->downloadButton()Z"
 private const val CAST_BUTTON = "$HANDLER->castButton()Z"
 private const val CLEAN_BUTTON = "$CLEAN_MODE->cleanButton()Z"
+private const val NOT_INTERESTED_BUTTON = "$NOT_INTERESTED->notInterestedButton()Z"
 
 /** What each button's handlers are, as [HANDLER] takes it. */
 private const val SAVE_KIND = 0
 private const val CAST_KIND = 1
 private const val CLEAN_KIND = 2
+private const val NOT_INTERESTED_KIND = 3
 
 /**
  * What is written under the icon.
@@ -181,17 +195,18 @@ internal const val VERTICAL_UFI = "$HANDLER->verticalUfi(Z)Z"
 val downloadReelPatch = patch(
     name = "Download any reel",
     description = "Adds a Download button beside every reel and a Download row to its More menu, so you can keep " +
-        "reels on your phone. Videos save at the quality you set, best by default. The More menu also gets Copy " +
-        "caption, which copies the reel's whole caption. On by default. Turn either off in " +
+        "reels on your phone. Videos save at the quality you set, best by default. The More menu also gets Save " +
+        "photo, which saves the picture the reel shows, and Copy caption, which copies the reel's whole caption. " +
+        "On by default. Turn either off in " +
         "Hushfacebook settings > Reels and Watch.",
     default = true,
 ) {
     category("Downloads")
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, textureVideoPatch)
     compatibleWith(*AppCompatibilities.facebook())
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         // ---- the Kotlin type the handler runs on ------------------------------------------------
         //
         // The handler is a Java class implementing Function1, and the extension carries no Kotlin
@@ -385,6 +400,10 @@ val downloadReelPatch = patch(
         if (castIcon == null) patchLog.warning("$PATCH: $iconEnumType names no $CAST_ICON, so reels get no Cast button.")
         val cleanIcon = mutableClassDefByOrNull(iconEnumType)?.let { enumConstant(it, CLEAN_ICON) }
         if (cleanIcon == null) patchLog.warning("$PATCH: $iconEnumType names no $CLEAN_ICON, so reels get no Clean mode button.")
+        val notInterestedIcon = mutableClassDefByOrNull(iconEnumType)?.let { enumConstant(it, NOT_INTERESTED_ICON) }
+        if (notInterestedIcon == null) {
+            patchLog.warning("$PATCH: $iconEnumType names no $NOT_INTERESTED_ICON, so reels get no Not interested button.")
+        }
 
         // ---- what the component holds --------------------------------------------------------
         //
@@ -462,6 +481,9 @@ val downloadReelPatch = patch(
                     download = button("${icon!!.definingClass}->${icon!!.name}:$iconEnumType", TEST_ID, LABEL, SAVE_KIND),
                     cast = castIcon?.let { button(it, CAST_TEST_ID, CAST_LABEL, CAST_KIND) },
                     clean = cleanIcon?.let { button(it, CLEAN_TEST_ID, CLEAN_LABEL, CLEAN_KIND) },
+                    notInterested = notInterestedIcon?.let {
+                        button(it, NOT_INTERESTED_TEST_ID, NOT_INTERESTED_LABEL, NOT_INTERESTED_KIND)
+                    },
                 ),
             )
         }
@@ -592,6 +614,16 @@ val downloadReelPatch = patch(
             ),
         )
 
+        // ---- Not interested ------------------------------------------------------------------------
+        //
+        // The helper builds this button only once the extension's stub is filled (D#763), so a build
+        // whose own Not interested isn't found keeps the other buttons and gets a warning here.
+        try {
+            addNotInterested(owner = sidebarClass, reel = storyType, scoped = scopedType)
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so reels get no Not interested button.")
+        }
+
         // ---- the older button layout --------------------------------------------------------------
         //
         // The render draws a reel's buttons one of two ways (#316, #298). The newer layout goes on to
@@ -622,6 +654,19 @@ val downloadReelPatch = patch(
             addCaptionRow(PATCH, moreSheet(PATCH))
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so reels get no Copy caption row in their More sheet.")
+        }
+        if (classDefByOrNull(LENS_HANDLER) != null) {
+            try {
+                addLensRow(PATCH, moreSheet(PATCH))
+            } catch (exception: PatchException) {
+                patchLog.warning("${exception.message}, so reels get no Copy text row in their More sheet.")
+            }
+        }
+        // Save photo goes in between, so it lands under Download and above Copy caption (#715).
+        try {
+            addReelPhotoRow(PATCH, moreSheet(PATCH))
+        } catch (exception: PatchException) {
+            patchLog.warning("${exception.message}, so reels get no Save photo row in their More sheet.")
         }
         try {
             addDownloadRow(
@@ -654,7 +699,7 @@ val downloadReelPatch = patch(
  * call reads the player without borrowing a register, and the single predicate stub uses v0
  * throughout so its getter and boolean field read fit the 4-bit register formats.
  */
-internal fun BytecodePatchContext.addMissingSidebarDiagnostic() {
+internal fun addMissingSidebarDiagnostic() {
     fun refuse(detail: String): Nothing = throw PatchException("$PATCH: missing-sidebar diagnostic: $detail")
     val plays = classDefByStrings(GROOT_PLAY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.flatMap(::grootPlays)
@@ -964,7 +1009,7 @@ internal fun rendersThrough(method: Method, builder: Method): Boolean {
  * scoped context ([rendersThrough]): 585's Android 9 build renders LX/09f2;->A03 from LX/0B9q;->A15,
  * and that render, not the builder, reads the button layout's flag.
  */
-internal fun BytecodePatchContext.sidebarRender(sidebar: Method, patch: String): Pair<String, Method> {
+internal fun sidebarRender(sidebar: Method, patch: String): Pair<String, Method> {
     if (sidebar.parameterTypes.size == 1) return sidebar.definingClass to sidebar
     val renders = mutableListOf<Pair<String, Method>>()
     classDefForEachReferencing(types = listOf(sidebar.definingClass)) { classDef ->
@@ -989,7 +1034,7 @@ internal fun verticalUfiReadersIn(method: Method): List<MethodReference> {
 }
 
 /** The one call the app reads [VERTICAL_UFI_FLAG] with, found by the name its config dump gives it. */
-internal fun BytecodePatchContext.verticalUfiReader(): MethodReference {
+internal fun verticalUfiReader(): MethodReference {
     val readers = classDefByStrings(VERTICAL_UFI_FLAG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.flatMap(::verticalUfiReadersIn) }
@@ -1004,7 +1049,7 @@ internal fun BytecodePatchContext.verticalUfiReader(): MethodReference {
  * so whichever comes second goes right behind the first's answer: its hook is the flag's one read now,
  * and [layoutBranch] no longer knows the shape. Refuses a render it can't read, having written nothing.
  */
-internal fun BytecodePatchContext.hookSidebarLayout(render: MutableMethod, hook: String) {
+internal fun hookSidebarLayout(render: MutableMethod, hook: String) {
     val code = render.instructions()
     val earlier = code.indexOfFirst { it.methodReference()?.toString().let { call -> call == VERTICAL_UFI || call == REEL_SPEAKER_LAYOUT } }
     if (earlier >= 0) {
@@ -1037,7 +1082,7 @@ internal fun BytecodePatchContext.hookSidebarLayout(render: MutableMethod, hook:
  * 193, called from LX/09wP;->A1A). The render when it reads the flag, or when neither does, so a
  * refusal names it.
  */
-internal fun <T : Method> BytecodePatchContext.sidebarLayoutMethod(render: T, builder: T): T {
+internal fun <T : Method> sidebarLayoutMethod(render: T, builder: T): T {
     if (render === builder) return render
     val reader = verticalUfiReader().toString()
     fun reads(method: Method) = method.instructions().any { it.methodReference()?.toString() == reader }
@@ -1141,12 +1186,12 @@ internal fun <T : Field> fieldOfType(fields: Iterable<T>, type: String, what: St
     fields.filter { it.type.toString() == type }.singleOrPatchException("$PATCH: $what")
 
 /**
- * The helper's whole body: the Download button, the Cast button (#182) and the Clean mode button
- * (#391), each built only when its own switch is on. The sidebar's block asked whether any is, so it
- * calls the helper for a sidebar that gets at least one. [cast] and [clean] are null on a build whose
- * icon enum lacks their icon.
+ * The helper's whole body: the Download button, the Cast button (#182), the Clean mode button (#391)
+ * and the Not interested button (D#763), each built only when its own switch is on. The sidebar's
+ * block asked whether any is, so it calls the helper for a sidebar that gets at least one. [cast],
+ * [clean] and [notInterested] are null on a build whose icon enum lacks their icon.
  */
-private fun helperBody(download: String, cast: String?, clean: String?): String = """
+private fun helperBody(download: String, cast: String?, clean: String?, notInterested: String?): String = """
         invoke-static { }, $DOWNLOAD_BUTTON
         move-result v0
         if-eqz v0, :no_download
@@ -1167,6 +1212,14 @@ $it
         if-eqz v0, :no_clean
 $it
         :no_clean
+"""
+} ?: "") + (notInterested?.let {
+    """
+        invoke-static { }, $NOT_INTERESTED_BUTTON
+        move-result v0
+        if-eqz v0, :no_not_interested
+$it
+        :no_not_interested
 """
 } ?: "") + """
         return-void
@@ -1191,7 +1244,8 @@ $it
  *
  * The six parameters are the session, the scoped context, the player, the reel's story and the
  * sidebar's lists of buttons and markers. The story goes to every handler beside the player, as
- * `v3`. The button the factory builds and its icon's marker are added to the two lists here, so the
+ * `v3`. The Not interested button's handlers get the session and the scoped context in the player's
+ * place, which is what Facebook's own Not interested takes beside the reel. The button the factory builds and its icon's marker are added to the two lists here, so the
  * sidebar's own code only has to call this, and `v0` to `v2` are scratch of this method alone.
  */
 private fun buildButton(
@@ -1221,12 +1275,17 @@ private fun buildButton(
     // and everything after the icon one more for each value 589 put after it.
     val shift = actions - 1
     val tail = shift + extras
+    val held = if (kind == NOT_INTERESTED_KIND) {
+        "invoke-static/range { p0 .. p1 }, $NOT_INTERESTED_TARGET\n        move-result-object v4"
+    } else {
+        "move-object/from16 v4, p2"
+    }
 
     return """
         move-object/from16 v0, p1
         iget-object v0, v0, $scopedType->$contextField:$CONTEXT
         move-object/from16 v5, v0
-        move-object/from16 v4, p2
+        $held
         move-object/from16 v6, p0
         move-object/from16 v3, p3
 
@@ -1298,8 +1357,8 @@ private fun trailingBooleanArguments(count: Int, first: Int): String =
  *
  * Only the tap slot saves. The others are still given a handler, which returns without a word,
  * and the touch slot's carries a long press on the button (#41, #449). Each gets the player (v4), the context (v5) and the reel's story (v3), and the [kind] of
- * button it belongs to: the Cast button's tap casts and the Clean mode button's hides the sidebar
- * instead of saving.
+ * button it belongs to: the Cast button's tap casts, the Clean mode button's hides the sidebar and the
+ * Not interested button's marks the reel instead of saving.
  */
 private fun handlers(hd: String, sd: String, manifest: String, kind: Int) = (1..6).joinToString("\n") { slot ->
     val saves = if (slot == TAP_SLOT) 1 else 0
@@ -1414,7 +1473,10 @@ internal fun resolveMethod(owner: ClassDef, call: MethodReference): Method? = ow
  * call in turn, which [resolve] finds from a call. 585's render calls a static of its class
  * (arm64 LX/0B7e;->A0D, armeabi-v7a LX/0B7h;->A0D) that switches on the button's kind and news up one
  * small class for each, whose method calls the factory (LX/02cD;->A00); the factory is read off
- * those classes' methods, so a kind added or dropped changes nothing here.
+ * those classes' methods, so a kind added or dropped changes nothing here. 590's builder
+ * (arm64 `LX/0AmD;->A16`) calls a static of another class instead (`LX/09Sh;->A00`), which calls
+ * the factory itself, so when neither route finds one the statics the builder calls in other
+ * classes are read too.
  */
 internal fun reachedFactoryCallers(
     builder: Method,
@@ -1423,13 +1485,22 @@ internal fun reachedFactoryCallers(
 ): List<Method> {
     val direct = buttonFactoryCallers(builder, siblings)
     if (direct.isNotEmpty()) return direct
-    return calledStatics(builder, siblings)
+    val kinds = calledStatics(builder, siblings)
         .flatMap { it.instructions() }
         .filter { it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
         .mapNotNull { it.methodReference() }
         .distinctBy { it.toString() }
         .mapNotNull(resolve)
         .filter(::callsButtonFactory)
+        .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}" }
+    if (kinds.isNotEmpty()) return kinds
+    return builder.instructions()
+        .filter { it.opcode == Opcode.INVOKE_STATIC || it.opcode == Opcode.INVOKE_STATIC_RANGE }
+        .mapNotNull { it.methodReference() }
+        .filter { it.definingClass != builder.definingClass && !isButtonFactory(it) }
+        .distinctBy { it.toString() }
+        .mapNotNull(resolve)
+        .filter { AccessFlags.STATIC.isSet(it.accessFlags) && callsButtonFactory(it) }
         .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes}" }
 }
 

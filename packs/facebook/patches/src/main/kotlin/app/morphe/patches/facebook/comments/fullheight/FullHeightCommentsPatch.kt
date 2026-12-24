@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.comments.fullheight
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -25,6 +26,7 @@ import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.facebook.feed.storyModelAccessors
 import app.morphe.patches.facebook.feed.tableStringAt
+import app.morphe.patches.facebook.media.taptoplay.hookTouches
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -38,7 +40,7 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
-import app.morphe.util.executeBytecode
+import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -249,7 +251,7 @@ val fullHeightCommentsPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // Everything is found before anything changes, so a build missing one part is left as it was.
         requireStatusMethod("fullHeightComments")
         val params = classDefByOrNull(POPOVER_PARAMS) ?: refuse("$POPOVER_PARAMS isn't in this build")
@@ -278,6 +280,10 @@ val fullHeightCommentsPatch = patch(
         val adGates = sponsoredGates(methodsNaming(SPLIT_SCREEN_GATE, ::isStoryGate), sponsored)
         val hostSites = adGates.flatMap { gate -> splitHostSites(gate.method) { classDefByOrNull(it) } }
 
+        // A tap on the reel above a part-height sheet is played or paused from the screen's touch
+        // hook, which Tap to play and Keep playing in the background put in too (#731). It checks
+        // the screen before it adds anything.
+        hookTouches(PATCH, doubleTap = false)
         mutableClassDefBy(POPOVER_PARAMS).methods.single { it.descriptor() == sheet.descriptor() }
             .raiseSheet(height)
         for (launcher in launchers) {
@@ -302,18 +308,18 @@ val fullHeightCommentsPatch = patch(
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
-private fun BytecodePatchContext.holders(string: String) =
+private fun holders(string: String) =
     classDefByStrings(string, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) }
 
 /** The classes with a method naming [REEL_FOOTER], held or asked of a string table ([methodsNaming]). */
-private fun BytecodePatchContext.footerNamers() =
+private fun footerNamers() =
     methodsNaming(REEL_FOOTER) { !isStringTable(it) }.map { it.definingClass }.distinct().mapNotNull { classDefByOrNull(it) }
 
 /**
  * The boolean methods naming [NOT_ENTERED], held or asked of a string table ([methodsNaming]). 587
  * moved the literal into a string table, so neither launcher holds it itself.
  */
-private fun BytecodePatchContext.notEnteredNamers(): List<Method> =
+private fun notEnteredNamers(): List<Method> =
     methodsNaming(NOT_ENTERED) { it.returnType == "Z" && !isStringTable(it) }
 
 /** The one constructor of [params], the comment sheet's parameters, that takes a float: the sheet's height. */
@@ -510,7 +516,7 @@ internal fun shareField(fills: Method): FieldReference {
  */
 internal fun MutableMethod.fillScreen(site: FillsScreenSite, share: FieldReference) {
     val answer = site.answer
-    addInstructionsWithLabels(
+    addInstructions(
         site.index,
         """
             iget v$answer, v${site.fragment}, $share
@@ -646,7 +652,7 @@ private val CONSTS = setOf(Opcode.CONST, Opcode.CONST_4, Opcode.CONST_16, Opcode
  * register [params], false when there are none, through four locals, which hold nothing yet.
  */
 internal fun MutableMethod.watchHeader(id: Int, params: Int, watchAndComment: FieldReference) {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v1, p1
@@ -663,7 +669,7 @@ internal fun MutableMethod.watchHeader(id: Int, params: Int, watchAndComment: Fi
 
 /** First thing in a split-screen launcher: while the extension says so, answer that it didn't open. */
 internal fun MutableMethod.skipSplitScreen() {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $SKIP_SPLIT_SCREEN
@@ -862,7 +868,7 @@ internal fun splitHostSites(gate: Method, classDef: (String) -> ClassDef?): List
     if (tests.isEmpty()) refuse("${gate.descriptor()} doesn't null-test an object its $viewer answers")
     val hosts = tests.map { ((code[it] as ReferenceInstruction).reference as MethodReference).returnType }.distinct()
     val host = hosts.singleOrNull() ?: refuse("${gate.descriptor()}'s $viewer answers more than one class: ${hosts.joinToString()}")
-    val made = hostConstructor(classDef(host) ?: refuse("$host isn't in this build"))
+    val made = hostConstructor(classDef(host) ?: refuse("$host isn't in this build"), classDef)
     val flow = ControlFlow.of(gate)
     return tests.map { call ->
         val register = (code[call + 1] as OneRegisterInstruction).registerA
@@ -880,9 +886,10 @@ private val VIEWER_CALLS = setOf(Opcode.INVOKE_INTERFACE, Opcode.INVOKE_VIRTUAL)
 
 /**
  * How the viewer's host object is made: its one constructor taking the host name first
- * ([constructor], 588 `LX/059m;-><init>(String)`, 589 `LX/05iH;-><init>(String, boolean)`), the
- * field of its own it keeps the name in ([name]), and the fields it keeps its other arguments in
- * ([carried], in order), which a new object takes from the old one.
+ * ([constructor], 588 `LX/059m;-><init>(String)`, 589 `LX/05iH;-><init>(String, boolean)`, 590
+ * `LX/066U;-><init>(String, boolean)`), the field it keeps the name in ([name], its own up to 589,
+ * a superclass's on 590), and the fields it keeps its other arguments in ([carried], in order),
+ * which a new object takes from the old one.
  */
 internal data class HostConstructor(val constructor: String, val name: FieldReference, val carried: List<FieldReference>)
 
@@ -891,29 +898,84 @@ private val FIELD_WRITES = setOf(
 )
 
 /**
- * [HostConstructor] for [host]. Each argument must go into one field of [host] of its own type, and
- * none may be a long or a double, so the new object's call takes one register for each.
+ * [HostConstructor] for [host]. Each argument must go into one field of its own type, of [host] or
+ * of a superclass whose constructor it hands the argument to ([classDef] reads the superclasses),
+ * and none may be a long or a double, so the new object's call takes one register for each.
  */
-internal fun hostConstructor(host: ClassDef): HostConstructor {
+internal fun hostConstructor(host: ClassDef, classDef: (String) -> ClassDef? = { null }): HostConstructor {
     val constructors = host.methods.filter { it.name == "<init>" && it.parameterTypes.firstOrNull()?.toString() == STRING }
     val constructor = constructors.singleOrNull()
         ?: refuse("expected one ${host.type} constructor taking a String first, found ${constructors.size}")
     val types = constructor.parameterTypes.map { it.toString() }
     if (types.size > 4) refuse("${host.type}'s constructor takes ${types.size} arguments, more than an invoke-direct holds")
-    val self = constructor.localRegisterCount()
-    val code = constructor.implementation?.instructions?.toList().orEmpty()
     val kept = types.mapIndexed { parameter, type ->
         if (type == "J" || type == "D") refuse("${host.type}'s constructor takes a $type, which needs two registers")
-        val register = constructor.parameterRegisterNumber(parameter)
-        val fields = code.filter {
-            it.opcode in FIELD_WRITES && (it as TwoRegisterInstruction).registerA == register && it.registerB == self
-        }.map { (it as ReferenceInstruction).reference as FieldReference }
-            .filter { it.definingClass == host.type && it.type == type }
-            .distinctBy { it.name }
+        val fields = keptFields(host, constructor, parameter, classDef)
         fields.singleOrNull()
             ?: refuse("expected ${host.type}'s constructor to keep its argument $parameter ($type) in one field, found ${fields.size}")
     }
     return HostConstructor("${host.type}-><init>(${types.joinToString("")})V", kept.first(), kept.drop(1))
+}
+
+private val DIRECT_CALLS = setOf(Opcode.INVOKE_DIRECT, Opcode.INVOKE_DIRECT_RANGE)
+
+/**
+ * The fields [constructor] of [owner] keeps its argument [parameter] in: its own writes of the
+ * argument into a field of [owner] of the argument's type, or, when there are none, the fields the
+ * superclass constructor it hands the argument to keeps it in. 590's `LX/066U;-><init>(String, Z)`
+ * keeps only the boolean and hands the name to `LX/070O;-><init>(String)` (three classes up, since
+ * Redex dropped the empty constructors between), which keeps it in `A0T`.
+ */
+private fun keptFields(
+    owner: ClassDef,
+    constructor: Method,
+    parameter: Int,
+    classDef: (String) -> ClassDef?,
+    depth: Int = 0,
+): List<FieldReference> {
+    val type = constructor.parameterTypes[parameter].toString()
+    val self = constructor.localRegisterCount()
+    val register = constructor.parameterRegisterNumber(parameter)
+    val code = constructor.implementation?.instructions?.toList().orEmpty()
+    val own = code.filter {
+        it.opcode in FIELD_WRITES && (it as TwoRegisterInstruction).registerA == register && it.registerB == self
+    }.map { (it as ReferenceInstruction).reference as FieldReference }
+        .filter { it.definingClass == owner.type && it.type == type }
+        .distinctBy { it.name }
+    if (own.isNotEmpty() || depth >= 8) return own
+    return code.flatMap { instruction ->
+        val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        if (instruction.opcode !in DIRECT_CALLS || call == null || call.name != "<init>" ||
+            call.definingClass == owner.type || !inherits(owner, call.definingClass, classDef)
+        ) {
+            return@flatMap emptyList()
+        }
+        val registers = instruction.namedRegisters()
+        if (registers.firstOrNull() != self) return@flatMap emptyList()
+        val types = call.parameterTypes.map { it.toString() }
+        var slot = 1
+        val handed = types.indices.filter { index ->
+            val at = slot
+            slot += if (types[index] == "J" || types[index] == "D") 2 else 1
+            registers.getOrNull(at) == register && types[index] == type
+        }
+        val parent = classDef(call.definingClass) ?: return@flatMap emptyList()
+        val superConstructor = parent.methods.singleOrNull {
+            it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == types && it.implementation != null
+        } ?: return@flatMap emptyList()
+        handed.flatMap { keptFields(parent, superConstructor, it, classDef, depth + 1) }
+    }.distinctBy { "${it.definingClass}->${it.name}" }
+}
+
+/** Whether [type] is a superclass of [owner], as far as [classDef] can read the chain. */
+private fun inherits(owner: ClassDef, type: String, classDef: (String) -> ClassDef?): Boolean {
+    var next = owner.superclass
+    for (step in 0 until 16) {
+        val current = next ?: return false
+        if (current == type) return true
+        next = classDef(current)?.superclass
+    }
+    return false
 }
 
 private const val STRING = "Ljava/lang/String;"
@@ -959,7 +1021,7 @@ internal fun MutableMethod.splitScreenOnHost(site: SplitHostSite) {
         "new-instance v$holder, ${site.host}",
         "invoke-direct { ${(listOf(holder, name) + carried.map { it.second }).joinToString { "v$it" }} }, ${site.made.constructor}",
     )
-    addInstructionsWithLabels(site.index, lines.joinToString("\n"), ExternalLabel("facebook", getInstruction(site.index)))
+    addInstructions(site.index, lines.joinToString("\n"), ExternalLabel("facebook", getInstruction(site.index)))
 }
 
 /**
@@ -1034,7 +1096,7 @@ private fun readsSource(code: List<Instruction>, at: Int): Boolean {
  * surface, and end the setup when it answers that it let the taps above the sheet through.
  */
 internal fun MutableMethod.tapThrough(site: TapThroughSite) {
-    addInstructionsWithLabels(
+    addInstructions(
         site.index,
         """
             invoke-static { v${site.dialog}, v${site.source} }, $TAP_THROUGH

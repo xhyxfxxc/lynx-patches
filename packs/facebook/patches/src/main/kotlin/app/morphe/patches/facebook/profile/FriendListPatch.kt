@@ -6,9 +6,11 @@ package app.morphe.patches.facebook.profile
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.layout.theme.branchTargets
@@ -43,6 +45,9 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * leads to "filtered_friends_list" instead), then asks the load for the PaginableList of everyone
  * loaded so far. The event method reads one more boolean of the section, which is true while the
  * list's search box is empty (A08).
+ *
+ * 590 (read 2026-12-12) asks the load for the class PaginableList extends (LX/03E5 there), which
+ * holds the same list, hasNextPage and load fields the extension reads, so the read may answer either.
  *
  * Two hooks: right after that cast the section goes to the extension, and right after the list is
  * read the list does. The extension keeps the list only when the section says it's your own with an
@@ -89,6 +94,15 @@ internal class FriendListSites(
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
 
+/**
+ * What the list's read may answer: [PAGINABLE_LIST], or the class it extends when it extends one
+ * (590 asks for that), which holds the fields the extension reads.
+ */
+internal fun listTypes(): Set<String> = setOfNotNull(
+    PAGINABLE_LIST,
+    classDefByOrNull(PAGINABLE_LIST)?.superclass?.takeIf { it != "Ljava/lang/Object;" },
+)
+
 private fun Instruction.string() = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
 private fun Instruction.booleanFieldOf(type: String): FieldReference? {
@@ -103,7 +117,7 @@ private fun Instruction.booleanFieldOf(type: String): FieldReference? {
  * event method not reading the list the way 588 does, and a place something jumps straight to,
  * which would go around a hook. Reads only.
  */
-internal fun BytecodePatchContext.findFriendListSites(): FriendListSites {
+internal fun findFriendListSites(): FriendListSites {
     val sections = classDefByStrings(ALL_FRIENDS_SECTION, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .distinctBy { it.type }
@@ -128,11 +142,12 @@ internal fun BytecodePatchContext.findFriendListSites(): FriendListSites {
         code[it].opcode == Opcode.CHECK_CAST && ((code[it] as ReferenceInstruction).reference as TypeReference).type == type
     } ?: refuse("$where never casts the section before \"$ALL_FRIENDS_LIST\"")
     val sectionRegister = (code[cast] as OneRegisterInstruction).registerA
+    val lists = listTypes()
     val read = (name + 1 until code.size).firstOrNull {
         val call = (code[it] as? ReferenceInstruction)?.reference as? MethodReference
         (code[it].opcode == Opcode.INVOKE_INTERFACE || code[it].opcode == Opcode.INVOKE_INTERFACE_RANGE) &&
-            call?.returnType == PAGINABLE_LIST
-    } ?: refuse("$where never asks for the list's $PAGINABLE_LIST after \"$ALL_FRIENDS_LIST\"")
+            call?.returnType in lists
+    } ?: refuse("$where never asks for the list's ${lists.joinToString(" or ")} after \"$ALL_FRIENDS_LIST\"")
     val result = code.getOrNull(read + 1)
     if (result?.opcode != Opcode.MOVE_RESULT_OBJECT) refuse("$where drops the list it asked for")
     val page = (result as OneRegisterInstruction).registerA
@@ -153,7 +168,7 @@ internal fun BytecodePatchContext.findFriendListSites(): FriendListSites {
 }
 
 /** Hands the list to [PAGE_HOOK] right after it's read, and the section to [SECTION_HOOK] right after its cast. */
-internal fun BytecodePatchContext.hookFriendList(sites: FriendListSites) {
+internal fun hookFriendList(sites: FriendListSites) {
     val event = mutableClassDefBy(sites.event.definingClass).findMutableMethodOf(sites.event)
     // The later place first, so the earlier one's index still holds.
     event.addInstruction(sites.read + 2, "invoke-static { v${sites.page} }, $PAGE_HOOK")
@@ -161,7 +176,7 @@ internal fun BytecodePatchContext.hookFriendList(sites: FriendListSites) {
 }
 
 /** Fills in the extension's names for the section's own-list and empty-search flags. */
-internal fun BytecodePatchContext.fillFriendListFields(sites: FriendListSites) {
+internal fun fillFriendListFields(sites: FriendListSites) {
     val extension = mutableClassDefBy(FRIEND_LIST)
     fun stub(name: String) = extension.methods.singleOrNull {
         it.name == name && it.parameterTypes.isEmpty() && it.returnType == "Ljava/lang/String;"
@@ -171,7 +186,7 @@ internal fun BytecodePatchContext.fillFriendListFields(sites: FriendListSites) {
 }
 
 @Suppress("unused")
-val friendListPatch = bytecodePatch(
+val friendListPatch = patch(
     // The README table check reads this literal; PATCH carries the same text for the messages.
     name = "Friends no longer on your list",
     description = "Keeps a copy of your friends list on your phone each time you scroll Profile > Friends > All " +

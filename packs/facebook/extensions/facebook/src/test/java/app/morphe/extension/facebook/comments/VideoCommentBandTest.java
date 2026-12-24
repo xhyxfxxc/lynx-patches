@@ -10,6 +10,10 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 
+import com.facebook.feed.tab.FeedTab;
+import com.facebook.katana.activity.FbMainTabActivity;
+import com.facebook.video.videohome.tab.WatchTab;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -20,6 +24,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
+import app.morphe.extension.facebook.media.ProgressBar;
 import app.morphe.extension.facebook.reels.ReelDeclutter;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -75,8 +80,12 @@ public class VideoCommentBandTest {
         Settings.HIDE_VIDEO_COMMENT_COMPOSER.resetToDefault();
         Settings.KEEP_PROGRESS_BAR.resetToDefault();
         Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
+        Settings.TAP_TO_SEEK.resetToDefault();
+        Settings.HIDE_REEL_SOUND_BUTTON.resetToDefault();
+        Settings.REEL_SPEAKER_ABOVE_MENU.resetToDefault();
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.resetToDefault();
         CommentSheetOptions.pickingShortsBar();
-        CommentSheetOptions.inFront(null);
+        CommentSheetOptions.shown(null);
         CommentSheetOptions.UpNextSeen.AT.resetToDefault();
         CommentSheetOptions.upNextPillHookForTests = null;
         CommentSheetOptions.nowForTests = null;
@@ -96,6 +105,29 @@ public class VideoCommentBandTest {
         assertFalse("a band left alone " + when + " was counted: " + line, line != null && line.contains("Counted"));
     }
 
+    @Test
+    public void aDroppedBarLetsFacebookChooseItsNoBarInsetForEachScrubber() {
+        Settings.HIDE_VIDEO_COMMENT_COMPOSER.save(true);
+        assertTrue(render(viewer));
+        assertFalse("a dropped bar still bypassed both native no-bar paths", CommentSheetOptions.useShortsBand(true));
+        assertFalse(CommentSheetOptions.useShortsBand(false));
+
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        assertTrue("the kept progress bar lost its room", CommentSheetOptions.useShortsBand(true));
+        assertFalse("a native no-bar layout acquired a band", CommentSheetOptions.useShortsBand(false));
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        Settings.HIDE_UP_NEXT.save(false);
+        assertTrue("Up next lost its space", CommentSheetOptions.useShortsBand(true));
+        Settings.HIDE_UP_NEXT.save(true);
+
+        CommentSheetOptions.inFront(MAIN_SCREEN);
+        assertTrue("the Home scroller lost its inset", CommentSheetOptions.useShortsBand(true));
+        CommentSheetOptions.inFront(SHORTS_SCREEN);
+        CommentSheetOptions.pickingShortsBar();
+        CommentSheetOptions.keptShortsBar(BAR, viewer, null);
+        assertTrue("a kept reply bar lost its inset", CommentSheetOptions.useShortsBand(true));
+    }
+
     private static int seekBar() {
         return CommentSheetOptions.shortsSeekBarBand(BAND);
     }
@@ -108,8 +140,39 @@ public class VideoCommentBandTest {
     private static boolean render(Object config) {
         CommentSheetOptions.pickingShortsBar();
         boolean dropped = CommentSheetOptions.dropsShortsCommentBar();
-        CommentSheetOptions.keptShortsBar(dropped ? null : BAR, config);
+        CommentSheetOptions.keptShortsBar(dropped ? null : BAR, config, null);
         return dropped;
+    }
+
+    /** #759: 589 drops the corner speaker with the center controls when the footer goes HIDDEN. */
+    @Test
+    public void aPostOverHomeKeepsTheCornerSpeakerWhenPlaybackResumesWithoutTheTime() {
+        FbMainTabActivity main = Robolectric.buildActivity(FbMainTabActivity.class).setup().get();
+        main.currentTab = new FeedTab();
+        CommentSheetOptions.shown(main);
+        Settings.HIDE_VIDEO_COMMENT_COMPOSER.save(true);
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+        Settings.TAP_TO_SEEK.save(true);
+        assertTrue(render(viewer));
+        assertEquals(BAND, video(viewer));
+        assertEquals(BAND, seekBar());
+        assertTrue("the playing footer lost the speaker when the controls hid", ProgressBar.liftsFooter());
+
+        main.currentTab = new WatchTab();
+        assertFalse("the Reels tab kept an empty time row", ProgressBar.liftsFooter());
+        main.currentTab = new FeedTab();
+        Settings.HIDE_REEL_SOUND_BUTTON.save(true);
+        assertFalse("a hidden speaker kept the footer up", ProgressBar.liftsFooter());
+        Settings.HIDE_REEL_SOUND_BUTTON.save(false);
+        Settings.REEL_SPEAKER_ABOVE_MENU.save(true);
+        assertFalse("the side column's speaker kept the footer up", ProgressBar.liftsFooter());
+        Settings.REEL_SPEAKER_ABOVE_MENU.save(false);
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.save(true);
+        assertFalse("the controls' speaker kept the footer up", ProgressBar.liftsFooter());
+        Settings.VIDEO_SPEAKER_ABOVE_PLAY.save(false);
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        assertFalse("a bar left to Facebook kept the footer up", ProgressBar.liftsFooter());
     }
 
     @Test
@@ -139,14 +202,14 @@ public class VideoCommentBandTest {
 
         // A render whose pick keeps another bar keeps the band, the seek bar's and the video's.
         CommentSheetOptions.pickingShortsBar();
-        CommentSheetOptions.keptShortsBar(BAR, viewer);
+        CommentSheetOptions.keptShortsBar(BAR, viewer, null);
         assertEquals("the seek bar went under another bar", BAND, seekBar());
         assertEquals("another bar lost its band", BAND, video(viewer));
         // A pick of no bar at all gives the video its full height too, but the seek bar keeps
         // Facebook's band: the scroller a video tapped in Home opens has no bar of its own, and on 588
         // its caption stays put, so a lower seek bar went under Up next and the gesture strip (#552).
         CommentSheetOptions.pickingShortsBar();
-        CommentSheetOptions.keptShortsBar(null, viewer);
+        CommentSheetOptions.keptShortsBar(null, viewer, null);
         assertEquals("a pick of no bar of its own took the seek bar down", BAND, seekBar());
         assertEquals("a pick of no bar kept the video's band", 0, video(viewer));
         CommentSheetOptions.pickingShortsBar();
@@ -158,8 +221,30 @@ public class VideoCommentBandTest {
         assertEquals("turning the switch off didn't give the band back", BAND, video(viewer));
         assertEquals("turning the switch off left the seek bar down", BAND, seekBar());
         CommentSheetOptions.pickingShortsBar();
-        CommentSheetOptions.keptShortsBar(null, viewer);
+        CommentSheetOptions.keptShortsBar(null, viewer, null);
         assertEquals("a pick of no bar with the switch off moved the seek bar", BAND, seekBar());
+    }
+
+    @Test
+    public void aCachedConfigDoesNotGiveTheNextViewerTheFirstViewersBand() {
+        Settings.HIDE_VIDEO_COMMENT_COMPOSER.save(true);
+        Object config = new Object();
+        Object first = new String("viewer");
+        Object second = new String("viewer");
+
+        CommentSheetOptions.keptShortsBar(BAR, config, first);
+        assertEquals("a fresh list inherited the reply bar", 0, video(second));
+        assertEquals("the speed pill lost the reply bar", BAND, video(config));
+        CommentSheetOptions.keptShortsBar(null, config, second);
+        assertEquals("the other viewer's pick cleared the first viewer", BAND, video(first));
+        assertEquals("the speed pill kept a dropped bar", 0, video(config));
+
+        Object replacement = new Object();
+        CommentSheetOptions.keptShortsBar(BAR, replacement, first);
+        assertEquals(BAND, video(first));
+        assertEquals(BAND, video(replacement));
+        CommentSheetOptions.keptShortsBar(null, replacement, first);
+        assertEquals("the old mark outlived the bar", 0, video(first));
     }
 
     /**
@@ -171,12 +256,12 @@ public class VideoCommentBandTest {
     public void anotherViewerKeepsItsOwnBand() throws InterruptedException {
         Settings.HIDE_VIDEO_COMMENT_COMPOSER.save(true);
         Object shared = new Object();
-        CommentSheetOptions.keptShortsBar(BAR, shared);
+        CommentSheetOptions.keptShortsBar(BAR, shared, null);
         assertTrue(render(viewer));
         assertEquals("a viewer that kept another bar lost its band", BAND, video(shared));
         assertEquals("a viewer whose bar went kept the band", 0, video(viewer));
         assertEquals("a list handed no config lost its band", BAND, video(null));
-        CommentSheetOptions.keptShortsBar(BAR, null);
+        CommentSheetOptions.keptShortsBar(BAR, null, null);
         assertEquals("a bar kept with no config marked another viewer", 0, video(viewer));
 
         assertTrue(render(viewer));

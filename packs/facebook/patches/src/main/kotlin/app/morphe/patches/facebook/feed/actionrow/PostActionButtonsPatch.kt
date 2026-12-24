@@ -4,8 +4,9 @@
  */
 package app.morphe.patches.facebook.feed.actionrow
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -26,7 +27,6 @@ import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import app.morphe.util.namedRegisters
 import app.morphe.util.readsAfter
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -58,7 +58,7 @@ val postActionButtonsPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("postActionButtons")
         val row = actionRow()
         hookTypes(row)
@@ -74,7 +74,7 @@ val postActionButtonsPatch = patch(
  * way out, which drops the types of hidden buttons and adds SAVE when its switch is on. The row builder already has a Save case (the one under a post's
  * menu), so the button looks and acts exactly like Facebook's, filled bookmark included.
  */
-internal fun BytecodePatchContext.hookTypes(row: ActionRow) {
+internal fun hookTypes(row: ActionRow) {
     val helper = ImmutableMethod(
         row.owner,
         TYPES_HELPER,
@@ -85,7 +85,7 @@ internal fun BytecodePatchContext.hookTypes(row: ActionRow) {
         null,
         MutableMethodImplementation(2),
     ).toMutable().apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 sget-object v0, ${row.save}
@@ -115,7 +115,7 @@ internal fun BytecodePatchContext.hookTypes(row: ActionRow) {
  * the label as text and description, the extension as the click) joins the row's list. The list is
  * held above v15 (588's v16), so it's copied first into a low register nothing reads from there on.
  */
-internal fun BytecodePatchContext.hookDownload(row: ActionRow) {
+internal fun hookDownload(row: ActionRow) {
     val getters = listOf(
         graphQlGetter(GRAPHQL_STORY, IMMUTABLE_LIST, ATTACHMENTS_FIELD, "attachments"),
         graphQlGetter(GRAPHQL_STORY_ATTACHMENT, GRAPHQL_MEDIA, MEDIA_FIELD, "media"),
@@ -144,9 +144,10 @@ internal fun BytecodePatchContext.hookDownload(row: ActionRow) {
 /**
  * `static void hushfacebookDownloadButton(List items, <state> state)`, adding the item when it
  * applies, as a [pair] like Facebook's own. A pair's first half is the type it was built for, which
- * only the split around Share compares; Download has none.
+ * only the split around Share compares; Download has none. With no [pair] (590's list holds the
+ * items themselves) the item goes in as it is.
  */
-private fun downloadHelper(row: ActionRow, getters: List<String>, pair: MethodReference): MutableMethod {
+private fun downloadHelper(row: ActionRow, getters: List<String>, pair: MethodReference?): MutableMethod {
     val itemParameters = row.itemInit.parameters()
     val last = 16 + itemParameters.size
     val locals = last + 1
@@ -172,6 +173,13 @@ private fun downloadHelper(row: ActionRow, getters: List<String>, pair: MethodRe
         "move-object/from16 v${17 + index}, $source"
     }.joinToString("\n")
 
+    // The item in v2 joins the list in a pair like Facebook's, or as it is where Facebook adds its own so (590).
+    val add = if (pair == null) {
+        "invoke-interface { v15, v2 }, $LIST->add($OBJECT)Z"
+    } else {
+        "new-instance v3, ${pair.definingClass}\ninvoke-direct { v3, v10, v2 }, $pair\ninvoke-interface { v15, v3 }, $LIST->add($OBJECT)Z"
+    }
+
     return ImmutableMethod(
         row.owner,
         DOWNLOAD_HELPER,
@@ -182,7 +190,7 @@ private fun downloadHelper(row: ActionRow, getters: List<String>, pair: MethodRe
         null,
         MutableMethodImplementation(locals + 2),
     ).toMutable().apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 move-object/from16 v14, p1
@@ -221,9 +229,7 @@ private fun downloadHelper(row: ActionRow, getters: List<String>, pair: MethodRe
                 $moves
                 invoke-direct/range { v16 .. v${last} }, ${row.itemInit}
                 move-object/from16 v2, v16
-                new-instance v3, ${pair.definingClass}
-                invoke-direct { v3, v10, v2 }, $pair
-                invoke-interface { v15, v3 }, $LIST->add($OBJECT)Z
+                $add
                 :none
                 return-void
             """,
@@ -231,7 +237,7 @@ private fun downloadHelper(row: ActionRow, getters: List<String>, pair: MethodRe
     }
 }
 
-private fun BytecodePatchContext.mutableMethodOf(method: Method) =
+private fun mutableMethodOf(method: Method) =
     mutableClassDefBy(method.definingClass).methods.first {
         it.name == method.name && it.returnType == method.returnType &&
             it.parameterTypes.map(CharSequence::toString) == method.parameterTypes.map(CharSequence::toString)

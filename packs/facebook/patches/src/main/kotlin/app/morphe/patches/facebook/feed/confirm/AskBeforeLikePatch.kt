@@ -5,10 +5,12 @@
 package app.morphe.patches.facebook.feed.confirm
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
@@ -25,7 +27,6 @@ import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -57,7 +58,9 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  *   picked the arm at the top, and the hook only asks when the field picks the Like arm.
  * - The same footer's touch and click handlers like through a static helper holding that trace
  *   name too (LX/04LZ;->A02, taking the session, the feedback and the component context). It takes
- *   no view, so the extension finds the screen in a context one of its arguments keeps.
+ *   no view, so the extension finds the screen in a context one of its arguments keeps. 590's
+ *   (LX/04YZ;->A01) takes the touch, the view and then the session, and reads the feedback off the
+ *   post; the extension keeps a copy of the touch for Continue, since Facebook recycles its own.
  * - A reel's sidebar Like is the static (View, its own type, boolean) method holding the
  *   LikeButtonComponent name (LX/0CAK;->A00).
  * - A comment's Like is the lambda holding the LikePluginUtil trace name (LX/04om;->invoke), which
@@ -115,9 +118,10 @@ internal val COMMENT_REACTION_TRACES = listOf(COMMENT_REACTION_TRACE, SHEET_REAC
 /** What the comment sheet's reaction sender logs when the reaction picked is the one already there. */
 internal const val REACTION_MUTATE = ".ReactionMutateListener.onReactionMutate"
 
-/** The sender's cast of the action it sends a comment's reaction through. */
+/** The sender's cast of the action it sends a comment's reaction through, on the builds that keep it. */
 internal const val COMMENT_REACTION_ACTION =
     "null cannot be cast to non-null type com.facebook.feedback.comments.actionhandlers.api.ICommentReactionSelectedAction"
+private const val GRAPHQL_COMMENT = "Lcom/facebook/graphql/model/GraphQLComment;"
 internal const val REEL_FOLLOW_LOG = "Missing ShortFormVideoContext. Cannot follow profile."
 internal const val POST_FOLLOW_EVENT = "story_header_follow_profile"
 internal const val FOLLOW_LINK = "FollowProfileActionLink"
@@ -141,6 +145,7 @@ internal const val COMMENT_REACTION = 13
 private const val VIEW = "Landroid/view/View;"
 private const val SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
 private const val FEEDBACK = "Lcom/facebook/graphql/model/GraphQLFeedback;"
+private const val MOTION_EVENT = "Landroid/view/MotionEvent;"
 private const val OBJECT = "Ljava/lang/Object;"
 private const val UNIT = "Lkotlin/Unit;"
 
@@ -149,9 +154,10 @@ private const val BORROWED = 5
 
 /**
  * The primitive parameters the hook can hand over, each with the class it boxes into: one register
- * wide, so a /range call of that one register boxes it. Replay unboxes them by reflection.
+ * wide, so a /range call of that one register boxes it. Replay unboxes them by reflection. 590's
+ * plugin footer sender takes the touch's position as two floats.
  */
-private val BOXED = mapOf("Z" to "Ljava/lang/Boolean;", "I" to "Ljava/lang/Integer;")
+private val BOXED = mapOf("Z" to "Ljava/lang/Boolean;", "I" to "Ljava/lang/Integer;", "F" to "Ljava/lang/Float;")
 
 private val CONST_STRINGS = setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO)
 
@@ -205,7 +211,7 @@ val askBeforeLikePatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("askBeforeLike")
         askBeforeLike()
         try {
@@ -247,13 +253,13 @@ private fun Instruction.loads(string: String) =
     opcode in CONST_STRINGS && ((this as ReferenceInstruction).reference as StringReference).string == string
 
 /** The methods of the app holding [string]. */
-internal fun BytecodePatchContext.methodsHolding(string: String): List<Method> =
+internal fun methodsHolding(string: String): List<Method> =
     classDefByStrings(string, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { classDef -> classDef.methods.filter { holdsString(it, string) } }
 
 /** The one method of the app holding [string]. */
-private fun BytecodePatchContext.methodHolding(string: String, what: String): Method {
+private fun methodHolding(string: String, what: String): Method {
     val found = methodsHolding(string)
     return found.singleOrNull() ?: refuse("expected one $what holding \"$string\", found ${found.size}")
 }
@@ -268,13 +274,19 @@ internal fun isTwoArgumentLambda(method: Method) =
     method.name == "invoke" && method.returnType == OBJECT &&
         method.parameterTypes.map(Any::toString) == listOf(OBJECT, OBJECT)
 
-/** The plugin footer's static helper that sends the like: session first, the feedback among its arguments. */
-internal fun isLikeSender(method: Method) =
-    AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" &&
-        method.parameterTypes.firstOrNull()?.toString() == SESSION && method.parameterTypes.any { it.toString() == FEEDBACK }
+/**
+ * The plugin footer's static helper that sends the like, taking the session: up to 589 the session
+ * first and the feedback among its arguments, on 590 (`LX/04YZ;->A01`) the touch's MotionEvent first,
+ * the view and the session next, reading the feedback off the post itself.
+ */
+internal fun isLikeSender(method: Method): Boolean {
+    val parameters = method.parameterTypes.map(Any::toString)
+    return AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && SESSION in parameters &&
+        ((parameters.first() == SESSION && FEEDBACK in parameters) || parameters.first() == MOTION_EVENT)
+}
 
 /** Whether this instruction calls [method]. */
-private fun Instruction.calls(method: Method): Boolean {
+internal fun Instruction.calls(method: Method): Boolean {
     val reference = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return false
     return reference.definingClass == method.definingClass && reference.name == method.name &&
         reference.returnType == method.returnType &&
@@ -303,11 +315,15 @@ internal fun indexOfAddress(code: List<Instruction>): Map<Int, Int> =
  */
 internal fun armOf(method: Method, marker: String): Arm = switchArmOf(method, marker, parameter = null)
 
+/** [armOf] for the arm [marker] is reached from at index [markerAt], where the lambda calls what holds it. */
+internal fun armOf(method: Method, marker: String, markerAt: Int): Arm =
+    switchArmOf(method, marker, parameter = null, markerAt = markerAt)
+
 /**
  * [armOf] for a lambda that may have a class of its own: with no int field in its class nothing
  * picks an arm, so the whole lambda is [marker]'s and it needs no guard.
  */
-private fun BytecodePatchContext.armIfMerged(method: Method, marker: String): Arm? {
+private fun armIfMerged(method: Method, marker: String): Arm? {
     val owner = classDefByOrNull(method.definingClass) ?: refuse("no class ${method.definingClass}")
     return if (owner.instanceFields.any { it.type == "I" }) armOf(method, marker) else null
 }
@@ -323,10 +339,14 @@ internal fun eventArmOf(method: Method, marker: String): Arm = switchArmOf(metho
  * [armOf] reading the arm number from `this` when [parameter] is null, else from that declared
  * parameter, an instance of its declared type.
  */
-private fun switchArmOf(method: Method, marker: String, parameter: Int?): Arm {
+private fun switchArmOf(
+    method: Method,
+    marker: String,
+    parameter: Int?,
+    markerAt: Int = method.code().indexOfFirst { it.loads(marker) },
+): Arm {
     val what = if (parameter == null) "the merged lambda ${method.definingClass}" else "the event dispatcher ${method.definingClass}"
     val code = method.code()
-    val markerAt = code.indexOfFirst { it.loads(marker) }
     if (markerAt < 0) refuse("${method.definingClass}->${method.name} doesn't load \"$marker\"")
     val owner = if (parameter == null) method.definingClass else method.parameterTypes[parameter].toString()
     val ownerRegister = if (parameter == null) method.localRegisterCount() else method.parameterRegisterNumber(parameter)
@@ -404,7 +424,7 @@ internal fun checkHandler(handler: LikeHandler, what: String) {
 }
 
 /** All seven handlers, found and checked before anything changes. */
-internal fun BytecodePatchContext.likeHandlers(): List<LikeHandler> {
+internal fun likeHandlers(): List<LikeHandler> {
     val footer = methodHolding(LITHO_FOOTER_TRACE, "litho footer Like")
     val clicks = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(footer.definingClass)) { classDef ->
@@ -455,7 +475,7 @@ internal fun isOnClick(method: Method) =
     method.name == "onClick" && method.returnType == "V" && method.parameterTypes.map(Any::toString) == listOf(VIEW)
 
 /** All four Follow handlers, found and checked before anything changes. */
-internal fun BytecodePatchContext.followHandlers(): List<LikeHandler> {
+internal fun followHandlers(): List<LikeHandler> {
     // A third holder on 587 maps an int to its log line and is neither shape, so only the shapes count.
     val reels = methodsHolding(REEL_FOLLOW_LOG)
     val reel = reels.filter(::isReelFollow).singleOrNull()
@@ -492,7 +512,7 @@ internal fun isOneArgumentLambda(method: Method) =
  * sheet of a group post each have their own. Asks under Ask before liking a comment, as the Like
  * under the comment does.
  */
-internal fun BytecodePatchContext.commentReactionHandler(trace: String): LikeHandler {
+internal fun commentReactionHandler(trace: String): LikeHandler {
     val found = methodsHolding(trace).filter(::isOneArgumentLambda)
     val method = found.singleOrNull()
         ?: refuse("expected one lambda holding \"$trace\", found ${found.size}")
@@ -500,23 +520,31 @@ internal fun BytecodePatchContext.commentReactionHandler(trace: String): LikeHan
         .also { checkHandler(it, "the comment reaction handler for $trace") }
 }
 
-internal fun BytecodePatchContext.askBeforeCommentReaction(trace: String) = hookAll(listOf(commentReactionHandler(trace)))
+internal fun askBeforeCommentReaction(trace: String) = hookAll(listOf(commentReactionHandler(trace)))
 
 /**
  * The sender a reaction picked on a reel's comment sheet reaches (#443, 588 LX/05J0;->Jsu): the
  * tray held over a comment there hands its pick straight to it from an animation frame, past both
  * reaction lambdas. It takes the tray, the logger and the reaction, and sends the reaction for its
- * comment through the comment reaction action. The group comment sheet's lambda calls it too, so
- * a Continue there replays the lambda and the sender lets it through.
+ * comment through the comment reaction action. It casts the action by name up to 590, and 591
+ * (`LX/05CB;->Kbb`) keeps it in a field of its own type, so there it's the call that hands the
+ * comment over and gets it back. The group comment sheet's lambda calls it too, so a Continue there
+ * replays the lambda and the sender lets it through.
  */
-internal fun BytecodePatchContext.commentReactionSender(): LikeHandler {
+internal fun commentReactionSender(): LikeHandler {
     val found = methodsHolding(REACTION_MUTATE).filter { method ->
         method.returnType == "V" && !AccessFlags.STATIC.isSet(method.accessFlags) && isReactionSenderShape(method) &&
-            holdsString(method, COMMENT_REACTION_ACTION)
+            (holdsString(method, COMMENT_REACTION_ACTION) || method.code().any(::sendsCommentReaction))
     }
     val method = found.singleOrNull()
         ?: refuse("expected one comment reaction sender holding \"$REACTION_MUTATE\", found ${found.size}")
     return LikeHandler(COMMENT_REACTION, method).also { checkHandler(it, "the comment sheet's reaction sender") }
+}
+
+/** A comment reaction action's send: it takes the comment reacted to and hands it back. */
+private fun sendsCommentReaction(instruction: Instruction): Boolean {
+    val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
+    return call.returnType == GRAPHQL_COMMENT && call.parameterTypes.any { it.toString() == GRAPHQL_COMMENT }
 }
 
 /**
@@ -529,7 +557,7 @@ internal fun isReactionSenderShape(method: Method): Boolean {
     return objects.size == 3 && objects.all { it.startsWith("L") }
 }
 
-internal fun BytecodePatchContext.askBeforeCommentReactionSend() = hookAll(listOf(commentReactionSender()))
+internal fun askBeforeCommentReactionSend() = hookAll(listOf(commentReactionSender()))
 
 /** The hook going first in [handler]'s method. */
 internal fun likeHook(handler: LikeHandler): String {
@@ -592,15 +620,15 @@ internal fun likeHook(handler: LikeHandler): String {
 }
 
 /** Finds all seven handlers first, so a build missing one refuses before any code changes. */
-internal fun BytecodePatchContext.askBeforeLike() = hookAll(likeHandlers())
+internal fun askBeforeLike() = hookAll(likeHandlers())
 
 /** Finds all four Follow handlers first, so a build missing one refuses before any code changes. */
-internal fun BytecodePatchContext.askBeforeFollow() = hookAll(followHandlers())
+internal fun askBeforeFollow() = hookAll(followHandlers())
 
-internal fun BytecodePatchContext.hookAll(handlers: List<LikeHandler>) {
+internal fun hookAll(handlers: List<LikeHandler>) {
     handlers.forEach { handler ->
         mutableClassDefBy(handler.method.definingClass).findMutableMethodOf(handler.method).apply {
-            addInstructionsWithLabels(0, likeHook(handler), ExternalLabel("facebook", getInstruction(0)))
+            addInstructions(0, likeHook(handler), ExternalLabel("facebook", getInstruction(0)))
         }
     }
 }

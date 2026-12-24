@@ -99,10 +99,19 @@ class NameBoxesFixtureTest {
         ),
     )
 
+    /** The builds whose shown open story title wraps its name twice (590 arm64 `LX/0CP3;->render` at 353 and 409). */
+    private val twoWrapBuilds = setOf("591.1.0.61.56")
+
     /** The builds whose headers take their name blocks' lists from Redex's outlined `new ArrayList()`. */
     private val factoryListBuilds = setOf("589.0.0.103.55")
 
+    /** Builds where only one of the two headers takes its list from the outlined `new ArrayList()` (590, read 2026-12-13). */
+    private val oneFactoryListBuilds = setOf("591.1.0.61.56")
+
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
+
+    /** [opcode], with a goto of any width read as GOTO: a hook can push a branch past a plain goto's reach (590 `LX/04O5;->invoke`). */
+    private fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
 
     private val payloads = setOf(Opcode.PACKED_SWITCH_PAYLOAD, Opcode.SPARSE_SWITCH_PAYLOAD, Opcode.ARRAY_PAYLOAD)
 
@@ -248,8 +257,8 @@ class NameBoxesFixtureTest {
                 (patched[at + 1] as OneRegisterInstruction).registerA)
             listOf(at, at + 1)
         }.toSet()
-        assertEquals("$where: the rest is Facebook's", original.map { it.opcode },
-            patched.filterIndexed { at, _ -> at !in hooks }.map { it.opcode })
+        assertEquals("$where: the rest is Facebook's", original.map { kind(it.opcode) },
+            patched.filterIndexed { at, _ -> at !in hooks }.map { kind(it.opcode) })
     }
 
     /** Checks [patched] is [original] with one call to [call] right after each of [places], handed that place's register. */
@@ -263,8 +272,8 @@ class NameBoxesFixtureTest {
                 (hook as RegisterRangeInstruction).let { it.startRegister to it.registerCount })
             at
         }.toSet()
-        assertEquals("$where: the rest is Facebook's", original.map { it.opcode },
-            patched.filterIndexed { at, _ -> at !in hooks }.map { it.opcode })
+        assertEquals("$where: the rest is Facebook's", original.map { kind(it.opcode) },
+            patched.filterIndexed { at, _ -> at !in hooks }.map { kind(it.opcode) })
     }
 
     /**
@@ -293,8 +302,8 @@ class NameBoxesFixtureTest {
                 added += 1
             }
         }
-        assertEquals("$where: the rest is Facebook's", original.map { it.opcode },
-            patched.filterIndexed { at, _ -> at !in hooks }.map { it.opcode })
+        assertEquals("$where: the rest is Facebook's", original.map { kind(it.opcode) },
+            patched.filterIndexed { at, _ -> at !in hooks }.map { kind(it.opcode) })
     }
 
     private fun inBuild(context: BytecodePatchContext, name: String) =
@@ -331,7 +340,7 @@ class NameBoxesFixtureTest {
                     }.map { it.definingClass }.toSet() - anchors.keys)
                 val headerMade = FixtureDex.classes(bundle, madeIn(headerAskers.values) - anchors.keys - headerAskers.keys - made.keys)
 
-                val tray = PatchContexts.of(anchors.values.toList() + tables.values + extension).findTrayNames()
+                val tray = PatchContexts.of(anchors.values.toList() + tables.values + extension).run { findTrayNames() }
                 val builderType = tray.text.definingClass
                 val chain = hierarchy(bundle, builderType)
                 val shaped = FixtureDex.methodsWhere(bundle, { true }) {
@@ -351,16 +360,16 @@ class NameBoxesFixtureTest {
                 val classes = made + headerMade + backgrounds + styles + chain + tables + anchors + headerAskers + looks + groupAuthors + factories
 
                 val context = PatchContexts.of(classes.values.toList() + extension)
-                val trayNames = context.findTrayNames()
-                val openStory = context.findOpenStoryNames(trayNames.text)
-                val reel = context.findReelNames(trayNames.text)
+                val trayNames = findTrayNames()
+                val openStory = findOpenStoryNames(trayNames.text)
+                val reel = findReelNames(trayNames.text)
                 val lines = findNameLines(reel)
                 val cuts = findReelNameCuts(reel)
-                val look = context.findHeaderLook(reel)
-                val feed = context.findFeedNames(trayNames.text, reel)
-                val style = context.findBoxStyle(builderType)
-                val blocks = context.findNameBlocks(reel, feed, style.background.substringAfterLast(')'))
-                val group = context.findGroupNameBlock(blocks.first().columnType, style.background.substringAfterLast(')'))
+                val look = findHeaderLook(reel)
+                val feed = findFeedNames(trayNames.text, reel)
+                val style = findBoxStyle(builderType)
+                val blocks = findNameBlocks(reel, feed, style.background.substringAfterLast(')'))
+                val group = findGroupNameBlock(blocks.first().columnType, style.background.substringAfterLast(')'))
                 val trayHost = trayNames.places.map { it.method.definingClass }.toSet().single()
                 val openStoryHosts = openStory.map { it.method.definingClass }.toSet()
                 val header = reel.names.map { it.method.definingClass }.toSet().single()
@@ -398,7 +407,7 @@ class NameBoxesFixtureTest {
                     ((group.method.code()[group.index] as ReferenceInstruction).reference as MethodReference).definingClass)
                 assertThrows("$name: a group reel's names were found without its author line", PatchException::class.java) {
                     PatchContexts.of(classes.filterKeys { it !in groupAuthors.keys }.values.toList() + extension)
-                        .findGroupNameBlock(blocks.first().columnType, style.background.substringAfterLast(')'))
+                        .run { findGroupNameBlock(blocks.first().columnType, style.background.substringAfterLast(')')) }
                 }
                 // Each header puts its name and the line under it into one column: the reel's and the
                 // feed's, of the same column type, each made from a list it made empty first.
@@ -407,7 +416,8 @@ class NameBoxesFixtureTest {
                 assertEquals("$name: both name blocks are the same kind of column", 1, blocks.map { block ->
                     ((block.column.method.code()[block.column.index] as ReferenceInstruction).reference as MethodReference).definingClass
                 }.toSet().size)
-                assertEquals("$name: whether the name blocks' lists come from a factory", if (version in factoryListBuilds) blocks.size else 0,
+                assertEquals("$name: whether the name blocks' lists come from a factory",
+                    if (version in factoryListBuilds) blocks.size else if (version in oneFactoryListBuilds) 1 else 0,
                     blocks.count { it.list.method.code()[it.list.index].opcode == Opcode.MOVE_RESULT_OBJECT })
                 blocks.forEach { block ->
                     assertTrue("$name: $block's list comes before its column", block.list.index < block.column.index)
@@ -427,7 +437,7 @@ class NameBoxesFixtureTest {
                 val lambda = feedMethods.single { it.definingClass != feedHost }.definingClass
                 // Negative control: without the lambda the traced build can't be found, so the patch says so.
                 assertThrows("$name: the feed's names were found without its traced build", PatchException::class.java) {
-                    PatchContexts.of(classes.filterKeys { it != lambda }.values.toList() + extension).findFeedNames(trayNames.text, reel)
+                    PatchContexts.of(classes.filterKeys { it != lambda }.values.toList() + extension).run { findFeedNames(trayNames.text, reel) }
                 }
                 assertEquals("$name: each entry of the header reads its name's line count", reel.entries.map { it.first }.toSet(),
                     lines.map { it.method }.toSet())
@@ -437,7 +447,7 @@ class NameBoxesFixtureTest {
                 })
                 // Negative control: without the look's enum the header's look can't be told.
                 assertThrows("$name: a header look was found without its enum", PatchException::class.java) {
-                    PatchContexts.of(classes.filterKeys { it !in looks.keys }.values.toList() + extension).findHeaderLook(reel)
+                    PatchContexts.of(classes.filterKeys { it !in looks.keys }.values.toList() + extension).run { findHeaderLook(reel) }
                 }
                 assertTrue("$name: a story in the row has a name", trayNames.places.isNotEmpty())
                 assertTrue("$name: an open story has a name", openStory.isNotEmpty())
@@ -460,11 +470,17 @@ class NameBoxesFixtureTest {
                 val wrapped = openStory.filter {
                     ((it.method.code()[it.index] as ReferenceInstruction).reference as MethodReference).parameterTypes[0].toString() != styleType
                 }
-                assertEquals("$name: one shown title wraps its name in a style", 1, wrapped.size)
+                // 590's shown title wraps its name twice through one call (an early return and the clickable host).
+                assertTrue("$name: a shown title wraps its name in a style", wrapped.isNotEmpty())
+                assertEquals("$name: one shown title method wraps its name", 1, wrapped.map { it.method }.toSet().size)
+                assertEquals("$name: the shown title wraps its name through one call", 1,
+                    wrapped.map { (it.method.code()[it.index] as ReferenceInstruction).reference.toString() }.toSet().size)
+                if (version in twoWrapBuilds) assertEquals("$name: 590's title wraps its name twice", 2, wrapped.size)
+                else assertEquals("$name: one shown title wraps its name in a style", 1, wrapped.size)
                 // Negative control: without the shown title's class there's nothing to box, so the patch says so.
-                val shown = wrapped.single().method.definingClass
+                val shown = wrapped.first().method.definingClass
                 assertThrows("$name: an open story's title was found without the title it shows", PatchException::class.java) {
-                    PatchContexts.of(classes.filterKeys { it != shown }.values.toList() + extension).findOpenStoryNames(trayNames.text)
+                    PatchContexts.of(classes.filterKeys { it != shown }.values.toList() + extension).run { findOpenStoryNames(trayNames.text) }
                 }
                 assertEquals("$name: each name method of the header names once", reel.entries.size, reel.names.size)
                 assertTrue("$name: the reel author's props are marked", reel.marks.isNotEmpty())
@@ -475,10 +491,10 @@ class NameBoxesFixtureTest {
                 val background = style.background.substringBefore("->")
                 assertThrows("$name: a background style was found without its class", PatchException::class.java) {
                     PatchContexts.of(classes.filterKeys { it != background }.values.toList() + extension)
-                        .addStoryNameBoxes(trayNames.text, trayNames.places, openStory)
+                        .run { addStoryNameBoxes(trayNames.text, trayNames.places, openStory) }
                 }
                 assertThrows("$name: the reel's props were found without the author's subclasses", PatchException::class.java) {
-                    PatchContexts.of(classes.filterKeys { it !in marks }.values.toList() + extension).findReelNames(trayNames.text)
+                    PatchContexts.of(classes.filterKeys { it !in marks }.values.toList() + extension).run { findReelNames(trayNames.text) }
                 }
 
                 val originals = ((trayNames.places + openStory + reel.marks + reel.names + lines + feed.names + feed.lines)
@@ -487,13 +503,15 @@ class NameBoxesFixtureTest {
                     .associateWith { it.code() }
                 val blockOriginals = blocks.associateWith { it.column.method.code() }
                 val groupOriginal = group.method.code()
-                context.addStoryNameBoxes(trayNames.text, trayNames.places, openStory)
-                context.addReelNameBoxes(trayNames.text, reel, lines, look)
-                // After the props' marks went into the same method, as the patch does it.
-                context.addReelNameCuts(cuts)
-                context.addFeedNameBoxes(trayNames.text, feed)
-                context.addNameBlockBoxes(trayNames.text, blocks)
-                context.addGroupNameBox(trayNames.text, group)
+                PatchContexts.within(context) {
+                    addStoryNameBoxes(trayNames.text, trayNames.places, openStory)
+                    addReelNameBoxes(trayNames.text, reel, lines, look)
+                    // After the props' marks went into the same method, as the patch does it.
+                    addReelNameCuts(cuts)
+                    addFeedNameBoxes(trayNames.text, feed)
+                    addNameBlockBoxes(trayNames.text, blocks)
+                    addGroupNameBox(trayNames.text, group)
+                }
 
                 // Right before the group's names column is made, its style goes through the author line's helper and back.
                 context.checkStyleHelper("$name: $group", groupHost, GROUP_NAME_HELPER, FOR_GROUP_NAME, style)
@@ -506,6 +524,23 @@ class NameBoxesFixtureTest {
                     val host = block.column.method.definingClass
                     val where = "$name: $block"
                     context.checkStyleHelper(where, host, NAME_BLOCK_HELPER, FOR_NAME_BLOCK, style)
+                    if (host == header) {
+                        // #706: the name and date column receives both flexGrow and flexShrink.
+                        // A boxed column can still shrink, but its background mustn't fill the row.
+                        val flex = raw.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                            .filter { call -> call.returnType == styleType && call.parameterTypes.size == 5 &&
+                                call.parameterTypes.takeLast(3).all { it.toString() == "Ljava/lang/Float;" } }
+                            .map { it.toString() }.distinct().single()
+                        val helper = context.mutableClassDefBy(host).methods.single { it.name == NAME_BLOCK_HELPER }.code()
+                        val after = helper.indexOfFirst { it.names(flex) }
+                        assertTrue("$where: a boxed name still grows to the row's width", after > 6)
+                        val grow = argument(helper[after], 2)
+                        assertEquals("$where: grow is boxed zero", Opcode.MOVE_RESULT_OBJECT, helper[after - 1].opcode)
+                        assertEquals(grow, (helper[after - 1] as OneRegisterInstruction).registerA)
+                        assertTrue(helper[after - 2].names("Ljava/lang/Float;->valueOf(F)Ljava/lang/Float;"))
+                        assertEquals(0, (helper[after - 3] as NarrowLiteralInstruction).narrowLiteral)
+                        assertEquals("shrink stays as Facebook set it", argument(helper[after], 1), argument(helper[after], 3))
+                    }
                     val original = unpadded(raw)
                     val patched = unpadded(context.method(block.column.method).code())
                     assertEquals("$where: one instruction after the list, two before the column", original.size + 3, patched.size)
@@ -520,8 +555,8 @@ class NameBoxesFixtureTest {
                         patched[boxed + 1].opcode to (patched[boxed + 1] as OneRegisterInstruction).registerA)
                     assertTrue("$where: the column is made right after", patched[boxed + 2].names(
                         (raw[block.column.index] as ReferenceInstruction).reference.toString()))
-                    assertEquals("$where: the rest is Facebook's", original.map { it.opcode },
-                        patched.filterIndexed { at, _ -> at != started && at != boxed && at != boxed + 1 }.map { it.opcode })
+                    assertEquals("$where: the rest is Facebook's", original.map { kind(it.opcode) },
+                        patched.filterIndexed { at, _ -> at != started && at != boxed && at != boxed + 1 }.map { kind(it.opcode) })
                 }
 
                 context.checkHelper(name, trayHost, STORY_NAME_HELPER, FOR_STORY_NAME, builderType, style)

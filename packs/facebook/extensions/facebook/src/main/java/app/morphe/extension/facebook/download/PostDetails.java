@@ -292,6 +292,12 @@ public final class PostDetails {
         return kept instanceof List ? (List<?>) kept : trees(model, field);
     }
 
+    /** The GraphQL id on a story or its media, including a copy held only in the model cache. */
+    public static String cachedId(Object model) {
+        Object kept = fromCache(model, ID);
+        return kept instanceof String ? (String) kept : string(model, ID);
+    }
+
     /** The whole number in [model]'s [field], read like {@link #cachedTree}, or -1 as {@link #count}. */
     public static long cachedCount(Object model, int field) {
         Object kept = fromCache(model, field);
@@ -372,10 +378,24 @@ public final class PostDetails {
         return value instanceof Integer && (Integer) value >= 0 ? (Integer) value : -1;
     }
 
-    private static long time(Object model, int field) {
+    /**
+     * The time [model] holds in its [field], in seconds, or 0 when it doesn't say or isn't a live
+     * tree. Public for the Stories between posts, which read a bucket's expiration_time this way (#737).
+     */
+    public static long time(Object model, int field) {
         if (!isLiveTree(model)) return 0;
         Object value = call(model, "getTimeValue", field);
         return value instanceof Long ? (Long) value : 0;
+    }
+
+    /**
+     * The flag [model] holds in its [field], or null when [model] isn't a live tree or the read
+     * fails. Public for the Stories between posts, which read a bucket's seen flag this way (#737).
+     */
+    public static Boolean flag(Object model, int field) {
+        if (!isLiveTree(model)) return null;
+        Object value = call(model, "getBooleanValue", field);
+        return value instanceof Boolean ? (Boolean) value : null;
     }
 
     /** The kept accessor [name] of [model] for [field], or null when the model has none or it fails. */

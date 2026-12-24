@@ -5,15 +5,16 @@
 package app.morphe.patches.facebook.media.progressbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.media.reelspeed.REEL_PARAM_STUBS
 import app.morphe.patches.facebook.media.resume.reportedValues
+import app.morphe.patches.facebook.misc.extension.requireParameterIntact
+import app.morphe.patches.facebook.misc.extension.requireThisIntact
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -44,7 +45,7 @@ internal const val LIVE_LATENCY_LOG = "Unable to grootPlayer.setLiveLatencyMode"
 /** The name the params' debug dump gives the live flag, a kept literal. */
 internal const val LIVE_NOW_REPORTED = "isLiveNow"
 
-internal const val SCRUBBER_SEEK = "$PROGRESS_BAR->scrubberSeek(Ljava/lang/Object;)V"
+internal const val SCRUBBER_SEEK = "$PROGRESS_BAR->scrubberSeek(Ljava/lang/Object;I)V"
 internal const val LIVE_SEEK_REFUSED = "$PROGRESS_BAR->liveSeekRefused(ILjava/lang/Object;Ljava/lang/Object;)Z"
 
 /** The extension's stub the patch fills with a call of the player's live latency setter. */
@@ -114,7 +115,14 @@ internal fun MutableMethod.reportsScrubberSeek(request: SeekRequest) {
     val (at, register) = scrubberSeekSite(this, request)
     val next = implementation!!.instructions[at + 1] as BuilderInstruction
     if (next.location.labels.isNotEmpty()) refuseLiveSeek("$definingClass->$name has a jump to just after its seek request")
-    addInstructions(at + 1, "invoke-static/range { v$register .. v$register }, $SCRUBBER_SEEK")
+    // The release converts the bar's scaled progress to milliseconds before building the request.
+    val position = when (val init = implementation!!.instructions[at]) {
+        is RegisterRangeInstruction -> init.startRegister + 2
+        is FiveRegisterInstruction -> init.registerE
+        else -> refuseLiveSeek("$definingClass->$name has no seek position")
+    }
+    if (register > 15 || position > 15) refuseLiveSeek("$definingClass->$name has high seek registers")
+    addInstructions(at + 1, "invoke-static { v$register, v$position }, $SCRUBBER_SEEK")
 }
 
 /**
@@ -240,7 +248,7 @@ internal fun isLiveRewoundStub(method: Method) = method.name == LIVE_REWOUND_STU
  * Fills the extension's [LIVE_REWOUND_STUB] with a call of the player's live latency setter on the
  * player and the flag it's handed. d8 gives the stub no locals of its own, so the player is cast in p0.
  */
-internal fun BytecodePatchContext.fillLiveRewound(rewind: LiveRewind) {
+internal fun fillLiveRewound(rewind: LiveRewind) {
     val stub = mutableClassDefBy(PROGRESS_BAR).methods.singleOrNull(::isLiveRewoundStub)
         ?: refuseLiveSeek("$PROGRESS_BAR has no static void $LIVE_REWOUND_STUB(Object, boolean)")
     stub.addInstructions(
@@ -322,6 +330,8 @@ internal fun MutableMethod.rewindsForTheBar(gate: LiveGate) {
         refuseLiveSeek("$definingClass->$name changed at its rewound check")
     }
     if (ask.location.labels.isNotEmpty()) refuseLiveSeek("$definingClass->$name has a jump onto its rewound check")
+    requireThisIntact("Keep the progress bar", listOf(gate.at))
+    requireParameterIntact("Keep the progress bar", 0, listOf(gate.at))
     addInstructions(gate.at, "invoke-static { p1, p0 }, $LIVE_BAR_SEEK")
 }
 
@@ -408,12 +418,12 @@ internal fun isLiveSeekShiftStub(method: Method) = method.name == LIVE_SEEK_SHIF
  * when the player has no engine) and [LIVE_SEEK_SHIFT_STUB] with the player's flag that adds it. d8
  * gives the offset stub two locals for its zero, which the offset comes back in.
  */
-internal fun BytecodePatchContext.fillLiveShift(shift: LiveShift) {
+internal fun fillLiveShift(shift: LiveShift) {
     val extension = mutableClassDefBy(PROGRESS_BAR)
     val offset = extension.methods.singleOrNull(::isLiveOffsetStub)
         ?: refuseLiveSeek("$PROGRESS_BAR has no static long $LIVE_OFFSET_STUB(Object)")
     if (offset.implementation!!.registerCount < 3) refuseLiveSeek("$PROGRESS_BAR->$LIVE_OFFSET_STUB has no locals for a long")
-    offset.addInstructionsWithLabels(
+    offset.addInstructions(
         0,
         """
             check-cast p0, ${shift.player}

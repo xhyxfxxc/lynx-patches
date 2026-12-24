@@ -7,8 +7,10 @@ package app.morphe.patches.facebook.feed.postprompts
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.treeFieldKey
@@ -16,10 +18,13 @@ import app.morphe.patches.facebook.misc.extension.filterBooleanReturns
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /*
  * The X at the top of a feed post, next to its three-dot menu (#389). Read from 585, 2026-11-05,
@@ -49,7 +54,7 @@ internal fun isPostXCheck(method: Method): Boolean {
 }
 
 /** The X check, on the companion a static field of the easy-hide helper holds. Changes nothing. */
-internal fun BytecodePatchContext.findPostXCheck(): Method {
+internal fun findPostXCheck(): Method {
     val helpers = classDefByStrings(EASY_HIDE_TAG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     val companions = helpers.flatMap { helper -> helper.staticFields.mapNotNull { classDefByOrNull(it.type) } }
@@ -72,21 +77,66 @@ internal fun BytecodePatchContext.findPostXCheck(): Method {
  *   method's one instance-of. A no there leaves the slot empty, so the header keeps its title and menu.
  * - That instance-of's answer goes through the extension on its own register, under the same switch.
  *   A row Facebook can't hide answers no there, and that stays a no.
+ * - 590 (read 2026-12-12 on both ABIs) dropped the header's own name. The row's main
+ *   component still names itself "ShowcaseFbShortsMainComponent" in its constructor (589 `LX/05t0`,
+ *   590 `LX/065x`), taking (session, row model, *, *, hide handler, ...), and its render builds the
+ *   header with (session, row model, *, hide handler) (589 `LX/06Hy`, 590 `LX/06Mw`). Both builds are
+ *   found that way, and the Reels row title switch reads the same header.
  */
 
-internal const val REELS_ROW_HEADER = "ShowcaseFbShortsHeaderComponent"
+internal const val REELS_ROW_MAIN = "ShowcaseFbShortsMainComponent"
 internal const val SHOW_REELS_ROW_X = "$POST_PROMPTS->showReelsRowX(I)Z"
+private const val SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
+
+/** The Reels row's main component: the one class whose constructor loads [REELS_ROW_MAIN]. Changes nothing. */
+internal fun findReelsRowMain(): ClassDef {
+    val mains = classDefByStrings(REELS_ROW_MAIN, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
+        .distinctBy { it.type }
+        .filter { main -> main.methods.any { it.name == "<init>" && holdsString(it, REELS_ROW_MAIN) } }
+    return mains.singleOrNull()
+        ?: throw PatchException("$PATCH: expected one class whose constructor loads \"$REELS_ROW_MAIN\", found ${mains.size}")
+}
+
+/**
+ * The type of the Reels row's header, read off [main]: the one class [main] constructs with
+ * (session, row model, *, hide handler), the model and handler being the types its own constructor
+ * takes first and fifth. Null when the constructor or the header's construction doesn't read that way.
+ */
+internal fun reelsRowHeaderType(main: ClassDef): String? {
+    val init = main.methods.filter { it.name == "<init>" && holdsString(it, REELS_ROW_MAIN) }.singleOrNull() ?: return null
+    val params = init.parameterTypes.map { it.toString() }
+    if (params.size < 5 || params[0] != SESSION) return null
+    val model = params[1]
+    val handler = params[4]
+    val headers = main.methods.flatMap { method ->
+        method.implementation?.instructions?.toList().orEmpty()
+            .filter { it.opcode == Opcode.INVOKE_DIRECT || it.opcode == Opcode.INVOKE_DIRECT_RANGE }
+            .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
+            .filter { call ->
+                val types = call.parameterTypes.map { it.toString() }
+                call.name == "<init>" && call.definingClass != main.type && types.size == 4 &&
+                    types[0] == SESSION && types[1] == model && types[3] == handler
+            }
+            .map { it.definingClass }
+    }.distinct()
+    return headers.singleOrNull()
+}
+
+/** The Reels row's header class, found through its main component. Changes nothing. */
+internal fun findReelsRowHeader(): ClassDef {
+    val main = findReelsRowMain()
+    val type = reelsRowHeaderType(main)
+        ?: throw PatchException("$PATCH: ${main.type} doesn't build one (session, row model, *, hide handler) header")
+    return classDefByOrNull(type) ?: throw PatchException("$PATCH: the Reels row header $type isn't in the app")
+}
 
 /** Where the Reels row's header decides on its X: its [render] method and the index of the instance-of there. */
 internal class ReelsRowX(val render: Method, val check: Int)
 
 /** The Reels row header's X check. Changes nothing. */
-internal fun BytecodePatchContext.findReelsRowX(): ReelsRowX {
-    val headers = classDefByStrings(REELS_ROW_HEADER, StringComparisonType.EQUALS)
-        .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-        .filter { header -> header.methods.any { it.name == "<init>" && holdsString(it, REELS_ROW_HEADER) } }
-    val header = headers.singleOrNull()
-        ?: throw PatchException("$PATCH: expected one class whose constructor loads \"$REELS_ROW_HEADER\", found ${headers.size}")
+internal fun findReelsRowX(): ReelsRowX {
+    val header = findReelsRowHeader()
     val checks = header.methods.flatMap { method ->
         method.implementation?.instructions?.toList().orEmpty().withIndex()
             .filter { it.value.opcode == Opcode.INSTANCE_OF }
@@ -103,7 +153,7 @@ internal fun BytecodePatchContext.findReelsRowX(): ReelsRowX {
 }
 
 /** Sends every answer of the X check, and the Reels row header's, through the extension. */
-internal fun BytecodePatchContext.hidePostX() {
+internal fun hidePostX() {
     val check = findPostXCheck()
     mutableClassDefBy(check.definingClass).findMutableMethodOf(check).filterBooleanReturns(PATCH, SHOW_POST_X)
     val row = findReelsRowX()

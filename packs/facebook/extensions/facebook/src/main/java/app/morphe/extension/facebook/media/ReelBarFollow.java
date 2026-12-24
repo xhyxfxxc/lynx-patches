@@ -4,12 +4,13 @@
  */
 package app.morphe.extension.facebook.media;
 
-import android.os.Build;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
+import android.widget.SeekBar;
 
 import androidx.annotation.Nullable;
 
@@ -20,12 +21,16 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.facebook.navigation.ReelDetailsLift;
+import app.morphe.extension.facebook.navigation.TabBarScrollAway;
 import app.morphe.extension.facebook.navigation.TranslucentBars;
+import app.morphe.extension.facebook.navigation.ViewLift;
+import app.morphe.extension.facebook.reels.SeekPreviewRoom;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.Setting;
 
 /**
  * Lets a kept reel bar and its time travel with the reel while a finger drags the reel away (#120).
@@ -64,8 +69,24 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  *
  * <p>Facebook gives an ad no bar (#73) and lays its footer out without the room a reel with a bar
  * keeps over the scrubber, so the kept bar and its time drew over the ad's caption and its Ad chip.
- * While the bar is kept and Facebook handed the scrubber a reel it gave no bar, that reel's footer
- * is lifted clear of the time and the bar each frame ({@link ReelDetailsLift#room}).
+ * While the bar is kept, that reel's footer is lifted clear of the time and the bar each frame
+ * ({@link ReelDetailsLift#room}). On a tablet the whole seek target has to fit between the speaker
+ * and the tabs even on a reel with its own bar (#531, #756).
+ *
+ * <p>Facebook can also leave the scrubber alone through a whole swipe: on a reel opened from the feed,
+ * after a drag of its bar, the next reel settled with no hand-over, and the bar stood still over it
+ * while a press previewed the reel swiped away from (#738). So each reel that settles in place gets
+ * {@link #STRANDED_MS} for Facebook's registry, a load or a mount of the scrubber, and with none the
+ * bar and its time are hidden ({@link ProgressBar#strandedOn}) until one comes or the bar's own reel
+ * is back in place. After Not interested or a refresh the next reel takes the place of one that never
+ * moved, and Facebook hands the scrubber over while the old page still sits there, so a hand-over
+ * from just before counts for the new one.
+ *
+ * <p>From 591 the host is a Litho ComponentHost around the scrubber. Litho gives it back its own
+ * translation as it binds it for each reel, and the see-through bars' {@code ControlsLift} moves it
+ * too, so this move is kept in {@link ViewLift}. Counted here instead, it grew by the lift on every
+ * reel, to 5605 px on the S22 (2026-12-22), and was all given back at once to a host Litho then used
+ * for another part of a reel.
  */
 final class ReelBarFollow {
     private static final String FAMILY = FamilyNames.PROGRESS_BAR;
@@ -84,6 +105,12 @@ final class ReelBarFollow {
     private static final int LEVELS_UP = 4;
     /** The list is one level inside the host's sibling on 585. */
     private static final int LEVELS_DOWN = 3;
+    /**
+     * How long after a reel settles on screen Facebook has to give the scrubber something before the
+     * bar is taken for one left on the reel swiped away from (#738). A hand-over that waits for the
+     * reel's player came within a second on the S22.
+     */
+    static final long STRANDED_MS = 1500;
 
     /** The labels being followed, the follows holding nothing but weak references. */
     private static final Map<View, Follow> follows = new WeakHashMap<>();
@@ -103,13 +130,37 @@ final class ReelBarFollow {
         if (label == null) return;
         noReels.remove(label);
         updated(label);
+        taken(label);
+    }
+
+    /**
+     * Facebook did something with the scrubber for the reel on screen: its registry picked it, or it
+     * loaded, took or mounted a reel. The reel settled on screen is then the bar's own (#738).
+     */
+    static void taken(@Nullable View label) {
+        try {
+            Follow follow = label == null ? null : follows.get(label);
+            if (follow != null) follow.taken();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+        }
+    }
+
+    /** On 590 a tablet's first scrubber gets a load but no light mount before a pause. */
+    static void loaded(View label) {
+        if (label.getResources().getConfiguration().smallestScreenWidthDp < 600 || keeps()) {
+            taken(label);
+            return;
+        }
+        if (label.isAttachedToWindow()) mounted(label);
+        else label.post(() -> mounted(label));
     }
 
     /** From each drawing update of the scrubber, many times a second, so anything already looked at ends here. */
     static void updated(@Nullable View label) {
         try {
             if (label == null || follows.containsKey(label) || noReels.contains(label)) return;
-            if (!lifts() || !label.isAttachedToWindow()) return;
+            if (!label.isAttachedToWindow() || !lifts(label)) return;
             start(label);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, HOOK, failure);
@@ -128,7 +179,10 @@ final class ReelBarFollow {
             noBar.remove(label);
         }
         Follow follow = follows.get(label);
-        if (follow != null) follow.handed = true;
+        if (follow == null) return;
+        follow.handed = true;
+        follow.handedUntil = SystemClock.uptimeMillis() + STRANDED_MS;
+        follow.taken();
     }
 
     static void resetForTests() {
@@ -142,9 +196,10 @@ final class ReelBarFollow {
         return Utils.settingsReady() && Settings.KEEP_PROGRESS_BAR.get();
     }
 
-    /** Whether the line is kept clear of the tab bar: with the bar kept, or with pages run under the tabs (#412). */
-    private static boolean lifts() {
-        return keeps() || TranslucentBars.stretchesPages();
+    /** A tablet's paused seek target can also reach into plain tabs on 590. */
+    private static boolean lifts(View label) {
+        return keeps() || TranslucentBars.stretchesPages() || (Utils.settingsReady() && !Setting.isPaused()
+                && label.getResources().getConfiguration().smallestScreenWidthDp >= 600);
     }
 
     /** Walks up from the label to the view with a list of reels beside it, the one to move. */
@@ -161,6 +216,7 @@ final class ReelBarFollow {
                 if (pager != null) {
                     Follow follow = new Follow(label, up, pager);
                     follows.put(label, follow);
+                    follow.tree.addOnGlobalLayoutListener(follow);
                     follow.tree.addOnPreDrawListener(follow);
                     HookStatus.bound(FAMILY, HOOK);
                     Logger.printDebug(() -> "Reel bar: following the reel beside " + pager.getClass().getName());
@@ -176,6 +232,9 @@ final class ReelBarFollow {
     private static ViewGroup pagerIn(View view, int levels) {
         if (!(view instanceof ViewGroup) || view.getVisibility() != View.VISIBLE) return null;
         ViewGroup group = (ViewGroup) view;
+        // On rotation the identified list may still contain the previous orientation's
+        // rows. Follow it now instead of permanently classifying this bar as a feed bar.
+        if (TabBarScrollAway.isReelsList(group)) return group;
         for (int index = 0; index < group.getChildCount(); index++) {
             if (isPage(group.getChildAt(index), group)) return group;
         }
@@ -193,7 +252,8 @@ final class ReelBarFollow {
                 && PAGE.equals(child.getClass().getName())
                 && child.getWidth() > 0
                 && child.getWidth() == group.getWidth()
-                && child.getHeight() == group.getHeight();
+                && (child.getHeight() == group.getHeight()
+                || TabBarScrollAway.fillsReelsListAboveNavigation(group, child.getHeight()));
     }
 
     @Nullable
@@ -249,16 +309,6 @@ final class ReelBarFollow {
         return at[1] + reelSide.getHeight() > tabTop;
     }
 
-    /** How much of the window's bottom the navigation bar or gesture strip takes, whatever the keyboard does. */
-    private static int navigationInset(View root) {
-        WindowInsets insets = insetsForTests != null ? insetsForTests : root.getRootWindowInsets();
-        if (insets == null) return 0;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            return insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
-        }
-        return insets.getStableInsetBottom();
-    }
-
     private static int depth(View view) {
         int levels = 0;
         for (View up = parentOf(view); up != null; up = parentOf(up)) levels++;
@@ -305,33 +355,67 @@ final class ReelBarFollow {
         return lowest;
     }
 
-    private static final class Follow implements ViewTreeObserver.OnPreDrawListener {
+    /** On 590 the tablet's SeekBar ends 8 dp above the bottom of its row. Leave that padding alone. */
+    private static View touchTarget(View row) {
+        if (row instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) row;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child instanceof SeekBar && child.getHeight() > 0 && child.getVisibility() == View.VISIBLE) return child;
+            }
+        }
+        return row;
+    }
+
+    private static final class Follow implements ViewTreeObserver.OnPreDrawListener, ViewTreeObserver.OnGlobalLayoutListener {
         private final WeakReference<View> heldLabel;
         private final WeakReference<View> heldMover;
         private final WeakReference<ViewGroup> heldPager;
         final ViewTreeObserver tree;
         @Nullable
         private WeakReference<View> heldTabBar;
+        private boolean searchedForTabs;
         @Nullable
         private WeakReference<View> heldPage;
-        /** What this added to the host's own translation, which Facebook may set as well. */
-        private int applied;
+        /** Whose move the host's is in {@link ViewLift}. Not this follow, whose tree leads to the screen. */
+        private final Object moves = new Object();
         private int lastFollow;
         private int lastLift;
         boolean handed;
         private boolean stopped;
         /** Whether the debug log has heard this follow's first lift. */
         private boolean told;
-        /** The footer of a reel Facebook gave no bar, lifted clear of the kept bar. */
+        private final int[] at = new int[2];
+        /** A footer that needs room for the kept bar. */
         private final ReelDetailsLift footer = ReelDetailsLift.footerRoom();
+        /** The caption and sidebar can move independently of the tablet seek target's lift. */
+        private final ReelDetailsLift columns = ReelDetailsLift.footerRoom();
+        /** The page whose reel the scrubber holds, as far as the takes seen tell, and the page last settled on screen (#738). */
+        @Nullable
+        private WeakReference<View> ownPage;
+        @Nullable
+        private WeakReference<View> settledPage;
+        /** How many times Facebook did something with the scrubber, and how many of those the own page has seen. */
+        private int takes;
+        private int takesSeen;
+        /** Until when a hand-over also counts for a reel that takes the settled page's place, in uptime. */
+        private long handedUntil;
+        /** Whether the page settled last has been out of its place since, as in a swipe. */
+        private boolean left;
+        /** Whether this follow had the bar hidden for holding a reel swiped away from. */
+        private boolean stranded;
 
         Follow(View label, View mover, ViewGroup pager) {
             heldLabel = new WeakReference<>(label);
             heldMover = new WeakReference<>(mover);
             heldPager = new WeakReference<>(pager);
             tree = pager.getViewTreeObserver();
-            View tabBar = tabBarIn(label.getRootView(), TAB_BAR_LEVELS);
-            heldTabBar = tabBar == null ? null : new WeakReference<>(tabBar);
+        }
+
+        @Override
+        public void onGlobalLayout() {
+            // Facebook can mount Home after the scrubber. Retry a miss once per layout, not per frame.
+            searchedForTabs = false;
         }
 
         @Override
@@ -361,76 +445,107 @@ final class ReelBarFollow {
                 if (label.isAttachedToWindow()) start(label);
                 return;
             }
+            // Where the line is only means something with every move on the host.
+            ViewLift.settle(mover);
+            int moved = -Math.round(ViewLift.liftBy(mover, moves));
             int follow = keeps() ? offsetIn(pager) : 0;
-            int lift = lifts() ? liftOver() : 0;
+            boolean lifting = lifts(label);
+            int tabTop = lifting ? tabTop(label) : Integer.MAX_VALUE;
+            boolean tabletTabs = tabTop != Integer.MAX_VALUE
+                    && label.getResources().getConfiguration().smallestScreenWidthDp >= 600;
+            View bar = lifting ? barBeside(label) : null;
+            if (tabletTabs && bar != null) bar = touchTarget(bar);
+            int lift = lifting ? liftOver(bar, tabTop, tabletTabs, moved) : 0;
             if (follow != 0 && lastFollow == 0) HookStatus.counted(FAMILY, FOLLOWED);
             if (lift != 0 && lastLift == 0) HookStatus.counted(FAMILY, LIFTED);
             lastFollow = follow;
             lastLift = lift;
             int offset = follow - lift;
-            if (offset != applied) {
-                mover.setTranslationY(mover.getTranslationY() - applied + offset);
-                applied = offset;
-            }
-            makeRoom(label);
+            if (offset != moved) ViewLift.shift(mover, moves, 0f, offset);
+            makeRoom(label, bar, tabletTabs, pager);
         }
 
         /**
-         * Lifts the footer of the page the bar belongs to clear of the kept bar and its time, when
-         * Facebook gave that reel no bar of its own. With the bar not kept every footer goes back.
+         * A barless reel needs room for the time too. On a regular tablet reel the speaker at the
+         * right only needs to clear the seek target, even when the time shows at the left.
          */
-        private void makeRoom(View label) {
-            if (!keeps()) {
+        private void makeRoom(View label, @Nullable View bar, boolean tabletTabs, ViewGroup pager) {
+            boolean kept = keeps();
+            if (!kept && !tabletTabs) {
                 footer.giveBack();
+                columns.giveBack();
                 return;
             }
-            View page = noBar.contains(label) && heldPage != null ? heldPage.get() : null;
-            View bar = page == null ? null : barBeside(label);
+            boolean barless = kept && noBar.contains(label);
+            View page = heldPage == null ? null : heldPage.get();
+            if (!kept) {
+                // Facebook's paused bar stays in the window instead of following a swipe.
+                page = null;
+                for (int i = 0; i < pager.getChildCount(); i++) {
+                    View child = pager.getChildAt(i);
+                    if (Math.abs(pageOffset(child, pager)) <= 1 && isPage(child, pager)) {
+                        page = child;
+                        break;
+                    }
+                }
+            }
             if (page == null || bar == null || !bar.isShown()) {
-                footer.room(null, 0, 0);
+                footer.room(page, 0, 0);
+                columns.giveBack();
                 return;
             }
-            int[] at = new int[2];
-            bar.getLocationInWindow(at);
-            int top = at[1];
-            int bottom = at[1] + bar.getHeight();
-            if (ProgressBar.showsTime()) {
-                label.getLocationInWindow(at);
-                top = Math.min(top, at[1]);
+            if (barless || tabletTabs) {
+                bar.getLocationInWindow(at);
+                int top = at[1];
+                int bottom = at[1] + bar.getHeight();
+                if (barless && ProgressBar.showsTime()) {
+                    label.getLocationInWindow(at);
+                    top = Math.min(top, at[1]);
+                }
+                footer.room(page, top, bottom - top);
+            } else {
+                footer.room(page, 0, 0);
             }
-            footer.room(page, top, bottom - top);
+            if (kept && !barless && ProgressBar.showsTime() && label.isShown() && !Settings.REEL_BUTTON_ROW.get()
+                    && !bar.isPressed() && !touchTarget(bar).isPressed()) {
+                label.getLocationInWindow(at);
+                columns.alignColumns(page, at[1] - SeekPreviewRoom.timeShiftOf(label));
+            } else {
+                columns.giveBack();
+            }
         }
 
-        /**
-         * How far the line, where it would be without this class's move, has to rise to clear the
-         * tab bar in front of it and the phone's navigation strip.
-         */
-        private int liftOver() {
+        private int tabTop(View label) {
             View tabBar = heldTabBar == null ? null : heldTabBar.get();
-            View label = heldLabel.get();
-            if (label == null) return 0;
-            if (tabBar != null && !tabBar.isAttachedToWindow()) {
-                // Facebook built the tab bar again, so the one held no longer shows where the tabs are.
+            if (tabBar == null ? !searchedForTabs : !tabBar.isAttachedToWindow()) {
                 tabBar = tabBarIn(label.getRootView(), TAB_BAR_LEVELS);
                 heldTabBar = tabBar == null ? null : new WeakReference<>(tabBar);
+                searchedForTabs = true;
             }
-            View bar = barBeside(label);
+            return tabTopOverReels(tabBar, label.getRootView(), at);
+        }
+
+        /**
+         * Keep the thumb above navigation and, on tablets, the whole seek target above the tabs.
+         * [moved] is what this has the bar's host moved by now.
+         */
+        private int liftOver(@Nullable View bar, int tabTop, boolean tabletTabs, int moved) {
             if (bar == null) {
                 if (!told) Logger.printDebug(() -> "Reel bar: no line beside the time, so nothing lifts");
                 told = true;
                 return 0;
             }
-            View root = label.getRootView();
-            int[] at = new int[2];
+            View root = bar.getRootView();
             bar.getLocationInWindow(at);
-            int line = at[1] + bar.getHeight() / 2 - applied;
-            int tabTop = tabTopOverReels(tabBar, root, at);
-            int navigation = navigationInset(root);
+            int line = at[1] + bar.getHeight() / 2 - moved;
+            WindowInsets insets = insetsForTests != null ? insetsForTests : root.getRootWindowInsets();
+            int navigation = TabBarScrollAway.reelNavigationBottom(insets);
             int limit = tabTop;
             // A line past the window's end belongs to a viewer still sliding in, which brings it up.
             if (line < root.getHeight()) limit = Math.min(limit, root.getHeight() - navigation);
             int clearance = Math.round(LINE_CLEARANCE_DP * bar.getResources().getDisplayMetrics().density);
-            int lift = limit == Integer.MAX_VALUE ? 0 : Math.max(0, line + clearance - limit);
+            int thumbLift = limit == Integer.MAX_VALUE ? 0 : Math.max(0, line + clearance - limit);
+            int lift = tabletTabs ? Math.max(thumbLift, at[1] + bar.getHeight() - moved - tabTop) : thumbLift;
             if (!told || lift != lastLift) {
                 told = true;
                 int below = limit;
@@ -452,24 +567,32 @@ final class ReelBarFollow {
             return tabTop;
         }
 
+        /** Rows start below the list's top padding, including while their height catches up. */
+        private static int pageOffset(View page, ViewGroup pager) {
+            return page.getTop() - pager.getPaddingTop();
+        }
+
         /** How far the page the bar belongs to is from its place, and 0 once a reel has settled. */
         private int offsetIn(ViewGroup pager) {
             View followed = heldPage == null ? null : heldPage.get();
+            View settled = settledPage == null ? null : settledPage.get();
+            if (settled != null && settled.getParent() == pager && Math.abs(pageOffset(settled, pager)) > 1) left = true;
             boolean followedThere = false;
             View nearest = null;
             for (int index = 0; index < pager.getChildCount(); index++) {
                 View child = pager.getChildAt(index);
                 if (!isPage(child, pager)) continue;
-                if (child.getTop() == 0) {
+                if (Math.abs(pageOffset(child, pager)) <= 1) {
                     heldPage = new WeakReference<>(child);
                     handed = false;
+                    settledOn(child);
                     return 0;
                 }
                 if (child == followed) {
                     followedThere = true;
                     if (handed) continue;
                 }
-                if (nearest == null || Math.abs(child.getTop()) < Math.abs(nearest.getTop())) nearest = child;
+                if (nearest == null || Math.abs(pageOffset(child, pager)) < Math.abs(pageOffset(nearest, pager))) nearest = child;
             }
             if (handed || !followedThere) {
                 if (nearest != null) {
@@ -480,16 +603,85 @@ final class ReelBarFollow {
                     return 0;
                 }
             }
-            return followed == null ? 0 : followed.getTop();
+            return followed == null ? 0 : pageOffset(followed, pager);
+        }
+
+        /**
+         * [page] sits in place this frame. A reel newly settled there with no take since the last one
+         * settled gets {@link #STRANDED_MS} for one before {@link #strandCheck}. The own page back in
+         * place brings a bar hidden for that back. A take during the swipe makes the page its own, and
+         * so does a hand-over just before it replaced a page that never moved.
+         */
+        private void settledOn(View page) {
+            View before = settledPage == null ? null : settledPage.get();
+            boolean replaced = before != null && !left;
+            left = false;
+            if (page == before) return;
+            settledPage = new WeakReference<>(page);
+            View own = ownPage == null ? null : ownPage.get();
+            if (own == null || takes != takesSeen || replaced && SystemClock.uptimeMillis() < handedUntil) {
+                own(page);
+                return;
+            }
+            if (page == own) {
+                View label = heldLabel.get();
+                if (stranded && label != null) ProgressBar.backOnItsReel(label);
+                stranded = false;
+                return;
+            }
+            WeakReference<View> settled = new WeakReference<>(page);
+            Utils.runOnMainThreadDelayed(() -> strandCheck(settled), STRANDED_MS);
+        }
+
+        private void own(View page) {
+            ownPage = new WeakReference<>(page);
+            takesSeen = takes;
+            stranded = false;
+        }
+
+        /** Facebook did something with the scrubber: a page settled in place right now is its own. */
+        void taken() {
+            takes++;
+            View settled = settledPage == null ? null : settledPage.get();
+            ViewGroup pager = heldPager.get();
+            if (settled != null && pager != null && settled.getParent() == pager && Math.abs(pageOffset(settled, pager)) <= 1) own(settled);
+        }
+
+        /**
+         * {@link #STRANDED_MS} after [held] settled in place: still there, with nothing taken since,
+         * and not the own page, the scrubber still holds the reel swiped away from, so its bar and
+         * time are hidden ({@link ProgressBar#strandedOn}).
+         */
+        private void strandCheck(WeakReference<View> held) {
+            try {
+                View page = held.get();
+                View label = heldLabel.get();
+                ViewGroup pager = heldPager.get();
+                if (stopped || page == null || label == null || pager == null || follows.get(label) != this || !keeps()) return;
+                View settled = settledPage == null ? null : settledPage.get();
+                if (settled != page || page.getParent() != pager || Math.abs(pageOffset(page, pager)) > 1) return;
+                if (takes != takesSeen) {
+                    own(page);
+                    return;
+                }
+                View own = ownPage == null ? null : ownPage.get();
+                if (page == own || stranded) return;
+                stranded = ProgressBar.strandedOn(label, barBeside(label));
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, HOOK, failure);
+            }
         }
 
         /** Gives up on a viewer that's gone, so the label's next update looks again. */
         private void stop(@Nullable View mover) {
             stopped = true;
-            if (mover != null && applied != 0) mover.setTranslationY(mover.getTranslationY() - applied);
-            applied = 0;
+            if (mover != null) ViewLift.shift(mover, moves, 0f, 0f);
             footer.giveBack();
-            if (tree.isAlive()) tree.removeOnPreDrawListener(this);
+            columns.giveBack();
+            if (tree.isAlive()) {
+                tree.removeOnPreDrawListener(this);
+                tree.removeOnGlobalLayoutListener(this);
+            }
             View label = heldLabel.get();
             if (label != null) follows.remove(label);
         }

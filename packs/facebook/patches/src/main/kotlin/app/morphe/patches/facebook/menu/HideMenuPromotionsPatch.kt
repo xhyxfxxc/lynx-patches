@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.menu
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -24,15 +25,16 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
+import app.morphe.patches.facebook.profile.bloksNodeFactsPatch
 import app.morphe.patches.facebook.profile.bloksNodes
 import app.morphe.patches.facebook.profile.childGetters
 import app.morphe.patches.facebook.profile.filterChildren
 import app.morphe.patches.facebook.profile.isChildGetter
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -47,6 +49,7 @@ internal const val HIDE_FOLDER = "$EXTENSION_PACKAGE/menu/MenuSections;->hideFol
 internal const val SECTION_FOLDED = "$EXTENSION_PACKAGE/menu/MenuSections;->collapsed(ZLjava/lang/Object;)Z"
 internal const val MUSE_DISMISSED ="$EXTENSION_PACKAGE/menu/MuseCard;->dismissed(ZLjava/lang/Object;)Z"
 internal const val SHORTCUTS_KEPT = "$EXTENSION_PACKAGE/menu/MenuShortcuts;->kept(Ljava/util/List;)Ljava/util/List;"
+internal const val TILES_SHOWN = "$EXTENSION_PACKAGE/menu/MenuShortcuts;->shown(I)I"
 internal const val HELP_ROWS_KEPT = "$EXTENSION_PACKAGE/menu/MenuRows;->help(Ljava/util/List;)Ljava/util/List;"
 internal const val SETTINGS_ROWS_KEPT = "$EXTENSION_PACKAGE/menu/MenuRows;->settings(Ljava/util/List;)Ljava/util/List;"
 internal const val SUBSCRIPTION_ROWS_KEPT = "$EXTENSION_PACKAGE/menu/MenuRows;->subscriptions(Ljava/util/List;)Ljava/util/List;"
@@ -110,6 +113,11 @@ internal const val HEADER_FLAG = "hushKeptOpen"
  * section reads its list of bookmarks, the list goes through the extension, which can leave Meta
  * AI's out, and back into an ImmutableList. See MenuShortcutAnchors.kt.
  *
+ * Right after that section reads how many tiles show above See more, the count goes to the extension
+ * too, which can answer the count picked in Menu tiles before See more, or more than any Menu holds
+ * while Open See more in the Menu is on, so every tile shows and See more doesn't (#721). The same
+ * list hook puts the tiles picked in Menu tile order first. See MenuShortcutAnchors.kt.
+ *
  * The Help and support and Settings and privacy rows come to the native section from two builders.
  * Right after each call the list goes through the extension, which leaves out the rows picked in
  * Menu tiles to hide, and back into an ImmutableList. 584 inlined both builders into the section,
@@ -140,14 +148,15 @@ val hideMenuPromotionsPatch = patch(
         "Menu has fewer ads for Meta's products. Settings, Help and your shortcuts stay. On by default. Turn it " +
         "off in Hushfacebook settings > Menu. Switches there, off by default, also hide the Meta AI shortcut, the " +
         "Your shortcuts row, the Create Facebook Page row or the whole Help and support section and keep Settings and privacy open, and a list there hides the Menu tiles " +
-        "and Help, Settings and Subscriptions rows you pick, such as Gaming or Orders and payments.",
+        "and Help, Settings and Subscriptions rows you pick, such as Gaming or Orders and payments. Others there " +
+        "open See more by itself, set how many tiles show before it, and put the tiles you pick first.",
     default = true,
 ) {
     category("Interface")
-    dependsOn(settingsPatch, menuSubpagesPatch, textLayoutObtainPatch)
+    dependsOn(settingsPatch, menuSubpagesPatch, textLayoutObtainPatch, bloksNodeFactsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val isGroupEnum = { type: String -> classDefByOrNull(type)?.let { isEnumNaming(it, SECTION_NAMES) } == true }
 
         val native = single(NATIVE_SECTION_KEY, "native Menu group section", ::isNativeSectionChildren)
@@ -230,9 +239,21 @@ val hideMenuPromotionsPatch = patch(
         val listRead = bookmarkListRead(folder) ?: throw PatchException(
             "$PATCH: ${folder.definingClass}->${folder.name} doesn't read one bookmark list of its own class",
         )
-        mutableClassDefBy(folder.definingClass).findMutableMethodOf(folder).passBookmarksThroughShortcuts(listRead)
+        val countRead = tileCountRead(folder, listRead)
+        if (countRead == null) {
+            patchLog.warning(
+                "$PATCH: ${folder.definingClass}->${folder.name} doesn't read how many tiles show above See more " +
+                    "from one int field of its own right before checking it. The Menu shows as many tiles as Facebook picks.",
+            )
+        }
+        mutableClassDefBy(folder.definingClass).findMutableMethodOf(folder).hookFolderSection(listRead, countRead)
         askAboutBloksPanel()
         askAboutBloksMenuPage()
+        try {
+            askAboutBloksMenuShell()
+        } catch (failure: PatchException) {
+            patchLog.warning("${failure.message}. An account the server gives the Bloks Menu may still get it in the Menu page.")
+        }
         try {
             childGetters(bloksNodes()).forEach { getter ->
                 mutableClassDefBy(getter.definingClass).methods.single {
@@ -250,7 +271,7 @@ val hideMenuPromotionsPatch = patch(
 }
 
 /** The one children builder of a class loading [string] that [wanted] takes, outside the extension. */
-private fun BytecodePatchContext.single(string: String, what: String, wanted: (Method) -> Boolean): Method {
+private fun single(string: String, what: String, wanted: (Method) -> Boolean): Method {
     val found = classDefByStrings(string, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter(wanted) }
@@ -262,7 +283,7 @@ private fun BytecodePatchContext.single(string: String, what: String, wanted: (M
  * Hands the Subscriptions section's rows to the extension right after the section builds them
  * (#653), or warns and leaves them when the section isn't the one MenuRowAnchors.kt describes.
  */
-private fun BytecodePatchContext.passSubscriptionRowsThrough(isGroupEnum: (String) -> Boolean) {
+private fun passSubscriptionRowsThrough(isGroupEnum: (String) -> Boolean) {
     val builders = classDefByStrings(SUBSCRIPTIONS_SECTION_KEY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter { holdsString(it, SUBSCRIPTIONS_SECTION_KEY) } }
@@ -280,7 +301,7 @@ private fun BytecodePatchContext.passSubscriptionRowsThrough(isGroupEnum: (Strin
 }
 
 /** [single], with the class beside each method for [wanted] to read. */
-private fun BytecodePatchContext.singleOf(string: String, what: String, wanted: (ClassDef, Method) -> Boolean): Method {
+private fun singleOf(string: String, what: String, wanted: (ClassDef, Method) -> Boolean): Method {
     val found = classDefByStrings(string, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter { wanted(classDef, it) } }
@@ -288,7 +309,7 @@ private fun BytecodePatchContext.singleOf(string: String, what: String, wanted: 
         ?: throw PatchException("$PATCH: expected one $what loading \"$string\", found ${found.size}")
 }
 
-private fun BytecodePatchContext.children(method: Method): ChildrenList = childrenList(method) { call ->
+private fun children(method: Method): ChildrenList = childrenList(method) { call ->
     classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) }
 } ?: throw PatchException(
     "$PATCH: ${method.definingClass}->${method.name} doesn't read its children from one list it builds",
@@ -304,7 +325,7 @@ private fun BytecodePatchContext.children(method: Method): ChildrenList = childr
 internal fun MutableMethod.buildNothingWhenHidden(read: GroupRead, list: ChildrenList, hook: String) {
     val index = read.index + 1
     val answer = freeLocalsAt(PATCH, index, 1).single()
-    addInstructionsWithLabels(
+    addInstructions(
         index,
         """
             invoke-static/range { v${read.register} .. v${read.register} }, $hook
@@ -327,7 +348,7 @@ internal fun MutableMethod.buildNothingWhenHidden(read: GroupRead, list: Childre
  */
 internal fun MutableMethod.skipFolderWhenHidden(read: GroupRead, add: NativeFolderAdd) {
     val answer = freeLocalsAt(PATCH, add.check, 1, targets = listOf(add.skip), highest = 255).single()
-    addInstructionsWithLabels(
+    addInstructions(
         add.check,
         """
             invoke-static/range { v${read.register} .. v${read.register} }, $HIDE_FOLDER
@@ -381,7 +402,7 @@ internal fun MutableMethod.askAboutFolding(read: GroupRead, fold: FoldRead, star
  * header or its reads aren't where they were, the header goes as Facebook draws it and the rest of
  * the patch goes on.
  */
-private fun BytecodePatchContext.keepHeaderOpen(native: Method, nativeMethod: MutableMethod, group: GroupRead, start: StartRead) {
+private fun keepHeaderOpen(native: Method, nativeMethod: MutableMethod, group: GroupRead, start: StartRead) {
     val seed = headerSeed(native, group, start)
     val headerClass = seed?.takeIf { classDefByOrNull(it.headerClass) != null }?.let { mutableClassDefBy(it.headerClass) }
     val reads = headerClass?.let(::headerStateReads)
@@ -452,13 +473,44 @@ internal fun MutableMethod.passBookmarksThroughShortcuts(read: BookmarkListRead)
     passListThrough(read.index, read.register, SHORTCUTS_KEPT)
 
 /**
+ * Hands the folder section's count of tiles above See more to the extension right after [count]
+ * reads it, when there's a read, then its list of bookmarks as [passBookmarksThroughShortcuts] does,
+ * the later index first so the earlier one still holds. A count read something jumps right past
+ * is left alone, with a warning.
+ */
+internal fun MutableMethod.hookFolderSection(list: BookmarkListRead, count: TileCountRead?) {
+    val asked = count != null && run {
+        val next = implementation!!.instructions[count.index + 1] as BuilderInstruction
+        next.location.labels.isEmpty().also { clear ->
+            if (!clear) {
+                patchLog.warning(
+                    "$PATCH: $definingClass->$name jumps to right after its count of tiles. The Menu shows as many tiles as Facebook picks.",
+                )
+            }
+        }
+    }
+    if (asked && count!!.index > list.index) askAboutTileCount(count)
+    passBookmarksThroughShortcuts(list)
+    if (asked && count!!.index < list.index) askAboutTileCount(count)
+}
+
+/** Right after [count] reads it, the count of tiles above See more goes through [TILES_SHOWN] into the same register. */
+private fun MutableMethod.askAboutTileCount(count: TileCountRead) = addInstructions(
+    count.index + 1,
+    """
+        invoke-static/range { v${count.register} .. v${count.register} }, $TILES_SHOWN
+        move-result v${count.register}
+    """.trimIndent(),
+)
+
+/**
  * Right after the instruction at [at] puts a list in [register], a list that's there goes through
  * [hook] and back through ImmutableList.copyOf into the same register. A missing list goes on to
  * the method's own next instruction untouched.
  */
 internal fun MutableMethod.passListThrough(at: Int, register: Int, hook: String) {
     val index = at + 1
-    addInstructionsWithLabels(
+    addInstructions(
         index,
         """
             if-eqz v$register, :facebook
@@ -529,7 +581,7 @@ internal fun rowListHooks(native: Method, classDef: (String) -> ClassDef?): List
     return listOf(RowListHook(signature(settings), SETTINGS_ROWS_KEPT), RowListHook(signature(help), HELP_ROWS_KEPT))
 }
 
-private fun BytecodePatchContext.rowListHooks(native: Method) = rowListHooks(native) { classDefByOrNull(it) }
+private fun rowListHooks(native: Method) = rowListHooks(native) { classDefByOrNull(it) }
 
 /**
  * Each of [hooks]' lists, right after the section keeps it, goes through its hook: after the build's

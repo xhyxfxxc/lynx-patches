@@ -4,7 +4,7 @@ Questions about setting up, or about whether a Facebook build works, go in [Disc
 
 ## Unsupported Version
 
-Manager shows this before it patches, usually with "This is a different build of the same version". Facebook 589.0.0.103.55 comes in several builds, each compiled separately, and Hushfacebook declares only the two its patches are checked against, 707827137 for 64-bit phones and 707827136 for 32-bit ones. Download one of those as [Install](../README.md#install) describes and the warning goes away. **Proceed anyway** patches the build you have, but other builds haven't been tried, and if a patch can't find what it changes, patching stops and names it. The same check is why Manager won't offer the Facebook you installed from Google Play unless it's that exact build.
+Manager shows this before it patches, usually with "This is a different build of the same version". Facebook 591.1.0.61.56 comes in several builds, each compiled separately, and Hushfacebook declares only the two its patches are checked against, 708120120 for 64-bit phones and 708120119 for 32-bit ones. For 589.0.0.103.55, still supported, they're 707827137 and 707827136. Download one of those as [Install](../README.md#install) describes and the warning goes away. **Proceed anyway** patches the build you have, but other builds haven't been tried, and if a patch can't find what it changes, patching stops and names it. The same check is why Manager won't offer the Facebook you installed from Google Play unless it's that exact build.
 
 ## Patching stops on one patch
 
@@ -14,7 +14,7 @@ If Hushfacebook still stops on the supported bundle with the other sources off, 
 
 ## The log says a patch goes on without something
 
-Four patches work down a list of separate targets, `Block background ad prefetch`, `Block ad telemetry`, `Disable Audience Network` and `Hide suggested and promoted posts`. They stop only when a build has none of their list, so a `WARNING:` line naming a missing target means the patch still applied to the rest. On Facebook 582, `Hide suggested and promoted posts` says in one plain line that six feed units left Facebook before this build. That's expected and isn't a warning. Any warning is worth [reporting](https://github.com/SysAdminDoc/Hushfacebook/issues/new?template=bug_report.yml) with the log.
+Four patches work down a list of separate targets, `Block background ad prefetch`, `Block ad telemetry`, `Disable Audience Network` and `Hide suggested and promoted posts`. They stop only when a build has none of their list, so a `WARNING:` line naming a missing target means the patch still applied to the rest. `Hide suggested and promoted posts` also says in one plain line how many of its feed units left Facebook before the supported build. That's expected and isn't a warning. Any warning is worth [reporting](https://github.com/SysAdminDoc/Hushfacebook/issues/new?template=bug_report.yml) with the log.
 
 ## Unexpected end of ZLIB input stream
 

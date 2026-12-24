@@ -5,10 +5,12 @@
 package app.morphe.patches.facebook.chats
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -19,6 +21,7 @@ import app.morphe.patches.facebook.media.taptoplay.MOTION_EVENT
 import app.morphe.patches.facebook.media.taptoplay.touchDispatches
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
+import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.extension.patchLog
@@ -29,8 +32,8 @@ import app.morphe.patches.facebook.notifications.TrayPost
 import app.morphe.patches.facebook.notifications.postNothingWhenBlocked
 import app.morphe.patches.facebook.notifications.trayPost
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -81,8 +84,10 @@ internal const val CHATS_STAY_IN_FACEBOOK = "$HANDOFF->chatsStayInFacebook()Z"
  * already do on accounts Meta hasn't moved into Facebook's Chats. The same answer goes first in
  * Facebook's own question of whether the account's chats live in Facebook, which the profile
  * Message button asks without the gate and which answers yes whenever Facebook can't match
- * Messenger's key to its own (#614). A build without the gate keeps the rest, says so in the
- * patch log, and MessengerHandoff.chatsInBuild stays false.
+ * Messenger's key to its own (#614). On 589 and 590 that button opens Facebook's own chat screen on
+ * a no, so it also asks the extension itself as soon as it has the chat's id, and the extension
+ * opens that chat in Messenger. A build without the gate keeps the rest, says so in the patch log,
+ * and MessengerHandoff.chatsInBuild stays false.
  *
  * With no switch, the patch also goes first in the question Facebook asks before it starts its own
  * call screen (CallRouteAnchors.kt, #568). Facebook sends the call to Messenger when the microphone
@@ -110,7 +115,7 @@ val openMessengerFromTopBarPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // 586 asks a string table for the Reels tab's entry point, so the tap is found by naming it.
         val resolve: (MethodReference) -> Method? = { call -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
         val taps = methodsNaming(REELS_TAB_ENTRY) { isIconTapShaped(it) }.filter { isIconTap(it, resolve) }
@@ -166,6 +171,14 @@ val openMessengerFromTopBarPatch = patch(
             patchLog.warning("${missing.message}, so $CHATS_SWITCH leaves the profile Message button to Facebook")
             null
         }
+        // The profile Message button itself, whose routes keep a no from that question in Facebook's own
+        // chat screen (#614, 589 and 590); without it the button keeps Facebook's routes.
+        val profileButton = if (gate == null) null else try {
+            profileMessageButton()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so $CHATS_SWITCH leaves the profile Message button to Facebook")
+            null
+        }
         // Its launch hook opens a copy of Messenger (#614); without it the switch needs Meta's.
         val launchers = if (gate == null) null else try {
             messengerLaunchers()
@@ -207,12 +220,21 @@ val openMessengerFromTopBarPatch = patch(
             if (chatsHome != null) {
                 mutableClassDefBy(chatsHome.definingClass).methods.single { it.isSameAs(chatsHome) }.keepChatsInFacebookFirst()
             }
+            if (profileButton != null) {
+                mutableClassDefBy(profileButton.method.definingClass).methods.single { it.isSameAs(profileButton.method) }
+                    .openProfileChatFirst(profileButton)
+            }
             chatsInBuild.returnEarly(true)
             if (launchers != null) {
                 mutableClassDefBy(launchers.withLink.definingClass).methods.single { it.isSameAs(launchers.withLink) }
                     .openInCopyFirst(link = 4)
-                mutableClassDefBy(launchers.plain.definingClass).methods.single { it.isSameAs(launchers.plain) }
-                    .openInCopyFirst(link = null)
+                launchers.plain?.let { plain ->
+                    mutableClassDefBy(plain.definingClass).methods.single { it.isSameAs(plain) }.openInCopyFirst(link = null)
+                }
+                // 590 runs the plain launch in its callers; each asks before its log, the later places first.
+                for (site in launchers.inlined.sortedByDescending { it.log }) {
+                    mutableClassDefBy(site.method.definingClass).methods.single { it.isSameAs(site.method) }.openInCopyBefore(site)
+                }
                 copyRouteInBuild.returnEarly(true)
             }
             if (diode != null) {
@@ -249,7 +271,7 @@ internal class HandoffTargets(
  * MessengerHandoffAnchors.kt) and the push tray's post method, or stops the patch naming what
  * this build lacks. One pass over the classes finds both the handlers and the parser.
  */
-internal fun BytecodePatchContext.handoffTargets(): HandoffTargets {
+internal fun handoffTargets(): HandoffTargets {
     val mqttDelegate = classDefByOrNull(MQTT_XPLAT_SERVICE_DELEGATE)
         ?: throw PatchException("$ICON_PATCH: $MQTT_XPLAT_SERVICE_DELEGATE isn't in this build")
     val mqtt = mqttCapabilitiesTarget(mqttDelegate) ?: throw PatchException(
@@ -309,7 +331,7 @@ internal fun MutableMethod.leaveCallRegistrationToMessenger(constructionIndex: I
     ) {
         throw PatchException("$ICON_PATCH: the MQTT connection construction moved before injection")
     }
-    addInstructionsWithLabels(
+    addInstructions(
         constructionIndex,
         """
             invoke-static/range { v$capabilitiesRegister .. v${capabilitiesRegister + 1} }, $CLIENT_CAPABILITIES
@@ -325,7 +347,7 @@ internal fun MutableMethod.leaveCallRegistrationToMessenger(constructionIndex: I
 internal fun MutableMethod.dropCallPushFirst() {
     if (returnType != "V") throw PatchException("$ICON_PATCH: $definingClass->$name isn't a void push handler")
     requireLocals(ICON_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $DROP_CALL_PUSH
@@ -345,7 +367,7 @@ internal fun MutableMethod.dropCallPushFirst() {
 internal fun MutableMethod.parseNoRingFirst() {
     if (!returnType.startsWith("L")) throw PatchException("$ICON_PATCH: $definingClass->$name doesn't answer an object")
     requireLocals(ICON_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $DROP_RING
@@ -366,7 +388,7 @@ internal fun MutableMethod.parseNoRingFirst() {
 internal fun MutableMethod.leaveChatsToMessengerFirst() {
     if (returnType != "Z") throw PatchException("$ICON_PATCH: $definingClass->$name doesn't answer a boolean")
     requireLocals(ICON_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $CHATS_IN_MESSENGER
@@ -388,7 +410,7 @@ internal fun MutableMethod.leaveChatsToMessengerFirst() {
 internal fun MutableMethod.keepChatsInFacebookFirst() {
     if (returnType != "Z") throw PatchException("$ICON_PATCH: $definingClass->$name doesn't answer a boolean")
     requireLocals(ICON_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static {}, $CHATS_IN_MESSENGER
@@ -407,12 +429,6 @@ internal fun MutableMethod.keepChatsInFacebookFirst() {
     )
 }
 
-/**
- * First thing in Facebook's call question (CallRouteAnchors.kt): hand the extension the context,
- * copied down into v0, and answer false while it says the call stays in Facebook, so the router
- * starts Facebook's own call screen. Otherwise the question runs from its own first instruction.
- * v0 is free at index 0.
- */
 /**
  * Has one of Facebook's Messenger launches ask the extension first, handing it the launch's
  * context, its intent and, for the launch with one, declared parameter [link], the chat's link
@@ -445,7 +461,7 @@ internal fun MutableMethod.openInCopyFirst(link: Int?) {
         arguments += "v0"
     }
     requireLocals(ICON_PATCH, borrowed)
-    addInstructionsWithLabels(0, """
+    addInstructions(0, """
             ${moves.joinToString("\n            ")}
             invoke-static { ${arguments.joinToString()} }, $OPEN_IN_COPY
             move-result v0
@@ -455,13 +471,57 @@ internal fun MutableMethod.openInCopyFirst(link: Int?) {
 }
 
 /**
+ * Has a place running the plain launch's body itself ([InlinedLaunch], 590) ask the extension right
+ * before the launch's log, handing it the context, the intent and no link, and skip the log and the
+ * start when the extension opened a copy of Messenger (#614). A jump onto the log runs the ask too.
+ * The answer goes in a local nothing reads from the log on or past the start.
+ */
+internal fun MutableMethod.openInCopyBefore(site: InlinedLaunch) {
+    val after = site.log + 2
+    val scratch = freeLocalsAt(ICON_PATCH, site.log, 1, targets = listOf(after)).single()
+    addInstructionsAtControlFlowLabel(
+        site.log,
+        """
+            const/4 v$scratch, 0x0
+            invoke-static { v${site.context}, v${site.intent}, v$scratch }, $OPEN_IN_COPY
+            move-result v$scratch
+            if-nez v$scratch, :opened
+        """,
+        ExternalLabel("opened", getInstruction(after)),
+    )
+}
+
+/**
+ * Right where the profile Message button has the chat's id ([ProfileMessageRoute]), before it picks
+ * a route (#614): hand the extension the button's context and the id, and return without opening
+ * anything when it opened the chat in Messenger. A no runs the button's own code from there. The
+ * answer goes in a local nothing reads from there on. Nothing jumps to that spot (the route checks),
+ * so the ask goes in plainly in front of it, and the no's jump lands on Facebook's own instruction.
+ */
+internal fun MutableMethod.openProfileChatFirst(route: ProfileMessageRoute) {
+    if (returnType != "V") throw PatchException("$ICON_PATCH: $definingClass->$name doesn't return void")
+    // Only a move-result and an if-eqz name the answer, which reach v255.
+    val answer = freeLocalsAt(ICON_PATCH, route.at, 1, highest = 255).single()
+    addInstructions(
+        route.at,
+        """
+            invoke-static { v${route.context}, v${route.target} }, $OPEN_PROFILE_CHAT
+            move-result v$answer
+            if-eqz v$answer, :facebook
+            return-void
+        """,
+        ExternalLabel("facebook", getInstruction(route.at)),
+    )
+}
+
+/**
  * Just before Facebook's Get Messenger screen lays itself out (#614), when Facebook's own start of
  * Messenger there started nothing: hand the extension the screen, and return before the layout on
  * its word. The start's answer is 0 whenever the extension is asked, so its answer goes in the same
  * register and a no leaves it 0, as Facebook had it.
  */
 internal fun MutableMethod.leaveDiodeFirst(at: DiodeLayout) {
-    addInstructionsWithLabels(
+    addInstructions(
         at.layout,
         """
             if-nez v${at.started}, :layout
@@ -480,7 +540,7 @@ internal fun MutableMethod.leaveDiodeFirst(at: DiodeLayout) {
  * in the start's own answer register, which the start writes over when it runs.
  */
 internal fun MutableMethod.leaveDiodeBeforeSignIn(at: DiodeStart, started: Int) {
-    addInstructionsWithLabels(
+    addInstructions(
         at.call,
         """
             invoke-static { v${at.context}, v${at.intent} }, $LEAVE_DIODE_BEFORE_SIGN_IN
@@ -492,12 +552,18 @@ internal fun MutableMethod.leaveDiodeBeforeSignIn(at: DiodeStart, started: Int) 
     )
 }
 
+/**
+ * First thing in Facebook's call question (CallRouteAnchors.kt): hand the extension the context,
+ * copied down into v0, and answer false while it says the call stays in Facebook, so the router
+ * starts Facebook's own call screen. Otherwise the question runs from its own first instruction.
+ * v0 is free at index 0.
+ */
 internal fun MutableMethod.keepCallInFacebookFirst() {
     if (returnType != "Z" || parameterTypes.map(Any::toString) != listOf("Landroid/content/Context;")) {
         throw PatchException("$ICON_PATCH: $definingClass->$name isn't a (Context)Z question")
     }
     requireLocals(ICON_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, ${parameterRegister(0)}
@@ -521,7 +587,7 @@ internal fun MutableMethod.dropChatFirst() {
             "$CHAT_NOTIFICATION_PARAMETER")
     }
     requireLocals(ICON_PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, ${parameterRegister(CHAT_NOTIFICATION_PARAMETER)}
@@ -567,7 +633,7 @@ internal fun MutableMethod.openMessengerFirst(longPress: Int) {
         )
     }
     requireLocals(ICON_PATCH, 2)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, ${parameterRegister(0)}

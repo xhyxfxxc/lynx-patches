@@ -472,7 +472,7 @@ public class SaveProgressTest {
      */
     @Test
     public void aSaveWithNoNotificationSaysWhereToCancelIt() throws Exception {
-        String elsewhere = "Saving... To cancel, open Downloads in Hushfacebook settings.";
+        String elsewhere = "Saving... Cancel it in Hushfacebook Downloads.";
         assertEquals("Saving...", startMessage());
 
         Shadows.shadowOf(notifications()).setNotificationsEnabled(false);
@@ -498,7 +498,7 @@ public class SaveProgressTest {
 
             server.serveGenerated("/whole.mp4", "video/mp4", MP4_HEAD, 256 * 1024, Long.MAX_VALUE, null);
             Shadows.shadowOf(context.getContentResolver()).registerOutputStream(gallery.videoUri(1), published);
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             finish(save("/whole.mp4"));
             assertEquals("the save didn't finish", 256 * 1024, published.count.get());
             assertNull("the finished save toasted", ShadowToast.getTextOfLatestToast());
@@ -820,7 +820,7 @@ public class SaveProgressTest {
                 finish(worker);
                 assertEquals(Downloader.Status.WRITE_ERROR, result.get(20, TimeUnit.SECONDS).status);
                 assertEquals(SaveControl.State.FAILED, save.state());
-                assertEquals("The file couldn't be copied into your phone's gallery. Try again in a moment.",
+                assertEquals("Couldn't add it to your gallery. Try again soon.",
                         ShadowToast.getTextOfLatestToast());
                 assertEquals(Downloader.Cause.GALLERY, SaveControl.lastCause());
                 assertTrue("failed publication left a gallery row", gallery.rows.isEmpty());
@@ -936,7 +936,7 @@ public class SaveProgressTest {
         Thread worker = MediaDownload.start(context, true,
                 MediaDownload.dashJob(context, video, null, server.origin() + "/fallback.mp4"));
         finish(worker);
-        assertEquals("The file couldn't be copied into your phone's gallery. Try again in a moment.",
+        assertEquals("Couldn't add it to your gallery. Try again soon.",
                 ShadowToast.getTextOfLatestToast());
         assertEquals(Downloader.Cause.GALLERY, SaveControl.lastCause());
         assertEquals("a terminal gallery failure fetched the fallback", 0, server.hits("/fallback.mp4"));

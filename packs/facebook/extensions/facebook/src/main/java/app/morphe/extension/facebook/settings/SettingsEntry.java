@@ -32,6 +32,7 @@ import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
 
@@ -50,6 +51,7 @@ import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.preference.ReopenSettingsAfterRestart;
 import app.morphe.extension.facebook.ads.AudienceNetwork;
 import app.morphe.extension.facebook.chats.ShareToChats;
+import app.morphe.extension.facebook.comments.CommentSearch;
 import app.morphe.extension.facebook.comments.CommentSheetOptions;
 import app.morphe.extension.facebook.download.ClipboardLink;
 import app.morphe.extension.facebook.download.FeedPhotoCopy;
@@ -63,6 +65,7 @@ import app.morphe.extension.facebook.media.ResumePlayback;
 import app.morphe.extension.facebook.menu.MenuLayoutDump;
 import app.morphe.extension.facebook.media.TapToPlay;
 import app.morphe.extension.facebook.media.VideoBuffer;
+import app.morphe.extension.facebook.media.WatchedThumbs;
 import app.morphe.extension.facebook.misc.AppIcon;
 import app.morphe.extension.facebook.misc.AppIcons;
 import app.morphe.extension.facebook.misc.AppLock;
@@ -75,11 +78,13 @@ import app.morphe.extension.facebook.misc.RefreshRate;
 import app.morphe.extension.facebook.misc.ScreenTransitions;
 import app.morphe.extension.facebook.misc.TextSize;
 import app.morphe.extension.facebook.navigation.CenteredFeed;
+import app.morphe.extension.facebook.navigation.FacebookTabs;
 import app.morphe.extension.facebook.navigation.GroupTabBar;
 import app.morphe.extension.facebook.navigation.HiddenStatusBar;
 import app.morphe.extension.facebook.navigation.MarketplaceFilterButton;
 import app.morphe.extension.facebook.navigation.ReelsTab;
 import app.morphe.extension.facebook.navigation.ReelsTabBarHidden;
+import app.morphe.extension.facebook.navigation.TabSlide;
 import app.morphe.extension.facebook.navigation.TranslucentBars;
 import app.morphe.extension.facebook.notifications.PushDiagnostics;
 import app.morphe.extension.facebook.reels.BurnInGuard;
@@ -128,6 +133,8 @@ public final class SettingsEntry {
     private static volatile long requestedAt;
     /** The setting the pending request opens at, or null for the overview. */
     private static volatile String requestedSetting;
+    /** The setting the screen that's up was taken to, for opening it again over the next activity. */
+    private static volatile String shownSetting;
     /**
      * The page the next open lands on, or null for the first page. Set by a restart from the
      * restart row, kept while the screen is opened again over a later activity, and dropped
@@ -146,6 +153,12 @@ public final class SettingsEntry {
     private static volatile Context watchingLauncherFor;
     /** A check of the shortcut's place is waiting for the background thread. */
     private static final AtomicBoolean keepFirstQueued = new AtomicBoolean();
+    /** The application the main process's start ran for, so the main screen runs it only when it didn't. */
+    private static volatile WeakReference<Application> mainStart;
+    /** Facebook's start reached {@link #onApplicationCreate} in this process, for the line a late start logs. */
+    private static volatile boolean applicationStartSeen;
+    /** Says the tab bar patch is in the build, or with null, asks SettingsStatus again. */
+    static volatile Boolean tabBarInBuildForTests;
 
     private SettingsEntry() {
     }
@@ -164,6 +177,7 @@ public final class SettingsEntry {
      * screen's restart row asked for opens the screen again, on the page it was on.
      */
     public static void onApplicationCreate(Context context) {
+        applicationStartSeen = true;
         try {
             PushDiagnostics.initialize(context);
             if (!Utils.isMainProcess()) {
@@ -174,6 +188,21 @@ public final class SettingsEntry {
                 AppLock.watch(context);
                 return;
             }
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Settings entry: could not start push observations", ex);
+        }
+        startMainProcess(context);
+    }
+
+    /**
+     * The main process's part of the start, after the push observations. Facebook's main screen runs
+     * it too, when it opens in an application this never ran for (#706, {@link #onActivityCreate}).
+     */
+    static void startMainProcess(Context context) {
+        Application application = context instanceof Application ? (Application) context
+                : context.getApplicationContext() instanceof Application ? (Application) context.getApplicationContext() : null;
+        mainStart = new WeakReference<>(application);
+        try {
             // First, so a settings file an audit pushed is saved before anything below reads it.
             AuditMode.onApplicationCreate(context);
             InAppProxy.start(context);
@@ -217,8 +246,11 @@ public final class SettingsEntry {
             if (SettingsStatus.accentColor() || MaterialYouSwitch.off()) AccentResources.watchActivities(context);
             // AMOLED's Background color row, for the colours views inflated from XML read themselves (#214).
             if (SettingsStatus.amoledTheme()) AmoledResources.watchActivities(context);
-            // See-through bars, a switch of the tab bar patch: each main screen as it resumes.
-            if (SettingsStatus.bottomTabBar()) {
+            // See-through bars, a switch of the tab bar patch: each main screen as it resumes. Asked
+            // of SettingsStatus like the lines above, since PatchFamily is a big enum every start
+            // would load and set up just for this (#728).
+            Boolean tabBarForced = tabBarInBuildForTests;
+            if (tabBarForced != null ? tabBarForced : SettingsStatus.bottomTabBar()) {
                 TranslucentBars.watch(context);
                 HiddenStatusBar.watch(context);
                 // Center the feed on big screens (#531): each main screen's lists as it lays out.
@@ -232,9 +264,10 @@ public final class SettingsEntry {
             // And Show Reels in gray: the same screen, grayed while it shows, when Turn off HDR
             // brightness can move its video into the window (its row shows only then too).
             // And Play saved videos in a row (#404): the viewer a saved card opened, and Saved coming back.
+            // Saved has its own reaction preview even on builds without Clean up Reels.
+            if (SettingsStatus.reelDeclutter() || SettingsStatus.postPrompts()) SavedChain.watch(context);
             if (SettingsStatus.reelDeclutter()) {
                 FeedVideoAlone.watch(context);
-                SavedChain.watch(context);
                 ViewerTopBar.watch(context);
                 // And Fill the screen with reels for a landscape video opened full screen (#466).
                 LandscapeFill.watch(context);
@@ -271,6 +304,7 @@ public final class SettingsEntry {
             SavedShortcut.refreshNow(app);
             WatchHistoryShortcut.refreshNow(app);
             LikesShortcut.refreshNow(app);
+            StoriesShortcut.refreshNow(app);
             FreeStuffShortcut.refreshNow(app);
         });
     }
@@ -453,6 +487,7 @@ public final class SettingsEntry {
     static String takeRequestedSetting() {
         String key = requestedSetting;
         requestedSetting = null;
+        if (key != null) shownSetting = key;
         return key;
     }
 
@@ -544,6 +579,7 @@ public final class SettingsEntry {
                 SavedShortcut.refreshNow(app);
                 WatchHistoryShortcut.refreshNow(app);
                 LikesShortcut.refreshNow(app);
+                StoriesShortcut.refreshNow(app);
                 FreeStuffShortcut.refreshNow(app);
             });
             if (!queued) keepFirstQueued.set(false);
@@ -558,12 +594,50 @@ public final class SettingsEntry {
         HushfacebookPause.keepCrashMarkOnTop();
         MenuLayoutDump.screenCreated(activity);
         try {
+            // Before the intent is read, so a settings request it carries finds the watch that opens it.
+            startIfMissed(activity);
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Settings entry: could not start from the main screen", ex);
+        }
+        try {
             SavedFileActions.receive(activity.getIntent());
             AuditMode.noteIntent(activity, activity.getIntent());
             noteIntent(activity, activity.getIntent());
         } catch (Throwable ex) {
             Logger.printException(() -> "Settings entry: onActivityCreate failure", ex);
         }
+    }
+
+    /**
+     * Runs the main process's start from Facebook's main screen when the application's start never
+     * ran it for this application. On one phone (#706) a start left the network count, the push
+     * records and every screen watch off, the tab bar's among them, so the rounded bar, See-through
+     * bars and the Home feed picture never came. The line logged says how the start missed, for the
+     * next report.
+     */
+    private static void startIfMissed(Activity activity) {
+        if (!Utils.settingsReady() || !isMainScreen(activity.getClass())) return;
+        Application application = activity.getApplication();
+        if (application == null) return;
+        WeakReference<Application> ran = mainStart;
+        if (ran != null && ran.get() == application) return;
+        boolean seen = applicationStartSeen;
+        boolean main = Utils.isMainProcess();
+        String declared = application.getApplicationInfo().processName;
+        String running = Application.getProcessName();
+        Logger.printInfo(() -> "Settings entry: the main screen opened before the main process's start ran"
+                + " (Facebook's start " + (seen ? "reached" : "never reached") + " Hushfacebook, main process "
+                + main + ", process " + running + ", declared " + declared + "), so it runs now");
+        if (!seen) PushDiagnostics.initialize(application);
+        startMainProcess(application);
+    }
+
+    /** Whether [type] is Facebook's main screen, or a screen built on it. */
+    private static boolean isMainScreen(Class<?> type) {
+        for (Class<?> at = type; at != null; at = at.getSuperclass()) {
+            if (FacebookTabs.MAIN_TAB_ACTIVITY.equals(at.getName())) return true;
+        }
+        return false;
     }
 
     /** Injected at the start of every Facebook activity's {@code onNewIntent}. */
@@ -651,6 +725,87 @@ public final class SettingsEntry {
         }
     }
 
+    /** The hold being timed on each title bar whose title takes the touch itself, by bar. */
+    private static final Map<View, LogoPress> TITLE_HOLDS = new WeakHashMap<>();
+
+    /**
+     * Every touch on a bar across the top of Facebook's tabs comes past here before the bar hands it
+     * to what it holds (#691). Some accounts get no Facebook logo over Home but its name in letters,
+     * and a tap on those letters is Facebook's, so the touch never reaches the listener
+     * {@link #watchTitleBar} gives the bar and holding them did nothing. A hold that starts on a
+     * title with a tap of its own is timed here instead. A button in the bar, a title Facebook gave a
+     * long press, and a spot nothing takes, which the bar's listener hears, are left alone. The
+     * touch goes on to Facebook either way. Never throws.
+     */
+    public static void titleBarTouched(View bar, MotionEvent event) {
+        try {
+            LogoPress hold = TITLE_HOLDS.get(bar);
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                if (hold != null) hold.stop();
+                if (!logoPressOn() || !onTappableTitle(bar, event.getX(), event.getY())) {
+                    TITLE_HOLDS.remove(bar);
+                    return;
+                }
+                if (hold == null) TITLE_HOLDS.put(bar, hold = new LogoPress(false, true, true));
+            }
+            if (hold != null) hold.onTouch(bar, event);
+        } catch (Throwable failure) {
+            Logger.printException(() -> "Settings entry: could not follow a touch on a title bar", failure);
+        }
+    }
+
+    /**
+     * Whether what takes a touch at [x], [y] on [bar] is its title: it draws letters and starts in the
+     * half the bar's text starts from. The bar's buttons are pictures, some with a number on them, and
+     * a button in letters (Done, Create) sits at the far end.
+     */
+    private static boolean onTappableTitle(View bar, float x, float y) {
+        View taking = takes(bar, x, y);
+        if (taking == null || taking == bar || taking.isLongClickable() || !drawsLetters(taking, 0)) return false;
+        int start = 0;
+        for (View view = taking; view != bar; ) {
+            start += view.getLeft();
+            if (!(view.getParent() instanceof View)) return false;
+            view = (View) view.getParent();
+            start -= view.getScrollX();
+        }
+        boolean rightToLeft = bar.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        return rightToLeft ? start + taking.getWidth() > bar.getWidth() / 2 : start < bar.getWidth() / 2;
+    }
+
+    /** The view at or below [view] that would take a touch at [x], [y] in it: the topmost one with a tap or a long press. Null when none would. */
+    @Nullable
+    private static View takes(View view, float x, float y) {
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = group.getChildCount() - 1; i >= 0; i--) {
+                View child = group.getChildAt(i);
+                if (child == null || child.getVisibility() != View.VISIBLE) continue;
+                float inX = x + group.getScrollX() - child.getX();
+                float inY = y + group.getScrollY() - child.getY();
+                if (inX < 0 || inY < 0 || inX >= child.getWidth() || inY >= child.getHeight()) continue;
+                View taking = takes(child, inX, inY);
+                if (taking != null) return taking;
+            }
+        }
+        return view.isClickable() || view.isLongClickable() ? view : null;
+    }
+
+    /** Whether [view], or something in it, draws text with a letter in it. */
+    private static boolean drawsLetters(View view, int depth) {
+        CharSequence text = CommentSearch.ownText(view);
+        for (int i = 0; text != null && i < text.length(); i++) {
+            if (Character.isLetter(text.charAt(i))) return true;
+        }
+        if (!(view instanceof ViewGroup) || depth > 8) return false;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child != null && child.getVisibility() == View.VISIBLE && drawsLetters(child, depth + 1)) return true;
+        }
+        return false;
+    }
+
     /**
      * Whether a long press on the Facebook logo opens the settings. Its switch, except that when
      * every one of the three ways in is stored off (a backup imported that way, say) the press
@@ -711,6 +866,11 @@ public final class SettingsEntry {
          * like a logo with no tap.
          */
         private final boolean titleBar;
+        /**
+         * Whether this only watches a bar's touches go by to a title that takes them
+         * ({@link #titleBarTouched}), so the title has to be told when the touch isn't its tap any more.
+         */
+        private final boolean passing;
         /** The logo while a press on it is being timed. */
         private View pressed;
         private float downX;
@@ -727,8 +887,13 @@ public final class SettingsEntry {
         }
 
         LogoPress(boolean claims, boolean titleBar) {
+            this(claims, titleBar, false);
+        }
+
+        LogoPress(boolean claims, boolean titleBar, boolean passing) {
             this.claims = claims;
             this.titleBar = titleBar;
+            this.passing = passing;
         }
 
         /** Whether a press on the logo is being timed for a long press. Package-visible for tests. */
@@ -799,7 +964,8 @@ public final class SettingsEntry {
                 // The logo lets go of its press here, so letting go of the screen isn't a tap on it.
                 long now = SystemClock.uptimeMillis();
                 MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, downX, downY, 0);
-                logo.onTouchEvent(cancel);
+                if (passing) logo.dispatchTouchEvent(cancel);
+                else logo.onTouchEvent(cancel);
                 cancel.recycle();
             } catch (Throwable failure) {
                 Logger.printException(() -> "Settings entry: the long press on the Facebook logo failed", failure);
@@ -861,9 +1027,13 @@ public final class SettingsEntry {
             SavedFileActions.onResumed(activity);
             ScreenTransitions.activityResumed(activity);
             TapToPlay.activityResumed(activity);
+            // The screen a counted watch's picture is taken from (#742).
+            if (SettingsStatus.resumeLongVideos()) WatchedThumbs.activityResumed(activity);
+            SentRequests.resumed(activity);
             // Only with Download any video in the build, whose switch it is an option of.
             if (SettingsStatus.videoDownload()) ClipboardLink.onResumed(activity);
             if (SettingsStatus.photoDownload()) FeedPhotoCopy.activityResumed(activity);
+            if (SettingsStatus.bottomTabBar()) TabSlide.activityResumed(activity);
             if (SettingsStatus.storySeen()) StorySeenButton.activityResumed(activity);
             if (SettingsStatus.storyTaps()) StoryTaps.activityResumed(activity);
             if (openPending) openWhenSettled(activity);
@@ -871,6 +1041,7 @@ public final class SettingsEntry {
             SavedShortcut.refresh(activity);
             WatchHistoryShortcut.refresh(activity);
             LikesShortcut.refresh(activity);
+            StoriesShortcut.refresh(activity);
             FreeStuffShortcut.refresh(activity);
             if (SettingsStatus.sponsoredMarketplace()) MarketplaceFilterButton.activityResumed(activity);
             if (SettingsStatus.bottomTabBar()) ReelsTabBarHidden.activityShown(activity);
@@ -883,6 +1054,8 @@ public final class SettingsEntry {
             if (SettingsStatus.sponsoredMarketplace()) MarketplaceFilterButton.activityPaused(activity);
             SavedFileActions.onPaused(activity);
             ClipboardLink.onPaused(activity);
+            WatchedThumbs.activityPaused(activity);
+            SentRequests.paused(activity);
             StorySeenButton.activityPaused(activity);
             if (SettingsStatus.storyTaps()) StoryTaps.activityPaused(activity);
             ScreenTransitions.activityPaused(activity);
@@ -939,6 +1112,8 @@ public final class SettingsEntry {
             if (closedByUser) return;
             if (SystemClock.elapsedRealtime() - requestedAt > REQUEST_LIFETIME_MS) return;
             openPending = true;
+            // A recreated activity brings its own screen back, on the page the person left it on.
+            if (!activity.isChangingConfigurations()) requestedSetting = shownSetting;
             Logger.printInfo(() -> "Settings host " + activity.getClass().getSimpleName()
                     + " went away; opening again over the next screen");
             // Android resumes the next screen before it destroys the one it replaced, so that
@@ -1002,6 +1177,7 @@ public final class SettingsEntry {
                 return false;
             }
             closedByUser = false;
+            shownSetting = null;
             SettingsDialog dialog = SettingsDialog.onPage(requestedPage);
             opening.put(activity, new WeakReference<>(dialog));
             dialog.show(fragments, DIALOG_TAG);

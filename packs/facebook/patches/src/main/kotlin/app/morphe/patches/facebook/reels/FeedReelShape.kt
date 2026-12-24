@@ -7,8 +7,10 @@ package app.morphe.patches.facebook.reels
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.resolveStatic
@@ -28,7 +30,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /*
@@ -76,14 +80,14 @@ internal fun feedReelShapers(owners: Iterable<ClassDef>): List<Method> =
 
 /**
  * The register holding [helper]'s last parameter, the video's shape, which every return hands to
- * the extension. It has to stay the video's shape to the end and sit low enough for a plain invoke.
- * Throws, naming what differs, otherwise.
+ * the extension. It has to stay the video's shape to the end. Past v15 the hook copies it down
+ * first ([feedReelVideoCopy]). Throws, naming what differs, otherwise.
  */
 internal fun feedReelVideoRegister(helper: Method): Int {
     val implementation = helper.implementation ?: refuseShape("${helper.label()} has no body")
-    // Static, so the parameters fill the top registers, one each since none is wide.
+    // The parameters fill the top registers, one each since none is wide, so the last is the top one
+    // on an instance copy too.
     val video = implementation.registerCount - 1
-    if (video > 15) refuseShape("${helper.label()} keeps the video's shape in v$video, past what a four-bit invoke reaches")
     val instructions = implementation.instructions.toList()
     if (instructions.any { writesRegister(it, video) }) refuseShape("${helper.label()} overwrites the video's shape in v$video")
     val returns = instructions.filter { it.opcode == Opcode.RETURN }
@@ -96,26 +100,65 @@ internal fun feedReelVideoRegister(helper: Method): Int {
 }
 
 /**
+ * The low register a return's hook copies the video's shape into when [video] sits past v15, where
+ * a four-bit invoke can't read it: v0, or v1 when the return hands back v0. At a return nothing else
+ * is read again, so the copy overwrites nothing Facebook still needs. Null when [video] is low enough.
+ * 590's Android 9 build keeps the shape in v19 (`LX/0BVj;->A03`, 20 registers, read 2026-12-13).
+ */
+internal fun feedReelVideoCopy(video: Int, answer: Int): Int? = if (video <= 15) null else if (answer == 0) 1 else 0
+
+/**
  * Show feed reels uncropped, off by default: every return of the feed reel's frame helper hands
  * Facebook's shape and the video's own to the extension, which answers with the one to draw.
  * Refuses before anything changes.
  */
-internal fun BytecodePatchContext.uncropFeedReels() {
-    val helpers = feedReelShapers(classDefByStrings(FEED_REEL_SPEC, StringComparisonType.EQUALS))
+internal fun uncropFeedReels() {
+    val owners = classDefByStrings(FEED_REEL_SPEC, StringComparisonType.EQUALS)
+    val helpers = feedReelShapers(owners)
     val helper = helpers.singleOrNull()
         ?: refuseShape("expected one static (FbUserSession, ?, ?, ?, F)F beside \"$FEED_REEL_SPEC\", found ${helpers.map { it.label() }}")
-    val video = feedReelVideoRegister(helper)
-    val method = mutableClassDefBy(helper.definingClass).findMutableMethodOf(helper)
-    val returns = method.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN }.map { it.index }
-    for (index in returns.asReversed()) {
-        val answer = method.getInstruction<OneRegisterInstruction>(index).registerA
-        method.addInstructionsAtControlFlowLabel(
-            index,
-            """
-                invoke-static { v$answer, v$video }, $FEED_REEL_SHAPE_HOOK
-                move-result v$answer
-            """,
-        )
+    val shapers = listOf(helper) + feedReelShaperCopies(owners, helper)
+    val videos = shapers.map(::feedReelVideoRegister)
+    shapers.zip(videos).forEach { (shaper, video) ->
+        val method = mutableClassDefBy(shaper.definingClass).findMutableMethodOf(shaper)
+        val returns = method.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN }.map { it.index }
+        for (index in returns.asReversed()) {
+            val answer = method.getInstruction<OneRegisterInstruction>(index).registerA
+            val copy = feedReelVideoCopy(video, answer)
+            method.addInstructionsAtControlFlowLabel(
+                index,
+                if (copy == null) {
+                    """
+                        invoke-static { v$answer, v$video }, $FEED_REEL_SHAPE_HOOK
+                        move-result v$answer
+                    """
+                } else {
+                    """
+                        move/from16 v$copy, v$video
+                        invoke-static { v$answer, v$copy }, $FEED_REEL_SHAPE_HOOK
+                        move-result v$answer
+                    """
+                },
+            )
+        }
+    }
+}
+
+/**
+ * The instance copies of the frame [helper] among [owners]: the same parameters and answer, not
+ * static, asking the same clamps. 590 keeps one for the feed reel's own render (arm64
+ * `LX/0BLF;->A03`, called by `LX/12k8;->render`, read 2026-12-13), while the static helper serves
+ * another caller, so both get the hook.
+ */
+internal fun feedReelShaperCopies(owners: Iterable<ClassDef>, helper: Method): List<Method> {
+    val parameters = helper.parameterTypes.map(CharSequence::toString)
+    val clamps = shapeClampCalls(helper).map { "${it.definingClass}->${it.name}" }.toSet()
+    return owners.filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }.flatMap { owner ->
+        owner.methods.filter { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
+                method.returnType == helper.returnType && method.parameterTypes.map(CharSequence::toString) == parameters &&
+                shapeClampCalls(method).map { "${it.definingClass}->${it.name}" }.toSet() == clamps
+        }
     }
 }
 
@@ -230,7 +273,7 @@ internal fun videoSizeBuilds(framer: Method): List<VideoSizeBuild> =
  * VideoSize, the extension gets the frame's height and the video's and answers the frame's. Refuses
  * before anything changes.
  */
-internal fun BytecodePatchContext.uncropFeedVideoFrames() {
+internal fun uncropFeedVideoFrames() {
     val framers = feedVideoFramers(classDefByStrings(FEED_VIDEO_STYLE, StringComparisonType.EQUALS))
     val framer = framers.singleOrNull()
         ?: refuseShape("expected one static (Point, sizer, GraphQLStoryAttachment, D, Z) beside \"$FEED_VIDEO_STYLE\", found ${framers.map { it.label() }}")
@@ -280,14 +323,14 @@ internal fun BytecodePatchContext.uncropFeedVideoFrames() {
  * Show feed reels uncropped for tall plain feed videos, each hook that can't be placed handed to
  * [warn] with what it leaves as Facebook has it.
  */
-internal fun BytecodePatchContext.uncropFeedVideos(warn: (String) -> Unit) {
+internal fun uncropFeedVideos(warn: (String) -> Unit) {
     try {
         uncropFeedVideoFrames()
     } catch (exception: PatchException) {
         warn("${exception.message}, so Show feed reels uncropped leaves tall feed videos in Facebook's frame.")
     }
     try {
-        uncropFeedVideoRender()
+        uncropFeedVideoRender(warn)
     } catch (exception: PatchException) {
         warn("${exception.message}, so Show feed reels uncropped leaves tall feed videos at a shape Facebook settled on.")
     }
@@ -295,6 +338,8 @@ internal fun BytecodePatchContext.uncropFeedVideos(warn: (String) -> Unit) {
 
 /** The clamp's answer first, then the media's own shape; the shape to use comes back. */
 internal const val FEED_VIDEO_WHOLE_HOOK = "$FEED_REEL_SHAPE->videoShape(DD)D"
+
+internal const val FEED_VIDEO_PREVIEW_HOOK = "$FEED_REEL_SHAPE->previewShape(FD)F"
 
 private const val GRAPHQL_MEDIA = "Lcom/facebook/graphql/model/GraphQLMedia;"
 
@@ -340,11 +385,11 @@ internal fun mediaClamps(render: Method, isClamp: (MethodReference) -> Boolean):
 }
 
 /** Whether [call] resolves to a shape clamp ([isShapeClamp]). */
-private fun BytecodePatchContext.callsShapeClamp(call: MethodReference): Boolean =
+private fun callsShapeClamp(call: MethodReference): Boolean =
     classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) }?.let(::isShapeClamp) == true
 
 /** The methods beside [FEED_VIDEO_STYLE] with a [mediaClamps] answer, each with its owner. */
-internal fun BytecodePatchContext.feedVideoRenders(): List<Pair<String, Method>> =
+internal fun feedVideoRenders(): List<Pair<String, Method>> =
     classDefByStrings(FEED_VIDEO_STYLE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { owner ->
@@ -353,12 +398,45 @@ internal fun BytecodePatchContext.feedVideoRenders(): List<Pair<String, Method>>
         }
 
 /**
+ * The early feed cover (#581). On 589 through 591 the render can build a preview and return
+ * before reaching either player clamp. It passes an explicit ratio when supplied, even a square
+ * for a tall video. The only preview constructor starts with a Uri and ends in the ratio and
+ * two flags. Borrow three adjacent locals only if the player reads the same media object.
+ */
+private fun feedPreview(render: Method, clamp: MediaClamp): Pair<Int, String>? {
+    val code = render.implementation?.instructions?.toList() ?: return null
+    val at = (0 until clamp.answer).singleOrNull { index ->
+        if (code[index].opcode != Opcode.INVOKE_DIRECT_RANGE) return@singleOrNull false
+        val call = (code[index] as ReferenceInstruction).reference as? MethodReference ?: return@singleOrNull false
+        val parameters = call.parameterTypes.map(CharSequence::toString)
+        call.name == "<init>" && parameters.firstOrNull() == "Landroid/net/Uri;" &&
+            parameters.takeLast(3) == listOf("F", "Z", "Z")
+    } ?: return null
+    val constructor = code[at] as RegisterRangeInstruction
+    val ratio = constructor.startRegister + constructor.registerCount - 3
+    if (ratio > 0xFF || at in branchTargets(code) ||
+        render.writersReaching(at, clamp.media) != render.writersReaching(clamp.answer, clamp.media)
+    ) return null
+    val busy = render.liveAcrossInjection(at) + setOf(ratio, clamp.media)
+    val start = (0..minOf(0xFF - 2, render.localRegisterCount() - 3)).firstOrNull { first ->
+        (first..first + 2).none { it in busy }
+    } ?: return null
+    return at to """
+        invoke-static/range { v${clamp.media} .. v${clamp.media} }, ${described(clamp.shape)}
+        move-result-wide v${start + 1}
+        move/from16 v$start, v$ratio
+        invoke-static/range { v$start .. v${start + 2} }, $FEED_VIDEO_PREVIEW_HOOK
+        move-result v$ratio
+    """
+}
+
+/**
  * Show feed reels uncropped, for the rich video component: after each clamp answer its render can
  * read the media's own shape again beside, the extension gets both and answers the shape to use.
  * The two wide pairs go through four locals nothing reads from there on, side by side for the range
  * call. Refuses before anything changes.
  */
-internal fun BytecodePatchContext.uncropFeedVideoRender() {
+internal fun uncropFeedVideoRender(warn: (String) -> Unit = { throw PatchException(it) }) {
     val renders = feedVideoRenders()
     if (renders.size != 1) {
         refuseShape("expected one method beside \"$FEED_VIDEO_STYLE\" clamping a shape next to the media's own, found ${renders.map { it.second.label() }}")
@@ -366,6 +444,7 @@ internal fun BytecodePatchContext.uncropFeedVideoRender() {
     val (owner, render) = renders.single()
     val method = mutableClassDefBy(owner).findMutableMethodOf(render)
     val clamps = mediaClamps(method) { call -> callsShapeClamp(call) }
+    val preview = feedPreview(method, clamps.firstOrNull() ?: refuseShape("${render.label()} lost its video shape clamp"))
     val locals = method.localRegisterCount()
     val borrowed = clamps.map { clamp ->
         val busy = method.liveAcrossInjection(clamp.answer + 1) + setOf(clamp.register, clamp.register + 1, clamp.media)
@@ -384,4 +463,102 @@ internal fun BytecodePatchContext.uncropFeedVideoRender() {
             """,
         )
     }
+    if (preview == null) {
+        warn("${render.label()} has no matching feed preview. Its cover keeps Facebook's shape.")
+    } else {
+        method.addInstructions(preview.first, preview.second)
+    }
+}
+
+/*
+ * The viewer a feed reel opens in (#688). Read from 589 arm64 (LX/0854;->A00), 590 arm64
+ * (LX/082g;->A00) and 590 armv7, 2026-12-12, the same code on all three.
+ *
+ * - One static helper, traced as UPDATE_SIZE_AND_TRANSLATION, sizes and places every player view
+ *   Facebook's video resizer handles. It gets the video's size and its container's from the size
+ *   helper Fill the screen with reels hooks, asks where the video goes (DERIVE_TRANSLATION, a pair
+ *   of Floats it unboxes), sets the view's layout height to the video's, and hands the second Float
+ *   to View.setTranslationY (or animates translationY to it).
+ * - In the viewer a feed reel opens in, the page starts at the window's top under the status bar and
+ *   ends at the comment box, so the status bar covers most of the black over a centered video (75 of
+ *   113 pixels on the S22) and the video looks low.
+ * - The hook goes right after that distance is unboxed, so both the plain and the animated way take
+ *   the answer: the extension gets the view, the distance and the video's height and answers the
+ *   distance to use. Everything else stays Facebook's.
+ */
+
+/** Kept literal. How the player resizer traces the pass that sizes and places a player view. */
+internal const val UPDATE_SIZE_AND_TRANSLATION = "VideoResizeUtils.updateSizeAndTranslation"
+
+/** The player view, how far down its container Facebook puts it and the video's height; the distance to use comes back. */
+internal const val FEED_REEL_VIEWER_HOOK = "$FEED_REEL_SHAPE->viewerTop(Landroid/view/View;FI)F"
+
+private const val VIEW = "Landroid/view/View;"
+
+private const val LAYOUT_PARAMS = "Landroid/view/ViewGroup\$LayoutParams;"
+
+/**
+ * Where the viewer hook goes in the resizer: at [at], right after the distance is read into [y],
+ * with the player view in [view] and the video's height, the one the resizer gives the view's
+ * layout, in [height].
+ */
+internal data class ViewerPlacement(val at: Int, val view: Int, val y: Int, val height: Int)
+
+/**
+ * The viewer hook's place in [method]: its one View.setTranslationY(F), whose distance a single
+ * move-result writes on every way there, and its one write of a layout's height. The view and the
+ * height have to hold, right after that move-result, what they hold where the resizer uses them,
+ * nothing may branch onto the hook's place, and every register has to sit low enough for a plain
+ * invoke. Null otherwise.
+ */
+internal fun viewerPlacement(method: Method): ViewerPlacement? {
+    val code = method.implementation?.instructions?.toList() ?: return null
+    fun reference(at: Int) = (code[at] as? ReferenceInstruction)?.reference
+    val sets = code.indices.filter { at ->
+        code[at].opcode == Opcode.INVOKE_VIRTUAL && (reference(at) as? MethodReference)?.let {
+            it.definingClass == VIEW && it.name == "setTranslationY" && it.returnType == "V" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("F")
+        } == true
+    }
+    val set = sets.singleOrNull() ?: return null
+    val call = code[set] as FiveRegisterInstruction
+    val view = call.registerC
+    val y = call.registerD
+    val read = method.writersReaching(set, y).singleOrNull()?.takeIf { it >= 0 && code[it].opcode == Opcode.MOVE_RESULT } ?: return null
+    val at = read + 1
+    if (at >= code.size || at in branchTargets(code)) return null
+    val heights = code.indices.filter { at ->
+        code[at].opcode == Opcode.IPUT && (reference(at) as? FieldReference)?.let {
+            it.definingClass == LAYOUT_PARAMS && it.name == "height" && it.type == "I"
+        } == true
+    }
+    val heightSet = heights.singleOrNull() ?: return null
+    val height = (code[heightSet] as TwoRegisterInstruction).registerA
+    if (method.writersReaching(at, height).toSet() != method.writersReaching(heightSet, height).toSet()) return null
+    if (method.writersReaching(at, view).toSet() != method.writersReaching(set, view).toSet()) return null
+    if (listOf(view, y, height).any { it > 15 }) return null
+    return ViewerPlacement(at, view, y, height)
+}
+
+/**
+ * Show feed reels uncropped, for the viewer a feed reel opens in: right after the player resizer
+ * reads how far down a video goes, the extension gets the view, that distance and the video's height
+ * and answers the distance to use. Refuses before anything changes.
+ */
+internal fun evenFeedReelViewer() {
+    val resizers = classDefByStrings(UPDATE_SIZE_AND_TRANSLATION, StringComparisonType.EQUALS)
+        .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
+        .flatMap { owner -> owner.methods.filter { holdsString(it, UPDATE_SIZE_AND_TRANSLATION) } }
+    val resizer = resizers.singleOrNull()
+        ?: refuseShape("expected one method holding \"$UPDATE_SIZE_AND_TRANSLATION\", found ${resizers.map { it.label() }}")
+    val place = viewerPlacement(resizer)
+        ?: refuseShape("${resizer.label()} doesn't read the distance it hands View.setTranslationY where the view and the video's height can go with it")
+    val method = mutableClassDefBy(resizer.definingClass).findMutableMethodOf(resizer)
+    method.addInstructions(
+        place.at,
+        """
+            invoke-static { v${place.view}, v${place.y}, v${place.height} }, $FEED_REEL_VIEWER_HOOK
+            move-result v${place.y}
+        """,
+    )
 }

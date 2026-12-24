@@ -5,10 +5,11 @@
 package app.morphe.patches.facebook.profile
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.confirm.methodsHolding
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -83,8 +84,17 @@ internal data class ProfileMenuRoute(
     val unwrappers: List<MethodReference>,
 )
 
+/** The static that reads a row's type within [READ_WINDOW] instructions before [copy], or null. */
+private fun readerBefore(code: List<Instruction>, copy: Int): MethodReference? =
+    (maxOf(0, copy - READ_WINDOW) until copy).reversed().firstNotNullOfOrNull { index ->
+        code[index].method()?.takeIf {
+            code[index].opcode == Opcode.INVOKE_STATIC && it.returnType == STRING && it.parameterTypes.size == 1 &&
+                it.parameterTypes[0].startsWith("L")
+        }
+    }
+
 /** The menu's build and how it reads a row's type, found and checked before anything changes. */
-internal fun BytecodePatchContext.profileMenuRoute(): ProfileMenuRoute {
+internal fun profileMenuRoute(): ProfileMenuRoute {
     val sections = methodsHolding(PROFILE_MENU_SPEC).map { it.definingClass }.toSet()
     val found = methodsHolding(PROFILE_MENU_SECTION).filter { it.definingClass in sections }
     val method = found.singleOrNull()
@@ -115,15 +125,14 @@ internal fun BytecodePatchContext.profileMenuRoute(): ProfileMenuRoute {
     }
     if (calls.none { it < flat }) refuseMenu("$name hands no category's list to $setter")
 
-    // The row type reader, the static Facebook asks right before it looks for Copy link.
-    val copy = code.indexOfFirst { it.loads(COPY_PROFILE_LINK) }
-    if (copy < 0) refuseMenu("$name never looks for $COPY_PROFILE_LINK")
-    val reader = (maxOf(0, copy - READ_WINDOW) until copy).reversed().firstNotNullOfOrNull { index ->
-        code[index].method()?.takeIf {
-            code[index].opcode == Opcode.INVOKE_STATIC && it.returnType == STRING && it.parameterTypes.size == 1 &&
-                it.parameterTypes[0].startsWith("L")
-        }
-    } ?: refuseMenu("$name reads a row's type with no static before $COPY_PROFILE_LINK")
+    // The row type reader, the static Facebook asks right before it looks for Copy link. 591 runs
+    // the menu's taps in this method too and they name Copy link for their own log, with no row
+    // read before it, so every place that names it is asked and the ones that read a row agree.
+    val copies = code.indices.filter { code[it].loads(COPY_PROFILE_LINK) }
+    if (copies.isEmpty()) refuseMenu("$name never looks for $COPY_PROFILE_LINK")
+    val readers = copies.mapNotNull { copy -> readerBefore(code, copy) }.distinctBy { it.toString() }
+    val reader = readers.singleOrNull()
+        ?: refuseMenu("$name reads a row's type with ${readers.size} statics before $COPY_PROFILE_LINK, not one")
     val row = reader.parameterTypes[0].toString()
     val unwrappers = code.mapNotNull { instruction ->
         instruction.method()?.takeIf {
@@ -160,7 +169,7 @@ internal fun BytecodePatchContext.profileMenuRoute(): ProfileMenuRoute {
  * Fills ProfileMenu's type stub with [route]: a row answers its type through the reader, a
  * category's item through its getter first, and anything else, or a null on the way, answers null.
  */
-internal fun BytecodePatchContext.fillProfileMenuStub(route: ProfileMenuRoute) {
+internal fun fillProfileMenuStub(route: ProfileMenuRoute) {
     val extension = mutableClassDefBy(PROFILE_MENU)
     val stubbed = extension.methods.singleOrNull { it.name == PROFILE_MENU_TYPE_OF && AccessFlags.STATIC.isSet(it.accessFlags) }
         ?: refuseMenu("$PROFILE_MENU has no static $PROFILE_MENU_TYPE_OF")
@@ -185,7 +194,7 @@ internal fun BytecodePatchContext.fillProfileMenuStub(route: ProfileMenuRoute) {
     }
     if (!extension.methods.remove(stubbed)) refuseMenu("$PROFILE_MENU->$PROFILE_MENU_TYPE_OF couldn't be replaced")
     extension.methods.add(method)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             instance-of v0, p0, $row
@@ -208,7 +217,7 @@ internal fun BytecodePatchContext.fillProfileMenuStub(route: ProfileMenuRoute) {
  * helper on the section's class, and fills the type stub. Everything is found first, so a build
  * missing any of it refuses before any code changes.
  */
-internal fun BytecodePatchContext.hideProfileMenuRows() {
+internal fun hideProfileMenuRows() {
     val route = profileMenuRoute()
     val owner = mutableClassDefBy(route.method.definingClass)
     val builder = route.setter.definingClass

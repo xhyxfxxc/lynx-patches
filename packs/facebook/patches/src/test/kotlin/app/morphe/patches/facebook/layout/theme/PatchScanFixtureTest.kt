@@ -13,6 +13,7 @@ import app.morphe.patches.facebook.downloads.photo.VIDEO_TYPE
 import app.morphe.patches.facebook.downloads.photo.WRAP_SAVE_ACTION
 import app.morphe.patches.facebook.downloads.photo.isSavePhotoAction
 import app.morphe.patches.facebook.downloads.photo.photoDownloadGates
+import app.morphe.patches.facebook.downloads.photo.photoRegisterOf
 import app.morphe.patches.facebook.downloads.photo.unlockPhotoSave
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.util.ReferenceIndex
@@ -43,7 +44,7 @@ class PatchScanFixtureTest {
         val target: String,
     )
 
-    private data class PhotoGate(val owner: String, val method: String, val index: Int, val flag: Int)
+    private data class PhotoGate(val owner: String, val method: String, val index: Int, val flag: Int, val photo: Int)
     private data class PhotoAction(val owner: String, val method: String, val index: Int, val listener: Int)
     private data class Census(
         val colours: MutableList<ColourSite> = mutableListOf(),
@@ -80,7 +81,9 @@ class PatchScanFixtureTest {
         val gates = photoDownloadGates(method)
         if (gates.isEmpty()) return emptyList()
         val code = method.implementation!!.instructions.toList()
-        return gates.map { PhotoGate(method.definingClass, method.descriptor(), it, (code[it] as OneRegisterInstruction).registerA) }
+        return gates.map {
+            PhotoGate(method.definingClass, method.descriptor(), it, (code[it] as OneRegisterInstruction).registerA, photoRegisterOf(code, it))
+        }
     }
 
     private fun photoAction(method: Method): PhotoAction? {
@@ -153,7 +156,7 @@ class PatchScanFixtureTest {
             assertEquals("${methodSites.second} gate count", expected.size, calls.size)
             expected.sortedBy { it.index }.zip(calls).forEachIndexed { earlier, (gate, actual) ->
                 assertEquals("${gate.method} gate position", gate.index + earlier * 2, actual.index)
-                assertEquals("${gate.method} gate register", listOf(gate.flag), actual.value.registers())
+                assertEquals("${gate.method} gate registers, the photo then the flag", listOf(gate.photo, gate.flag), actual.value.registers())
                 assertEquals(Opcode.MOVE_RESULT, code[actual.index + 1].opcode)
                 assertEquals(gate.flag, (code[actual.index + 1] as OneRegisterInstruction).registerA)
                 assertEquals(Opcode.IF_EQZ, code[actual.index + 2].opcode)
@@ -190,7 +193,7 @@ class PatchScanFixtureTest {
         assertEquals("${bundle.name}: duplicate class definitions", classes.size, classes.map { it.type }.toSet().size)
         val context = PatchContexts.of(classes)
         val started = System.nanoTime()
-        val index = checkNotNull(ReferenceIndex.of(context))
+        val index = checkNotNull(ReferenceIndex.current())
         val indexMillis = (System.nanoTime() - started) / 1_000_000
         val baseline = fullCensus(classes)
         assertTrue("${bundle.name}: colour calls", baseline.colours.isNotEmpty())
@@ -226,7 +229,7 @@ class PatchScanFixtureTest {
         assertTrue("${bundle.name}: Bloks anchor visits shrink", loggingClasses < classes.size)
 
         assertEquals("${bundle.name}: AMOLED production counts", counts(AMOLED_COLOUR_CALLS, expectedAmoled),
-            context.rerouteColourCalls(AMOLED_COLOUR_CALLS))
+            rerouteColourCalls(AMOLED_COLOUR_CALLS))
         assertColourOutput(context, expectedAmoled)
         val expectedYou = baseline.colours.map { site ->
             val source = AMOLED_COLOUR_CALLS[site.source] ?: site.source
@@ -236,12 +239,12 @@ class PatchScanFixtureTest {
         val (afterAmoledClasses, afterAmoledSites) = context.colourCandidates(YOU_COLOUR_CALLS)
         assertEquals("${bundle.name}: Material You candidates after AMOLED", expectedYou.toSet(), afterAmoledSites.toSet())
         assertEquals("${bundle.name}: Material You production counts", counts(YOU_COLOUR_CALLS, expectedYou),
-            context.rerouteColourCalls(YOU_COLOUR_CALLS))
+            rerouteColourCalls(YOU_COLOUR_CALLS))
         assertColourOutput(context, expectedYou)
-        context.unlockPhotoSave()
+        unlockPhotoSave()
         assertPhotoOutput(context, baseline)
         // Keep the original index strongly reachable through all measurements and late mutations.
-        assertSame("${bundle.name}: one retained index", index, ReferenceIndex.of(context))
+        assertSame("${bundle.name}: one retained index", index, ReferenceIndex.current())
         println("${bundle.name}: $dexFiles DEX, ${classes.size} full-scan classes; initial index ${index.size} classes in ${indexMillis}ms")
         println("${bundle.name}: colour candidates AMOLED=$amoledClasses MaterialYou=$youClasses afterAMOLED=$afterAmoledClasses; " +
             "photo old=$oldPhotoClasses gates=$gateClasses actions=$actionClasses; Bloks logging=$loggingClasses")

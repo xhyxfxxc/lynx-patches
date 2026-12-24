@@ -45,12 +45,14 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionFilter
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
@@ -213,11 +215,24 @@ fun MutableMethod.addInstructionsAtControlFlowLabel(
     vararg externalLabels: ExternalLabel
 ) {
     // Duplicate original instruction and add to +1 index.
-    addInstruction(insertIndex + 1, getInstruction(insertIndex))
+    val original = getInstruction(insertIndex)
+    addInstruction(insertIndex + 1, original)
+
+    // A label the code names on the original instruction itself, a jump past the code, goes with the
+    // copy. On the original it would slide onto the code's first line with the original's other
+    // labels when the original goes, and the jump would land on itself, a loop. The copy is the same
+    // instruction object, and the patcher finds a label's instruction at its first place, the
+    // original's, so the label is aimed at the copy's place instead, which the patcher moves past
+    // the code it adds. A label's name is internal to the patcher but equals is public, so the name
+    // comes from the code. (Ported from HushPinterest 99405ff9.)
+    val names = Regex(""":(\w+)""").findAll(instructions).map { it.groupValues[1] }.toSet()
+    val labels = externalLabels.map { label ->
+        names.firstOrNull { label == ExternalLabel(it, original) }?.let { ExternalLabel(it, insertIndex + 1) } ?: label
+    }
 
     // Add patch code at same index as duplicated instruction,
     // so it uses the original instruction control flow label.
-    addInstructionsWithLabels(insertIndex + 1, instructions, *externalLabels)
+    addInstructions(insertIndex + 1, instructions, *labels.toTypedArray())
 
     // Remove original non duplicated instruction.
     removeInstruction(insertIndex)
@@ -410,7 +425,7 @@ fun Instruction.argumentRegister(argumentIndex: Int): Int? =
  * The class and its superclasses, nearest first, as far as this context can resolve them and no
  * further than [maxDepth] steps. A cycle, which a damaged dex can carry, ends the walk.
  */
-fun BytecodePatchContext.superclassChain(type: String, maxDepth: Int = 20): Sequence<String> = sequence {
+fun superclassChain(type: String, maxDepth: Int = 20): Sequence<String> = sequence {
     val seen = mutableSetOf<String>()
     var at: String? = type
     var depth = 0
@@ -421,10 +436,10 @@ fun BytecodePatchContext.superclassChain(type: String, maxDepth: Int = 20): Sequ
 }
 
 /** Whether [type] is [target] or extends it within [maxDepth] superclasses. */
-fun BytecodePatchContext.extendsClass(type: String, target: String, maxDepth: Int = 20): Boolean =
+fun extendsClass(type: String, target: String, maxDepth: Int = 20): Boolean =
     superclassChain(type, maxDepth).any { it == target }
 
-fun BytecodePatchContext.traverseClassHierarchy(targetClass: MutableClass, callback: MutableClass.() -> Unit) {
+fun traverseClassHierarchy(targetClass: MutableClass, callback: MutableClass.() -> Unit) {
     callback(targetClass)
 
     targetClass.superclass ?: return
@@ -447,9 +462,8 @@ inline fun <reified T : Reference> Instruction.getReference() = (this as? Refere
 /**
  * @return The mutable method for this method call reference.
  */
-context(patchContext: BytecodePatchContext)
 fun MethodReference.getMutableMethod(): MutableMethod {
-    return patchContext.mutableClassDefBy(this.definingClass).methods.first { classMethod ->
+    return mutableClassDefBy(this.definingClass).methods.first { classMethod ->
         MethodUtil.methodSignaturesMatch(classMethod, this@getMutableMethod)
     }
 }
@@ -794,7 +808,7 @@ internal fun MutableMethod.insertLiteralOverride(literalIndex: Int, override: Bo
  * disassembling PatchClasses.mutableClassByOrNull, which is a Map.get and a
  * ClassDefWrapper.getMutableClass and nothing else.
  */
-fun BytecodePatchContext.forEachLiteralValueInstruction(
+fun forEachLiteralValueInstruction(
     literal: Long,
     block: MutableMethod.(matchingIndex: Int) -> Unit,
 ) {
@@ -831,9 +845,8 @@ fun BytecodePatchContext.forEachLiteralValueInstruction(
  *
  * **Fingerprint match indexes will be increased positively by [numberOfParameterRegistersLogical]**.
  */
-context(patchContext: BytecodePatchContext)
 fun Method.cloneMutableAndPreserveParameters() = cloneMutableAndPreserveParameters(
-    patchContext.mutableClassDefBy(definingClass)
+    mutableClassDefBy(definingClass)
 )
 
 /**
@@ -1388,7 +1401,7 @@ internal fun MutableField.removeFlags(vararg flags: AccessFlags) {
     this.accessFlags = this.accessFlags and bitField.inv()
 }
 
-internal fun BytecodePatchContext.addStaticFieldToExtension(
+internal fun addStaticFieldToExtension(
     className: String,
     methodName: String,
     fieldName: String,
@@ -1412,7 +1425,7 @@ internal fun BytecodePatchContext.addStaticFieldToExtension(
                 ).toMutable()
             )
 
-            addInstructionsWithLabels(
+            addInstructions(
                 0,
                 """
                     sget-object v0, $objectCall
@@ -1422,7 +1435,6 @@ internal fun BytecodePatchContext.addStaticFieldToExtension(
     }
 }
 
-context(patchContext: BytecodePatchContext)
 internal fun setExtensionIsPatchIncluded(patchExtensionClassType: String) {
     val methodName = "isPatchIncluded"
     val returnType = "Z"
@@ -1437,15 +1449,13 @@ internal fun setExtensionIsPatchIncluded(patchExtensionClassType: String) {
         }
     )
 
-    with(patchContext) {
-        if (fingerprint.methodOrNull == null) {
-            throw PatchException(
-                "Could not find required extension method: $patchExtensionClassType->$methodName()$returnType"
-            )
-        }
-
-        fingerprint.method.returnEarly(true)
+    if (fingerprint.methodOrNull == null) {
+        throw PatchException(
+            "Could not find required extension method: $patchExtensionClassType->$methodName()$returnType"
+        )
     }
+
+    fingerprint.method.returnEarly(true)
 }
 
 /**

@@ -20,8 +20,10 @@ import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceGroup;
 import android.preference.SwitchPreference;
+import android.view.View;
 import android.widget.TextView;
 
+import app.morphe.extension.facebook.ads.MarketplaceAdFilterForTests;
 import app.morphe.extension.facebook.comments.CommentOrder;
 import app.morphe.extension.facebook.download.DownloadQuality;
 import app.morphe.extension.facebook.download.SaveStorage;
@@ -212,6 +214,11 @@ public class HushfacebookPreferenceFragmentTest {
                         shown.add(pair.second.key);
                     }
                 }
+                // A post filter's places are one row with a list of them.
+                PostPlaces places = PostPlaces.forRow(row.getKey());
+                if (places != null) {
+                    for (BooleanSetting place : places.places) shown.add(place.key);
+                }
                 if (HushfacebookPreferenceFragment.STAYS_WHILE_PAUSED.contentEquals(row.getTitle())) stays = row;
             }
             assertEquals("a switch Pause turns off is missing from the screen", switchKeys, shown);
@@ -252,7 +259,7 @@ public class HushfacebookPreferenceFragmentTest {
             assertTrue(String.valueOf(sound.getSummary()).contains("for categories set to None"));
             assertEquals(-1, indexOfKey(rows, Settings.BLOCK_ACCOUNT_SETUP_NOTIFICATIONS.key));
 
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             sound.getOnPreferenceClickListener().onPreferenceClick(sound);
             app.morphe.extension.shared.Utils.awaitBackgroundTasksForTests();
             ShadowLooper.idleMainLooper();
@@ -290,7 +297,7 @@ public class HushfacebookPreferenceFragmentTest {
             assertTrue("the row's tap acts at once, so it goes without a chevron", ((SettingsRows.Row) row).actsOnTap());
             assertTrue(String.valueOf(row.getSummary()).contains("which some accounts don't have"));
 
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             row.getOnPreferenceClickListener().onPreferenceClick(row);
             ShadowLooper.idleMainLooper();
             assertEquals("This build can't mark notifications as read.", ShadowToast.getTextOfLatestToast());
@@ -390,8 +397,9 @@ public class HushfacebookPreferenceFragmentTest {
             assertTrue("the AI-detected posts row is missing", detected >= 0);
             assertEquals("the AI label row isn't right below the detection row", detected + 1, labelled);
             assertEquals("Also hide posts labeled as AI", String.valueOf(rows.get(labelled).getTitle()));
-            assertTrue(String.valueOf(rows.get(labelled).getSummary()), String.valueOf(rows.get(labelled).getSummary())
-                    .contains("not just the ones Facebook detects itself."));
+            String summary = String.valueOf(rows.get(labelled).getSummary());
+            assertTrue(summary, summary.contains("Also hides posts marked as AI by Facebook or their creator."));
+            assertTrue(summary, summary.contains("AI-generated"));
         }
     }
 
@@ -846,7 +854,7 @@ public class HushfacebookPreferenceFragmentTest {
             assertFalse("something that isn't a package name was kept", ok.onPreferenceChange(app, "seal --exec"));
             ShadowLooper.idleMainLooper();
             assertEquals(SendLink.SEAL, Settings.SEND_TO_APP.savedValue());
-            assertEquals(L10n.isolate("seal --exec") + " isn't a valid app ID, so the app stays as it was.",
+            assertEquals(L10n.isolate("seal --exec") + " isn't a valid app ID.",
                     ShadowToast.getTextOfLatestToast());
 
             assertTrue("a clean name was changed", ok.onPreferenceChange(app, SendLink.YTDLNIS));
@@ -886,7 +894,7 @@ public class HushfacebookPreferenceFragmentTest {
             assertEquals("No words yet.", String.valueOf(keep.getSummary()));
             assertFalse("the list's field is one line", hide.getEditText().getMaxLines() == 1);
 
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             ShadowAlertDialog.reset();
             Preference.OnPreferenceChangeListener ok = hide.getOnPreferenceChangeListener();
             assertFalse("a list with lines out of bounds was kept as typed",
@@ -1030,7 +1038,7 @@ public class HushfacebookPreferenceFragmentTest {
             list.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
             ShadowLooper.idleMainLooper();
             assertTrue("a Save past the list's room closed it", list.isShowing());
-            assertEquals("This list needs more room than it has. Shorten it, then save again.",
+            assertEquals("This list is too long. Shorten it, then save again.",
                     ShadowToast.getTextOfLatestToast());
             assertEquals(longType, Settings.HIDDEN_SHARE_ITEMS.savedValue());
             assertEquals(summary, String.valueOf(items.getSummary()));
@@ -1088,6 +1096,100 @@ public class HushfacebookPreferenceFragmentTest {
         }
     }
 
+    @Test
+    public void storyPrioritiesOpenOnlyWhenTheTrayPatchIsInstalled() {
+        PatchFamily.inBuildForTests = EnumSet.noneOf(PatchFamily.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            assertEquals(-1, indexOfKey(rowsOf(controller), "action_story_priorities"));
+        }
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SUGGESTED_STORIES);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(controller);
+            int index = indexOfKey(rows, "action_story_priorities");
+            assertTrue("missing story priorities", index >= 0);
+            Preference row = rows.get(index);
+            assertEquals("Story priorities", row.getTitle());
+            ShadowAlertDialog.reset();
+            row.getOnPreferenceClickListener().onPreferenceClick(row);
+            AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+            assertNotNull("an empty tray should explain how to fill the list", dialog);
+            controller.recreate();
+            ShadowLooper.idleMainLooper();
+            assertFalse(dialog.isShowing());
+        }
+    }
+
+    /**
+     * Sellers to hide sits under Marketplace. With no listing opened yet it only says to open one.
+     * After that its list offers the listing's seller by name, Save keeps the tick and the summary
+     * names them.
+     */
+    @Test
+    public void theMarketplaceSellersListOffersWhoseListingsWereOpened() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.SPONSORED_MARKETPLACE);
+        MarketplaceAdFilterForTests.inBuild(Boolean.TRUE);
+        MarketplaceAdFilterForTests.forget();
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            List<Preference> rows = rowsOf(controller);
+            Preference sellers = rows.get(indexOfKey(rows, AppPages.MARKETPLACE_SELLERS_ROW));
+            assertEquals("Sellers to hide", String.valueOf(sellers.getTitle()));
+            assertEquals("Open someone's listing in Marketplace, then pick them here to keep their listings out of the "
+                    + "feed and search results.", String.valueOf(sellers.getSummary()));
+            ShadowAlertDialog.reset();
+            sellers.getOnPreferenceClickListener().onPreferenceClick(sellers);
+            assertNull("an empty list opened", ShadowAlertDialog.getLatestAlertDialog());
+            assertEquals("Open a listing in Marketplace first.", ShadowToast.getTextOfLatestToast());
+
+            for (String seller : new String[]{"\"id\":\"11\",\"name\":\"Pat Lee\"", "\"id\":\"22\",\"name\":\"Kim\""}) {
+                MarketplaceAdFilterForTests.responseWhole("MarketplacePDPSurfaceQuery",
+                        "{\"data\":{\"marketplace_listing_seller\":{" + seller + "}}}");
+            }
+            sellers.getOnPreferenceClickListener().onPreferenceClick(sellers);
+            AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
+            assertNotNull("the row opened nothing", list);
+            assertEquals("Kim", String.valueOf(list.getListView().getAdapter().getItem(0)));
+            assertEquals("Pat Lee", String.valueOf(list.getListView().getAdapter().getItem(1)));
+            Shadows.shadowOf(list).clickOnItem(1);
+            ShadowLooper.idleMainLooper();
+            list.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            ShadowLooper.idleMainLooper();
+            assertFalse(list.isShowing());
+            assertEquals("11 Pat Lee", Settings.HIDDEN_MARKETPLACE_SELLERS.savedValue());
+            assertEquals("Hidden: Pat Lee", plain(sellers.getSummary()));
+
+            // Picked ones stay in the list, ticked, after Facebook forgets what was opened.
+            MarketplaceAdFilterForTests.forget();
+            sellers.getOnPreferenceClickListener().onPreferenceClick(sellers);
+            AlertDialog again = ShadowAlertDialog.getLatestAlertDialog();
+            assertEquals(1, again.getListView().getAdapter().getCount());
+            // Android ticks a row as it draws it.
+            View shown = again.getWindow().getDecorView();
+            shown.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(2340, View.MeasureSpec.EXACTLY));
+            shown.layout(0, 0, 1080, 2340);
+            assertTrue(again.getListView().isItemChecked(0));
+            Shadows.shadowOf(again).clickOnItem(0);
+            ShadowLooper.idleMainLooper();
+            again.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            ShadowLooper.idleMainLooper();
+            assertEquals("", Settings.HIDDEN_MARKETPLACE_SELLERS.savedValue());
+        } finally {
+            Settings.HIDDEN_MARKETPLACE_SELLERS.resetToDefault();
+            MarketplaceAdFilterForTests.forget();
+            MarketplaceAdFilterForTests.inBuild(null);
+        }
+    }
+
+    /** [text] without the marks that keep a name's own direction to itself. */
+    private static String plain(CharSequence text) {
+        StringBuilder plain = new StringBuilder();
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (c < 0x2066 || c > 0x2069) plain.append(c);
+        }
+        return plain.toString();
+    }
+
     /**
      * 3-dot menu items to hide sits on News feed only in a build with Post menu items. Its list
      * offers the common rows by their names, Save keeps the ticks and the summary names them, and
@@ -1119,7 +1221,7 @@ public class HushfacebookPreferenceFragmentTest {
             items.getOnPreferenceClickListener().onPreferenceClick(items);
             AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();
             assertNotNull("the row opened nothing", list);
-            assertEquals("Hide from the 3-dot menus of posts and reels", String.valueOf(Shadows.shadowOf(list).getTitle()));
+            assertEquals("Hide from the 3-dot menus of posts, reels and stories", String.valueOf(Shadows.shadowOf(list).getTitle()));
             List<String> choices = PostMenuItems.choices();
             assertEquals("Interested", String.valueOf(list.getListView().getAdapter().getItem(choices.indexOf("SEE_MORE"))));
             Shadows.shadowOf(list).clickOnItem(choices.indexOf("SEE_MORE"));
@@ -1210,7 +1312,8 @@ public class HushfacebookPreferenceFragmentTest {
             assertEquals("the reel menu's list stays", ";COPY_CAPTION", Settings.MENU_ORDER.savedValue());
             assertEquals(asFacebook, String.valueOf(post.getSummary()));
             assertEquals("On top, in this order: Copy caption. Each row moves within its own part of the menu, and "
-                    + "the rest keep Facebook's order.", String.valueOf(reel.getSummary()));
+                    + "the rest keep Facebook's order. The buttons you get when you hold down a reel follow this order too.",
+                    String.valueOf(reel.getSummary()));
         } finally {
             Settings.MENU_ORDER.resetToDefault();
         }
@@ -1454,7 +1557,7 @@ public class HushfacebookPreferenceFragmentTest {
 
             List<String> entries = new ArrayList<>();
             for (CharSequence entry : start.getEntries()) entries.add(String.valueOf(entry));
-            assertEquals(Arrays.asList("Home", "Feeds", "Video", "Friends", "Marketplace", "Notifications", "Menu"),
+            assertEquals(Arrays.asList("Home", "Feeds", "Video", "Friends", "Marketplace", "Notifications", "Menu", "Stories"),
                     entries);
             List<String> values = new ArrayList<>();
             for (CharSequence value : start.getEntryValues()) values.add(String.valueOf(value));
@@ -1472,6 +1575,15 @@ public class HushfacebookPreferenceFragmentTest {
             assertEquals(StartTab.FRIENDS, Settings.START_TAB.savedValue());
             assertEquals("Facebook opens on Friends. If your tab bar doesn't have it, Facebook opens on Home.",
                     String.valueOf(start.getSummary()));
+
+            // Stories is a page and no tab, so its line doesn't talk about the tab bar (#764).
+            start.setValue("STORIES");
+            ShadowLooper.idleMainLooper();
+            assertEquals(StartTab.STORIES, Settings.START_TAB.savedValue());
+            assertEquals("Facebook opens on a page with only stories. Back goes to Home.",
+                    String.valueOf(start.getSummary()));
+            start.setValue("FRIENDS");
+            ShadowLooper.idleMainLooper();
 
             // A value set behind the row, as an import does, shows once the page syncs.
             Settings.START_TAB.save(StartTab.MENU);
@@ -1986,7 +2098,7 @@ public class HushfacebookPreferenceFragmentTest {
             assertEquals("Clip_{date}", Settings.FILENAME_TEMPLATE.savedValue());
             assertEquals("File name set to " + L10n.isolate("Clip_{date}") + ".", ShadowToast.getTextOfLatestToast());
 
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             assertTrue("a clean template was changed", ok.onPreferenceChange(name, "{date} {video_id}"));
             name.setText("{date} {video_id}");
             ShadowLooper.idleMainLooper();
@@ -2049,7 +2161,7 @@ public class HushfacebookPreferenceFragmentTest {
             ShadowLooper.idleMainLooper();
             assertEquals("Shot_{date}", Settings.PHOTO_FILENAME_TEMPLATE.savedValue());
 
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             assertTrue("a clean template was changed", ok.onPreferenceChange(photo, "{date} {photo_id}"));
             assertNull("a clean template raised a toast", ShadowToast.getLatestToast());
 

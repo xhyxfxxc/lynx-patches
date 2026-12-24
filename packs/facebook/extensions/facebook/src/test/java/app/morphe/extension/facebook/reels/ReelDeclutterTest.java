@@ -22,6 +22,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.lang.ref.WeakReference;
 import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -104,6 +105,7 @@ public class ReelDeclutterTest {
         FeedFilterCounters.clear();
         HookStatus.clear();
         ReelDeclutter.forgetLoggedForTests();
+        ReelDeclutter.authorDateMissingForTests = false;
     }
 
     private static TypedFeedUnit chip(String type) {
@@ -750,6 +752,12 @@ public class ReelDeclutterTest {
         assertFalse("asked as each side column is built, so no restart", Settings.LONG_VIDEO_BUTTONS.rebootApp);
         java.util.List<ButtonKind> dots = java.util.Collections.singletonList(ButtonKind.DOTS_3_HORIZONTAL);
         assertSame("off, the preset was set aside", dots, ReelDeclutter.presetButtons(dots));
+        assertTrue("off, the report doesn't say the three dots came alone: " + HookStatus.report(),
+                HookStatus.report().toString().contains(ReelDeclutter.PRESET_KEPT + " 1"));
+        java.util.List<ButtonKind> full = java.util.Arrays.asList(ButtonKind.LIKE, ButtonKind.DOTS_3_HORIZONTAL);
+        assertSame(full, ReelDeclutter.presetButtons(full));
+        assertTrue("a preset with its buttons was counted as three dots alone: " + HookStatus.report(),
+                HookStatus.report().toString().contains(ReelDeclutter.PRESET_KEPT + " 1"));
 
         Settings.LONG_VIDEO_BUTTONS.save(true);
         assertNull(ReelDeclutter.presetButtons(dots));
@@ -863,6 +871,33 @@ public class ReelDeclutterTest {
     }
 
     /**
+     * Facebook 590 draws no date line under a reel's author, so there the date goes after the caption
+     * with Post date after the caption off too: the caption keeps its date row, a closed caption gets
+     * one, and the reason-alone flag stays Facebook's. With the date off, nothing changes. A build
+     * that has the line keeps the date under the author.
+     */
+    @Test
+    public void withNoLineUnderTheAuthorTheDateGoesAfterTheCaption() {
+        ReelDeclutter.authorDateMissingForTests = true;
+        try {
+            Settings.SHOW_REEL_POST_DATE.save(true);
+            assertFalse("the date was under an author line the build doesn't have", ReelDeclutter.dateUnderAuthor());
+            assertTrue("the caption date stayed out with no line under the author", ReelDeclutter.captionDateShows(true));
+            assertTrue("a caption the server left undated stayed undated", ReelDeclutter.captionDateShows(false));
+            assertTrue("a closed caption had no row for the date", ReelDeclutter.captionDateOpen(false));
+            assertTrue("the reason-alone flag was turned down for a date that isn't on the line", ReelDeclutter.reasonAlone(true));
+            Settings.SHOW_REEL_POST_DATE.save(false);
+            assertTrue("the caption date went with the switch off", ReelDeclutter.captionDateShows(true));
+            assertFalse("the date switch off still dated a closed caption", ReelDeclutter.captionDateOpen(false));
+        } finally {
+            ReelDeclutter.authorDateMissingForTests = false;
+        }
+        Settings.SHOW_REEL_POST_DATE.save(true);
+        assertTrue("a build with the line lost the date under the author", ReelDeclutter.dateUnderAuthor());
+        assertFalse("a build with the line dated the caption as well", ReelDeclutter.captionDateShows(true));
+    }
+
+    /**
      * #490: Post date after the caption moves the date to Facebook's row after a reel's caption,
      * away from the song and the labels that crowd the line under the author. With it and the post
      * date on, that row shows on every reel with a caption and the line under that reel's author is
@@ -894,7 +929,6 @@ public class ReelDeclutterTest {
         assertTrue(line(ReelDeclutter.DATE_ROUTE), line(ReelDeclutter.DATE_ROUTE).contains(ReelDeclutter.DATE_MOVED_OFF_AUTHOR));
         assertSame("the song got the date in front of it as well", song, ReelDeclutter.audioLineText(song, story));
         assertTrue("the song held still for a date it doesn't carry", ReelDeclutter.audioLineScrolls(1));
-        ReelDeclutter.footerStory(story);
         assertTrue("the reason lost its line to a date that isn't on it", ReelDeclutter.reasonAlone(true));
         assertEquals("New for you moved for a date that isn't on the line", "[nfy, date, song]", slotted(0));
         Settings.HIDE_REEL_AUDIO_LINE.save(true);
@@ -913,67 +947,46 @@ public class ReelDeclutterTest {
     }
 
     /**
-     * #490: Facebook draws no row after a caption a reel doesn't have, so with Post date after the
-     * caption on, a reel without one showed no date anywhere. Its date stays under the author: the
-     * helper's line, in front of the song with the song held still, beside the reason and ahead of
-     * New for you, and on a hidden audio line. A caption of spaces is none. The next reel on the
-     * thread with a caption has its date after that again, a story that can't be read follows the
-     * switches, and with the date under the author anyway or the post date off a caption changes
-     * nothing.
+     * #706: with Show the post date on reels and Post date after the caption both on, a reel with no
+     * caption showed its date twice on the S22 (pass 27: two of six reels, MikeKris Cramer and Walking
+     * With Hope), under the author and again in the row Facebook draws after the caption, which every
+     * caption gets now, an empty one too ({@link ReelDeclutter#captionDateOpen}). Every reel's date
+     * goes after its caption: the line under the author leaves it out with a caption or without one,
+     * a caption of spaces too, so the song, the reason, New for you and a hidden audio line go as they
+     * do for a captioned reel. With the date under the author, or the post date off, a caption
+     * changes nothing either.
      */
     @Test
-    public void aReelWithNoCaptionKeepsItsDateUnderTheAuthor() {
+    public void aReelWithNoCaptionShowsItsDateOnceAfterTheCaption() {
         String song = "Some Band" + ReelDeclutter.DOT + "Original audio";
         long posted = System.currentTimeMillis() / 1000 - 21L * 24 * 60 * 60;
         TreeJNI bare = new TreeJNI().with("creation_time", posted);
         TreeJNI blank = new TreeJNI().with("creation_time", posted).with("message", new TreeJNI().with("text", "   "));
         TreeJNI captioned = new TreeJNI().with("creation_time", posted)
                 .with("message", new TreeJNI().with("text", "Sunset at the lake"));
-        assertFalse(ReelDeclutter.hasCaption(bare));
-        assertFalse("a caption of spaces", ReelDeclutter.hasCaption(blank));
-        assertFalse("a message with no words", ReelDeclutter.hasCaption(new TreeJNI().with("message", new TreeJNI())));
-        assertTrue(ReelDeclutter.hasCaption(captioned));
-        assertFalse(ReelDeclutter.hasCaption(null));
-        assertFalse(ReelDeclutter.hasCaption("story"));
 
         Settings.SHOW_REEL_POST_DATE.save(true);
         Settings.REEL_POST_DATE_AFTER_CAPTION.save(true);
-        for (TreeJNI story : new TreeJNI[]{bare, blank}) {
-            assertTrue("the date under the author went with no caption to go after", ReelDeclutter.showsPostDate(true, story));
-            assertTrue("and where the server left it out", ReelDeclutter.showsPostDate(false, story));
-            assertEquals("3 weeks ago" + ReelDeclutter.DOT + song, ReelDeclutter.audioLineText(song, story));
-            assertFalse("the dated song still scrolled", ReelDeclutter.audioLineScrolls(1));
-            ReelDeclutter.footerStory(story);
-            assertFalse("the reason took the date's line", ReelDeclutter.reasonAlone(true));
-            assertEquals("New for you went ahead of the date", "[date, song, nfy]", slotted(0));
+        assertTrue("an empty caption got no row for the date", ReelDeclutter.captionDateOpen(false));
+        assertTrue(ReelDeclutter.captionDateShows(false));
+        for (TreeJNI story : new TreeJNI[]{bare, blank, captioned}) {
+            assertFalse("the date under the author showed beside the caption's", ReelDeclutter.showsPostDate(true, story));
+            assertFalse("and where the server left it out", ReelDeclutter.showsPostDate(false, story));
+            assertSame("the song carried a second date", song, ReelDeclutter.audioLineText(song, story));
+            assertTrue("the song held still for a date it doesn't carry", ReelDeclutter.audioLineScrolls(1));
+            assertTrue("the reason kept a date the line doesn't show", ReelDeclutter.reasonAlone(true));
+            assertEquals("[nfy, date, song]", slotted(0));
             Settings.HIDE_REEL_AUDIO_LINE.save(true);
-            assertFalse("the hidden line took the date with it", ReelDeclutter.hideAudioLine(story));
-            assertEquals("3 weeks ago", ReelDeclutter.audioLineText(song, story));
+            assertTrue("the hidden line was drawn for a date that goes after the caption", ReelDeclutter.hideAudioLine(story));
             Settings.HIDE_REEL_AUDIO_LINE.save(false);
         }
-        assertTrue(line(ReelDeclutter.DATE_ROUTE), line(ReelDeclutter.DATE_ROUTE).contains(ReelDeclutter.DATE_NO_CAPTION));
-
-        assertFalse("the next reel's caption lost its date", ReelDeclutter.showsPostDate(true, captioned));
-        assertSame(song, ReelDeclutter.audioLineText(song, captioned));
-        assertTrue("the last reel's still song held this one", ReelDeclutter.audioLineScrolls(1));
-        ReelDeclutter.footerStory(captioned);
-        assertTrue(ReelDeclutter.reasonAlone(true));
-        assertEquals("[nfy, date, song]", slotted(0));
-        Settings.HIDE_REEL_AUDIO_LINE.save(true);
-        assertTrue(ReelDeclutter.hideAudioLine(captioned));
-        Settings.HIDE_REEL_AUDIO_LINE.save(false);
-
-        TreeJNI released = new TreeJNI().with("creation_time", posted).releasedTree();
-        assertFalse("a released story", ReelDeclutter.showsPostDate(true, released));
-        assertFalse("a story that isn't a tree", ReelDeclutter.showsPostDate(true, "story"));
-        assertFalse("no story", ReelDeclutter.showsPostDate(true, null));
-        ReelDeclutter.footerStory(null);
-        assertTrue("no footer story", ReelDeclutter.reasonAlone(true));
 
         Settings.REEL_POST_DATE_AFTER_CAPTION.save(false);
-        assertTrue(ReelDeclutter.showsPostDate(false, captioned));
-        assertEquals("3 weeks ago" + ReelDeclutter.DOT + song, ReelDeclutter.audioLineText(song, captioned));
-        assertFalse(ReelDeclutter.audioLineScrolls(1));
+        for (TreeJNI story : new TreeJNI[]{bare, captioned}) {
+            assertTrue(ReelDeclutter.showsPostDate(false, story));
+            assertEquals("3 weeks ago" + ReelDeclutter.DOT + song, ReelDeclutter.audioLineText(song, story));
+            assertFalse(ReelDeclutter.audioLineScrolls(1));
+        }
         Settings.SHOW_REEL_POST_DATE.save(false);
         assertFalse(ReelDeclutter.showsPostDate(false, bare));
         assertSame(song, ReelDeclutter.audioLineText(song, bare));
@@ -1130,6 +1143,51 @@ public class ReelDeclutterTest {
         SettingReadsForTests.breakReads(Settings.SHOW_REEL_POST_DATE);
         try {
             assertEquals("a failing read reworded the date", "2d", ReelDeclutter.postDateText("2d", threeWeeks));
+        } finally {
+            SettingReadsForTests.mend(Settings.SHOW_REEL_POST_DATE);
+        }
+    }
+
+    /**
+     * #706: Facebook words the date after a reel's caption its own way, "October 19" past a week, so
+     * with the date moved there one reel read "October 19" and the rest "N days ago". While the post
+     * date is on, that row reads the way the date style says, like the line under the author.
+     */
+    @Test
+    public void theDateAfterACaptionFollowsTheDateStyle() {
+        long threeWeeks = System.currentTimeMillis() / 1000 - 21L * 24 * 60 * 60;
+        assertEquals("Facebook's words went with the post date off", "October 19",
+                ReelDeclutter.captionDateText("October 19", threeWeeks));
+        assertNull(ReelDeclutter.captionDateText(null, threeWeeks));
+        Settings.REEL_POST_DATE_STYLE.save(ReelDateStyle.DATE);
+        assertEquals("the date style alone reworded Facebook's row", "October 19",
+                ReelDeclutter.captionDateText("October 19", threeWeeks));
+        assertNull(line(ReelDeclutter.DATE_ROUTE));
+
+        Settings.REEL_POST_DATE_STYLE.save(ReelDateStyle.AGO);
+        Settings.SHOW_REEL_POST_DATE.save(true);
+        Settings.REEL_POST_DATE_AFTER_CAPTION.save(true);
+        assertEquals("the caption's date kept Facebook's day among the others' ago", "3 weeks ago",
+                ReelDeclutter.captionDateText("October 19", threeWeeks));
+        assertEquals("a blank row stayed blank", "3 weeks ago", ReelDeclutter.captionDateText(null, threeWeeks));
+        assertEquals("the same words as under the author", ReelDeclutter.postDateText("October 19", threeWeeks),
+                ReelDeclutter.captionDateText("October 19", threeWeeks));
+        Settings.REEL_POST_DATE_STYLE.save(ReelDateStyle.DATE);
+        String day = ReelDeclutter.captionDateText("1 day ago", threeWeeks);
+        assertNotNull(day);
+        assertFalse(day, day.contains("ago") || day.equals("October 19"));
+        assertEquals("the same day as under the author", ReelDeclutter.postDateText("2d", threeWeeks), day);
+        assertTrue(line(ReelDeclutter.DATE_ROUTE), line(ReelDeclutter.DATE_ROUTE).contains(ReelDeclutter.DATE_CAPTION_WORDED));
+        assertEquals("a time that can't be right reworded the row", "October 19", ReelDeclutter.captionDateText("October 19", 0));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("the row was reworded while paused", "October 19", ReelDeclutter.captionDateText("October 19", threeWeeks));
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> assertEquals("reworded before the settings were ready", "October 19",
+                ReelDeclutter.captionDateText("October 19", threeWeeks)));
+        SettingReadsForTests.breakReads(Settings.SHOW_REEL_POST_DATE);
+        try {
+            assertEquals("a failing read reworded the row", "October 19", ReelDeclutter.captionDateText("October 19", threeWeeks));
         } finally {
             SettingReadsForTests.mend(Settings.SHOW_REEL_POST_DATE);
         }
@@ -2035,6 +2093,100 @@ public class ReelDeclutterTest {
         assertSame(button, ReelDeclutter.speakerStays(button, null));
         ReelDeclutter.sideColumnComing(null);
         ReelDeclutter.rememberCorner(null, corner);
+    }
+
+    /**
+     * Clean mode going off builds the reel more than once, and layouts can run side by side. One drawing
+     * while another build is between its side column and its corner keeps the speaker in the side column.
+     */
+    @Test
+    public void aReelBuiltAgainOnAnotherThreadKeepsItsSpeakerInTheSideColumn() throws Exception {
+        Object reel = new Object();
+        Object corner = new Object();
+        Object button = new Object();
+        Settings.REEL_SPEAKER_ABOVE_MENU.save(true);
+        ReelDeclutter.sideColumnComing(reel);
+        ReelDeclutter.rememberCorner(reel, corner);
+
+        Object newer = new Object();
+        ReelDeclutter.sideColumnComing(reel);
+        Object[] drawn = drawnOnAnotherThread(reel, button);
+        assertSame("the side column lost its speaker while the reel was built again", corner, drawn[0]);
+        assertNull("the corner took the speaker back while the reel was built again", drawn[1]);
+
+        ReelDeclutter.rememberCorner(reel, newer);
+        drawn = drawnOnAnotherThread(reel, button);
+        assertSame("the new corner wasn't the one asked", newer, drawn[0]);
+        assertNull(drawn[1]);
+
+        // A build that ends with no corner of its own keeps Facebook's speaker, on every thread.
+        ReelDeclutter.sideColumnComing(reel);
+        assertSame("an old corner took the speaker of a reel built without one", button, ReelDeclutter.speakerStays(button, reel));
+        assertNull(ReelDeclutter.cornerForSide(reel));
+        drawn = drawnOnAnotherThread(reel, button);
+        assertNull(drawn[0]);
+        assertSame(button, drawn[1]);
+    }
+
+    /** What the side column and the corner get on a thread that isn't building the reel. */
+    private static Object[] drawnOnAnotherThread(Object reel, Object button) throws InterruptedException {
+        Object[] drawn = new Object[2];
+        Thread layout = new Thread(() -> {
+            drawn[0] = ReelDeclutter.cornerForSide(reel);
+            ReelDeclutter.sideSpeaker(null);
+            drawn[1] = ReelDeclutter.speakerStays(button, reel);
+        });
+        layout.start();
+        layout.join();
+        return drawn;
+    }
+
+    /** Facebook drops a layout a newer one overtook, and its corner with it. The one on screen still answers. */
+    @Test
+    public void aDroppedLayoutsCornerDoesntTakeTheSpeakerWithIt() throws Exception {
+        Object reel = new Object();
+        Object onScreen = new Object();
+        Object button = new Object();
+        Settings.REEL_SPEAKER_ABOVE_MENU.save(true);
+        ReelDeclutter.sideColumnComing(reel);
+        ReelDeclutter.rememberCorner(reel, onScreen);
+        WeakReference<Object> dropped = droppedCorner(reel);
+        for (int i = 0; i < 100 && dropped.get() != null; i++) {
+            System.gc();
+            Thread.sleep(10);
+        }
+        assertNull("the dropped corner is still held", dropped.get());
+        assertNull("the corner took the speaker back", ReelDeclutter.speakerStays(button, reel));
+        assertSame(onScreen, ReelDeclutter.cornerForSide(reel));
+        ReelDeclutter.sideSpeaker(null);
+    }
+
+    private static WeakReference<Object> droppedCorner(Object reel) {
+        Object corner = new Object();
+        ReelDeclutter.sideColumnComing(reel);
+        ReelDeclutter.rememberCorner(reel, corner);
+        return new WeakReference<>(corner);
+    }
+
+    /** A reel being watched is built again as others load, so its mark is never the oldest. */
+    @Test
+    public void aReelBuiltAgainKeepsItsMarkPastTheBound() {
+        Object watched = new Object();
+        Object corner = new Object();
+        Settings.REEL_SPEAKER_ABOVE_MENU.save(true);
+        Object[] others = new Object[ReelDeclutter.MOVED_SPEAKERS_KEPT];
+        ReelDeclutter.sideColumnComing(watched);
+        ReelDeclutter.rememberCorner(watched, corner);
+        for (int i = 0; i < others.length; i++) {
+            others[i] = new Object();
+            ReelDeclutter.sideColumnComing(others[i]);
+            if (i == 0) {
+                ReelDeclutter.sideColumnComing(watched);
+                ReelDeclutter.rememberCorner(watched, corner);
+            }
+        }
+        assertSame(corner, ReelDeclutter.cornerForSide(watched));
+        ReelDeclutter.sideSpeaker(null);
     }
 
     @Test

@@ -7,6 +7,8 @@
  */
 package app.morphe.patches.facebook.misc.externalbrowser
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
@@ -14,9 +16,7 @@ import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.patchLog
-import app.morphe.util.executeBytecode
 import app.morphe.util.namedRegisters
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -72,7 +72,7 @@ val openLinksExternallyPatch = patch(
     // Each hook goes in after the superclass call. At that point the activity is a valid Activity
     // for the extension, and the browser is not built yet. The extension returns false when the
     // link must stay in the app. The injected branch then continues into the original code.
-    executeBytecode {
+    execute {
         val hooked = IN_APP_BROWSERS.sumOf { descriptor ->
             val classDef = mutableClassDefByOrNull(descriptor) ?: return@sumOf 0
 
@@ -103,13 +103,14 @@ val openLinksExternallyPatch = patch(
         autofillReports().forEach { mutableFactory(it).holdAutofillReport() }
         mutableFactory(adEventCallback()).holdAdEvent()
         mutableFactory(integrityCallback()).holdIntegrityReport()
-        // The event logger is one long method that changes from build to build. A build where it has
-        // another shape keeps the rest of the patch and sends its browser events.
-        try {
-            val logger = browserEventLogger()
-            mutableFactory(logger).holdBrowserEvents(browserEventSamplingAnswers(logger))
-        } catch (missing: PatchException) {
-            patchLog.warning("${missing.message}. Facebook's browser keeps sending its analytics events.")
+        // Keep the callback and both signal listeners independent if a build changes one of them.
+        for (anchor in BROWSER_EVENT_LOGGER_ANCHORS) {
+            try {
+                val logger = browserEventLogger(anchor)
+                mutableFactory(logger).holdBrowserEvents(browserEventSamplingAnswers(logger))
+            } catch (missing: PatchException) {
+                patchLog.warning("${missing.message}. Facebook's browser keeps sending events from $anchor.")
+            }
         }
 
         // A Page's Events link, which Facebook's server sends to Home, opens the Page's Events tab
@@ -174,7 +175,7 @@ internal fun MutableMethod.hookRedirect(intentFromActivity: Boolean) {
     if (traceClose != null) {
         // The method opens a trace section in its prologue. A direct return leaves that section
         // open. Thus the branch jumps to the instruction that loads the marker of the close call.
-        addInstructionsWithLabels(
+        addInstructions(
             injectIndex,
             "$call\nif-nez v$register, :handled",
             ExternalLabel("handled", getInstruction(traceClose)),
@@ -182,7 +183,7 @@ internal fun MutableMethod.hookRedirect(intentFromActivity: Boolean) {
     } else {
         // There is no trace section to balance, thus the redirect returns. The label binds to the
         // real instruction that comes after, and never to one inside the injected block.
-        addInstructionsWithLabels(
+        addInstructions(
             injectIndex,
             "$call\nif-eqz v$register, :keepInApp\nreturn-void",
             ExternalLabel("keepInApp", getInstruction(injectIndex)),

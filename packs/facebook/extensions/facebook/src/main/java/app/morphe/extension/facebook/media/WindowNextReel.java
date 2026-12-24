@@ -5,12 +5,15 @@
 package app.morphe.extension.facebook.media;
 
 import android.app.Activity;
+import android.graphics.Rect;
+import android.os.Build;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 
 import androidx.annotation.Nullable;
@@ -58,12 +61,27 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * load (#626).
  * A reel bound on the way back is the page passed's, not the next one, so the reel on the page on
  * top once the viewer is on is the one taken (#626).
+ * When the move on leaves the window's reel's page on top, the loading page after it shorter than a
+ * page, the viewer doesn't go back a page and on again, goes on to the first page the reels Facebook
+ * loads fill, and the way back puts the window's reel's page where it was, not a page up from where
+ * the viewer stands (#750).
  *
  * <p>The viewer moved on is the one the reel in the window showed in as the window's viewer opened
  * ({@link #viewerOpening}), looked for from that reel's video before it moves into the window. The
  * full-screen viewer a reel opens in from Home's Reels tray or a Page shows the next reel's top under
  * each page, so its pages are shorter than it, and a look through the screen for a viewer with full
  * pages found none there (#626).
+ *
+ * <p>Once the window closes, the viewer behind it is lined up on the reel that was in it. Facebook
+ * builds pages at the window's height while it's open, 436 or 627 in a screen of 2241, and the list
+ * comes down over the reels before when they don't fill the screen any more. The pages then get the
+ * screen's height back where they stand, so two reels shared the screen until a swipe (#750). As the
+ * page with the window's reel fills the screen again, the viewer is scrolled to its top, once
+ * ({@link LinesUp}). Facebook also sizes a reel's video once, as its page binds, so one bound behind
+ * the window kept the size and place of a page 436 high at the top of the full one, and the pages
+ * showing together for a moment left the progress bar with whichever asked for it last. The videos
+ * that were in the window are sized again for their page then ({@link #sizesAgain}), and the bar goes
+ * to the reel on screen ({@link #barLook}).
  *
  * <p>On or off, a reel left at its end in the window that isn't playing {@link #REPLAY_MS} later is
  * started again from its start, the way reels loop on the Reels tab: Facebook took it back to its
@@ -101,6 +119,14 @@ public final class WindowNextReel {
     /** Counted each time a reel that stood still at its end in the window was started again from its start. */
     static final String REPLAYED = "reel standing still in the window started again";
     /**
+     * How often a reel that ended with its window not open yet is looked at again, {@link #REPLAY_MS}
+     * apart. One ended as Home was pressed, just before the window opened: the window stayed black
+     * for as long as it was open, since nothing took the end up again (S22, 590, #750).
+     */
+    static final int EARLY_LOOKS = 4;
+    /** Counted each time a reel that ended just before its window opened was taken up in the window. */
+    static final String ENDED_EARLY = "reel that ended as the window opened taken up";
+    /**
      * How long after the window's viewer opened around the next reel, and between looks after
      * that, its video is looked at to see its page didn't take it back (#626).
      */
@@ -116,10 +142,31 @@ public final class WindowNextReel {
     /** The aspect the window viewer gets for a video of no known shape: 9 by 16, as Facebook's own window. */
     static final float PORTRAIT = 9f / 16f;
 
+    /** How long after the window closed its reel's page may take to fill the screen again (#750). */
+    static final long LINE_UP_MS = 5000;
+    /**
+     * How long after the window closed the page is known by where it stands, when the window's reel
+     * shows on none: the lowest one on the screen, since the reels before it are what came down.
+     */
+    static final long GUESS_MS = 1500;
+    /** Counted each time the viewer was scrolled to the window's reel after the window closed. */
+    static final String LINED_UP = "viewer lined up on the window's reel after it closed";
+    /** Counted each time a video that was in the window was sized again for its full page (#750). */
+    static final String SIZED_AGAIN = "window's reel sized for its full page after it closed";
+    /** How long after the viewer is lined up, and between looks, the progress bar is looked at (#750). */
+    static final long BAR_LOOK_MS = 400;
+    /** How many times the progress bar is looked at: Facebook hands it on for a moment after the pages grow. */
+    static final int BAR_LOOKS = 3;
+    /** Counted each time the progress bar was handed to the window's reel from another one. */
+    static final String BAR_BACK = "progress bar handed to the window's reel after it closed";
+
     private static final String FAMILY = FamilyNames.PICTURE_IN_PICTURE;
     private static final String HOOK = "next reel in the window";
     private static final String REPLAY_HOOK = "reel replay in the window";
+    private static final String LINE_UP_HOOK = "viewer after the window";
     private static final String FIT_HOOK = "next reel's fit in the window";
+    private static final String SIZE_HOOK = "window's reel sized for its page";
+    private static final String BAR_HOOK = "progress bar after the window";
 
     /** What a move on does to Facebook, apart from reading its views. Tests stand in for it. */
     interface Window {
@@ -147,6 +194,13 @@ public final class WindowNextReel {
         /** Puts [player] back at its start and starts it. */
         void replay(Object player) throws Exception;
 
+        /** Has Facebook size [player]'s video for a page [height] by [width]. False when it can't. */
+        boolean resize(Object player, int height, int width) throws Exception;
+
+        /** The id of the video [player] plays, or null. */
+        @Nullable
+        String videoId(Object player) throws Exception;
+
         /**
          * Whether the loop check of the video end at [endedAt] said the video plays again, as Play
          * reels once left it, or null when no loop check was heard then.
@@ -164,8 +218,16 @@ public final class WindowNextReel {
     private static WeakReference<Activity> screen = new WeakReference<>(null);
     private static WeakReference<Object> from = new WeakReference<>(null);
     private static WeakReference<ViewGroup> movedPager = new WeakReference<>(null);
+    /**
+     * The viewer's page on top as the reel in the window ended, that reel's, and its top then. The
+     * way back puts it there again (#750).
+     */
+    private static WeakReference<View> endedPage = new WeakReference<>(null);
+    private static int endedTop;
     /** The Reels viewer the reel in the window showed in as the window's viewer opened last (#626). */
     private static WeakReference<ViewGroup> openedFrom = new WeakReference<>(null);
+    /** The viewer the last window closed over, until it shows the window's reel from its top (#750). */
+    private static LinesUp linesUp;
     /** When the reel the move on is for ended, for its loop check. */
     private static long endedAt;
     /** Whether the video of the reel the move on is for showed in the window as it ended, not on a page. */
@@ -217,9 +279,18 @@ public final class WindowNextReel {
         return false;
     }
 
+    /**
+     * Filled in by the patch: has [player] size its video for a page [height] by [width] and move it
+     * to the middle of it, as Facebook does when the page binds (591 `LX/05Eq;->A21`). Facebook
+     * changes nothing on a video that has that size already. False until the patch fills it in.
+     */
+    public static boolean resizeVideo(Object player, Integer height, Integer width) {
+        return false;
+    }
+
     // Hooks, through Picture-in-picture's.
 
-    private static boolean on() {
+    static boolean on() {
         return Utils.settingsReady() && Settings.NEXT_REEL_IN_WINDOW.get();
     }
 
@@ -230,8 +301,48 @@ public final class WindowNextReel {
     static void ended(Object player) {
         try {
             Activity floating = PictureInPicture.windowScreen(player);
-            if (floating == null) return;
             long at = SystemClock.uptimeMillis();
+            if (floating == null) {
+                if (player != null && player == PictureInPicture.currentPlayer()) lookLater(player, at, 1);
+                return;
+            }
+            endedIn(floating, player, at);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+        }
+    }
+
+    /** Looks at [player], the armed reel, which ended at [at] with no window open, for the [look]th time. */
+    private static void lookLater(Object player, long at, int look) {
+        WeakReference<Object> held = new WeakReference<>(player);
+        Utils.runOnMainThreadDelayed(() -> lookAgain(held.get(), at, look), REPLAY_MS);
+    }
+
+    /**
+     * [player] ended at [at], before its window was open. Once it's in the window and still stands at
+     * its end it's taken for one that ended there. A reel that plays again, as each does on the Reels
+     * tab, or that isn't the armed one any more is let go at the first look.
+     */
+    private static void lookAgain(@Nullable Object player, long at, int look) {
+        try {
+            if (player == null || player != PictureInPicture.currentPlayer() || window.playing(player)) return;
+            Activity floating = PictureInPicture.windowScreen(player);
+            if (floating == null) {
+                if (look < EARLY_LOOKS) lookLater(player, at, look + 1);
+                return;
+            }
+            HookStatus.counted(FAMILY, ENDED_EARLY);
+            Logger.printDebug(() -> "Picture-in-picture: the reel in the window ended "
+                    + (SystemClock.uptimeMillis() - at) + " ms ago, before the window was open, and stands at its end");
+            endedIn(floating, player, at);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, HOOK, failure);
+        }
+    }
+
+    /** [player], the reel in the window on [floating], ended at [at]. */
+    private static void endedIn(Activity floating, Object player, long at) {
+        try {
             if (!on()) {
                 HookStatus.bound(FAMILY, REPLAY_HOOK);
                 replayLater(player, at);
@@ -296,6 +407,7 @@ public final class WindowNextReel {
             }
             View endedVideo = videoOf(ended);
             boolean inWindow = endedVideo != null && !inside(endedVideo, pager);
+            View onTop = pageOnTop(pager);
             int look;
             synchronized (WindowNextReel.class) {
                 waiting = true;
@@ -304,13 +416,17 @@ public final class WindowNextReel {
                 from = new WeakReference<>(ended);
                 movedPager = new WeakReference<>(pager);
                 movedBy = by;
+                endedPage = new WeakReference<>(onTop);
+                endedTop = onTop == null ? 0 : onTop.getTop();
                 endedAt = at;
                 endedInWindow = inWindow;
                 left.clear();
             }
             pager.scrollBy(0, by);
+            boolean last = atTheEnd(pager);
             Logger.printDebug(() -> "Picture-in-picture: the reel in the window ended, the Reels viewer behind it moved on a "
-                    + by + " page, its pages now " + NextReel.pages(pager));
+                    + by + " page, its pages now " + NextReel.pages(pager)
+                    + (last ? ", the reel was the last one Facebook loaded" : ""));
             Utils.runOnMainThread(() -> boundAhead(look));
             Utils.runOnMainThreadDelayed(() -> nudge(look, 1), NUDGE_MS);
             Utils.runOnMainThreadDelayed(() -> nudge(look, 2), 2 * NUDGE_MS);
@@ -342,9 +458,217 @@ public final class WindowNextReel {
         }
     }
 
-    /** The window closed and Facebook shows its screen again: the viewer it opened from is let go. */
-    static synchronized void windowClosed() {
-        openedFrom = new WeakReference<>(null);
+    /**
+     * The window closed and Facebook shows its screen again: the viewer it opened from is let go,
+     * and a move on still waiting for the next reel is over, the viewer put back on the reel that was
+     * in the window. It stood where the move on left it, the reel's page 436 up over the loading page
+     * when that reel was the last one loaded (S22, 590, #750).
+     */
+    static void windowClosed() {
+        linesUpAfterWindow();
+        ViewGroup pager;
+        int look;
+        synchronized (WindowNextReel.class) {
+            openedFrom = new WeakReference<>(null);
+            look = round;
+            if (!waiting || settled == look) return;
+            settled = look;
+            waiting = false;
+            pager = movedPager.get();
+        }
+        Logger.printDebug(() -> "Picture-in-picture: the window closed while it waited for the next reel, the viewer behind it goes back to the reel that was in it");
+        Utils.runOnMainThread(() -> back(pager, look));
+    }
+
+    /**
+     * Watches the viewer behind the window, as the window closes, until the page of the reel that was
+     * in it fills the screen again: the viewer the window opened from, else the one moved on last. The
+     * window's viewer closes and opens again around each next reel, which lets the first go. Called for
+     * each view of the screen shown again, and the last call's watch is the one that stays.
+     */
+    private static void linesUpAfterWindow() {
+        try {
+            if (!on()) return;
+            LinesUp next;
+            synchronized (WindowNextReel.class) {
+                ViewGroup viewer = openedFrom.get();
+                if (viewer == null) viewer = movedPager.get();
+                if (viewer == null || !viewer.isAttachedToWindow()) return;
+                if (linesUp != null) linesUp.stop();
+                linesUp = next = new LinesUp(viewer, PictureInPicture.currentPlayer());
+            }
+            HookStatus.bound(FAMILY, LINE_UP_HOOK);
+            next.start();
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, LINE_UP_HOOK, failure);
+        }
+    }
+
+    /** One close of the window: scrolls the viewer to the window's reel, once, as soon as its page fills the screen. */
+    private static final class LinesUp implements ViewTreeObserver.OnGlobalLayoutListener {
+        private final WeakReference<ViewGroup> viewer;
+        private final WeakReference<Object> player;
+        private final long closedAt = SystemClock.uptimeMillis();
+        private boolean over;
+
+        LinesUp(ViewGroup viewer, @Nullable Object player) {
+            this.viewer = new WeakReference<>(viewer);
+            this.player = new WeakReference<>(player);
+        }
+
+        void start() {
+            ViewGroup pager = viewer.get();
+            if (pager == null) return;
+            pager.getViewTreeObserver().addOnGlobalLayoutListener(this);
+            Utils.runOnMainThreadDelayed(this::onGlobalLayout, GUESS_MS);
+            Utils.runOnMainThreadDelayed(this::stop, LINE_UP_MS);
+        }
+
+        void stop() {
+            over = true;
+            ViewGroup pager = viewer.get();
+            if (pager != null) pager.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+        }
+
+        @Override
+        public void onGlobalLayout() {
+            if (over) return;
+            try {
+                ViewGroup pager = viewer.get();
+                if (pager == null || !pager.isAttachedToWindow() || !on()) {
+                    stop();
+                    return;
+                }
+                if (!fillsTheScreen(pager)) return;
+                Object reel = player.get();
+                View page = reel == null ? null : pageOf(reel, pager);
+                if (page == null && SystemClock.uptimeMillis() - closedAt >= GUESS_MS) page = lowestPage(pager);
+                // A page still the window's height gets the screen's a moment later.
+                if (page == null || !fills(page, pager)) return;
+                int off = page.getTop() - pager.getPaddingTop();
+                stop();
+                sizesAgain(pager);
+                barLater(pager, reel, BAR_LOOKS);
+                // Another page from its very top is where a swipe went meanwhile.
+                if (off == 0 || showsAPageFromItsTop(pager)) return;
+                String before = NextReel.pages(pager);
+                pager.scrollBy(0, off);
+                HookStatus.counted(FAMILY, LINED_UP);
+                Logger.printDebug(() -> "Picture-in-picture: after the window closed, the viewer went " + off
+                        + " to the window's reel, from " + before + " to " + NextReel.pages(pager));
+            } catch (Throwable failure) {
+                stop();
+                HookStatus.threw(FAMILY, LINE_UP_HOOK, failure);
+            }
+        }
+    }
+
+    /**
+     * Has Facebook size the videos that were in the window for their pages in [pager] again, now that
+     * those fill the screen. It sizes one once, as its page binds, and behind the window a page is 436
+     * or 716 high: a 9:16 reel's video stood 742 px up, black below it, and a wide one at the top of
+     * the screen at its small size, until a swipe away and back bound the page again (S22, 591, #750).
+     */
+    private static void sizesAgain(ViewGroup pager) {
+        List<WeakReference<Object>> were = new ArrayList<>(fitted);
+        fitted.clear();
+        for (WeakReference<Object> each : were) {
+            try {
+                Object player = each.get();
+                View video = player == null ? null : PictureInPicture.videoViews.of(player);
+                View page = video == null ? null : pageOf(player, pager);
+                if (page == null || !fills(page, pager) || !(video.getParent() instanceof ViewGroup)) continue;
+                // Whatever the fit still has to give back is the small page's, so it goes back first.
+                Fit kept = fit;
+                if (kept != null && kept.video.get() == video) kept.stop();
+                ViewGroup room = (ViewGroup) video.getParent();
+                int height = room.getHeight() - room.getPaddingTop() - room.getPaddingBottom();
+                int width = room.getWidth() - room.getPaddingLeft() - room.getPaddingRight();
+                if (height <= 0 || width <= 0) continue;
+                String before = placeOf(video);
+                HookStatus.bound(FAMILY, SIZE_HOOK);
+                if (!window.resize(player, height, width)) continue;
+                String after = placeOf(video);
+                if (!after.equals(before)) HookStatus.counted(FAMILY, SIZED_AGAIN);
+                Logger.printDebug(() -> "Picture-in-picture: after the window closed, player " + System.identityHashCode(player)
+                        + "'s video was sized for its page of " + width + "x" + height + ", from " + before + " to " + after);
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, SIZE_HOOK, failure);
+            }
+        }
+    }
+
+    /** The size [video] is given and how far it's moved, for the log. */
+    private static String placeOf(View video) {
+        ViewGroup.LayoutParams params = video.getLayoutParams();
+        return (params == null ? "no size" : params.width + "x" + params.height)
+                + " moved " + video.getTranslationX() + "," + video.getTranslationY();
+    }
+
+    private static void barLater(ViewGroup pager, @Nullable Object reel, int looks) {
+        if (reel == null || looks <= 0) return;
+        WeakReference<ViewGroup> viewer = new WeakReference<>(pager);
+        WeakReference<Object> player = new WeakReference<>(reel);
+        Utils.runOnMainThreadDelayed(() -> barLook(viewer.get(), player.get(), looks), BAR_LOOK_MS);
+    }
+
+    /**
+     * Has the progress bar go to [reel], the one that was in the window, while its page is still the
+     * one on screen. Behind the window the pages are its height, so five of them fit the screen for a
+     * moment as it closes and each asks for the bar. The last one to ask kept it: the reel after the
+     * window's, which wasn't playing, so the bar stood at 0:00 of that one's length while the window's
+     * reel played on (S22, 591, #750).
+     */
+    private static void barLook(@Nullable ViewGroup pager, @Nullable Object reel, int looks) {
+        try {
+            if (pager == null || reel == null || !pager.isAttachedToWindow() || !on() || !fillsTheScreen(pager)) return;
+            View page = pageOf(reel, pager);
+            if (page == null || page.getTop() != pager.getPaddingTop()) return;
+            String id = window.videoId(reel);
+            if (id == null) return;
+            HookStatus.bound(FAMILY, BAR_HOOK);
+            if (ProgressBar.handsTo(id)) {
+                HookStatus.counted(FAMILY, BAR_BACK);
+                Logger.printDebug(() -> "Picture-in-picture: after the window closed, another reel had the progress bar, so it was handed to player "
+                        + System.identityHashCode(reel));
+            }
+            barLater(pager, reel, looks - 1);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, BAR_HOOK, failure);
+        }
+    }
+
+    /** Whether [pager]'s screen is out of the window and laid out as wide as the display again. */
+    private static boolean fillsTheScreen(ViewGroup pager) {
+        Activity app = PictureInPicture.activityOf(pager.getContext());
+        if (app == null || app.isInPictureInPictureMode() || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false;
+        Rect display = app.getWindowManager().getMaximumWindowMetrics().getBounds();
+        return pager.isShown() && pager.getRootView().getWidth() * 10L >= display.width() * 9L;
+    }
+
+    /** Whether [page] is about as tall as [pager] or taller: a viewer's pages can stop a little short (#626). */
+    private static boolean fills(View page, ViewGroup pager) {
+        return page.getHeight() * 10L >= pager.getHeight() * 9L;
+    }
+
+    private static boolean showsAPageFromItsTop(ViewGroup pager) {
+        for (int i = 0; i < pager.getChildCount(); i++) {
+            View page = pager.getChildAt(i);
+            if (page.getTop() == pager.getPaddingTop() && fills(page, pager)) return true;
+        }
+        return false;
+    }
+
+    /** The page of [pager] whose top is furthest down in it, or null. */
+    @Nullable
+    private static View lowestPage(ViewGroup pager) {
+        View found = null;
+        for (int i = 0; i < pager.getChildCount(); i++) {
+            View page = pager.getChildAt(i);
+            if (page.getTop() < pager.getHeight() && page.getBottom() > 0
+                    && (found == null || page.getTop() > found.getTop())) found = page;
+        }
+        return found;
     }
 
     /**
@@ -498,6 +822,19 @@ public final class WindowNextReel {
     @Nullable
     private static Fit fit;
 
+    /** The players whose video was fitted to the window lately, the last one last (#750). Main thread only. */
+    private static final ArrayDeque<WeakReference<Object>> fitted = new ArrayDeque<>();
+
+    /** Keeps [player] for {@link #sizesAgain}, once. */
+    private static void keepsFitted(Object player) {
+        for (Iterator<WeakReference<Object>> each = fitted.iterator(); each.hasNext(); ) {
+            Object held = each.next().get();
+            if (held == null || held == player) each.remove();
+        }
+        fitted.addLast(new WeakReference<>(player));
+        while (fitted.size() > RECENT) fitted.removeFirst();
+    }
+
     /**
      * Keeps [player]'s video, just moved into the window's viewer, the size of the viewer's frame at
      * the reel's [shape]. Facebook's own move in sizes the video to the window, but a video handed to
@@ -515,8 +852,13 @@ public final class WindowNextReel {
             return;
         }
         if (kept != null) kept.stop();
-        Fit made = new Fit(look, floating, video, shape);
+        ViewGroup pager;
+        synchronized (WindowNextReel.class) {
+            pager = movedPager.get();
+        }
+        Fit made = new Fit(look, floating, video, shape, pager);
         fit = made;
+        keepsFitted(player);
         video.addOnLayoutChangeListener(made);
         made.later(video);
     }
@@ -533,16 +875,27 @@ public final class WindowNextReel {
     /**
      * Fits the next reel's video to the window's frame each time it's laid out there, as a page that
      * binds after sizes it for the page again, and gives back the size it had before once it's on its
-     * page again, the window closes or goes on to another reel.
+     * page again, the window closes or goes on to another reel. It keeps fitting while the reel plays
+     * again in the window after a later move on found no reel: it stopped at that move on and gave the
+     * video its page's size back in the window, so from the second reel's first end on the window
+     * showed a third of it, about 3x zoomed (S22, 589, 2026-12-07, #578).
      */
     static final class Fit implements View.OnLayoutChangeListener {
-        /** The most times one video is fitted, so a page sizing it on each layout can't fight it for good. */
+        /**
+         * The most times one video is fitted in one move on, so a page sizing it on each layout can't
+         * fight it for good. Counted again from the next move on, as each one ends with the reel
+         * playing again in the window or going on.
+         */
         static final int MOST = 8;
 
         final int look;
         final WeakReference<Activity> floating;
         final WeakReference<View> video;
+        /** The Reels viewer the video's page is in, from the move on that fitted it. */
+        final WeakReference<ViewGroup> pager;
         volatile float shape;
+        /** The move on the fits were counted in. */
+        private int fitsIn;
         /** The size and gravity the video had before it was fitted, given back after. */
         private int width;
         private int height;
@@ -564,11 +917,13 @@ public final class WindowNextReel {
         private int fits;
         private boolean posted;
 
-        Fit(int look, Activity floating, View video, float shape) {
+        Fit(int look, Activity floating, View video, float shape, @Nullable ViewGroup pager) {
             this.look = look;
             this.floating = new WeakReference<>(floating);
             this.video = new WeakReference<>(video);
+            this.pager = new WeakReference<>(pager);
             this.shape = shape;
+            this.fitsIn = look;
         }
 
         @Override
@@ -593,20 +948,26 @@ public final class WindowNextReel {
                     return;
                 }
                 Activity screen = floating.get();
-                boolean current;
-                ViewGroup pager;
+                int now;
+                ViewGroup moved;
                 synchronized (WindowNextReel.class) {
-                    current = look == round;
-                    pager = movedPager.get();
+                    now = round;
+                    moved = movedPager.get();
                 }
-                if (!current || screen == null || !screen.isInPictureInPictureMode() || !on()) {
+                // A later move on that found no reel leaves this one in the window, so the fit stays
+                // (#578); the window going on to another reel stops it from fit().
+                if (screen == null || !screen.isInPictureInPictureMode() || !on()) {
                     stop();
                     return;
                 }
                 // Back on its page, which sizes it, until the window takes it in again.
-                if (inside(view, pager)) {
+                if (inside(view, pager.get()) || inside(view, moved)) {
                     giveBack(view);
                     return;
+                }
+                if (fitsIn != now) {
+                    fitsIn = now;
+                    fits = 0;
                 }
                 if (!(view.getParent() instanceof ViewGroup)) return;
                 ViewGroup frame = (ViewGroup) view.getParent();
@@ -819,7 +1180,12 @@ public final class WindowNextReel {
                 by = movedBy;
             }
             if (pager == null || by <= 0 || !on()) return;
-            if (stage == 1) {
+            if (stage == 1 && atTheEnd(pager)) {
+                // Nothing after the window's reel to put back as a page built ahead: the way back would
+                // only bring up the reel before it (S22, 590, #750).
+                Logger.printDebug(() -> "Picture-in-picture: no next reel bound yet, the viewer behind the window is at the last reel Facebook loaded, "
+                        + NextReel.pages(pager));
+            } else if (stage == 1) {
                 synchronized (WindowNextReel.class) {
                     goingBack = true;
                 }
@@ -840,6 +1206,7 @@ public final class WindowNextReel {
                     Logger.printDebug(() -> "Picture-in-picture: no next reel bound yet, the viewer behind the window was laid out by hand"
                             + (hidden ? ", its pager on its own as the window's viewer hides it" : "") + ", " + NextReel.pages(pager));
                 }
+                onToALoadedReel(look, pager);
                 // While Facebook loads the reels it was asked for, the page they fill gets a layout each time.
                 boolean loading;
                 synchronized (WindowNextReel.class) {
@@ -997,14 +1364,89 @@ public final class WindowNextReel {
         }
     }
 
+    /**
+     * Puts the viewer back where it was before move on [look]: the window's reel's page at its top
+     * then, while that page is still in the viewer between there and a page up, otherwise a page back.
+     * A page back went past it when the move on reached the last reel loaded: the loading page after
+     * it was laid out 436 high after the move, the viewer came down to close the gap, and a page back
+     * from there brought up the reel before it with the window's reel's top under it (S22, 590, #750).
+     */
     private static void back(@Nullable ViewGroup pager, int look) {
         int by;
+        View ended;
+        int top;
         synchronized (WindowNextReel.class) {
             if (look != round) return;
             by = movedBy;
             movedBy = 0;
+            ended = endedPage.get();
+            top = endedTop;
+            endedPage = new WeakReference<>(null);
         }
-        if (pager != null && by > 0) pager.scrollBy(0, -by);
+        if (pager == null || by <= 0) return;
+        if (ended != null && ended.getParent() == pager && ended.getTop() <= top && ended.getTop() >= top - by) {
+            int up = ended.getTop() - top;
+            if (up != 0) pager.scrollBy(0, up);
+            return;
+        }
+        pager.scrollBy(0, -by);
+    }
+
+    /** The page of [pager] nearest its top, when one is within half its height of it, or null. */
+    @Nullable
+    private static View pageOnTop(ViewGroup pager) {
+        View found = null;
+        for (int i = 0; i < pager.getChildCount(); i++) {
+            View page = pager.getChildAt(i);
+            if (onTop(page, pager) && (found == null || Math.abs(page.getTop()) < Math.abs(found.getTop()))) found = page;
+        }
+        return found;
+    }
+
+    /**
+     * Whether the move on left the window's reel's page on top of [pager]: there was no whole page
+     * after it to go to, only Facebook's loading page, 436 high on the S22 (590, #750).
+     */
+    private static boolean atTheEnd(ViewGroup pager) {
+        View ended;
+        synchronized (WindowNextReel.class) {
+            ended = endedPage.get();
+        }
+        return ended != null && ended.getParent() == pager && onTop(ended, pager);
+    }
+
+    /**
+     * At the end of what's loaded, once the reels Facebook was asked for fill a page under the
+     * window's reel's, the viewer goes on to it, so its reel binds there and is taken. They filled
+     * pages a page less the loading page down, never on top, so the reel bound there was left as one
+     * on another page (#750).
+     */
+    private static void onToALoadedReel(int look, ViewGroup pager) {
+        View ended;
+        int top;
+        synchronized (WindowNextReel.class) {
+            if (look != round || settled == look) return;
+            ended = endedPage.get();
+            top = endedTop;
+        }
+        if (ended == null || ended.getParent() != pager || !onTop(ended, pager)) return;
+        View after = null;
+        for (int i = 0; i < pager.getChildCount(); i++) {
+            View page = pager.getChildAt(i);
+            if (page == ended || page.getTop() < ended.getBottom() - 1) continue;
+            if (after == null || page.getTop() < after.getTop()) after = page;
+        }
+        // The loading page is the one after until reels come in.
+        if (after == null || after.getWidth() != pager.getWidth() || after.getHeight() * 2 <= pager.getHeight()) return;
+        int down = after.getTop() - top;
+        if (down <= 0) return;
+        synchronized (WindowNextReel.class) {
+            if (look != round) return;
+            movedBy += down;
+        }
+        pager.scrollBy(0, down);
+        Logger.printDebug(() -> "Picture-in-picture: the reels Facebook loaded put a page after the window's reel, the viewer behind went on "
+                + down + " to it, " + NextReel.pages(pager));
     }
 
     /** The page of [pager] [player]'s video shows on, or null when it shows nowhere known in [pager]. */
@@ -1057,6 +1499,10 @@ public final class WindowNextReel {
         from = new WeakReference<>(null);
         movedPager = new WeakReference<>(null);
         openedFrom = new WeakReference<>(null);
+        if (linesUp != null) linesUp.stop();
+        linesUp = null;
+        endedPage = new WeakReference<>(null);
+        endedTop = 0;
         movedBy = 0;
         endedInWindow = false;
         waiting = false;
@@ -1111,6 +1557,17 @@ public final class WindowNextReel {
             BackgroundPlay.PlayerReader reader = BackgroundPlay.reader;
             reader.seek(player, 0);
             reader.play(player);
+        }
+
+        @Override
+        public boolean resize(Object player, int height, int width) {
+            return resizeVideo(player, height, width);
+        }
+
+        @Nullable
+        @Override
+        public String videoId(Object player) throws Exception {
+            return BackgroundPlay.reader.videoId(player);
         }
 
         @Nullable

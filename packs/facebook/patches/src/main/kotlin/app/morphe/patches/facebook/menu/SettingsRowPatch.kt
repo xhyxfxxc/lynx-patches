@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.menu
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -28,7 +29,6 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -61,7 +61,8 @@ val hushfacebookInTheMenuPatch = patch(
     description = "Adds a Hushfacebook settings row to Facebook's Menu, at the end of Settings and privacy, so " +
         "the settings are easy to find. A Saved row joins it while the Saved shortcut switch is on, a Watch " +
         "history row while the Watch history shortcut switch is, a Likes and reactions row while the Likes and " +
-        "reactions shortcut switch is, a Recently watched row while Recently watched in " +
+        "reactions shortcut switch is, a Stories row, a page with only stories, while the Stories shortcut switch " +
+        "is, a Recently watched row while Recently watched in " +
         "the Menu is, and a Free stuff row, Marketplace's free listings, while the Free stuff shortcut switch under " +
         "Marketplace is. On by default. Turn it off with Settings row in Menu in Hushfacebook settings > Menu, unless it's the last " +
         "way into the settings still on.",
@@ -71,7 +72,7 @@ val hushfacebookInTheMenuPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val natives = classDefByStrings(NATIVE_SECTION_KEY, StringComparisonType.EQUALS)
             .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
             .flatMap { classDef -> classDef.methods.filter(::isNativeSectionChildren) }
@@ -141,8 +142,14 @@ val hushfacebookInTheMenuPatch = patch(
             val found = inlinedRowTap(lambda, resolve, isRowItem)
                 ?: throw PatchException("$ROW_PATCH: ${lambda.definingClass}->invoke changed before its tap could be hooked")
             lambda.skipInlinedRow(found)
+            // 591 inlines only the tap: the row component still has both of the row's loggers.
+            val component = mutableClassDefBy(found.component)
+            rowLoggers(component, null, item).forEach { logger ->
+                val mutable = component.findMutableMethodOf(logger)
+                mutable.skipRow(mutable.parameterTypes.indexOfFirst { it.toString() == item }, id, tapToo = false)
+            }
             enableStatus("menuSettingsRow")
-            return@executeBytecode
+            return@execute
         }
         val owner = mutableClassDefBy(tap.definingClass)
         // 582's 32-bit build has dropped both loggers, so there may be none to hook. 588 folds them
@@ -160,7 +167,7 @@ val hushfacebookInTheMenuPatch = patch(
 }
 
 /** Keeps the row out of each logger the row component's lambdas hand its [id] to ([rowLogCalls]). */
-private fun BytecodePatchContext.skipRowInLogCalls(owner: ClassDef, id: FieldReference) {
+private fun skipRowInLogCalls(owner: ClassDef, id: FieldReference) {
     rowComponentCreations(owner)
         .flatMap { type -> classDefByOrNull(type)?.methods?.filter(::isLambdaInvoke).orEmpty() }
         .flatMap { rowLogCalls(it, id) }
@@ -179,7 +186,7 @@ private fun BytecodePatchContext.skipRowInLogCalls(owner: ClassDef, id: FieldRef
  * methods are found by their shape ([isRowHandOverShape]) first, so the sweep reads only the classes
  * that use one.
  */
-private fun BytecodePatchContext.rowTapsHandingOver(): List<Method> {
+private fun rowTapsHandingOver(): List<Method> {
     val namers = methodsNaming(ROW_TAP_TRACE, ::isRowHandOverShape).mapTo(HashSet()) { ImmutableMethodReference.of(it) }
     if (namers.isEmpty()) return emptyList()
     val found = mutableListOf<Method>()
@@ -240,7 +247,7 @@ internal fun MutableMethod.passKeptListThroughRow(field: FieldReference) {
 }
 
 /** Adds the row factory and the id reader to the row item class. */
-private fun BytecodePatchContext.addRowHelpers(item: String, constructor: Method, fields: List<FieldReference>, id: FieldReference) {
+private fun addRowHelpers(item: String, constructor: Method, fields: List<FieldReference>, id: FieldReference) {
     val classDef = mutableClassDefBy(item)
     if (classDef.methods.any { it.name == ROW_FACTORY || it.name == ROW_ID_READER }) {
         throw PatchException("$ROW_PATCH: $item already has a method named $ROW_FACTORY or $ROW_ID_READER")
@@ -288,7 +295,7 @@ internal fun MutableMethod.skipRow(itemIndex: Int, id: FieldReference, tapToo: B
     } else {
         "invoke-static { v1, v2 }, $IS_ROW"
     }
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, ${parameterRegister(itemIndex)}
@@ -313,7 +320,7 @@ internal fun MutableMethod.skipRowLog() {
     }
     requireLocals(ROW_PATCH, 1)
     val id = parameterRegisterNumber(parameterTypes.lastIndex)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { v$id .. v${id + 1} }, $IS_ROW
@@ -344,7 +351,7 @@ internal fun MutableMethod.skipInlinedRow(tap: InlinedRowTap) {
             (code[at + 1] as OneRegisterInstruction).registerA == (code[at] as OneRegisterInstruction).registerA
     }
     val unit = units.singleOrNull() ?: throw PatchException("$ROW_PATCH: $definingClass->$name has no single return of its Unit")
-    addInstructionsWithLabels(
+    addInstructions(
         tap.hook,
         """
             move-object/from16 v$borrowed, v${tap.view}

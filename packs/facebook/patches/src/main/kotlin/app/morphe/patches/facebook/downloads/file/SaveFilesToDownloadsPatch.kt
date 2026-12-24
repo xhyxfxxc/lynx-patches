@@ -5,9 +5,9 @@
 package app.morphe.patches.facebook.downloads.file
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.posttext.methodsWithString
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -67,7 +67,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * a call whose registers the hook can't name, and one whose next instruction something jumps to,
  * which would go around the hook. Reads only.
  */
-internal fun BytecodePatchContext.findFileRequest(): FileRequest {
+internal fun findFileRequest(): FileRequest {
     val methods = methodsWithString(NON_HTTP_FILE)
     val method = methods.singleOrNull()
         ?: refuse("expected one method logging \"$NON_HTTP_FILE\", found ${methods.size}")
@@ -93,7 +93,7 @@ internal fun BytecodePatchContext.findFileRequest(): FileRequest {
 }
 
 /** Right after [file]'s request is made, hands it and its address to [TO_DOWNLOADS]. */
-internal fun BytecodePatchContext.hookFileRequest(file: FileRequest) {
+internal fun hookFileRequest(file: FileRequest) {
     val call = if (file.request <= 15 && file.uri <= 15) {
         "invoke-static { v${file.request}, v${file.uri} }, $TO_DOWNLOADS"
     } else {
@@ -103,7 +103,7 @@ internal fun BytecodePatchContext.hookFileRequest(file: FileRequest) {
 }
 
 @Suppress("unused")
-val saveFilesToDownloadsPatch = bytecodePatch(
+val saveFilesToDownloadsPatch = patch(
     // The README table check reads this literal; PATCH carries the same text for the messages.
     name = "Save files to Downloads",
     description = "Puts a PDF, document or other file you download from a post in your phone's Downloads folder, " +

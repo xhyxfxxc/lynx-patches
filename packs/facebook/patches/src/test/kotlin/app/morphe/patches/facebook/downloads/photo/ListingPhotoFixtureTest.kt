@@ -8,6 +8,7 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.layout.theme.REACT_IMAGE_MANAGERS
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -55,8 +56,10 @@ class ListingPhotoFixtureTest {
         for (version in versions) {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
-                val stock = FixtureDex.classes(bundle, setOf(VITO_IMAGE_MANAGER, readableMap))
-                val manager = stock[VITO_IMAGE_MANAGER] ?: throw AssertionError("$name: no $VITO_IMAGE_MANAGER")
+                val stock = FixtureDex.classes(bundle, REACT_IMAGE_MANAGERS.toSet() + readableMap)
+                val managers = REACT_IMAGE_MANAGERS.mapNotNull { stock[it] }
+                assertEquals("$name: image managers", 1, managers.size)
+                val manager = managers.single()
                 val setters = manager.methods.filter(::isTypedSetter)
                 assertEquals("$name: typed setters", setOf("setSource", "setSrc"), setters.map { it.name }.toSet())
                 assertEquals("$name: one of each", 2, setters.size)
@@ -89,14 +92,14 @@ class ListingPhotoFixtureTest {
 
                 val before = setters.associateWith { it.implementation!!.instructions.toList() }
                 val context = PatchContexts.of(listOf(manager, view))
-                val step = context.listingPhotoSave()
+                val step = listingPhotoSave()
                 for (setter in setters) {
                     assertEquals("$name: nothing changes before the step runs", before.getValue(setter).size, patched(context, setter).size)
                 }
                 step()
 
                 for (setter in setters) {
-                    val where = "$name $VITO_IMAGE_MANAGER->${setter.name}"
+                    val where = "$name ${manager.type}->${setter.name}"
                     val after = patched(context, setter)
                     val call = after.first()
                     assertEquals("$where: the hook comes first", Opcode.INVOKE_STATIC_RANGE, call.opcode)
@@ -164,7 +167,7 @@ class ListingPhotoFixtureTest {
 
                 val before = handler.implementation!!.instructions.toList()
                 val context = PatchContexts.of(listOf(dispatcher))
-                val step = context.listingPhotoTouches()
+                val step = listingPhotoTouches()
                 assertEquals("$name: nothing changes before the step runs", before.size, patched(context, handler).size)
                 step()
                 val after = patched(context, handler)

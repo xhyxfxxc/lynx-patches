@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.stories.seen
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -13,6 +12,7 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.namesString
 import app.morphe.patches.facebook.feed.tableStringAt
+import app.morphe.patches.facebook.feed.treeFieldKey
 import app.morphe.patches.facebook.layout.theme.branchTargets
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
@@ -21,6 +21,9 @@ import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.extension.requireThisIntact
 import app.morphe.patches.facebook.search.history.callRegisters
+import app.morphe.patches.facebook.stories.suggested.ID_FIELD
+import app.morphe.patches.facebook.stories.suggested.OWNER_FIELD
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -321,7 +324,7 @@ internal fun MutableMethod.filterViews() {
         refuse("the sender $definingClass->$name doesn't take a callback and ${SENDER_SHAPE.joinToString("")}")
     }
     requireLocals(PATCH, 2)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { p0 .. p8 }, $TO_SEND
@@ -575,7 +578,7 @@ internal fun storyBuckets(bucket: ClassDef, regular: ClassDef): StoryBuckets? {
  */
 internal fun MutableMethod.hearViewedCards(launch: LaunchSource) {
     requireLocals(PATCH, 4)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, p1
@@ -626,7 +629,7 @@ internal const val READS_WATCHED = "$STORY_SEEN->readsWatched(${OBJECT})Z"
 internal fun MutableMethod.answerWatchedFirst() {
     requireLocals(PATCH, 1)
     val self = localRegisterCount()
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { v$self .. v$self }, $READS_WATCHED
@@ -728,7 +731,7 @@ internal fun startCheck(owner: ClassDef, classOf: (String) -> ClassDef?): Method
 internal fun MutableMethod.skipWatchedCards() {
     val answer = freeLocalsAt(PATCH, 0, 1, parameters = true).single()
     val card = parameterRegisterNumber(0)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { v$card .. v$card }, $WATCHED_HERE
@@ -778,7 +781,7 @@ internal fun MutableMethod.nameStartCard(owner: String) {
     val cards = parameterRegisterNumber(0)
     val bucket = parameterRegisterNumber(1)
     val cardId = parameterRegisterNumber(2)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, v$cards
@@ -841,6 +844,9 @@ internal fun MethodReference.smali(): String = "$definingClass->$name(${paramete
  * ways out and calls navigateToCard (JP7) only when the card isn't found again. Those ways look up the
  * card the check takes second, so the card hook covers them. Its first lookup writes the index found
  * over the old bucket, so the first hook goes right before that lookup instead.
+ *
+ * 590 (arm64, LX/0C8s;->A0J, read 2026-12-12) has 589's shape, except that it copies `this` into v5
+ * at its start and calls navigateToCard (Ja9) on the copy.
  */
 internal const val DATA_CHANGED ="StoryViewerNavigationDelegate.onDataChanged"
 internal const val REPLACING = "$STORY_SEEN->replacing($OBJECT$OBJECT)V"
@@ -915,9 +921,25 @@ internal fun outlinedLoadingSwap(delegate: ClassDef, method: Method, resolve: (M
     return helper to swap
 }
 
+private val MOVES_OBJECT = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+
+/**
+ * Whether [register] holds what [self] came in with at [at]: it is [self], or every write of it that
+ * reaches [at] copies [self] while [self] is still unwritten. 590 (LX/0C8s;->A0J) copies `this` to
+ * v5 at its start and calls navigateToCard on the copy.
+ */
+private fun holdsSelf(method: Method, code: List<Instruction>, at: Int, register: Int, self: Int): Boolean {
+    if (register == self) return true
+    val writers = method.writersReaching(at, register)
+    return writers.isNotEmpty() && writers.all { writer ->
+        writer >= 0 && code[writer].opcode in MOVES_OBJECT && (code[writer] as TwoRegisterInstruction).registerB == self &&
+            method.writersReaching(writer, self) == listOf(-1)
+    }
+}
+
 /**
  * The hooks' places in [method] as [loadingSwap] describes them, with the viewer moved by a
- * [moves] call on [self] that [navigates] accepts.
+ * [moves] call on [self], or on a copy of it, that [navigates] accepts.
  */
 private fun loadingSwapIn(method: Method, self: Int, moves: Opcode, navigates: (MethodReference) -> Boolean): LoadingSwap? {
     val code = method.implementation?.instructions?.toList() ?: return null
@@ -947,7 +969,7 @@ private fun loadingSwapIn(method: Method, self: Int, moves: Opcode, navigates: (
     val navigate = code.indices.singleOrNull { i ->
         i > cardCheck && code[i].call(moves)?.let {
             navigates(it) && it.returnType == "V" && it.parameterTypes.size == 2 && it.parameterTypes[1].toString() == "I"
-        } == true && (code[i] as FiveRegisterInstruction).registerC == self
+        } == true && holdsSelf(method, code, i, (code[i] as FiveRegisterInstruction).registerC, self)
     } ?: return null
     val move = code[navigate] as FiveRegisterInstruction
     val index = code[navigate - 1]
@@ -1191,6 +1213,50 @@ internal fun fillSeenStubs(
             check-cast p0, $TREE_JNI
             invoke-virtual { p0 }, $TREE_JNI->getTypeName()$STRING
             move-result-object p0
+            return-object p0
+        """,
+    )
+    // Whose stories a bucket holds (#666): story_bucket_owner off the bucket's tree, then its id,
+    // through TreeJNI's reads by a field's key, as Facebook's own getOwner() reads the owner.
+    stub("ownerIdOf", OBJECT, listOf(OBJECT, "I")).addInstructions(
+        0,
+        """
+            check-cast p0, $REGULAR_BUCKET
+            iget-object p0, p0, ${buckets.tree.definingClass}->${buckets.tree.name}:${buckets.tree.type}
+            check-cast p0, $TREE_JNI
+            const p1, ${treeFieldKey(OWNER_FIELD)}
+            invoke-virtual { p0, p1 }, $TREE_JNI->getTree(I)$TREE
+            move-result-object p0
+            if-eqz p0, :none
+            check-cast p0, $TREE_JNI
+            const p1, ${treeFieldKey(ID_FIELD)}
+            invoke-virtual { p0, p1 }, $TREE_JNI->getString(I)$STRING
+            move-result-object p0
+            :none
+            return-object p0
+        """,
+    )
+    // Search's Bloks picture exposes only the photo. Follow the bucket owner's photo to its URI.
+    stub("ownerPictureOf", OBJECT, listOf(OBJECT, "I")).addInstructions(
+        0,
+        """
+            check-cast p0, $REGULAR_BUCKET
+            iget-object p0, p0, ${buckets.tree.definingClass}->${buckets.tree.name}:${buckets.tree.type}
+            check-cast p0, $TREE_JNI
+            const p1, ${treeFieldKey(OWNER_FIELD)}
+            invoke-virtual { p0, p1 }, $TREE_JNI->getTree(I)$TREE
+            move-result-object p0
+            if-eqz p0, :none
+            check-cast p0, $TREE_JNI
+            const p1, ${treeFieldKey("profile_picture")}
+            invoke-virtual { p0, p1 }, $TREE_JNI->getTree(I)$TREE
+            move-result-object p0
+            if-eqz p0, :none
+            check-cast p0, $TREE_JNI
+            const p1, ${treeFieldKey("uri")}
+            invoke-virtual { p0, p1 }, $TREE_JNI->getString(I)$STRING
+            move-result-object p0
+            :none
             return-object p0
         """,
     )

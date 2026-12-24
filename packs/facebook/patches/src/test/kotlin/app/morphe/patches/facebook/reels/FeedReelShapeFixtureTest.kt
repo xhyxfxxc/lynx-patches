@@ -36,9 +36,9 @@ import org.junit.Test
 /**
  * Clean up Reels' Show feed reels uncropped hook (#581) on every Facebook build the bundle declares:
  * one static (FbUserSession, ?, ?, ?, F)F sits beside FEED_REEL_SPEC, keeps the video's shape in its
- * last parameter to the end, and the feed reel component asks it. After the patch every return hands
- * the answer and the video's shape to the extension and returns what comes back, and no branch skips
- * the hook. Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
+ * last parameter to the end, and the feed reel component asks it (from 590 an instance copy of it).
+ * After the patch every return of each hands the answer and the video's shape to the extension and
+ * returns what comes back, and no branch skips the hook. Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class FeedReelShapeFixtureTest {
     private fun Method.body(): List<Instruction> = implementation?.instructions?.toList().orEmpty()
@@ -63,49 +63,71 @@ class FeedReelShapeFixtureTest {
                 val helpers = feedReelShapers(owners)
                 assertEquals("$name: static (FbUserSession, ?, ?, ?, F)F beside \"$FEED_REEL_SPEC\"", 1, helpers.size)
                 val helper = helpers.single()
-                val original = helper.body()
-                val video = feedReelVideoRegister(helper)
+                // 590 keeps an instance copy for the feed reel's render (arm64 `LX/0BLF;->A03`, read
+                // 2026-12-13); the static helper serves another caller there.
+                val copies = feedReelShaperCopies(owners, helper)
+                assertEquals("$name: instance copies of the helper", if (version.startsWith("591.")) 1 else 0, copies.size)
+                val shapers = listOf(helper) + copies
 
-                // Positive controls: the video's shape is read and never written, and the feed reel
-                // component that names the spec asks the helper.
-                assertTrue("$name: the helper never reads the video's shape in v$video",
-                    original.any { video in registersRead(it) })
-                assertTrue("$name: the helper writes v$video", original.none { writesRegister(it, video) })
-                val callers = owners.flatMap { it.methods }.filter { caller -> caller.body().any { it.called()?.isMethod(helper) == true } }
+                // Positive control: the feed reel component that names the spec asks one of them.
+                val callers = owners.flatMap { it.methods }.filter { caller -> caller.body().any { call -> shapers.any { call.called()?.isMethod(it) == true } } }
                 assertTrue("$name: nothing beside \"$FEED_REEL_SPEC\" asks the helper", callers.isNotEmpty())
 
                 val context = PatchContexts.of((owners + ExtensionDex.classDef(FEED_REEL_SHAPE)).distinctBy { it.type })
-                context.uncropFeedReels()
-                val patched = context.mutableClassDefBy(helper.definingClass).methods.single { it.name == helper.name &&
-                    it.parameterTypes.map(CharSequence::toString) == helper.parameterTypes.map(CharSequence::toString) }.body()
+                uncropFeedReels()
+                for (shaper in shapers) {
+                    val original = shaper.body()
+                    val video = feedReelVideoRegister(shaper)
 
-                val returns = patched.withIndex().filter { it.value.opcode == Opcode.RETURN }.map { it.index }
-                assertEquals("$name: returns", original.count { it.opcode == Opcode.RETURN }, returns.size)
-                val hooked = mutableSetOf<Int>()
-                for (index in returns) {
-                    val answer = (patched[index] as OneRegisterInstruction).registerA
-                    val ask = patched[index - 2]
-                    assertEquals("$name: the return at $index isn't handed to the extension",
-                        FEED_REEL_SHAPE_HOOK, ask.called()?.let(::described))
-                    ask as FiveRegisterInstruction
-                    assertEquals("$name: the extension gets the answer and the video's shape",
-                        listOf(answer, video), listOf(ask.registerC, ask.registerD).take(ask.registerCount))
-                    assertEquals("$name: the extension's answer isn't returned", Opcode.MOVE_RESULT, patched[index - 1].opcode)
-                    assertEquals("$name: the extension's answer register", answer, (patched[index - 1] as OneRegisterInstruction).registerA)
-                    hooked += index - 1
-                    hooked += index
-                }
+                    // Positive controls: the video's shape is read and never written.
+                    assertTrue("$name: the helper never reads the video's shape in v$video",
+                        original.any { video in registersRead(it) })
+                    assertTrue("$name: the helper writes v$video", original.none { writesRegister(it, video) })
+                    val patched = context.mutableClassDefBy(shaper.definingClass).methods.single { it.name == shaper.name &&
+                        it.parameterTypes.map(CharSequence::toString) == shaper.parameterTypes.map(CharSequence::toString) }.body()
 
-                // Every way to a return goes through the extension: no branch lands past the ask.
-                val addresses = patched.runningFold(0) { address, instruction -> address + instruction.codeUnits }
-                patched.withIndex().filter { it.value is OffsetInstruction }.forEach { (index, branch) ->
-                    val to = addresses.indexOf(addresses[index] + (branch as OffsetInstruction).codeOffset)
-                    assertTrue("$name: the branch at $index skips the hook at $to", to !in hooked)
+                    val returns = patched.withIndex().filter { it.value.opcode == Opcode.RETURN }.map { it.index }
+                    assertEquals("$name: returns", original.count { it.opcode == Opcode.RETURN }, returns.size)
+                    // 590's Android 9 build keeps the shape in v19 of its instance copy (`LX/0BVj;->A03`,
+                    // read 2026-12-13), past a four-bit invoke, so each hook copies it down first.
+                    val copied = video > 15
+                    assertEquals("$name: the shape sits past v15 only in the Android 9 build's copy",
+                        name.contains("-minapi") && !AccessFlags.STATIC.isSet(shaper.accessFlags), copied)
+                    val hooked = mutableSetOf<Int>()
+                    val added = mutableSetOf<Int>()
+                    for (index in returns) {
+                        val answer = (patched[index] as OneRegisterInstruction).registerA
+                        val ask = patched[index - 2]
+                        assertEquals("$name: the return at $index isn't handed to the extension",
+                            FEED_REEL_SHAPE_HOOK, ask.called()?.let(::described))
+                        ask as FiveRegisterInstruction
+                        val shape = if (!copied) video else {
+                            val copy = patched[index - 3]
+                            assertEquals("$name: the shape is copied down before the ask at ${index - 2}", Opcode.MOVE_FROM16, copy.opcode)
+                            copy as TwoRegisterInstruction
+                            assertEquals("$name: from the parameter", video, copy.registerB)
+                            assertTrue("$name: into a low register the return doesn't hand back", copy.registerA <= 15 && copy.registerA != answer)
+                            copy.registerA
+                        }
+                        assertEquals("$name: the extension gets the answer and the video's shape",
+                            listOf(answer, shape), listOf(ask.registerC, ask.registerD).take(ask.registerCount))
+                        assertEquals("$name: the extension's answer isn't returned", Opcode.MOVE_RESULT, patched[index - 1].opcode)
+                        assertEquals("$name: the extension's answer register", answer, (patched[index - 1] as OneRegisterInstruction).registerA)
+                        val first = if (copied) index - 3 else index - 2
+                        hooked += (first + 1)..index
+                        added += first until index
+                    }
+
+                    // Every way to a return goes through the extension: no branch lands past the ask.
+                    val addresses = patched.runningFold(0) { address, instruction -> address + instruction.codeUnits }
+                    patched.withIndex().filter { it.value is OffsetInstruction }.forEach { (index, branch) ->
+                        val to = addresses.indexOf(addresses[index] + (branch as OffsetInstruction).codeOffset)
+                        assertTrue("$name: the branch at $index skips the hook at $to", to !in hooked)
+                    }
+                    assertEquals("$name: the rest is Facebook's",
+                        original.map { kind(it.opcode) }.filter { it != Opcode.NOP },
+                        patched.withIndex().filter { it.index !in added }.map { kind(it.value.opcode) }.filter { it != Opcode.NOP })
                 }
-                val asks = returns.map { it - 2 }.toSet() + returns.map { it - 1 }
-                assertEquals("$name: the rest is Facebook's",
-                    original.map { kind(it.opcode) }.filter { it != Opcode.NOP },
-                    patched.withIndex().filter { it.index !in asks }.map { kind(it.value.opcode) }.filter { it != Opcode.NOP })
                 checked += version
             }
         }
@@ -139,7 +161,7 @@ class FeedReelShapeFixtureTest {
                 assertTrue("$name: every build keeps the frame and the video in one register", builds.any { it.frame != it.video })
 
                 val context = PatchContexts.of((owners + size + ExtensionDex.classDef(FEED_REEL_SHAPE)).distinctBy { it.type })
-                context.uncropFeedVideoFrames()
+                uncropFeedVideoFrames()
                 val patched = context.mutableClassDefBy(framer.definingClass).methods.single { it.name == framer.name &&
                     it.parameterTypes.map(CharSequence::toString) == framer.parameterTypes.map(CharSequence::toString) }.body()
 
@@ -195,7 +217,7 @@ class FeedReelShapeFixtureTest {
                     .map { it.definingClass }.toSet() - owners.map { it.type }.toSet()
                 val callees = FixtureDex.classes(bundle, calleeTypes).values
                 val context = PatchContexts.of((owners + callees + ExtensionDex.classDef(FEED_REEL_SHAPE)).distinctBy { it.type })
-                val renders = context.feedVideoRenders()
+                val renders = feedVideoRenders()
                 assertEquals("$name: methods beside \"$FEED_VIDEO_STYLE\" clamping next to the media's shape", 1, renders.size)
                 val (owner, render) = renders.single()
                 // Negative control: the sizer's shape answer clamps beside the same string, with no media shape to set beside it.
@@ -228,16 +250,22 @@ class FeedReelShapeFixtureTest {
                     original.subList(0, clamp.answer - 1).lastOrNull { writesRegister(it, value) }
                         ?.let { (it as? TwoRegisterInstruction)?.registerB } != pair
                 })
-                val live = clamps.map { RegisterLiveness.of(render).liveInto(it.answer + 1) }
+                val liveness = RegisterLiveness.of(render)
+                val live = clamps.map { liveness.liveInto(it.answer + 1) }
 
-                context.uncropFeedVideoRender()
+                uncropFeedVideoRender()
                 val patched = context.mutableClassDefBy(owner).methods.single { it.name == render.name &&
                     it.parameterTypes.map(CharSequence::toString) == render.parameterTypes.map(CharSequence::toString) }.body()
-                assertEquals("$name: five instructions per clamp", original.filter { it.opcode != Opcode.NOP }.size + 5 * clamps.size,
-                    patched.filter { it.opcode != Opcode.NOP }.size)
+                val cover = patched.indices.single { patched[it].called()?.let(::described) == FEED_VIDEO_PREVIEW_HOOK }
+                val preview = cover - 3..cover + 1
+                assertEquals("$name: five instructions per clamp and preview",
+                    original.count { it.opcode != Opcode.NOP } + 5 * (clamps.size + 1), patched.count { it.opcode != Opcode.NOP })
+                val previewLive = liveness.liveInto(preview.first)
+                val start = (patched[cover] as RegisterRangeInstruction).startRegister
+                assertTrue("$name: the preview borrowed a live register", (start..start + 2).none { it in previewLive })
                 val hooked = mutableSetOf<Int>()
                 clamps.forEachIndexed { k, clamp ->
-                    val at = clamp.answer + 1 + 5 * k
+                    val at = clamp.answer + 1 + 5 * (k + 1)
                     val again = patched[at] as RegisterRangeInstruction
                     assertEquals("$name: the media's shape isn't read again", described(original[read].called()!!), patched[at].called()?.let(::described))
                     assertEquals("$name: the media's shape isn't read from the media", media to 1, again.startRegister to again.registerCount)
@@ -260,7 +288,10 @@ class FeedReelShapeFixtureTest {
                     hooked += (at + 1..at + 5)
                 }
                 assertNoBranchSkips(name, patched, hooked)
-                val added = clamps.flatMapIndexed { k, clamp -> (clamp.answer + 1 + 5 * k..clamp.answer + 5 + 5 * k).toList() }.toSet()
+                val added = preview.toSet() + clamps.flatMapIndexed { k, clamp ->
+                    val at = clamp.answer + 1 + 5 * (k + 1)
+                    (at..at + 4).toList()
+                }
                 assertEquals("$name: the rest is Facebook's",
                     original.map { kind(it.opcode) }.filter { it != Opcode.NOP },
                     patched.withIndex().filter { it.index !in added }.map { kind(it.value.opcode) }.filter { it != Opcode.NOP })
@@ -308,11 +339,11 @@ class FeedReelShapeFixtureTest {
                     videoOwners.flatMap { it.methods }.filter(::isFeedVideoShaper).any { shaper -> shaper.body().any { it.called()?.isMethod(clamp) == true } })
 
                 val context = PatchContexts.of((reelOwners + videoOwners + more + ExtensionDex.classDef(FEED_REEL_SHAPE)).distinctBy { it.type })
-                val (owner, render) = context.feedVideoRenders().single()
+                val (owner, render) = feedVideoRenders().single()
                 val asked = render.body().count { it.called()?.isMethod(clamp) == true }
                 assertTrue("$name: the feed's render never asks the clamp", asked > 0)
                 val warnings = mutableListOf<String>()
-                context.uncropFeedVideos { warnings += it }
+                uncropFeedVideos { warnings += it }
                 assertEquals("$name: a feed video hook was refused", emptyList<String>(), warnings)
 
                 val patchedClamp = context.mutableClassDefBy(clamp.definingClass).methods.single { it.name == clamp.name &&
@@ -325,6 +356,32 @@ class FeedReelShapeFixtureTest {
 
                 val patchedRender = context.mutableClassDefBy(owner).methods.single { it.name == render.name &&
                     it.parameterTypes.map(CharSequence::toString) == render.parameterTypes.map(CharSequence::toString) }.body()
+                // #581: the preview can take a square override and return before the player
+                // clamps anything. Its own ratio has to take the same media shape as the player.
+                val preview = patchedRender.indices.single { at ->
+                    val call = patchedRender[at].called() ?: return@single false
+                    call.name == "<init>" && call.parameterTypes.firstOrNull()?.toString() == "Landroid/net/Uri;" &&
+                        call.parameterTypes.takeLast(3).map(CharSequence::toString) == listOf("F", "Z", "Z")
+                }
+                val constructor = patchedRender[preview] as RegisterRangeInstruction
+                val frame = constructor.startRegister + constructor.registerCount - 3
+                assertEquals("$name: the square preview still skips the media's shape",
+                    FEED_VIDEO_PREVIEW_HOOK, patchedRender[preview - 2].called()?.let(::described))
+                assertEquals("$name: the preview didn't take the corrected ratio", Opcode.MOVE_RESULT, patchedRender[preview - 1].opcode)
+                assertEquals("$name: the ratio didn't go to the preview", frame, (patchedRender[preview - 1] as OneRegisterInstruction).registerA)
+                val ask = patchedRender[preview - 2] as RegisterRangeInstruction
+                val copy = patchedRender[preview - 3] as TwoRegisterInstruction
+                assertEquals("$name: the cover's own shape isn't copied", frame, copy.registerB)
+                assertEquals("$name: the preview uses the wrong arguments", ask.startRegister to 3, copy.registerA to ask.registerCount)
+                assertEquals("$name: the source shape isn't beside the cover's", copy.registerA + 1,
+                    (patchedRender[preview - 4] as OneRegisterInstruction).registerA)
+                val source = patchedRender[preview - 5] as RegisterRangeInstruction
+                val player = patchedRender.drop(preview).first { it.called()?.let(::isMediaShape) == true }
+                assertEquals("$name: the cover and player read different dimensions",
+                    player.called()?.let(::described), patchedRender[preview - 5].called()?.let(::described))
+                assertEquals("$name: the preview uses another media object",
+                    (player as RegisterRangeInstruction).startRegister, source.startRegister)
+                assertNoBranchSkips(name, patchedRender, (preview - 4..preview).toSet())
                 val asks = patchedRender.indices.filter { patchedRender[it].called()?.isMethod(clamp) == true }
                 assertEquals("$name: the feed's render asks the clamp", asked, asks.size)
                 asks.forEach { at ->
@@ -337,9 +394,77 @@ class FeedReelShapeFixtureTest {
         assertEquals("a declared build has no fixture", versions, checked)
     }
 
+    /**
+     * The viewer a feed reel opens in (#688): one method holds UPDATE_SIZE_AND_TRANSLATION, unboxes
+     * where a video goes into the register it hands View.setTranslationY and animates, and gives the
+     * view's layout the video's height. After the patch that distance goes to the extension right
+     * after it's read, with the view and the height, and comes back into the same register; nothing
+     * branches past the ask and the rest is Facebook's.
+     */
+    @Test
+    fun `each declared build hands the feed reel viewer's distance to the extension`() {
+        val versions = Fixtures.versions()
+        assertTrue("the bundle declares no Facebook build", versions.isNotEmpty())
+        val checked = mutableSetOf<String>()
+        val abis = mutableSetOf<String>()
+        for (version in versions) {
+            for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
+                val name = bundle.name
+                val owners = FixtureDex.classesHolding(bundle, UPDATE_SIZE_AND_TRANSLATION).filter { !it.type.startsWith(EXTENSION_PACKAGE) }
+                    .distinctBy { it.type }
+                val resizers = owners.flatMap { it.methods }.filter { holdsString(it, UPDATE_SIZE_AND_TRANSLATION) }
+                assertEquals("$name: methods holding \"$UPDATE_SIZE_AND_TRANSLATION\"", 1, resizers.size)
+                val resizer = resizers.single()
+                val original = resizer.body()
+
+                // The registers, read from the stock instructions that use them.
+                val set = original.indices.single { at ->
+                    original[at].called()?.let { it.definingClass == "Landroid/view/View;" && it.name == "setTranslationY" } == true
+                }
+                val call = original[set] as FiveRegisterInstruction
+                val view = call.registerC
+                val y = call.registerD
+                val layoutHeight = original.indices.single { at ->
+                    original[at].opcode == Opcode.IPUT && ((original[at] as ReferenceInstruction).reference as FieldReference)
+                        .let { it.definingClass == "Landroid/view/ViewGroup\$LayoutParams;" && it.name == "height" }
+                }
+                val height = (original[layoutHeight] as TwoRegisterInstruction).registerA
+                val read = original.indices.last { it < set && writesRegister(original[it], y) }
+                assertEquals("$name: the distance isn't a call's answer", Opcode.MOVE_RESULT, original[read].opcode)
+                assertEquals("$name: the distance isn't a float", "F", original[read - 1].called()?.returnType)
+                // Positive control: the animated way takes the same distance as the plain one.
+                assertTrue("$name: no animation takes the distance",
+                    original.subList(read + 1, set).any { it.opcode == Opcode.APUT && (it as ThreeRegisterInstruction).registerA == y })
+                assertEquals("$name: the hook's place", ViewerPlacement(read + 1, view, y, height), viewerPlacement(resizer))
+
+                val context = PatchContexts.of((owners + ExtensionDex.classDef(FEED_REEL_SHAPE)).distinctBy { it.type })
+                evenFeedReelViewer()
+                val patched = context.mutableClassDefBy(resizer.definingClass).methods.single { it.name == resizer.name &&
+                    it.parameterTypes.map(CharSequence::toString) == resizer.parameterTypes.map(CharSequence::toString) }.body()
+
+                assertEquals("$name: the distance isn't read right before the ask", Opcode.MOVE_RESULT, patched[read].opcode)
+                val ask = patched[read + 1]
+                assertEquals("$name: the distance isn't handed to the extension", FEED_REEL_VIEWER_HOOK, ask.called()?.let(::described))
+                ask as FiveRegisterInstruction
+                assertEquals("$name: the extension gets the view, the distance and the video's height",
+                    listOf(view, y, height), listOf(ask.registerC, ask.registerD, ask.registerE).take(ask.registerCount))
+                assertEquals("$name: the extension's distance isn't kept", Opcode.MOVE_RESULT, patched[read + 2].opcode)
+                assertEquals("$name: the distance register", y, (patched[read + 2] as OneRegisterInstruction).registerA)
+                assertNoBranchSkips(name, patched, setOf(read + 2, read + 3))
+                assertEquals("$name: the rest is Facebook's",
+                    original.map { kind(it.opcode) }.filter { it != Opcode.NOP },
+                    patched.withIndex().filter { it.index != read + 1 && it.index != read + 2 }.map { kind(it.value.opcode) }.filter { it != Opcode.NOP })
+                checked += version
+                abis += bundle.name.substringAfter("-$version-").substringBefore(".apkm").substringBefore("-minapi")
+            }
+        }
+        assertEquals("a declared build has no fixture", versions, checked)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
+    }
+
     @Test
     fun `the extension has the hook`() {
-        for (descriptor in listOf(FEED_REEL_SHAPE_HOOK, FEED_VIDEO_FRAME_HOOK, FEED_VIDEO_WHOLE_HOOK)) {
+        for (descriptor in listOf(FEED_REEL_SHAPE_HOOK, FEED_VIDEO_FRAME_HOOK, FEED_VIDEO_PREVIEW_HOOK, FEED_VIDEO_WHOLE_HOOK, FEED_REEL_VIEWER_HOOK)) {
             val hook = ExtensionDex.classDef(FEED_REEL_SHAPE).methods.singleOrNull { described(it) == descriptor }
             assertNotNull("the extension has no $descriptor", hook)
             assertTrue("$descriptor isn't public static",

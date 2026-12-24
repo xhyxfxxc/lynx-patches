@@ -40,11 +40,11 @@ import org.junit.Test
 class ReactionsOnLikeButtonFixtureTest {
     private fun Instruction.methodRef() = (this as? ReferenceInstruction)?.reference as? MethodReference
 
-    /** Builds whose look builders get the face through a plugin static: 589's A00(Context, FbUserSession, LX/02w2;). */
-    private val faceHelperBuilds = setOf("589.0.0.103.55")
+    /** Builds whose look builders get the face through a plugin static: 589's A00(Context, FbUserSession, LX/02w2;), and 590's. */
+    private val faceHelperBuilds = setOf("589.0.0.103.55", "591.1.0.61.56")
 
-    /** Builds whose renderer hands the square size helper a double: 589's LX/03fG;->A0U(LX/01TX;D). */
-    private val doubleSizeBuilds = setOf("589.0.0.103.55")
+    /** Builds whose renderer hands the square size helper a double: 589's LX/03fG;->A0U(LX/01TX;D), and 590's. */
+    private val doubleSizeBuilds = setOf("589.0.0.103.55", "591.1.0.61.56")
 
     private fun Method.smali() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
@@ -134,7 +134,7 @@ class ReactionsOnLikeButtonFixtureTest {
                         method.parameterTypes.map { it.toString() } == listOf("Landroid/content/Context;", token)
                 }.distinctBy { it.smali() }
                 val resolvers = tokenColors.filter { isTokenColor(it, token) }
-                assertEquals("$name: deprecated colors of a token for a Context", 1, resolvers.size)
+                assertEquals("$name: deprecated colors or theme resolvers of a token for a Context", 1, resolvers.size)
                 assertTrue("$name: every color of a token for a Context passed, so the check proves nothing",
                     tokenColors.size > resolvers.size)
                 val drawers = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == parts.others.first().type } }) {
@@ -150,10 +150,17 @@ class ReactionsOnLikeButtonFixtureTest {
                     classOf(parts.tokenColor.definingClass), classOf(token), classOf(resolvers.single().definingClass),
                     drawerClass, sizeClass)
 
-                val pool = (listOfNotNull(plugin, found.look, classOf(found.drawableIcon), rendererClass, siteClass) + sizers + counted + glyphPool)
-                    .distinctBy { it.type }
+                // Facebook's static Like, whose face a button with no count draws (#541). The initializer
+                // sets two other statics, no reaction and an unknown one, which are the negative control.
+                val reactionClass = classOf(found.reaction)!!
+                val like = likeReaction(reactionClass) { fail("$name: $it") }!!
+                val statics = reactionClass.fields.filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == found.reaction }
+                assertTrue("$name: ${found.reaction} has only its Like, so the check proves nothing", statics.size > 1)
+
+                val pool = (listOfNotNull(plugin, found.look, classOf(found.drawableIcon), rendererClass, siteClass, reactionClass) +
+                    sizers + counted + glyphPool).distinctBy { it.type }
                 val context = PatchContexts.of(pool)
-                context.reactionsOnLikeButton()
+                reactionsOnLikeButton()
 
                 // The look helper: static, (look, reaction) -> look, asking whether to note the icon first.
                 val patchedPlugin = context.mutableClassDefBy(LIKE_BUTTON_PLUGIN)
@@ -316,6 +323,15 @@ class ReactionsOnLikeButtonFixtureTest {
                 assertEquals("$name: the extension's glyph stub doesn't call the helper", glyphHelperRef(),
                     glyphStub[0].methodRef()?.toString())
 
+                // The extension's Like face stub asks Facebook's static Like for its face (#541).
+                val likeStub = faces.methods.single { it.smali() == FACES_LIKE }.implementation!!.instructions.toList()
+                assertEquals("$name: the Like face stub doesn't read Facebook's Like", Opcode.SGET_OBJECT to "$like",
+                    likeStub[0].opcode to "${(likeStub[0] as? ReferenceInstruction)?.reference}")
+                assertEquals("$name: the Like face stub doesn't ask Like for its face", found.face.toString(),
+                    likeStub[1].methodRef()?.toString())
+                assertEquals("$name: the Like face stub doesn't return the face", listOf(Opcode.MOVE_RESULT_OBJECT, Opcode.RETURN_OBJECT),
+                    likeStub.subList(2, 4).map { it.opcode })
+
                 checked += version
                 abis += name.substringAfter("-$version-").substringBefore(".apkm")
             }
@@ -328,7 +344,7 @@ class ReactionsOnLikeButtonFixtureTest {
     fun `the extension has the hooks`() {
         val type = LIKE_BUTTON_FACES
         val methods = ExtensionDex.classDef(type).methods
-        for (wanted in listOf(FACES_REMEMBERING, FACES_REMEMBER, FACES_FOR, LIKE_TEXT, FACES_IS, FACES_WIDTH, FACES_STORY, FACES_CLEAR, FACES_GLYPH)) {
+        for (wanted in listOf(FACES_REMEMBERING, FACES_REMEMBER, FACES_FOR, LIKE_TEXT, FACES_IS, FACES_WIDTH, FACES_STORY, FACES_CLEAR, FACES_GLYPH, FACES_LIKE)) {
             val hook = methods.singleOrNull { it.smali() == wanted }
             assertNotNull("the extension has no $wanted", hook)
             assertTrue("$wanted isn't public and static", AccessFlags.STATIC.isSet(hook!!.accessFlags) &&

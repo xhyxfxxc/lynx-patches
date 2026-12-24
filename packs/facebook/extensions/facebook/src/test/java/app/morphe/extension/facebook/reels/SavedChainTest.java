@@ -9,6 +9,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -180,6 +181,18 @@ public class SavedChainTest {
             place.topMargin = top;
             video.addView(band, place);
             holder = band;
+        }
+
+        /**
+         * Facebook playing the video in a band [height] tall from [top], fitted inside it the way
+         * Android 11 at 720x1640 showed a 9:16 reel (#404, 2026-12-07: 720x1280 at 0,73 in a player of
+         * 720x1464 at 0,1): full width, [videoHeight] tall from [videoTop] in the band, black around it.
+         */
+        void letterbox(int top, int height, int videoTop, int videoHeight) {
+            band(top, height);
+            FrameLayout.LayoutParams fitted = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, videoHeight);
+            fitted.topMargin = videoTop;
+            player.setLayoutParams(fitted);
         }
 
         /** Facebook laying the video out again on its way, still under the status bar. */
@@ -1415,6 +1428,318 @@ public class SavedChainTest {
     }
 
     @Test
+    public void aShortSavedGridCanContinueOntoAShorterPost() {
+        openSaved(4, true);
+        assertFalse(page.list.canScrollVertically(1));
+        card(2).layout(0, CARD_H, CARD_W, CARD_H + CARD_H / 2);
+        press(1);
+        openViewer(SAVED);
+        SavedChain.Card pressed = SavedChain.chainForTests().card;
+        assertEquals("a shorter post was skipped as a different kind of tile", card(2),
+                SavedChain.nextTile(page.list, pressed));
+        assertEquals(card(0), SavedChain.previousTile(page.list, pressed));
+    }
+
+    @Test
+    public void aSameWidthButtonInASavedGridIsNeverTheNextCard() {
+        openSaved(4, true);
+        press(1);
+        openViewer(SAVED);
+        SavedChain.Card pressed = SavedChain.chainForTests().card;
+        android.widget.Button action = new android.widget.Button(page);
+        action.setClickable(true);
+        page.list.removeViewAt(2);
+        page.list.addView(action, 2);
+        action.layout(0, CARD_H, CARD_W, CARD_H + 32);
+        assertFalse("an unrelated button became the next post",
+                action == SavedChain.nextTile(page.list, pressed));
+    }
+
+    @Test
+    public void aCardReusedForAnActionIsSkippedEvenWhenTheRowKeptItsPosition() {
+        openSaved(2, true);
+        press(0);
+        openViewer(SAVED);
+        SavedChain.Card pressed = SavedChain.chainForTests().card;
+        FrameLayout wrap = (FrameLayout) card(1);
+        wrap.removeAllViews();
+        FrameLayout inner = new FrameLayout(page);
+        android.widget.Button button = new android.widget.Button(page);
+        button.setClickable(true);
+        inner.addView(button);
+        wrap.addView(inner);
+        inner.layout(0, 0, CARD_W, CARD_H);
+        button.layout(0, 0, CARD_W, CARD_H);
+        assertNull("the known tile is now an action", SavedChain.nextTile(page.list, pressed));
+    }
+
+    @Test
+    public void aScaledControlCanCoverTheTapFromOutsideItsLayoutBounds() {
+        openSaved(2, true);
+        press(0);
+        openViewer(SAVED);
+        SavedChain.Card pressed = SavedChain.chainForTests().card;
+        FrameLayout tile = (FrameLayout) card(1);
+        assertSame(tile, SavedChain.nextTile(page.list, pressed));
+        android.widget.Button control = new android.widget.Button(page);
+        control.setClickable(true);
+        tile.addView(control);
+        control.layout(CARD_W * 3 / 5, 0, CARD_W, CARD_H);
+        control.setPivotX(control.getWidth() / 2f);
+        control.setScaleX(2f);
+        assertNull("scaled control covers the tap", SavedChain.nextTile(page.list, pressed));
+    }
+
+    @Test
+    public void aChoiceListAndAnInvisiblePostBarCannotStartSwiping() {
+        openSaved(2, true);
+        android.widget.LinearLayout choices = new android.widget.LinearLayout(page);
+        choices.setOrientation(android.widget.LinearLayout.VERTICAL);
+        for (String label : new String[]{"Like, checkbox", "Share, checkbox"}) {
+            View action = new View(page);
+            action.setContentDescription(label);
+            action.setClickable(true);
+            choices.addView(action, 90, 50);
+        }
+        choices.measure(View.MeasureSpec.makeMeasureSpec(90, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.EXACTLY));
+        choices.layout(0, 0, 90, 100);
+        assertFalse(SavedCards.postActions(choices));
+        choices.setAlpha(0f);
+        choices.getChildAt(0).setContentDescription("Like");
+        choices.getChildAt(1).setContentDescription("Share");
+        assertFalse(SavedCards.postActions(choices));
+    }
+
+    @Test
+    public void aTallUnrelatedChoiceCannotJoinStackedActions() {
+        openSaved(2, true);
+        FrameLayout controls = new FrameLayout(page);
+        ((FrameLayout) card(1)).addView(controls, 150, 120);
+        controls.layout(0, 0, 150, 120);
+        for (String label : new String[]{"Like", "More", "Share"}) {
+            View action = new View(page);
+            action.setContentDescription(label);
+            action.setClickable(true);
+            controls.addView(action);
+        }
+        controls.getChildAt(0).layout(0, 0, 75, 40);
+        controls.getChildAt(1).layout(75, 0, 150, 120);
+        controls.getChildAt(2).layout(0, 40, 75, 80);
+        assertFalse(SavedCards.postActions(controls));
+    }
+
+    @Test
+    public void clippedActionsDoNotIdentifyAPost() {
+        openSaved(2, true);
+        FrameLayout controls = new FrameLayout(page);
+        ((FrameLayout) card(1)).addView(controls, 150, 50);
+        controls.layout(0, 0, 150, 50);
+        for (String label : new String[]{"Like", "Share"}) {
+            View action = new View(page);
+            action.setContentDescription(label);
+            action.setClickable(true);
+            int x = controls.getChildCount() * 75;
+            controls.addView(action);
+            action.layout(x, 100, x + 75, 150);
+        }
+        assertFalse(SavedCards.postActions(controls));
+    }
+
+    @Test
+    public void aFullSizeDialogWithoutPostControlsKeepsItsOwnSwipe() {
+        Settings.SAVED_POSTS_IN_ROW.save(true);
+        openSaved(6, true);
+        page.getIntent().putExtra("route_name", "SaveDashboardCollectionRoute");
+        press(1);
+        PostWindow dialog = openFullPostWindow();
+        idle(SavedChain.POST_CHECK_MS + 100);
+        swipe(dialog, 350, 100);
+        idle(SavedChain.SLIDE_MS + 50);
+        assertTrue(dialog.isShowing());
+        assertEquals(0, dialog.backs);
+        for (int i = 0; i < 6; i++) assertTrue(touchesOf(i).isEmpty());
+    }
+
+    @Test
+    public void aPostTappedDirectlyInACollectionCanStartTheRow() {
+        Settings.SAVED_POSTS_IN_ROW.save(true);
+        openSaved(6, true);
+        page.getIntent().putExtra("route_name", "SaveDashboardCollectionRoute");
+        press(1);
+        PostWindow post = openFullPostWindow();
+        // Unlike a generic full-screen dialog, a post has its own action row.
+        android.widget.LinearLayout actions = new android.widget.LinearLayout(page);
+        for (String label : new String[]{"Like", "Comment", "Share"}) {
+            View action = new View(page);
+            action.setContentDescription(label);
+            action.setClickable(true);
+            actions.addView(action, 48, 32);
+        }
+        contentOf(post).addView(actions, 144, 32);
+        idle(SavedChain.POST_CHECK_MS + 100);
+        assertFalse(black(post));
+        assertTrue(post.isShowing());
+        View decor = post.getWindow().getDecorView();
+        swipe(post, decor.getHeight() * 0.7f, decor.getHeight() * 0.2f);
+        assertEquals(TAKEN, contentOf(post).touches);
+        idle(SavedChain.SLIDE_MS + 50);
+        assertEquals(1, post.backs);
+        pageController.windowFocusChanged(true);
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 50);
+        assertEquals(TAP, touchesOf(2));
+        for (int other : new int[]{0, 1, 3, 4, 5}) assertTrue(touchesOf(other).isEmpty());
+    }
+
+    @Test
+    public void aCollectionPostWithNativeActionDescriptionsCanSwipeBackFromTheTop() {
+        Settings.SAVED_POSTS_IN_ROW.save(true);
+        openSaved(3, true);
+        Bundle screen = new Bundle();
+        screen.putString("key_app_id", "com.bloks.www.meta.private.sharing.collections.details");
+        page.getIntent().putExtra("key_screen_container_props_bundle", screen);
+        press(1);
+        PostWindow post = openFullPostWindow();
+        android.widget.LinearLayout actions = new android.widget.LinearLayout(page);
+        for (String label : new String[]{
+                "Like button. Double tap and hold to react to the comment.",
+                "Comment, 159 comments", "Share button. Double tap to share the post."}) {
+            View button = new View(page);
+            button.setClickable(true);
+            button.setContentDescription(label);
+            actions.addView(button, 48, 32);
+        }
+        contentOf(post).addView(actions, 144, 32);
+        idle(SavedChain.POST_CHECK_MS + 100);
+        View decor = post.getWindow().getDecorView();
+        swipe(post, decor.getHeight() * 0.2f, decor.getHeight() * 0.7f);
+        idle(SavedChain.SLIDE_MS + 50);
+        assertEquals(1, post.backs);
+        pageController.windowFocusChanged(true);
+        idle(SavedChain.SETTLE_MS + SavedChain.PRESS_MS + 50);
+        assertEquals(TAP, touchesOf(0));
+        assertTrue(touchesOf(2).isEmpty());
+    }
+
+    @Test
+    public void aDirectPostCanFinishLoadingAfterTheFirstLookAtItsDialog() {
+        Settings.SAVED_POSTS_IN_ROW.save(true);
+        openSaved(3, true);
+        page.getIntent().putExtra("route_name", "SaveDashboardCollectionRoute");
+        press(1);
+        PostWindow post = openFullPostWindow();
+        idle(SavedChain.POST_CHECK_MS + 100);
+        android.widget.LinearLayout actions = new android.widget.LinearLayout(page);
+        for (String label : new String[]{"Like", "Share"}) {
+            View button = new View(page);
+            button.setClickable(true);
+            button.setContentDescription(label);
+            actions.addView(button, 48, 32);
+        }
+        contentOf(post).addView(actions, 96, 32);
+        idle(SavedChain.POST_CHECK_MS + 100);
+        swipe(post, 350, 100);
+        idle(SavedChain.SLIDE_MS + 50);
+        assertEquals(1, post.backs);
+    }
+
+    @Test
+    public void anUnrelatedGridCannotTakeOverAHandOpenedDialog() {
+        Settings.SAVED_POSTS_IN_ROW.save(true);
+        openSaved(6, true);
+        page.getIntent().putExtra("route_name", "OtherRoute");
+        press(1);
+        PostWindow post = openFullPostWindow();
+        idle(SavedChain.POST_CHECK_MS + 100);
+        swipe(post, 350, 100);
+        idle(SavedChain.SLIDE_MS + 50);
+        assertTrue(post.isShowing());
+        assertEquals(0, post.backs);
+        for (int i = 0; i < 6; i++) assertTrue(touchesOf(i).isEmpty());
+    }
+
+    @Test
+    public void nativeCollectionDetailsUsesTheScreenContainerInsteadOfTheDashboardRoute() {
+        Settings.HIDE_POST_REACTIONS.save(true);
+        try {
+            openSaved(2, true);
+            Bundle screen = new Bundle();
+            screen.putString("key_app_id", "com.bloks.www.meta.private.sharing.collections.details");
+            page.getIntent().putExtra("key_screen_container_props_bundle", screen);
+            FrameLayout preview = new FrameLayout(page);
+            preview.setContentDescription("1295759 reactions");
+            preview.addView(new ImageView(page), 16, 16);
+            View count = new View(page);
+            count.setContentDescription("1.3M");
+            preview.addView(count, 25, 20);
+            ((FrameLayout) card(0)).addView(preview, 96, 24);
+            pageController.pause().resume();
+            idle(50);
+            page.list.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(0f, preview.getAlpha(), 0f);
+            assertTrue(SavedCards.onSaved(page));
+
+            screen.putString("key_app_id", "com.bloks.www.meta.private.sharing.collections.picker");
+            page.getIntent().putExtra("key_screen_container_props_bundle", screen);
+            page.list.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(1f, preview.getAlpha(), 0f);
+            assertFalse(SavedCards.onSaved(page));
+        } finally {
+            Settings.HIDE_POST_REACTIONS.resetToDefault();
+        }
+    }
+
+    @Test
+    public void theSavedCardHidesItsOwnReactionPreviewAndRestoresItOnReuse() {
+        Settings.SAVED_VIDEOS_IN_ORDER.save(false);
+        Settings.HIDE_POST_REACTIONS.save(true);
+        try {
+            openSaved(4, true);
+            page.getIntent().putExtra("route_name", "SaveDashboardRoute");
+            pageController.pause().resume();
+            FrameLayout preview = new FrameLayout(page);
+            preview.setContentDescription("345 reactions");
+            for (int i = 0; i < 3; i++) {
+                FrameLayout icon = new FrameLayout(page);
+                icon.addView(new ImageView(page));
+                preview.addView(icon, 16, 16);
+            }
+            View count = new View(page);
+            count.setContentDescription("345");
+            preview.addView(count, 25, 20);
+            FrameLayout footer = new FrameLayout(page);
+            footer.addView(preview, 96, 24);
+            View share = new View(page);
+            share.setClickable(true);
+            footer.addView(share, 32, 24);
+            ((FrameLayout) card(0)).addView(footer, new FrameLayout.LayoutParams(
+                    CARD_W, 30, android.view.Gravity.BOTTOM));
+            idle(50);
+            page.list.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(0f, preview.getAlpha(), 0f);
+            assertEquals(1f, share.getAlpha(), 0f);
+            assertEquals(View.VISIBLE, preview.getVisibility());
+            preview.setContentDescription("345 views");
+            page.list.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(1f, preview.getAlpha(), 0f);
+            preview.setContentDescription("1 reaction");
+            page.list.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(0f, preview.getAlpha(), 0f);
+            page.getIntent().putExtra("route_name", "OtherRoute");
+            page.list.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals("a reused activity is no longer Saved", 1f, preview.getAlpha(), 0f);
+            page.getIntent().putExtra("route_name", "SaveDashboardRoute");
+            page.list.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(0f, preview.getAlpha(), 0f);
+            Settings.HIDE_POST_REACTIONS.save(false);
+            page.list.getViewTreeObserver().dispatchOnPreDraw();
+            assertEquals(1f, preview.getAlpha(), 0f);
+        } finally {
+            Settings.HIDE_POST_REACTIONS.resetToDefault();
+        }
+    }
+
+    @Test
     public void aSavedPostInTheRowStaysOnScreen() {
         assertFalse("posts in the row start on", Settings.SAVED_POSTS_IN_ROW.defaultValue);
         PostWindow post = postInTheRow();
@@ -1730,6 +2055,77 @@ public class SavedChainTest {
         int x = decor.getWidth() / 2;
         assertEquals("the cover is black above a strip of picture at the bottom", colorOf(2), colorAt(decor, x, decor.getHeight() / 2));
         assertEquals("card 2's picture isn't at the cover's top", colorOf(2), colorAt(decor, x, decor.getHeight() / 8));
+    }
+
+    /**
+     * #404, a reporter on 0.28.0 (Android 11, 720x1640), 2026-12-13: "a small shake is still there"
+     * as each saved video starts. Facebook fits a 9:16 reel inside its player there (720x1280 at 0,73
+     * in a player of 720x1464 at 0,1), so the next picture, cropped to fill the whole player, came out
+     * bigger than the video that took its place and jumped down to the video's size as it showed. A
+     * picture the last video's shape goes where that video played.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aPictureTheLastVideosShapeGoesWhereThatVideoPlayed() {
+        openSaved(6, true, true, -1);
+        press(1);
+        ReelsViewer viewer = openViewer(SAVED, 1, true);
+        SavedChain.bound(new Object());
+        idle(SavedChain.OPEN_GUARD_MS + 100);
+        View viewerDecor = viewer.getWindow().getDecorView();
+        // The cards' pictures are 150x120, so a video of that shape across the window.
+        int videoHeight = viewerDecor.getWidth() * CARD_H / CARD_W;
+        viewer.letterbox(20, videoHeight + 120, 60, videoHeight);
+        frame(viewer);
+        int[] video = new int[2];
+        viewer.player.getLocationInWindow(video);
+        assertEquals("the test's video isn't the shape of the cards' pictures", videoHeight, viewer.player.getHeight());
+        SavedChain.ended(new Object());
+        idle(0);
+        assertTrue(viewer.isFinishing());
+        assertTrue(savedCovered());
+        View decor = page.getWindow().getDecorView();
+        int x = decor.getWidth() / 2;
+        assertEquals("card 2's picture isn't where the video played", colorOf(2), colorAt(decor, x, video[1] + videoHeight / 2));
+        assertEquals("the picture is bigger than the video, over the player's black above it", Color.BLACK, colorAt(decor, x, video[1] - 20));
+        assertEquals("the picture is bigger than the video, over the player's black below it", Color.BLACK,
+                colorAt(decor, x, video[1] + videoHeight + 20));
+    }
+
+    /**
+     * #404, 2026-12-07: on that phone Facebook fits a video of any shape inside the player, centered
+     * (720x720 at 0,373 and 720x405 at 0,530 in 720x1464 at 0,1). After a video fitted that way, a
+     * picture of another shape is fitted inside the player the same way, not cropped to fill it.
+     */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aPictureOfAnotherShapeIsFittedLikeTheLastVideo() {
+        openSaved(6, true, true, -1);
+        press(1);
+        ReelsViewer viewer = openViewer(SAVED, 1, true);
+        SavedChain.bound(new Object());
+        idle(SavedChain.OPEN_GUARD_MS + 100);
+        View viewerDecor = viewer.getWindow().getDecorView();
+        int width = viewerDecor.getWidth();
+        int playerHeight = width * CARD_H / CARD_W + 80;
+        // A wide video, 16:9, centered in the player.
+        int wide = width * 9 / 16;
+        viewer.letterbox(20, playerHeight, (playerHeight - wide) / 2, wide);
+        frame(viewer);
+        int[] player = new int[2];
+        viewer.holder.getLocationInWindow(player);
+        SavedChain.ended(new Object());
+        idle(0);
+        assertTrue(viewer.isFinishing());
+        assertTrue(savedCovered());
+        View decor = page.getWindow().getDecorView();
+        int x = decor.getWidth() / 2;
+        int fitted = width * CARD_H / CARD_W;
+        int pictureTop = player[1] + (playerHeight - fitted) / 2;
+        assertEquals("card 2's picture isn't in the middle of the player", colorOf(2), colorAt(decor, x, player[1] + playerHeight / 2));
+        assertEquals("card 2's picture doesn't reach its fitted top", colorOf(2), colorAt(decor, x, pictureTop + 4));
+        assertEquals("the picture was cropped to fill the player, not fitted in it", Color.BLACK, colorAt(decor, x, pictureTop - 20));
+        assertEquals("the picture was cropped to fill the player, not fitted in it", Color.BLACK, colorAt(decor, x, pictureTop + fitted + 20));
     }
 
     /**

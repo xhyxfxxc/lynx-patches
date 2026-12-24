@@ -1,11 +1,11 @@
 ![Hushfacebook. Keep the people. Cut the noise.](assets/readme-hero.png)
 
 <p align="center">
-  <a href="https://github.com/SysAdminDoc/Hushfacebook/releases"><img src="https://img.shields.io/badge/version-0.28.0-0866FF" alt="Version 0.28.0"></a>
+  <a href="https://github.com/SysAdminDoc/Hushfacebook/releases"><img src="https://img.shields.io/badge/version-0.29.0-0866FF" alt="Version 0.29.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%2011%2B-3DDC84" alt="Platform Android 11+">
-  <img src="https://img.shields.io/badge/Facebook-589.0.0.103.55-0866FF" alt="Facebook 589.0.0.103.55">
-  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.11.0%2B-8A2BE2" alt="For Morphe Manager 2.11.0 or newer">
+  <img src="https://img.shields.io/badge/Facebook-591.1.0.61.56-0866FF" alt="Facebook 591.1.0.61.56">
+  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.12.0%2B-8A2BE2" alt="For Morphe Manager 2.12.0 or newer">
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@ Each row in the [patch table](docs/patches.md) says how its switch starts. The a
 
 This project has no connection to Meta or to the Morphe project. Neither endorses it, and neither wrote it.
 
-The latest release is [v0.27.0](https://github.com/SysAdminDoc/Hushfacebook/releases/tag/v0.27.0), with 132 patches. It includes all changes since v0.26.0, among them Facebook 589 support, a new look for the Hush settings, an `App icon` picker that swaps out Facebook's own icon, and your own picture as the icon, as the [changelog](CHANGELOG.md) describes.
+The latest release is [v0.28.0](https://github.com/SysAdminDoc/Hushfacebook/releases/tag/v0.28.0), with 133 patches. It includes all changes since v0.27.0, among them a signed bundle, `Audio delay`, `Pinch to zoom reels` and your own order for the 3-dot menus, as the [changelog](CHANGELOG.md) describes.
 
 [Add to Morphe](https://morphe.software/add-source?github=SysAdminDoc%2FHushfacebook) | [Download a release](https://github.com/SysAdminDoc/Hushfacebook/releases/latest) | [Browse the patches](docs/patches.md)
 
@@ -31,9 +31,11 @@ The latest release is [v0.27.0](https://github.com/SysAdminDoc/Hushfacebook/rele
 
 ## Install
 
-1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.11.0 or newer.
+Until the next release, download Facebook 589.0.0.103.55 in step 3, build 707827137 or on a 32-bit phone 707827136. v0.28.0 patches 589 only, and Facebook 591.1.0.61.56 needs the next release.
+
+1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.12.0 or newer.
 2. Add Hushfacebook as a patch source: https://morphe.software/add-source?github=SysAdminDoc%2FHushfacebook
-3. Download Facebook 589.0.0.103.55 from [APKMirror](https://www.apkmirror.com/apk/facebook-2/facebook/). Take the bundle labelled (arm64-v8a) (120-480dpi) (Android 11+), build 707827137, or on a phone with only a 32-bit processor the one labelled (arm-v7a) (320dpi) (Android 11+), build 707827136. Both are .apkm files. Take the 64-bit one whenever your phone can run it. The 32-bit one only has images for 320 dpi screens, so on a sharper screen some icons look soft.
+3. Download Facebook 591.1.0.61.56 from [APKMirror](https://www.apkmirror.com/apk/facebook-2/facebook/). Take the bundle labelled (arm64-v8a) (160-640dpi) (Android 11+), build 708120120, or on a phone with only a 32-bit processor the one labelled (arm-v7a) (320dpi) (Android 11+), build 708120119. Both are .apkm files. If you're still on 589.0.0.103.55, its builds 707827137 and 707827136 work too. Take the 64-bit one whenever your phone can run it. The 32-bit one only has images for 320 dpi screens, so on a sharper screen some icons look soft.
 4. In Morphe Manager, tap **Select other apps**, then **Open APK file**, and pick that file. Android may ask for file access the first time.
 5. Patch with the default selection and install. If Meta's own Facebook is on the phone, Android makes you uninstall it first, as [Package conflict](docs/help.md#package-conflict) explains.
 
@@ -53,17 +55,19 @@ On a new phone, import the key in the same place before you patch anything. Rein
 
 There are three ways in. Long-press the Facebook logo at the top of your feed, or the title at the top of another tab like Notifications. Long-press Facebook's icon on your home screen and tap **Hushfacebook** (if it isn't there, open Facebook once and try again, and check **Settings shortcut on the app icon** under Menu is on). Or open Facebook's Menu, expand **Settings and privacy** and tap **Hushfacebook settings** at the end. Each has a switch under Menu in the settings (**Open settings from the logo**, **Settings shortcut on the app icon** and **Settings row in Menu**), and the last one still on stays on, so you can always get back in.
 
-The main settings page opens with a short note about your account, and **Got it** puts it away for good. Under Search, the sections sit on cards in five groups (Privacy, Content, Media and storage, Look, App), each with a colored icon. Tap one and it opens on a page of its own, with chips at the top for hopping to another section and **Reset to defaults** at the bottom, which you can undo. If you'd rather open sections in place on one long list, turn off `Categories on their own page` under Appearance > Settings screen. The end of the main page has Report a problem, Restart Facebook, the list and grid views, Export and Import, help for a suspended account and Support Hushfacebook. **Pause** is on the Pause, backup and diagnostics page, and while it's on, a card at the top of the main page has Resume. A change that needs a restart brings up a green **Tap to apply changes** button at the bottom. Search reaches every setting, and you can flip a switch right in the results. It also knows a few words people use for what the settings call something else, like navbar for the tab bar or inbox for chats. Clearing search returns to your open sections and position.
+On the **About your account** card, tap **Show them** to check which switches Meta can see, or **Turn them all off** to disable them together. If Android doesn't list Morphe Manager as the installer, the card also reminds you to patch your own copy. **Got it** hides the card. Tap **Show About your account** near the end of the main page to bring it back. Under Search, the sections sit on cards in five groups (Privacy, Content, Media and storage, Look, App), each with a colored icon. Tap one and it opens on a page of its own, with chips at the top for hopping to another section and **Reset to defaults** at the bottom, which you can undo. If you'd rather open sections in place on one long list, turn off `Categories on their own page` under Appearance > Settings screen. The end of the main page has Report a problem, the list and grid views, Export and Import, Switches Meta can see, help for a suspended account and Support Hushfacebook. **Pause** and **Restart Facebook** are on the Pause, backup and diagnostics page, and while it's on, a card at the top of the main page has Resume. A change that needs a restart brings up a green **Tap to apply changes** button at the bottom. Search reaches every setting, and you can flip a switch right in the results. It also knows a few words people use for what the settings call something else, like navbar for the tab bar or inbox for chats. Clearing search returns to your open sections and position.
 
 Switches act straight away, with no restart and no new patching, but what's already on screen stays as it was until Facebook draws it again. A reel keeps the buttons it was built with, and rows already in the feed stay until it loads fresh posts. The Stories tray switch shows the next time you pull the feed down to refresh. A row that tells you to restart Facebook, such as the font and tab switches, waits for that restart.
 
-Changing one of those brings up a **Restart Facebook** row at the top of the page. A tap reopens settings with your sections and position restored. You can also restart from **Support** whenever Facebook needs a fresh start. **Report a problem** opens a GitHub bug report with your versions and switches filled in.
+Changing one of those brings up the green **Tap to apply changes** button. A tap restarts Facebook and reopens settings with your sections and position restored. **Restart Facebook** on the Pause, backup and diagnostics page does the same whenever Facebook needs a fresh start. **Report a problem** opens a GitHub bug report with your versions and switches filled in.
 
 **Pause Hushfacebook** turns every switch off from the next start without forgetting your choices. A few things stay in, Lock Facebook among them, and the screen lists them. If Facebook crashes, freezes or gets closed by Android for using too much memory within a minute of starting three times in a row, Hushfacebook pauses itself and the screen says so.
 
 Morphe Manager can back up your patch choices but not these switches. **Export settings** saves them to a JSON file, word lists included, and **Import settings** reads one back on this phone or a new one. Both sit at the end of the main settings page. It shows what the file would change before anything does. **Reset settings** puts them all back to how a new install has them, and **Undo the reset** brings yours back. **Check for new Hushfacebook releases** under Updates is off until you turn it on. Then it asks GitHub once a day and tells you when there's a newer release, and you update through Morphe Manager as usual.
 
 The settings follow the language Facebook shows, or the one you pick under `Settings language` in Appearance. German, Spanish, French, Indonesian, Italian, Korean, Brazilian Portuguese, Turkish, Vietnamese, Russian, Bulgarian, Thai, Arabic, Simplified Chinese and Traditional Chinese (Taiwan) are translated. Other languages get English. [Translating](CONTRIBUTING.md#translating) explains how to fix a string or add a language.
+
+Under **News feed**, turn on **Local profile badge** for a blue check beside your name the next time you open your profile. It starts off and works with **Local profile counts** off too. Only you see the check on this phone. It doesn't verify your account.
 
 To keep Reel downloads in More without the sidebar button, leave **Download** on under **Reels and Watch** and turn off **Download button on reels** on the same page.
 
@@ -72,6 +76,10 @@ Turn on **Queue reel saves** there too, and Download on a reel adds it to a queu
 **Cast button on reels**, on the same page, adds a cast button under Download on a reel's sidebar. Like the feed one below, it hands the reel to a casting app you have, and it works with Download off too. It starts off.
 
 **Clean mode button on reels** puts a Clean mode button on that sidebar as well. Tap it and the buttons down the side go away, and they stay away on the next reels until you tap Facebook's own Clean mode button. It starts off, and it shows anyway while **Always use Clean mode** is on, since that's how a reel you took out of Clean mode goes back in.
+
+**Not interested button on reels** saves you the long press. Tap it and Facebook marks the reel the way its own Not interested does, with the same Undo. It starts off.
+
+For just one reel, turn on **Pinch to hide reel buttons** under **Reels and Watch**. Spread two fingers on the video to hide the buttons and caption. Pinch them together to bring both back, or swipe to the next reel. The switch starts off. Leave **Pinch to zoom reels** and **Fill the screen with reels** off too, since both take priority.
 
 **Hide WhatsApp on reels**, also under **Reels and Watch**, removes the direct WhatsApp button beside a reel or video. It starts off. WhatsApp stays available in the Share menu.
 
@@ -83,13 +91,15 @@ Turn on **Queue reel saves** there too, and Download on a reel adds it to a queu
 
 **Tap shows a pause button on feed videos**, just below, keeps a tap from throwing a feed video into Reels. The first tap puts a big play/pause button in the middle of the video and the video keeps going. Tap that button to pause or play, or tap the video again while it shows to open it like before. On a playing video the button goes away after a few seconds, and on a paused one it stays put. With double tap to skip on too, a single tap on a side brings up the button after that short wait. It starts off, and with Tap to play on it needs Inline feed video controls on too.
 
-**Seek bar on feed videos**, right below that, runs a thin bar along the bottom of a feed video. Drag it and let go to jump to that point, and the time shows while you drag. It starts off. You won't see it while the video's bottom edge is off screen or covered by the tab bar, or while comments are open, and the same goes for the strip at the very bottom of the screen that Android keeps for its home swipe. Scroll a little and it comes back. With Tap to play on, it needs Inline feed video controls on too. Four switches under it change how it looks. **Fade the seek bar and speaker** dims the bar and Facebook's speaker a few seconds into a playing video, and a touch or a pause brings them back. **Lower the seek bar and speaker** moves the bar down toward the bottom edge, and Facebook's corner buttons come down with it. **Seek bar on the bottom edge** puts the bar right on that edge, out of the way while you scroll, and lifts Facebook's corner buttons above it. It wins over Lower. **Thin line seek bar** goes further and draws the bar as a thin line flush with that edge, like Instagram's, with no dot until you drag it. Live videos get the line too while they can be rewound, and letting go at the far right end takes you back to live. All four start off. **Drag along the bottom edge** keeps the thin line on that edge while you drag it, the way Instagram's does, with the time in the middle instead of a raised bar and bubble. It starts off too. **Times on the seek bar** puts the time so far and the time left at the bar's two ends (on the thin line they sit just above its ends), and **Full length on the seek bar** shows the whole length at the right end in place of the time left. Both start off too.
+**Seek bar on feed videos**, right below that, runs a thin bar along the bottom of a feed video. Drag it and let go to jump to that point, and the time shows while you drag. It starts off. You won't see it while the video's bottom edge is off screen or covered by the tab bar, or while comments are open, and the same goes for the strip at the very bottom of the screen that Android keeps for its home swipe. Scroll a little and it comes back. With Tap to play on, it needs Inline feed video controls on too. Four switches under it change how it looks. **Fade the seek bar and speaker** dims the bar and Facebook's speaker a few seconds into a playing video, and a touch or a pause brings them back. **Lower the seek bar and speaker** moves the bar down toward the bottom edge, and Facebook's corner buttons come down with it. **Seek bar on the bottom edge** puts the bar right on that edge, out of the way while you scroll, and lifts Facebook's corner buttons above it. It wins over Lower. **Thin line seek bar** goes further and draws the bar as a thin line flush with that edge, like Instagram's, with no dot until you drag it. Live videos get the line too while they can be rewound, and letting go at the far right end takes you back to live. All four start off. **Drag along the bottom edge** keeps the thin line on that edge while you drag it, the way Instagram's does, with the time in the middle instead of a raised bar and bubble. It starts off too. **Times on the seek bar** puts the time so far and the time left at the bar's two ends (on the thin line they sit just above its ends), and **Full length on the seek bar** shows the whole length at the right end in place of the time left. **Times together on the seek bar** puts the time so far and the length side by side at the left end instead, like 0:03 / 2:27, the way Facebook's own player writes them. All three start off too.
 
 **Cast button on feed videos**, the last of these, puts a cast button in a feed video's top right corner. Facebook has no casting of its own anymore, so the button hands the video to a casting app you have, like Web Video Caster. It starts off.
 
 **Open full screen videos centered** is for videos that open in Facebook's full screen player, say from a comment or a link. Facebook opens them with the details and comments under the video, which pushes a wide video up to the top of the screen. With this on they start with that panel folded away, so the video sits in the middle. The arrow under the video still brings the panel back. It starts off and applies to the next video you open.
 
 **Seek bar on stories**, under **Stories**, gives a video story a bar along its bottom that you drag to move through it. The story waits while you drag and plays on when you let go. On a video story it sits where **Progress bar at the bottom** draws its line, and that line steps aside for it. Live stories and ads get no bar. **Fade the story seek bar** has its own switch, separate from the feed's, so the story bar only fades if you want it to. **Times on the story seek bar** puts the time so far and the story's length over the middle of the bar, like 0:03 / 0:15. All three are off at first.
+
+**Story priorities**, under **Stories**, lists people and Pages from your recent Stories trays. Pick a name and save a number from 1 to 10. When Home loads stories again, 1 comes first and 10 still comes before anyone without a number. Ties keep Facebook's order by default. Turn on **Keep story order** to put new arrivals at the end of each priority group. Pull to refresh Home or restart Facebook to use the latest order. With **Move seen stories to the end** on, your numbers sort the new stories and the watched stories separately. Tap a name again to change the number or choose **No priority**. The list stays on this phone for this Facebook account and doesn't go into your settings backup.
 
 **Plain slide between people**, also under **Stories**, takes the cube turn out of a swipe from one person's stories to the next, so the pages just slide across. It starts off.
 
@@ -146,7 +156,13 @@ These come up most. Each one has its fix in [Help](docs/help.md).
 
 ## Privacy
 
-Hushfacebook doesn't collect anything and has no server. The patched app goes online on its behalf for three things only. One is a save you asked for, downloaded over HTTPS from Meta's media servers (fbcdn.net, fbsbx.com and cdninstagram.com), the same place the player streams it from. When you save from a copied share or fb.watch link, it first asks facebook.com or fb.watch where that link leads, and it stops at any address that isn't Facebook's. Another is **Translate posts**, which stays off until you turn it on. It sends the text of a post you translate to Google Translate at `translate.googleapis.com` and shows what comes back. Only the text goes, though Google sees your IP address too. The last is the release check, which also stays off until you turn it on. It asks `api.github.com` for the newest release once a day, or when you tap **Check now**, and it carries nothing about you or your phone. GitHub sees your IP address, as any site you visit does.
+To cancel outgoing friend requests, turn on **Review sent requests** under Privacy and open **Sent Requests** in Facebook. Pick names or tap **Select all** for the visible requests, then tap **Cancel selected**. Tap **Stop** to leave the rest alone. Facebook handles one cancellation every 3 seconds, up to 50 a day. The picker currently recognizes English labels and stays hidden if it can't tell which requests are yours.
+
+Hushfacebook doesn't collect anything and has no server. The patched app goes online on its behalf for three things only. One is a save you asked for, downloaded over HTTPS from Meta's media servers (fbcdn.net, fbsbx.com and cdninstagram.com), the same place the player streams it from. When you save from a copied share or fb.watch link, it first asks facebook.com or fb.watch where that link leads, and it stops at any address that isn't Facebook's. When you save a big album post, it also asks Facebook for the photos it didn't send with the post, over Facebook's own connection and with the same request Facebook's photo viewer makes when you swipe through the album. Another is **Translate posts**, which stays off until you turn it on. It sends the text of a post you translate to Google Translate at `translate.googleapis.com` and shows what comes back. Only the text goes, though Google sees your IP address too. The last is the release check, which also stays off until you turn it on. It asks `api.github.com` for the newest release once a day, or when you tap **Check now**, and it carries nothing about you or your phone. GitHub sees your IP address, as any site you visit does.
+
+To read text in a picture or the current frame of a video, turn on **Copy text with Google Lens** under Downloads. Leave **Allow screenshots** off so Facebook can still mark protected screens. On supported posts, Reels and Stories, open the three-dot menu and choose **Copy text with Google Lens**. For a photo, Facebook fetches the image from Meta. Android lets you pick which app gets the image. That app may send it to its own servers.
+
+With **Remember what you watch** on, **Recently watched** keeps a small preview of a reel, video or story when the player has a picture it can use. Those pictures stay in Facebook's private files on your phone. **Clear** removes them with the list.
 
 A few rows hand a link to another app instead of going online themselves. **Send the link to an app** under Downloads passes a `www.facebook.com` link built from the video's number. **Facebook's Whitehat settings** opens Facebook's own screen, or hands `https://www.facebook.com/whitehat` to your browser. **Search with a picture** opens Lens in the Google app, or hands `https://lens.google.com/` to your browser when you don't have it, and whatever you pick there goes to Google. **Instagram links open in** under Links and sharing passes Facebook's Instagram links to the Instagram app you use, and one that can't open a profile by name gets the profile's `www.instagram.com` address. To tell a browser from a copy of Instagram, it asks Android which apps would open `example.com`, which nothing ever loads. **Support Hushfacebook** opens the Ko-fi page on `ko-fi.com`, and the About and Licenses pages link to the source and its licenses on github.com, gitlab.com, www.gnu.org and www.apache.org.
 
@@ -155,22 +171,32 @@ A few rows hand a link to another app instead of going online themselves. **Send
 | Field | Value |
 |---|---|
 | Package | `com.facebook.katana` |
-| Version | `589.0.0.103.55` |
-| 64-bit phones | build `707827137`, the (arm64-v8a) (120-480dpi) (Android 11+) bundle |
-| 32-bit phones | build `707827136`, the (arm-v7a) (320dpi) (Android 11+) bundle |
+| Version | `591.1.0.61.56`, and `589.0.0.103.55` before it |
+| 64-bit phones | build `708120120` of 591, the (arm64-v8a) (160-640dpi) (Android 11+) bundle, or `707827137` of 589, the (arm64-v8a) (120-480dpi) (Android 11+) one |
+| 32-bit phones | build `708120119` of 591 or `707827136` of 589, the (arm-v7a) (320dpi) (Android 11+) bundle |
 | Minimum Android version | Android 11 |
 | Download | [APKMirror](https://www.apkmirror.com/apk/facebook-2/facebook/) |
 
-There are 133 patches for `com.facebook.katana`, and a release only goes out once every one of them has applied to that build. Older Facebook versions like 588 and 587 aren't supported any more, so update Facebook before you patch. When a newer stable Facebook comes out, Hushfacebook moves to it and drops the one before. On a 64-bit phone with Android 9 or 10, take build `707827135` of 589 instead, the (arm64-v8a) (480dpi) (Android 9.0+) bundle. Meta keeps most of that build's code in a compressed archive the patcher can't read, so Hush Unpacker (`helper/`) unpacks it on the phone first. All 133 patches apply to what it makes, where 0.23.0 and older leave a few out that you uncheck before patching. Users on Android 10 have patched it this way, and a copy patched from it loads Home and Reels with the patches working on Android 16. Releases after 0.21.0 attach it as `hush-unpacker-<version>.apk`. On a PC, `scripts/superpack-unpack.ps1` does the same over adb, and with `-Desktop` it doesn't need a phone or emulator at all.
+There are 139 patches for `com.facebook.katana`, and a release only goes out once every one of them has applied to each of those builds. Older Facebook versions like 588 and 587 aren't supported any more, so update Facebook before you patch. When a newer stable Facebook comes out, Hushfacebook moves to it and keeps the one before for a while, the way 589 stays beside 591 now. On a 64-bit phone with Android 9 or 10, take build `708120118` of 591 instead, the (arm64-v8a) (640dpi) (Android 9.0+) bundle, or `707827135` of 589. Meta keeps most of that build's code in a compressed archive the patcher can't read, so Hush Unpacker (`helper/`) unpacks it on the phone first. All 138 patches apply to what it makes from either one. Users on Android 10 have patched 589's this way, and a copy patched from it loads Home and Reels with the patches working on Android 16. Releases after 0.21.0 attach it as `hush-unpacker-<version>.apk`. On a PC, `scripts/superpack-unpack.ps1` does the same over adb, and with `-Desktop` it doesn't need a phone or emulator at all.
 
 SHA-256 of the .apkm files the patches are checked against:
 
 ```text
+708120120  1593f09806bb228e88f974069da3f3912f5509c2177bde54e637d42a315db932  arm64-v8a
+708120119  4465d55abd7df7adf61a7d509af360a951d2537a3d27f2051b1deddd12c242c6  armeabi-v7a
+708120118  f423265fc121dcfe1293a6a6ae1dfcc8d5e72455e362b34876ab2cf25e8b8771  arm64-v8a, Android 9 and 10
 707827137  b984a6b1d545c26f43f8bba0ab33d84ccdd1cb0573277ccf4e542ae3cfc14788  arm64-v8a
 707827136  ea0b2091cd3b40224b29b5e8ece38d0ff6ea218985880e0c55341f9efc34fb1c  armeabi-v7a
 ```
 
-On Windows, compare yours with `Get-FileHash -Algorithm SHA256 .\facebook.apkm`, or use `sha256sum facebook.apkm` on Linux and macOS.
+On Windows, compare yours with `Get-FileHash -Algorithm SHA256 .\facebook.apkm`, or use `sha256sum facebook.apkm` on Linux and macOS. APKMirror sometimes adds files to a bundle after posting it, which changes the hash but not the build. If the build number matches, yours is fine to patch.
+
+For Facebook Lite (`com.facebook.lite`), use the plain [APKMirror APK](https://www.apkmirror.com/apk/facebook-2/lite/) for `543.0.0.6.108`. Pick build `517902000` for a 64-bit phone or `517902008` for a 32-bit phone. Run it through Hush Unpacker, then patch the APK it saves.
+
+Along with [Hide sponsored posts in Lite](docs/patches.md#facebook-lite), you can pick either video patch.
+
+* **Video controls in Lite** adds a seek bar to short videos. Double tap the left side to go back or the right side to skip ahead.
+* **Download videos in Lite** works when Lite has a direct MP4 link. Hold the left third of the video and tap **Download video**. The file goes to Downloads. Hold anywhere else for Lite's usual menu.
 
 ## Verify a download
 

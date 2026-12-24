@@ -13,6 +13,8 @@ import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
 import android.text.style.TypefaceSpan;
 
+import androidx.annotation.Nullable;
+
 import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -73,6 +75,21 @@ public final class FullPostText {
     /** The member the report names once a post's text has gone through Plain post text, and its count. */
     static final String PLAIN = "post text made plain";
 
+    /** The member the report names once a styled post's size has gone through Plain post text, and its count. */
+    static final String PLAIN_SIZE = "styled post size made plain";
+
+    /**
+     * The member the report names once a short post on a colored background has gone through Plain
+     * post text's size, and its count.
+     */
+    static final String PLAIN_BACKGROUND_SIZE = "colored background post size made plain";
+    /** Counted each time a short text post's headline style is swapped for the body style (discussion #639). */
+    static final String PLAIN_TEXT_POST = "text post style made plain";
+    /** The start of the names of Facebook's headline text styles, the big one a short text post gets. */
+    static final String HEADLINE_STYLES = "HEADLINE";
+    /** Facebook's text style for the same post when its text is long, kept by name in its style set. */
+    static final String BODY_STYLE = "BODY_3";
+
     /** The key a story's id is cached under on its GraphQL model (Facebook's own truncation map reads it, 585). */
     static final int STORY_ID = 0xe6297af8;
 
@@ -97,6 +114,11 @@ public final class FullPostText {
     private static volatile boolean reelLogged;
 
     private static volatile boolean plainLogged;
+
+    private static volatile boolean plainSizeLogged;
+
+    private static volatile boolean plainBackgroundLogged;
+    private static volatile boolean plainTextPostLogged;
 
     private FullPostText() {
     }
@@ -237,6 +259,91 @@ public final class FullPostText {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, PLAIN, failure);
             return text;
+        }
+    }
+
+    /**
+     * The hook on the size a styled post asks for, right before Facebook hands it to the post's text
+     * (#639, 2026-12-13: "it still appears quite large"). A short post its writer gave a text style
+     * when posting shows at the size the style picks, up to 36 sp, and no span carries that size, so
+     * {@link #plain} never saw it. With Plain post text on, the answer is 0, which the text reads as
+     * no size of its own, so the post shows at the size every other post has. Off, or for a post
+     * with no size of its own, the size itself comes back.
+     */
+    public static int plainSize(int size) {
+        try {
+            HookStatus.bound(FAMILY, PLAIN_SIZE);
+            if (size == 0 || !Utils.settingsReady() || !Settings.PLAIN_POST_TEXT.get()) return size;
+            HookStatus.invoked(FAMILY);
+            HookStatus.counted(FAMILY, PLAIN_SIZE);
+            if (!plainSizeLogged) {
+                plainSizeLogged = true;
+                Logger.printDebug(() -> "Full post text: a styled post shows at the regular size");
+            }
+            return 0;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, PLAIN_SIZE, failure);
+            return size;
+        }
+    }
+
+    /**
+     * The hook on the size a short post on a colored background asks for, right before Facebook
+     * hands it to the post's text (discussion #639). Facebook draws that post with its immersive
+     * component, in big bold centered text at the size its background style picks, and the styled
+     * render {@link #plainSize} goes in never ran for it on Facebook 590. With Plain post text on,
+     * the answer is null, which the text reads as no size of its own, so the post shows at the size
+     * every other post has. Off, or with no size to begin with, the size itself comes back.
+     */
+    @Nullable
+    public static Float plainBackgroundSize(@Nullable Float size) {
+        try {
+            HookStatus.bound(FAMILY, PLAIN_BACKGROUND_SIZE);
+            if (size == null || !Utils.settingsReady() || !Settings.PLAIN_POST_TEXT.get()) return size;
+            HookStatus.invoked(FAMILY);
+            HookStatus.counted(FAMILY, PLAIN_BACKGROUND_SIZE);
+            if (!plainBackgroundLogged) {
+                plainBackgroundLogged = true;
+                Logger.printDebug(() -> "Full post text: a post on a colored background shows at the regular size");
+            }
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, PLAIN_BACKGROUND_SIZE, failure);
+            return size;
+        }
+    }
+
+    /**
+     * The hook on the text style a text post drawn by Facebook's immersive component is sized by,
+     * right after it's loaded (discussion #639, 589 and 590). Facebook gives a post under 164
+     * characters a headline style, big and bold, and a longer one {@link #BODY_STYLE}. With Plain post
+     * text on, a headline style answers the body style of the same set, so a short post reads at the
+     * size every other post has. Off, for any other style, or a set without the body style, the style
+     * itself comes back.
+     */
+    @Nullable
+    public static Object plainTextPostStyle(@Nullable Object style) {
+        try {
+            HookStatus.bound(FAMILY, PLAIN_TEXT_POST);
+            if (!(style instanceof Enum) || !((Enum<?>) style).name().startsWith(HEADLINE_STYLES)
+                    || !Utils.settingsReady() || !Settings.PLAIN_POST_TEXT.get()) {
+                return style;
+            }
+            for (Object kind : ((Enum<?>) style).getDeclaringClass().getEnumConstants()) {
+                if (!BODY_STYLE.equals(((Enum<?>) kind).name())) continue;
+                HookStatus.invoked(FAMILY);
+                HookStatus.counted(FAMILY, PLAIN_TEXT_POST);
+                if (!plainTextPostLogged) {
+                    plainTextPostLogged = true;
+                    Logger.printDebug(() -> "Full post text: a short text post shows in the body style, not "
+                            + ((Enum<?>) style).name());
+                }
+                return kind;
+            }
+            return style;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, PLAIN_TEXT_POST, failure);
+            return style;
         }
     }
 

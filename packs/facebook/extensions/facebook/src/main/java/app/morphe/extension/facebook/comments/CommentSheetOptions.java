@@ -19,6 +19,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -39,6 +40,9 @@ import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import app.morphe.extension.facebook.feed.PostWords;
+import app.morphe.extension.facebook.navigation.FacebookTabs;
+import app.morphe.extension.facebook.navigation.StartTabRoute;
+import app.morphe.extension.facebook.navigation.TabBarScrollAway;
 import app.morphe.extension.facebook.reels.ReactionHold;
 import app.morphe.extension.facebook.reels.StoppedListHold;
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -194,6 +198,9 @@ public final class CommentSheetOptions {
     /** Counted each time a reply thread's next page is loaded without a tap on View more replies. */
     static final String THREAD_LOADS_IN_FULL = "Reply page loaded without a tap";
 
+    /** Counted each time a View more replies row under replies sent along with a comment is opened without a tap. */
+    static final String PREVIEW_LOADED = "Reply preview loaded without a tap";
+
     /** Counted each time comments behind View hidden comments are loaded without a tap on it. */
     static final String HIDDEN_LOADED = "Hidden comments loaded without a tap";
 
@@ -278,8 +285,8 @@ public final class CommentSheetOptions {
     /** Counted each time that video keeps the band for UP NEXT and a little more, so the kept time clears the caption (#585). */
     static final String TIME_OVER_UP_NEXT = "Video lifted its caption over the reel's time beside Up next";
 
-    /** Counted each time a Shorts viewer's list gets black under its reels in the band Up next keeps (#585). */
-    static final String UP_NEXT_BACKDROP = "Next reel kept out of Up next's band";
+    /** Counted when the list gets black behind Up next or the kept seek bar (#585). */
+    static final String UP_NEXT_BACKDROP = "Next reel kept out of the bottom band";
 
     /**
      * How much of the band, in dp, a Shorts viewer video and its seek bar both take while a reel's
@@ -398,12 +405,9 @@ public final class CommentSheetOptions {
     private static boolean watchingScreens;
 
     /**
-     * The Shorts viewer configs whose root last got a bar back from its pick (#375): the reply bar
-     * under a reel shared in a chat, the drafts bar, or the comment bar while the switch was off. Held
-     * weakly and told apart by identity, since a config's equals may compare contents. A viewer's list
-     * sizes its videos with the same config before any root has picked, so a config nothing marked is
-     * taken to have no bar, and a viewer keeps its band once its own root kept one, whatever another
-     * viewer open beside it picked.
+     * The list uses its viewer's identity. The speed pill gets only the config. Keep weak marks
+     * for both, since Facebook can share a cached config across viewers and replace it within a
+     * viewer (#375). A new list must not take the last viewer's answer from a shared config.
      */
     private static final List<WeakReference<Object>> barConfigs = new ArrayList<>();
 
@@ -480,6 +484,9 @@ public final class CommentSheetOptions {
     /** The member the report names once a View more replies pager under an open thread has been laid out. */
     static final String REPLY_PAGERS = "reply pagers";
 
+    /** The View more replies row under replies Facebook sent along with their comment. */
+    static final String REPLY_PREVIEWS = "reply previews";
+
     /** The member the report names once a View more replies row has been drawn through the hook. */
     static final String REPLY_ROWS = "View more replies rows";
 
@@ -490,7 +497,7 @@ public final class CommentSheetOptions {
      * Facebook's own settings, a route its links table carries on 577, 580 and 581. Reaction
      * preferences sits under Preferences there.
      */
-    static final String SETTINGS_ROUTE = "fb://facebook_settings/";
+    static final String SETTINGS_ROUTE = "fb://settings";
 
     private static final String FAMILY = FamilyNames.COMMENT_SHEET_OPTIONS;
 
@@ -1037,11 +1044,12 @@ public final class CommentSheetOptions {
      * A bar marks the config, so the viewer's videos keep Facebook's band from their next layout on;
      * no bar clears the mark. Whether the seek bar goes down is up to {@link #dropsShortsCommentBar}.
      */
-    public static void keptShortsBar(@Nullable Object bar, @Nullable Object config) {
+    public static void keptShortsBar(@Nullable Object bar, @Nullable Object config, @Nullable Object viewer) {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, PICKED_BAR);
             if (config != null) markKeepsBar(config, bar != null);
+            if (viewer != null) markKeepsBar(viewer, bar != null);
             if (Utils.settingsReady() && Settings.HIDE_VIDEO_COMMENT_COMPOSER.get()) {
                 bandLine(ROOT_LINE, "the viewer's root got " + (bar == null ? "no bar" : "a bar") + " back (dropped "
                         + Boolean.TRUE.equals(shortsBarDropped.get()) + ", config " + (config != null)
@@ -1076,6 +1084,20 @@ public final class CommentSheetOptions {
     static void shown(@Nullable Activity screen) {
         frontScreen = new WeakReference<>(screen);
         inFront(screen == null ? null : screen.getClass().getName());
+    }
+
+    /** The screen in front, or null before the first one. */
+    @Nullable
+    static Activity screenInFront() {
+        return frontScreen.get();
+    }
+
+    /** Asked by a reel's layout when a post can open over Home or another non-video tab. */
+    public static boolean reelOverTab() {
+        Activity screen = frontScreen.get();
+        if (screen == null || !FacebookTabs.MAIN_TAB_ACTIVITY.equals(screen.getClass().getName())) return false;
+        String tab = StartTabRoute.shownTab(screen);
+        return tab != null && !StartTabRoute.isReelsTab(tab);
     }
 
     /** Whether the screen in front is a full-screen player, where the Shorts viewer runs. */
@@ -1170,7 +1192,7 @@ public final class CommentSheetOptions {
     }
 
     /**
-     * Black under the band the UP NEXT pill keeps in the Shorts viewer, in place of the next reel
+     * Black under the band the UP NEXT pill or the kept seek bar needs, in place of the next reel
      * (#585). The list takes the band off each reel's row once, before any pill shows, and Facebook
      * draws its comment bar over the top of the next row there. With the bar dropped, a reel without
      * the pill showed the next reel in that band above the navigation buttons, and the pill's reel
@@ -1202,7 +1224,7 @@ public final class CommentSheetOptions {
         private static final Map<View, UpNextBackdrop> ON = new WeakHashMap<>();
         private static final AtomicBoolean LOOKING = new AtomicBoolean();
 
-        /** The band, in dp, the list last took off its rows for Up next. */
+        /** The band, in dp, the list last took off its rows. */
         private static volatile int owedDp;
 
         /** The UP NEXT pill's container last shown, held weakly. */
@@ -1222,7 +1244,7 @@ public final class CommentSheetOptions {
 
         /**
          * Called from {@link #shortsVideoBand} as a list in the Shorts viewer takes [dp] off each row
-         * for Up next with the comment bar dropped: the list is looked for on the main thread and
+         * with the comment bar dropped: the list is looked for on the main thread and
          * gets the black once.
          */
         static void owed(int dp) {
@@ -1246,11 +1268,14 @@ public final class CommentSheetOptions {
         /** Puts the black on the Shorts viewer's list in the screen in front, true once it's on. */
         static boolean attach() {
             Activity screen = frontScreen.get();
-            if (screen == null || !SHORTS_SCREENS.contains(screen.getClass().getName())) return false;
+            if (screen == null) return false;
+            boolean overTab = !SHORTS_SCREENS.contains(screen.getClass().getName());
+            if (overTab && !reelOverTab()) return false;
             Window window = screen.getWindow();
             View decor = window == null ? null : window.peekDecorView();
             if (decor == null) return false;
-            View list = tallestList(decor, decor.getHeight() / 2, DEPTH);
+            // A Home post leaves a second list of the same size behind the player (#758).
+            View list = overTab ? overlayList(decor, DEPTH) : tallestList(decor, decor.getHeight() / 2, DEPTH);
             if (list == null) return false;
             int most = Math.round((owedDp + SLACK_DP) * list.getResources().getDisplayMetrics().density);
             synchronized (ON) {
@@ -1260,9 +1285,22 @@ public final class CommentSheetOptions {
                 list.getOverlay().add(black);
             }
             HookStatus.counted(FAMILY, UP_NEXT_BACKDROP);
-            Logger.printDebug(() -> "Hide the video comment box: black under the band Up next keeps, up to " + most
+            Logger.printDebug(() -> "Hide the video comment box: black under the bottom band, up to " + most
                     + " px, in a list of " + list.getHeight());
             return true;
+        }
+
+        /** Only the frontmost Reels pager, never Home or another feed behind it. */
+        @Nullable
+        private static View overlayList(View view, int depth) {
+            if (!(view instanceof ViewGroup) || view.getVisibility() != View.VISIBLE || depth < 0) return null;
+            if (TabBarScrollAway.isReelsList(view) && view.isShown() && view.getHeight() > 0) return view;
+            ViewGroup group = (ViewGroup) view;
+            for (int i = group.getChildCount() - 1; i >= 0; --i) {
+                View list = overlayList(group.getChildAt(i), depth - 1);
+                if (list != null) return list;
+            }
+            return null;
         }
 
         /** The tallest shown list under [view], within [depth] levels, at least [least] tall, or null. */
@@ -1293,9 +1331,11 @@ public final class CommentSheetOptions {
             for (int i = 0; i < list.getChildCount() && page == null; i++) {
                 View child = list.getChildAt(i);
                 int at = child.getTop() + Math.round(child.getTranslationY());
-                if (child.getVisibility() == View.VISIBLE && Math.abs(at - top) <= 1) page = child;
+                // A 1 px header can precede the first video opened from a post (#758).
+                if (child.getVisibility() == View.VISIBLE && Math.abs(at - top) <= 1
+                        && child.getHeight() * 2 >= inner) page = child;
             }
-            if (page == null || page.getHeight() * 2 < inner) return false;
+            if (page == null) return false;
             int end = page.getTop() + Math.round(page.getTranslationY()) + page.getHeight();
             int gap = bottom - end;
             if (gap <= 0 || gap > most) return false;
@@ -1316,7 +1356,9 @@ public final class CommentSheetOptions {
             try {
                 View view = list.get();
                 if (!(view instanceof ViewGroup) || !Utils.settingsReady() || Setting.isPaused()
-                        || !Settings.HIDE_VIDEO_COMMENT_COMPOSER.get() || Settings.HIDE_UP_NEXT.get()) {
+                        || !Settings.HIDE_VIDEO_COMMENT_COMPOSER.get()
+                        || (!barRoomKept() && !bandKeptForUpNext()
+                            && !(Settings.KEEP_PROGRESS_BAR.get() && TabBarScrollAway.isReelsList(view) && reelOverTab()))) {
                     return;
                 }
                 if (band((ViewGroup) view, mostPx, band, pill.get())) canvas.drawRect(band, paint);
@@ -1387,6 +1429,26 @@ public final class CommentSheetOptions {
     }
 
     /**
+     * Before the seek bar reads any band height, Facebook chooses whether to reserve the band.
+     * When the comment bar was dropped and nothing else needs its room, let Facebook place the
+     * scrubber as it does with no bar. Its second layout uses 12 dp instead of 3 (#375).
+     */
+    public static boolean useShortsBand(boolean reserve) {
+        try {
+            if (!reserve || !Boolean.TRUE.equals(shortsBarDropped.get()) || !Utils.settingsReady()
+                    || !Settings.HIDE_VIDEO_COMMENT_COMPOSER.get() || !shortsScreenInFront()
+                    || barRoomKept() || bandKeptForUpNext()) return reserve;
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, SEEK_BAR);
+            HookStatus.counted(FAMILY, SEEK_BAR_LOWERED);
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, SEEK_BAR, failure);
+            return reserve;
+        }
+    }
+
+    /**
      * The hook on each band height, in dp, the Shorts viewer's root places its seek bar and time
      * above (#375). Once this render dropped the comment bar while the switch is on and a full-screen
      * player is in front they go down with the video to {@link #NO_BAR_SEEK_BAR_DP}, where Facebook
@@ -1404,6 +1466,12 @@ public final class CommentSheetOptions {
             boolean inFront = shortsScreenInFront();
             boolean upNext = dropped && inFront && bandKeptForUpNext();
             boolean lowers = dropped && inFront && !upNext;
+            // In the main screen the video is measured before the comment bar is picked.
+            // This later measurement knows if the band was actually left empty (#758).
+            if (!inFront && dropped && band > 0 && Settings.KEEP_PROGRESS_BAR.get()
+                    && FacebookTabs.MAIN_TAB_ACTIVITY.equals(screenInFront)) {
+                UpNextBackdrop.owed(band);
+            }
             int given = !lowers ? band : barRoomKept() ? timeRoomBand(band) : NO_BAR_SEEK_BAR_DP;
             bandLine(SEEK_BAR_LINE, "seek bar band " + band + " dp, " + given + " given (bar dropped " + dropped
                     + ", in front " + screenInFront + ", kept for Up next " + upNext + ", bar room " + barRoomKept()
@@ -1418,16 +1486,16 @@ public final class CommentSheetOptions {
 
     /**
      * The hook on the band height, in dp, the Shorts viewer's list takes off each video's full height
-     * (#375), with the viewer's config. It sizes the videos before any of their roots has picked a
-     * bar, so while Hide the video comment box is on the video keeps its full height and 0 comes back,
-     * unless the config's root kept a bar ({@link #keptShortsBar}) or the UP NEXT pill keeps the band
+     * (#375), keyed by the viewer for a list and by config for a speed pill. The list sizes each video
+     * before its root has picked a bar. While Hide the video comment box is on, the video keeps
+     * its full height and 0 comes back unless the root kept a bar ({@link #keptShortsBar}) or the UP NEXT pill keeps the band
      * ({@link #bandKeptForUpNext}), a little more of it while the kept seek bar shows a reel's time
      * there ({@link #upNextTimeBand}). While the seek bar is kept the video takes only part of it
      * ({@link #barRoomKept}). A list handed no config keeps Facebook's band, and so does the scroller
      * a video tapped in Home opens in the main screen: {@link #shortsSeekBarBand} leaves its seek bar
      * in Facebook's band, and on some phones its caption and side buttons follow the video's bottom,
      * so a video given the band took them down onto the seek bar (#469). A band kept for Up next
-     * alone owes the list its black backdrop ({@link UpNextBackdrop}), so the next reel Facebook
+     * or the seek bar needs a black backdrop ({@link UpNextBackdrop}), so the next reel Facebook
      * draws there with its comment bar gone doesn't show under a reel at rest (#585).
      */
     public static int shortsVideoBand(int band, @Nullable Object config) {
@@ -1458,6 +1526,8 @@ public final class CommentSheetOptions {
                 HookStatus.counted(FAMILY, TIME_ROOM);
                 int kept = timeRoomVideoBand(band);
                 bandLine(VIDEO_LINE, "video band " + band + " dp, " + kept + " kept for the seek bar (in front " + screenInFront + ")");
+                // Even with Up next hidden, 590 draws the following row in this space (#585).
+                if (kept > 0) UpNextBackdrop.owed(kept);
                 return kept;
             }
             HookStatus.counted(FAMILY, FULL_HEIGHT);
@@ -1660,13 +1730,15 @@ public final class CommentSheetOptions {
     /**
      * The hook, as a comment's state is first set up, handed whether its reply thread starts open,
      * which Facebook leaves false. True opens it, the way a tap on View replies does, while Open
-     * every reply thread is on; otherwise Facebook's own value comes back.
+     * every reply thread is on; otherwise Facebook's own value comes back. A thread that came back
+     * with no replies a moment ago stays closed while {@link MissingReplies} has a web page to offer.
      */
     public static boolean openReplyThreads(boolean open) {
         try {
             HookStatus.invoked(FAMILY);
             HookStatus.bound(FAMILY, REPLY_THREADS);
-            if (open || !Utils.settingsReady() || !Settings.OPEN_REPLY_THREADS.get()) return open;
+            boolean cameEmpty = Utils.settingsReady() && MissingReplies.startsEmpty();
+            if (open || cameEmpty || !Utils.settingsReady() || !Settings.OPEN_REPLY_THREADS.get()) return open;
             HookStatus.counted(FAMILY, THREAD_OPENED);
             return true;
         } catch (Throwable failure) {
@@ -1682,7 +1754,10 @@ public final class CommentSheetOptions {
      * tap would, so the thread's next page comes in with no tap, and the next pager does the same
      * as the reader scrolls on (#140). It runs once per page, however often the pager is laid out
      * again before the page arrives, and never for a pager under a post's own comments, which
-     * stays a tap away. Off, paused or cold, the pager is left to Facebook.
+     * stays a tap away. A page that still hasn't come {@link #PAGE_RETRY_MS} later is asked for
+     * again when its pager is laid out, {@link #PAGE_TRIES} times in all: a loader that runs before
+     * Facebook has the list on screen does nothing and says nothing, which left the row waiting for
+     * a tap for good (#740). Off, paused or cold, the pager is left to Facebook.
      *
      * <p>Facebook draws its View hidden comments row with the same pager, its loader marked folded
      * (588 {@code LX/0VmA}'s {@code $isFoldedPager}), and a tap on it loads the hidden comments
@@ -1710,8 +1785,30 @@ public final class CommentSheetOptions {
         }
     }
 
-    /** The pages whose loader already ran, each by the list it loads on from. */
-    private static final Set<Object> pagesAsked = Collections.newSetFromMap(new WeakHashMap<>());
+    /** How long a page that was asked for gets to arrive before its pager may ask again. */
+    static final long PAGE_RETRY_MS = 3_000;
+
+    /** The most times one page is asked for without a tap. */
+    static final int PAGE_TRIES = 3;
+
+    /** The pages whose loader already ran, each by the list it loads on from: when last, and how often. */
+    private static final Map<Object, long[]> pagesAsked = new WeakHashMap<>();
+
+    /** Whether the page after {@code list} may be asked for now, noting that it was. */
+    private static boolean asksFor(Object list) {
+        long now = SystemClock.elapsedRealtime();
+        synchronized (pagesAsked) {
+            long[] asked = pagesAsked.get(list);
+            if (asked == null) {
+                pagesAsked.put(list, new long[] {now, 1});
+                return true;
+            }
+            if (asked[1] >= PAGE_TRIES || now - asked[0] < PAGE_RETRY_MS) return false;
+            asked[0] = now;
+            asked[1]++;
+            return true;
+        }
+    }
 
     /**
      * The run of {@code pager}'s loader for a thread's next page, or null. The loader is the value
@@ -1722,8 +1819,9 @@ public final class CommentSheetOptions {
      * too but loads nothing, so it has no model adapter. Depth 0 is a post's own comments, which are left to
      * the pager unless it's folded ({@code $isFoldedPager}, View hidden comments) and
      * {@code hiddenComments} is on; a reply thread's pager runs while {@code wholeThreads} or,
-     * folded, {@code hiddenComments} is on. Null too once that list's page was asked for, so a
-     * pager laid out again before its page arrives asks nothing more. A page it answers is counted.
+     * folded, {@code hiddenComments} is on. Null too while that list's page is on its way
+     * ({@link #asksFor}), so a pager laid out again before it arrives asks nothing more. A page it
+     * answers is counted.
      */
     @Nullable
     static Runnable nextPage(Object pager, boolean wholeThreads, boolean hiddenComments) throws ReflectiveOperationException {
@@ -1744,9 +1842,7 @@ public final class CommentSheetOptions {
                 boolean hidden = hiddenComments && folded;
                 if (!hidden && !(wholeThreads && depth.getInt(loader) >= 1)) return null;
                 Object page = list.get(loader);
-                synchronized (pagesAsked) {
-                    if (!pagesAsked.add(page == null ? loader : page)) return null;
-                }
+                if (!asksFor(page == null ? loader : page)) return null;
                 HookStatus.counted(FAMILY, hidden ? HIDDEN_LOADED : THREAD_LOADS_IN_FULL);
                 return () -> {
                     try {
@@ -1758,6 +1854,65 @@ public final class CommentSheetOptions {
             }
         }
         return null;
+    }
+
+    /** The View more replies rows whose tap already ran, each by the listener it runs. */
+    private static final Set<Object> previewsOpened = Collections.newSetFromMap(new WeakHashMap<>());
+
+    /**
+     * The hook, first thing as a View more replies row is drawn, handed the row and the class of
+     * the listener an open thread gives it. Facebook sends a reply or two along with some comments
+     * and draws those as an open thread already, with this row under them instead of the pager
+     * {@link #loadRestOfThread} runs. Its tap tells the thread to load the rest, so while Load whole
+     * reply threads is on that listener runs on the main thread, once, as a tap would (#740). The
+     * same row closed over a comment's replies, View N replies, carries another listener and is
+     * left alone: that one is Open every reply thread's.
+     */
+    public static void loadRestOfPreview(Object row, Class<?> listener) {
+        try {
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, REPLY_PREVIEWS);
+            if (row == null || listener == null || !Utils.settingsReady() || !Settings.LOAD_WHOLE_REPLY_THREADS.get()) return;
+            for (java.lang.reflect.Field field : row.getClass().getDeclaredFields()) {
+                if (field.getType().isPrimitive() || java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
+                field.setAccessible(true);
+                Object pressed = field.get(row);
+                if (!listener.isInstance(pressed)) continue;
+                java.lang.reflect.Method press = press(listener);
+                if (press == null) {
+                    HookStatus.missingMember(FAMILY, "method", listener.getName(), "tap()");
+                    return;
+                }
+                synchronized (previewsOpened) {
+                    if (!previewsOpened.add(pressed)) return;
+                }
+                HookStatus.counted(FAMILY, PREVIEW_LOADED);
+                Utils.runOnMainThread(() -> {
+                    try {
+                        press.invoke(pressed);
+                    } catch (Throwable failure) {
+                        HookStatus.threw(FAMILY, "reply preview", failure);
+                    }
+                });
+                return;
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "reply preview", failure);
+        }
+    }
+
+    /** The one method {@code listener} declares that takes nothing and answers nothing, or null. */
+    @Nullable
+    private static java.lang.reflect.Method press(Class<?> listener) {
+        java.lang.reflect.Method found = null;
+        for (java.lang.reflect.Method method : listener.getDeclaredMethods()) {
+            if (method.getParameterTypes().length != 0 || method.getReturnType() != void.class
+                    || java.lang.reflect.Modifier.isStatic(method.getModifiers())) continue;
+            if (found != null) return null;
+            found = method;
+        }
+        if (found != null) found.setAccessible(true);
+        return found;
     }
 
     /** The field {@code name} that {@code type} declares, opened for reading, or null. */

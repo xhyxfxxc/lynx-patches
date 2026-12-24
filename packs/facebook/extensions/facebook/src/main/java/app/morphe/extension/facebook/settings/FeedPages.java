@@ -15,6 +15,7 @@ import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragm
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.feedsSubtabRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.foldCommentsRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.foldPostsRow;
+import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.groupOrderRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.holdReactionRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.homeFeedRow;
 import static app.morphe.extension.facebook.settings.HushfacebookPreferenceFragment.postAgeRow;
@@ -53,6 +54,7 @@ import app.morphe.extension.facebook.misc.PostMenuItems;
 import app.morphe.extension.facebook.navigation.MarketplaceOnly;
 import app.morphe.extension.facebook.profile.LocalProfileCounts;
 import app.morphe.extension.facebook.settings.SettingsRows.Row;
+import app.morphe.extension.facebook.stories.StoryPriorities;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.BaseSettings;
@@ -150,7 +152,7 @@ final class FeedPages {
                 if (Settings.MARKETPLACE_ONLY.save(false) && Settings.EVENTS_ONLY.save(false)) {
                     page.refreshSwitches();
                     Utils.showToastLong(MarketplaceOnly.state() == MarketplaceOnly.State.RESTART_NEEDED
-                            ? L10n.t("Marketplace only and Events only are off. Restart Facebook to restore its normal tabs.")
+                            ? L10n.t("Marketplace and Events only are off. Restart Facebook.")
                             : L10n.t("Marketplace only and Events only are off."));
                 } else {
                     Utils.showToastLong(L10n.t("Couldn't save the change. Try again."));
@@ -169,7 +171,8 @@ final class FeedPages {
             // Home asks for its feed each time it loads one, so no restart is needed.
             SwitchPreference following = toggle(context, Settings.FOLLOWING_FEED_HOME,
                     L10n.t("Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, "
-                            + "or the filter you pick below. The Feeds tab's filters don't change."));
+                            + "or the filter you pick below. The Feeds tab's filters don't change. "
+                            + "Facebook may leave the Reels row out of this feed."));
             // The feed choice follows the switch and is greyed out until it's on, as the seen posts time is.
             Preference homeFeed = homeFeedRow(context);
             homeFeed.setEnabled(Settings.FOLLOWING_FEED_HOME.savedValue());
@@ -193,6 +196,7 @@ final class FeedPages {
                 || build.contains(PatchFamily.PROFILE_NOTES)
                 || build.contains(PatchFamily.LOCAL_PROFILE_COUNTS)
                 || build.contains(PatchFamily.FRIEND_LIST)
+                || build.contains(PatchFamily.DELETE_OWN_POSTS)
                 || build.contains(PatchFamily.POST_ACTION_BUTTONS)
                 || build.contains(PatchFamily.AFFILIATE_LINKS)
                 || build.contains(PatchFamily.POST_WORDS)
@@ -210,7 +214,9 @@ final class FeedPages {
                 || build.contains(PatchFamily.REEL_GESTURES)
                 || build.contains(PatchFamily.WHO_SHARED)
                 || build.contains(PatchFamily.PHOTO_CAROUSEL)
-                || build.contains(PatchFamily.POST_MENU_ITEMS)) {
+                || build.contains(PatchFamily.SENSITIVE_COVERS)
+                || build.contains(PatchFamily.POST_MENU_ITEMS)
+                || build.contains(PatchFamily.DEFAULT_GROUP_ORDER)) {
             PreferenceCategory feed = category(screen, L10n.t("News feed"));
             // The families whose rules run in the feed guard, which keeps the tally.
             if (build.contains(PatchFamily.SPONSORED_POSTS) || build.contains(PatchFamily.SUGGESTED_POSTS)
@@ -296,6 +302,12 @@ final class FeedPages {
                         L10n.t("Hides the \"Want to see more posts from friends?\" card with its Find friends button where "
                                 + "your friends' posts run out.")));
             }
+            if (build.contains(PatchFamily.DEFAULT_GROUP_ORDER)) {
+                // Facebook asks for a group's order each time it opens one, so a change shows on the next group.
+                feed.addPreference(toggle(context, Settings.DEFAULT_GROUP_ORDER,
+                        L10n.t("Groups open in the order below. A group where you've picked another order keeps yours.")));
+                feed.addPreference(groupOrderRow(context));
+            }
             subheading(feed, L10n.t("Feed layout"));
             if (build.contains(PatchFamily.STORIES_TRAY)) {
                 // Facebook builds the feed's adapters once, when the feed is set up, and the tray is
@@ -314,6 +326,9 @@ final class FeedPages {
             if (build.contains(PatchFamily.FEED_REELS)) {
                 feed.addPreference(toggle(context, Settings.HIDE_FEED_REELS,
                         L10n.t("Hides rows of reels between posts, and the reels Facebook adds where your feed ends.")));
+                feed.addPreference(toggle(context, Settings.HIDE_REELS_ROW_TITLE,
+                        L10n.t("Takes the word Reels and its icon off the top of a row of reels in your feed. The three-dot "
+                                + "menu stays. Hide the Reels title covers the Reels tab. A change shows on the rows drawn after it.")));
             }
             if (build.contains(PatchFamily.POST_PROMPTS)) {
                 feed.addPreference(toggle(context, Settings.HIDE_POST_PROMPTS,
@@ -348,6 +363,11 @@ final class FeedPages {
                                 + "right before the count. The Like button likes and reacts as before. A video showing "
                                 + "its views there gets one Like face, or your own reaction once you react. Hide the "
                                 + "reaction preview on posts overrules it. A change shows on the posts drawn after it.")));
+                feed.addPreference(toggle(context, Settings.LIKE_FACE_WITHOUT_COUNT,
+                        L10n.t("With Show reactions on the Like button on, a post nobody reacted to, or one whose count "
+                                + "is hidden, gets the blue Like face on its button like the posts with a count, instead "
+                                + "of Facebook's plain thumb. Your own reaction shows there once you react. A change "
+                                + "shows on the posts drawn after it.")));
                 feed.addPreference(toggle(context, Settings.HIDE_REACTION_BUBBLES,
                         L10n.t("Takes away the friend's picture with a reaction on it that Facebook puts on a photo or "
                                 + "video when a friend reacted. A change shows on the posts drawn after it.")));
@@ -466,6 +486,12 @@ final class FeedPages {
                         L10n.t("Holding a post's video opens its reactions too. It comes before Long press opens "
                                 + "comments. With Hold a feed video for 2x on, that one wins and the video plays fast.")));
                 feed.addPreference(holdReactionRow(context));
+                // Read on each hold, so a change shows on the next one.
+                feed.addPreference(toggle(context, Settings.SELECT_HELD_TEXT,
+                        L10n.t("Holding text that Facebook does nothing with, like a profile's intro, opens it in a box "
+                                + "where you can select and copy part of it, the way Select part of a post's text does. "
+                                + "A hold Facebook uses for something stays Facebook's. Off by default, since it hasn't "
+                                + "been tried on a real phone yet.")));
             }
             if (build.contains(PatchFamily.WHO_SHARED)) {
                 feed.addPreference(toggle(context, Settings.SEE_WHO_SHARED,
@@ -476,6 +502,17 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.PHOTO_CAROUSEL,
                         L10n.t("A post with several photos or videos shows them in a row you swipe through, one at a "
                                 + "time, instead of a grid.")));
+                // Read as each post's media frame draws, so a change shows on the posts drawn after it.
+                feed.addPreference(toggle(context, Settings.ROUNDED_FEED_MEDIA,
+                        L10n.t("Gives the photos and videos in posts rounded corners. A change shows on the posts "
+                                + "drawn after it.")));
+            }
+            if (build.contains(PatchFamily.SENSITIVE_COVERS)) {
+                // Asked as each post is drawn, so a change shows on the posts drawn after it (#768).
+                feed.addPreference(toggle(context, Settings.SKIP_SENSITIVE_COVERS,
+                        L10n.t("Photos and videos Facebook hides behind a content warning show right away, with "
+                                + "nothing to tap first. Videos can start playing by themselves. Posts with an age "
+                                + "limit or a fact check stay covered.")));
             }
             if (build.contains(PatchFamily.AUTO_TRANSLATION)) {
                 // Each post, comment and reel reads the answer as it's drawn, so a change shows on the next ones.
@@ -528,6 +565,9 @@ final class FeedPages {
                 feed.addPreference(HushfacebookPreferenceFragment.countRow(context, LocalProfileCounts.Count.FRIENDS));
                 feed.addPreference(HushfacebookPreferenceFragment.countRow(context, LocalProfileCounts.Count.FOLLOWERS));
                 feed.addPreference(HushfacebookPreferenceFragment.countRow(context, LocalProfileCounts.Count.FOLLOWING));
+                feed.addPreference(toggle(context, Settings.LOCAL_PROFILE_BADGE,
+                        L10n.t("Shows a blue check beside your name the next time you open your profile. "
+                                + "Only you see it on this phone. It doesn't verify your account.")));
             }
             // Read each time your All friends list is scrolled to its end (#597). The list stays usable
             // with the switch off, since what's on it was found before.
@@ -537,6 +577,14 @@ final class FeedPages {
                                 + "this phone and tells you who's no longer on it since the time before. Someone who unfriended "
                                 + "you, someone you unfriended and a closed account all show the same way. Nothing leaves your phone.")));
                 feed.addPreference(FriendsGoneScreen.row(page, context));
+            }
+            // Your own posts, kept as your profile shows them, deleted only from the list you read (#635).
+            if (build.contains(PatchFamily.DELETE_OWN_POSTS)) {
+                feed.addPreference(toggle(context, Settings.DELETE_OWN_POSTS,
+                        L10n.t("Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can "
+                                + "pick some and delete them. Nothing is deleted until you tap Delete under the list.")));
+                feed.addPreference(HushfacebookPreferenceFragment.deletesADayRow(context));
+                feed.addPreference(DeleteOwnPostsScreen.row(page, context));
             }
             if (build.contains(PatchFamily.RETURN_REFRESH)) {
                 feed.addPreference(toggle(context, Settings.BLOCK_RETURN_REFRESH,
@@ -564,8 +612,9 @@ final class FeedPages {
                         L10n.t("Hides posts that Facebook's own detection marks as made with AI. Posts only their creator labeled "
                                 + "stay. Off by default, since it hasn't been tried on a real feed yet.")));
                 feed.addPreference(toggle(context, Settings.HIDE_AI_LABELLED_POSTS,
-                        L10n.t("Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. "
-                                + "Off by default, since it hasn't been tried on a real feed yet.")));
+                        L10n.t("Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages "
+                                + "Facebook labels as AI-generated, including shares. Off by default.")));
+                feed.addPreference(PostPlaces.AI.row(page, context));
                 feed.addPreference(toggle(context, Settings.HIDE_META_AI_FEED_UNITS,
                         L10n.t("Hides Meta AI cards between posts and cards promoting the Vibes app. People's posts stay, whatever "
                                 + "they say about AI.")));
@@ -582,13 +631,21 @@ final class FeedPages {
                 feed.addPreference(page.wordsRow(context, Settings.KEPT_WORDS, false));
                 feed.addPreference(toggle(context, Settings.POST_WORDS_WHOLE_WORDS,
                         L10n.t("Matches whole words only, in both lists. For example, \"hat\" matches \"hat!\" but not \"what\" or \"hats\".")));
-                placeRows(feed, context, Settings.HIDE_POSTS_WITH_WORDS, Settings.POST_WORDS_ON_FEED,
-                        Settings.POST_WORDS_ON_REELS, Settings.POST_WORDS_IN_GROUPS, Settings.POST_WORDS_ON_TIMELINES,
-                        Settings.POST_WORDS_IN_SEARCH);
+                feed.addPreference(toggle(context, Settings.POST_WORDS_IN_PICTURES,
+                        L10n.t("Also checks your words against writing inside photos, as Facebook's own photo descriptions "
+                                + "spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, "
+                                + "and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet."))
+                        .needs(Settings.HIDE_POSTS_WITH_WORDS));
+                feed.addPreference(PostPlaces.WORDS.row(page, context));
                 feed.addPreference(toggle(context, Settings.HIDE_POSTS_FROM_SOURCES,
                         L10n.t("Hides posts by people or Pages on your list below, posted in a group on it, or linking to sites "
                                 + "on it, including shares. Your list stays on this phone unless you export it.")));
                 feed.addPreference(page.sourcesRow(context));
+                feed.addPreference(toggle(context, Settings.SOURCES_IN_GROUPS,
+                        L10n.t("Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your "
+                                + "list, including shares. A group on the list leaves the Groups tab but still shows its "
+                                + "own posts when you open it."))
+                        .needs(Settings.HIDE_POSTS_FROM_SOURCES));
                 feed.addPreference(toggle(context, Settings.HIDE_PHOTO_POSTS,
                         L10n.t("Hides posts with a photo or album, including shares.")));
                 feed.addPreference(toggle(context, Settings.HIDE_VIDEO_POSTS,
@@ -596,9 +653,7 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.HIDE_LINK_POSTS,
                         L10n.t("Hides posts that share a link to a website, with its preview card. On profiles, Pages, groups and "
                                 + "the Reels tab, a post or reel whose words name a website goes too.")));
-                placeRows(feed, context, Settings.HIDE_LINK_POSTS, Settings.LINK_POSTS_ON_FEED,
-                        Settings.LINK_POSTS_ON_REELS, Settings.LINK_POSTS_IN_GROUPS, Settings.LINK_POSTS_ON_TIMELINES,
-                        Settings.LINK_POSTS_IN_SEARCH);
+                feed.addPreference(PostPlaces.LINKS.row(page, context));
                 feed.addPreference(toggle(context, Settings.HIDE_BACKGROUND_POSTS,
                         L10n.t("Hides short posts shown as big text on a colored background.")));
                 feed.addPreference(toggle(context, Settings.HIDE_REPOSTS,
@@ -607,6 +662,10 @@ final class FeedPages {
                 feed.addPreference(toggle(context, Settings.HIDE_PAGE_POSTS,
                         L10n.t("Hides posts written by Pages, the ones you follow too. Posts from friends and groups "
                                 + "stay, and so does a friend's share of a Page's post.")));
+                feed.addPreference(toggle(context, Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS,
+                        L10n.t("In a group's feed and on the Groups tab, hides a post that shares a Page's post when you "
+                                + "don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it "
+                                + "can't tell. Off by default, since it hasn't been tried on a real feed yet.")));
                 feed.addPreference(toggle(context, Settings.ONLY_FRIENDS_POSTS,
                         L10n.f("Shows only posts your friends wrote and hides Pages, groups, ads, suggested posts and "
                                 + "feed reels. A post whose author it can't tell stays. Turn on %1$s too for the newest "
@@ -683,7 +742,7 @@ final class FeedPages {
             ticked[i] = hidden.contains(kinds.get(i));
         }
         AlertDialog list = page.show(new AlertDialog.Builder(context)
-                .setTitle(L10n.t("Hide from the 3-dot menus of posts and reels"))
+                .setTitle(L10n.t("Hide from the 3-dot menus of posts, reels and stories"))
                 .setMultiChoiceItems(names, ticked, (shown, which, isTicked) -> ticked[which] = isTicked)
                 .setPositiveButton(L10n.t("Save"), null)
                 .setNegativeButton(L10n.t("Cancel"), null));
@@ -695,7 +754,7 @@ final class FeedPages {
             }
             PostMenuItems.Hidden saved = PostMenuItems.hide(picked);
             if (saved == PostMenuItems.Hidden.NO_ROOM) {
-                Utils.showToastLong(L10n.t("This list needs more room than it has. Shorten it, then save again."));
+                Utils.showToastLong(L10n.t("This list is too long. Shorten it, then save again."));
                 return;
             }
             if (saved == PostMenuItems.Hidden.NOT_STORED) {
@@ -847,7 +906,7 @@ final class FeedPages {
             }
             FeedTypeNames.Hidden saved = FeedTypeNames.hide(picked);
             if (saved == FeedTypeNames.Hidden.NO_ROOM) {
-                Utils.showToastLong(L10n.t("This list needs more room than it has. Shorten it, then save again."));
+                Utils.showToastLong(L10n.t("This list is too long. Shorten it, then save again."));
                 return;
             }
             if (saved == FeedTypeNames.Hidden.NOT_STORED) {
@@ -857,26 +916,6 @@ final class FeedPages {
             row.setSummary(feedTypesSummary(FeedTypeNames.hidden()));
             list.dismiss();
         });
-    }
-
-    /**
-     * The five places a words or links switch reaches, each with its own switch under it (#458), so
-     * one can stay while the others still go. Greyed out while the switch above is off.
-     */
-    private static void placeRows(PreferenceCategory feed, Context context, BooleanSetting parent, BooleanSetting home,
-                                  BooleanSetting reels, BooleanSetting groups, BooleanSetting timelines,
-                                  BooleanSetting search) {
-        feed.addPreference(toggle(context, home,
-                L10n.t("Posts on Home, the feed Facebook opens on.")).needs(parent));
-        feed.addPreference(toggle(context, reels,
-                L10n.t("Reels on the Reels tab, going by their captions.")).needs(parent));
-        feed.addPreference(toggle(context, groups,
-                L10n.t("Posts in a group's feed, on the Groups tab and in a member's posts in a group. Posts waiting "
-                        + "for an admin stay.")).needs(parent));
-        feed.addPreference(toggle(context, timelines,
-                L10n.t("Posts on people's profiles and on Pages.")).needs(parent));
-        feed.addPreference(toggle(context, search,
-                L10n.t("Posts in search results. Off to begin with, so what you search for still shows.")).needs(parent));
     }
 
     /**
@@ -935,6 +974,49 @@ final class FeedPages {
         return forced != null ? forced.contains(PatchFamily.POST_DATES) : PostDates.timesInBuild();
     }
 
+    private static Preference storyPrioritiesRow(HushfacebookPreferenceFragment page, Context context) {
+        Row row = new Row(context);
+        row.setKey("action_story_priorities");
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Story priorities"));
+        row.setSummary(L10n.t("Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads."));
+        row.setOnPreferenceClickListener(ignored -> {
+            showStoryPriorities(page, context);
+            return true;
+        });
+        return row;
+    }
+
+    private static void showStoryPriorities(HushfacebookPreferenceFragment page, Context context) {
+        List<StoryPriorities.Choice> choices = StoryPriorities.choices();
+        AlertDialog.Builder list = new AlertDialog.Builder(context)
+                .setTitle(L10n.t("Story priorities"))
+                .setNegativeButton(L10n.t("Done"), null);
+        if (choices.isEmpty()) {
+            page.show(list.setMessage(L10n.t("Open Home to load some stories, then come back here.")));
+            return;
+        }
+        String[] labels = new String[choices.size()];
+        for (int i = 0; i < labels.length; i++) {
+            StoryPriorities.Choice choice = choices.get(i);
+            labels[i] = choice.ranked() ? choice.number + "   " + choice.label : choice.label;
+        }
+        page.show(list.setItems(labels, (dialog, index) -> {
+            StoryPriorities.Choice choice = choices.get(index);
+            String[] numbers = new String[11];
+            numbers[0] = L10n.t("No priority");
+            for (int i = 1; i <= 10; i++) numbers[i] = String.valueOf(i);
+            page.show(new AlertDialog.Builder(context)
+                    .setTitle(choice.label)
+                    .setSingleChoiceItems(numbers, choice.ranked() ? choice.number : 5, null)
+                    .setPositiveButton(L10n.t("Save"), (shown, button) -> {
+                        choice.save(((AlertDialog) shown).getListView().getCheckedItemPosition());
+                        showStoryPriorities(page, context);
+                    })
+                    .setNegativeButton(L10n.t("Cancel"), (shown, button) -> showStoryPriorities(page, context)));
+        }));
+    }
+
     /** Whether [build] boxes story names: Show full post text with its story-name hook in (#490). */
     private static boolean storyNamesBoxed(Set<PatchFamily> build) {
         return build.contains(PatchFamily.FULL_POST_TEXT) && VideoPages.storyNamesInBuild();
@@ -946,6 +1028,7 @@ final class FeedPages {
         if (build.contains(PatchFamily.SPONSORED_STORIES) || build.contains(PatchFamily.SUGGESTED_STORIES)
                 || build.contains(PatchFamily.STORY_AUTO_ADVANCE) || build.contains(PatchFamily.STORY_SEEN)
                 || build.contains(PatchFamily.STORY_DOWNLOAD) || build.contains(PatchFamily.STORY_UPLOAD_HD)
+                || build.contains(PatchFamily.PHOTO_UPLOAD_HD)
                 || build.contains(PatchFamily.STORY_MUSIC_LENGTH) || build.contains(PatchFamily.STORIES_TRAY_CIRCLES)
                 || build.contains(PatchFamily.STORY_TAPS) || build.contains(PatchFamily.STORY_VIEWER_CLEANUP)
                 || build.contains(PatchFamily.STORY_RINGS) || build.contains(PatchFamily.PINCH_TO_ZOOM)
@@ -981,6 +1064,13 @@ final class FeedPages {
                 stories.addPreference(toggle(context, Settings.HIDE_SEEN_STORIES,
                         L10n.t("Stories you've already watched leave the Stories tray until there's a new one. Applies when "
                                 + "Facebook next loads the tray.")));
+                stories.addPreference(storyPrioritiesRow(page, context));
+                stories.addPreference(toggle(context, Settings.KEEP_STORY_ORDER,
+                        L10n.t("New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.")));
+                // Facebook goes back to the row's start on its own when a story closes (#764).
+                stories.addPreference(toggle(context, Settings.KEEP_STORIES_PLACE,
+                        L10n.t("The stories row on Home stays where you left it when you close a story. Tapping Home or "
+                                + "pulling down to refresh still takes you back to the start.")));
                 // Kept, but after the ones you haven't watched (#489).
                 stories.addPreference(toggle(context, Settings.SEEN_STORIES_LAST,
                         L10n.t("Stories you've already watched move to the end of the Stories tray, after the ones you "
@@ -998,8 +1088,10 @@ final class FeedPages {
                 if (build.contains(PatchFamily.STORIES_TRAY_CIRCLES)) {
                     stories.addPreference(toggle(context, Settings.GRAY_WATCHED_STORIES,
                             L10n.t("Stories you've already watched show faded and gray in the stories row on Home, so "
-                                    + "the new ones stand out. Works with View stories anonymously too. Applies the next "
-                                    + "time Home loads its stories.")));
+                                    + "the new ones stand out. Works with View stories anonymously too, and then the "
+                                    + "ring on a profile picture or in search also turns gray once you've watched all "
+                                    + "of that person's or Page's stories. The stories row changes the next time Home "
+                                    + "loads its stories.")));
                 }
             }
             if (build.contains(PatchFamily.STORY_AUTO_ADVANCE)) {
@@ -1033,6 +1125,12 @@ final class FeedPages {
                 stories.addPreference(toggle(context, Settings.UPLOAD_STORIES_IN_HD,
                         L10n.t("Videos you post to your Story ask Facebook for its high upload quality instead of "
                                 + "standard. Applies to the next Story you post.")));
+            }
+            if (build.contains(PatchFamily.PHOTO_UPLOAD_HD)) {
+                // Read as each photo's upload is set up, so a change applies to the next one you post.
+                stories.addPreference(toggle(context, Settings.UPLOAD_PHOTOS_IN_HD,
+                        L10n.t("Photos you post to your feed go up through Facebook's own HD upload, up to 6144 "
+                                + "pixels on the long side instead of 2048. Applies to the next photo you post.")));
             }
             if (build.contains(PatchFamily.STORY_MUSIC_LENGTH)) {
                 // Read each time a song is picked, so a change applies from the next one.
@@ -1239,7 +1337,7 @@ final class FeedPages {
             comments.addPreference(toggle(context, Settings.VIEW_ONLY_COMMENTS,
                     L10n.t("Comments are for reading only. Like, Reply and the thumbs-down leave the row under each "
                             + "comment, the comment box goes away, and holding a comment no longer offers reactions or "
-                            + "Reply. Copy and Share stay.")));
+                            + "Reply. Copy stays.")));
             if (build.contains(PatchFamily.REEL_GESTURES)) {
                 // Read at each finger-down, which only Reel gestures' touch hook sees, so a change
                 // shows on the next hold (#657).
@@ -1291,6 +1389,9 @@ final class FeedPages {
                     L10n.t("Comments show their replies right away, so there's no View replies to tap.")));
             comments.addPreference(toggle(context, Settings.LOAD_WHOLE_REPLY_THREADS,
                     L10n.t("An open reply thread keeps loading as you scroll, so there's no View more replies to tap.")));
+            comments.addPreference(toggle(context, Settings.MISSING_REPLIES_ON_WEB,
+                    L10n.t("When you tap View replies and Facebook sends none back, the comment opens on Facebook's website, "
+                            + "right in the app. You're signed out there, so it works for public posts.")));
             comments.addPreference(toggle(context, Settings.SHOW_HIDDEN_COMMENTS,
                     L10n.t("Comments Facebook tucks away behind View hidden comments load by themselves when you scroll to "
                             + "that row, the same as tapping it. Hidden replies too.")));
@@ -1312,6 +1413,8 @@ final class FeedPages {
                     L10n.t("The thumbs-down on a comment becomes Block. One tap opens Facebook's own block screen for that person.")));
             comments.addPreference(toggle(context, Settings.REACTOR_BLOCK_BUTTON,
                     L10n.t("In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.")));
+            comments.addPreference(toggle(context, Settings.POST_MENU_BLOCK,
+                    L10n.t("A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.")));
             comments.addPreference(toggle(context, Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS,
                     L10n.t("A group post's comments end without the Related groups list and its Join buttons.")));
             comments.addPreference(toggle(context, Settings.HIDE_SHOP_LINK_COMMENTS,
@@ -1376,8 +1479,7 @@ final class FeedPages {
         row.setPersistent(false);
         row.setOnPreferenceClickListener(p -> {
             if (!CommentSheetOptions.openReactionSettings(p.getContext())) {
-                Utils.showToastLong(L10n.t("Facebook's settings didn't open. You'll find Reaction preferences in its Settings, "
-                        + "under Preferences."));
+                Utils.showToastLong(L10n.t("Didn't open. See Preferences in Facebook's settings."));
             }
             return true;
         });

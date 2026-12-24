@@ -47,16 +47,32 @@ import org.junit.Test
  * Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class AskBeforeLikeFixtureTest {
+    private companion object {
+        /** The key [armCases] gives the arm a two-armed lambda runs for anything but 0. */
+        const val OTHER_ARM = -1
+    }
+
     private val versions = Fixtures.versions()
 
     /**
      * The comment sheet reaction sender's arguments where they aren't the tray, the logger and the
      * reaction: 589's (`LX/056b;->KKX`) is the listener method every reaction listener shares, View first.
      */
-    private val senderArguments = mapOf("589.0.0.103.55" to listOf("View", "tray", "logger", "reaction"))
+    private val senderArguments = mapOf(
+        "589.0.0.103.55" to listOf("View", "tray", "logger", "reaction"),
+        "591.1.0.61.56" to listOf("View", "tray", "logger", "reaction"),
+    )
+
+    /**
+     * Builds whose plugin footer sender takes the touch and the view before the session, and reads the
+     * feedback off the post it's handed (590's `LX/04YZ;->A01`), with the touch's two floats last.
+     */
+    private val touchSenders = mapOf(
+        "591.1.0.61.56" to listOf("Landroid/view/MotionEvent;", "Landroid/view/View;", "Lcom/facebook/auth/usersession/FbUserSession;"),
+    )
 
     /** Builds whose comment sheet arm sends through the reaction mutate listener, not a comment-returning call. */
-    private val sheetListenerSends = setOf("589.0.0.103.55")
+    private val sheetListenerSends = setOf("589.0.0.103.55", "591.1.0.61.56")
     private val markers = mapOf(
         POST_FOOTER to LITHO_FOOTER_TRACE,
         POST_PLUGIN to PLUGIN_FOOTER_TRACE,
@@ -111,6 +127,16 @@ class AskBeforeLikeFixtureTest {
     private fun armCases(name: String, kind: Int, code: List<Instruction>, arm: Arm, trace: String): Set<Int> {
         val switchAt = code.indexOfFirst { it.opcode == Opcode.IGET && it.reference() == arm.field } + 1
         assertTrue("$name: kind $kind's lambda doesn't read its arm number at the top", switchAt in 1..4)
+        // A lambda merged of two tests its number instead: 0 on one side, anything else on the other.
+        if (code[switchAt].opcode == Opcode.IF_EQZ || code[switchAt].opcode == Opcode.IF_NEZ) {
+            val target = branchTarget(code, switchAt)
+            val zero = code[switchAt].opcode == Opcode.IF_EQZ
+            val sides = mapOf(
+                (if (zero) 0 else OTHER_ARM) to code.subList(target, code.size),
+                (if (zero) OTHER_ARM else 0) to code.subList(switchAt + 1, target),
+            )
+            return sides.filterValues { side -> side.any { it.loads(trace) } }.keys
+        }
         assertEquals("$name: kind $kind's lambda doesn't switch on its arm number", Opcode.PACKED_SWITCH, code[switchAt].opcode)
         val payload = code[branchTarget(code, switchAt)] as SwitchPayload
         val starts = payload.switchElements.associate { it.key to branchTarget(code, switchAt, it.offset) }
@@ -141,7 +167,7 @@ class AskBeforeLikeFixtureTest {
                     (holders + FixtureDex.classes(bundle, clickOwners).values).distinctBy { it.type } +
                         ExtensionDex.classDef(SETTINGS_STATUS),
                 )
-                val handlers = context.likeHandlers()
+                val handlers = likeHandlers()
                 assertEquals("$name: not one handler per kind",
                     listOf(POST_FOOTER, POST_PLUGIN, REEL, COMMENT, POST_TOUCH, POST_CLICK, COMMENT_INLINE), handlers.map { it.kind })
                 val before = handlers.associate { it.kind to it.method.code() }
@@ -167,10 +193,16 @@ class AskBeforeLikeFixtureTest {
                 assertEquals("$name: the reel Like doesn't take the view first", "Landroid/view/View;", reel.parameterTypes[0].toString())
                 val touch = handlers.single { it.kind == POST_TOUCH }.method
                 assertTrue("$name: the plugin footer's sender isn't static", AccessFlags.STATIC.isSet(touch.accessFlags))
-                assertEquals("$name: the plugin footer's sender doesn't take the session first",
-                    "Lcom/facebook/auth/usersession/FbUserSession;", touch.parameterTypes[0].toString())
-                assertTrue("$name: the plugin footer's sender takes no feedback",
-                    touch.parameterTypes.any { it.toString() == "Lcom/facebook/graphql/model/GraphQLFeedback;" })
+                val touchFirst = touchSenders[version]
+                if (touchFirst == null) {
+                    assertEquals("$name: the plugin footer's sender doesn't take the session first",
+                        "Lcom/facebook/auth/usersession/FbUserSession;", touch.parameterTypes[0].toString())
+                    assertTrue("$name: the plugin footer's sender takes no feedback",
+                        touch.parameterTypes.any { it.toString() == "Lcom/facebook/graphql/model/GraphQLFeedback;" })
+                } else {
+                    assertEquals("$name: the plugin footer's sender's touch, view and session", touchFirst,
+                        touch.parameterTypes.take(touchFirst.size).map { it.toString() })
+                }
                 // The plugin footer's lambda has a class of its own on the phone builds, and there it
                 // gets no arm guard; 588's Android 9 build merges it with its siblings (`$t`), and
                 // there the guard picks its arm.
@@ -187,8 +219,8 @@ class AskBeforeLikeFixtureTest {
                 assertTrue("$name: the inline comment lambda got no arm guard", COMMENT_INLINE in likeCases)
                 likeCases.forEach { (kind, cases) -> assertEquals("$name: not one case of kind $kind's lambda likes", 1, cases.size) }
 
-                context.askBeforeLike()
-                context.enableStatus("askBeforeLike")
+                askBeforeLike()
+                enableStatus("askBeforeLike")
 
                 handlers.forEach { handler ->
                     val method = handler.method
@@ -271,7 +303,7 @@ class AskBeforeLikeFixtureTest {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) for (trace in COMMENT_REACTION_TRACES) {
                 val name = "${bundle.name} ${trace.substringBefore('.')}"
                 val context = PatchContexts.of(holding(bundle, trace))
-                val handler = context.commentReactionHandler(trace)
+                val handler = commentReactionHandler(trace)
                 val method = handler.method
                 assertEquals("$name: the reaction lambda isn't invoke(Object)", listOf("Ljava/lang/Object;"),
                     method.parameterTypes.map { it.toString() })
@@ -287,7 +319,7 @@ class AskBeforeLikeFixtureTest {
                 val window = before.subList(traceAt, minOf(before.size, traceAt + sendsWithin.getValue(trace)))
                 if (trace == SHEET_REACTION_TRACE && version in sheetListenerSends) {
                     val senderClasses = holding(bundle, REACTION_MUTATE)
-                    val sender = PatchContexts.of(senderClasses).commentReactionSender().method
+                    val sender = PatchContexts.of(senderClasses).run { commentReactionSender() }.method
                     val listeners = senderClasses.single { it.type == sender.definingClass }.interfaces.toSet()
                     assertTrue("$name: the arm hands the pick to no listener ${sender.definingClass} implements", window.any {
                         val call = (it as? ReferenceInstruction)?.reference as? MethodReference
@@ -302,7 +334,7 @@ class AskBeforeLikeFixtureTest {
                     })
                 }
 
-                context.askBeforeCommentReaction(trace)
+                PatchContexts.within(context) { askBeforeCommentReaction(trace) }
 
                 val old = before.unpadded()
                 val after = context.patched(method).unpadded()
@@ -311,16 +343,24 @@ class AskBeforeLikeFixtureTest {
                 assertEquals("$name: Facebook's own first instruction moved or changed",
                     old.map { it.opcode }, after.drop(grown).map { it.opcode })
                 val hook = after.take(grown)
-                assertEquals("$name: no case guard",
-                    listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET, Opcode.CONST_16, Opcode.IF_NE), hook.take(4).map { it.opcode })
+                assertEquals("$name: no case guard", listOf(Opcode.MOVE_OBJECT_FROM16, Opcode.IGET), hook.take(2).map { it.opcode })
                 assertEquals("$name: the guard doesn't read this", method.localRegisterCount(), (hook[0] as TwoRegisterInstruction).registerB)
                 assertEquals("$name: the guard reads another field", arm.field, hook[1].reference())
-                assertEquals("$name: the guard waits for another case", cases.single(), (hook[2] as NarrowLiteralInstruction).narrowLiteral)
-                assertEquals("$name: the guard doesn't skip to Facebook's code", grown, hook[3].target())
+                // A switched arm is compared with its case, an arm of two is tested for 0.
+                val guard = if (hook[2].opcode == Opcode.CONST_16) {
+                    assertEquals("$name: the guard doesn't compare the case", Opcode.IF_NE, hook[3].opcode)
+                    assertEquals("$name: the guard waits for another case", cases.single(), (hook[2] as NarrowLiteralInstruction).narrowLiteral)
+                    4
+                } else {
+                    assertEquals("$name: the guard skips the wrong arm",
+                        if (cases.single() == 0) Opcode.IF_NEZ else Opcode.IF_EQZ, hook[2].opcode)
+                    3
+                }
+                assertEquals("$name: the guard doesn't skip to Facebook's code", grown, hook[guard - 1].target())
                 val call = hook.indexOfFirst { it.opcode == Opcode.INVOKE_STATIC && it.reference() == HOLD }
-                assertTrue("$name: the hook doesn't call hold", call > 4)
-                assertEquals("$name: the array doesn't hold the lambda and the picked key", 2, (hook[4] as NarrowLiteralInstruction).narrowLiteral)
-                assertEquals("$name: not both go into the array", 2, hook.subList(4, call).count { it.opcode == Opcode.APUT_OBJECT })
+                assertTrue("$name: the hook doesn't call hold", call > guard)
+                assertEquals("$name: the array doesn't hold the lambda and the picked key", 2, (hook[guard] as NarrowLiteralInstruction).narrowLiteral)
+                assertEquals("$name: not both go into the array", 2, hook.subList(guard, call).count { it.opcode == Opcode.APUT_OBJECT })
                 assertEquals("$name: the wrong kind", COMMENT_REACTION, (hook[call - 2] as NarrowLiteralInstruction).narrowLiteral)
                 assertEquals("$name: the wrong descriptor", descriptorOf(method),
                     ((hook[call - 1] as ReferenceInstruction).reference as StringReference).string)
@@ -347,7 +387,7 @@ class AskBeforeLikeFixtureTest {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
                 val context = PatchContexts.of(holding(bundle, REACTION_MUTATE))
-                val handler = context.commentReactionSender()
+                val handler = commentReactionSender()
                 val method = handler.method
                 assertEquals("$name: not a comment reaction", COMMENT_REACTION, handler.kind)
                 assertEquals("$name: the sender doesn't return void", "V", method.returnType)
@@ -365,7 +405,7 @@ class AskBeforeLikeFixtureTest {
                         "Lcom/facebook/graphql/model/GraphQLComment;"
                 })
 
-                context.askBeforeCommentReactionSend()
+                askBeforeCommentReactionSend()
 
                 val old = before.unpadded()
                 val after = context.patched(method).unpadded()

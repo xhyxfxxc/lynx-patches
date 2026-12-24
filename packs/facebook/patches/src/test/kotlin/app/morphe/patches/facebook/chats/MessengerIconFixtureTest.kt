@@ -15,6 +15,7 @@ import app.morphe.patches.facebook.feed.tableStringAt
 import app.morphe.patches.facebook.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.facebook.media.taptoplay.touchDispatches
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
+import app.morphe.patches.facebook.misc.extension.liveAcrossInjection
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.notifications.TRAY_MANAGER
@@ -53,6 +54,12 @@ class MessengerIconFixtureTest {
     private val openCall = "Lapp/morphe/extension/facebook/chats/MessengerIcon;->open(Landroid/content/Context;Z)Z"
     private val touchCall = "Lapp/morphe/extension/facebook/chats/MessengerIcon;->touch(Landroid/view/MotionEvent;)V"
     private val USER_SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
+    private val feedIntentBuilder = "Lcom/facebook/intent/feed/IFeedIntentBuilder;"
+    private val profileTrigger = "fb_profile:message_button"
+    private val openProfileChat = "$HANDOFF->openProfileChat(Landroid/content/Context;Ljava/lang/Object;)Z"
+
+    /** Classes running the plain Messenger launch's body themselves, by build: 590 inlines it into two callers. */
+    private val inlinedLaunchClasses = mapOf("591.1.0.61.56" to 2)
 
     private val Instruction.call: MethodReference?
         get() = (this as? ReferenceInstruction)?.reference as? MethodReference
@@ -167,6 +174,17 @@ class MessengerIconFixtureTest {
                 // A copy of Messenger (#614): the one class holding both of Facebook's Messenger launches.
                 val launcherClass = FixtureDex.classesHolding(bundle, LAUNCH_MESSENGER)
                     .single { owner -> owner.methods.any(::isLinkLaunch) }
+                // 590 has no plain launch: its two callers run its body, the launch's log right before
+                // the start (arm64 `LX/0X45;->A0B` and `LX/0Ygt;->A0B`, read 2026-12-13).
+                val launchLogCall = launchLog(launcherClass.methods.single(::isLinkLaunch))
+                val inlinedClasses = if (launcherClass.methods.any(::isPlainLaunch)) emptyList() else {
+                    assertTrue("$name: the link launch makes no log of its own class", launchLogCall != null)
+                    val owners = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == launcherClass.type } }) { method ->
+                        method.definingClass != launcherClass.type && inlinedLaunches(method, launchLogCall!!).isNotEmpty()
+                    }.map { it.definingClass }.toSet()
+                    FixtureDex.classes(bundle, owners).values.toList()
+                }
+                assertEquals("$name: classes running the plain launch's body", inlinedLaunchClasses[version] ?: 0, inlinedClasses.size)
                 // The Get Messenger screen (#614), read before the patch: where it lays itself out,
                 // the routes Facebook sends there, and the one of them that follows its own start.
                 val diodeClass = FixtureDex.classes(bundle, setOf(DIODE_SCREEN)).getValue(DIODE_SCREEN)
@@ -190,11 +208,30 @@ class MessengerIconFixtureTest {
                 val startArguments = stockDiode[startCall].registers().takeLast(2)
                 assertEquals("$name: Facebook's start passes a context and an intent", 2, startArguments.size)
                 assertTrue("$name: Facebook's start reads its own answer's register", started !in stockDiode[startCall].registers())
+                // The profile Message button (#614): the one method naming its trigger that opens a chat
+                // link through Facebook's intent builder (589 `LX/0ZE8;->A03`, 590 arm64 `LX/0MOr;->A03`).
+                fun opensLink(method: Method) = method.implementation?.instructions?.any {
+                    it.call?.let { call -> call.definingClass == feedIntentBuilder && call.name == "getIntentForUri" } == true
+                } == true
+                val profileClass = FixtureDex.classesHolding(bundle, profileTrigger)
+                    .single { owner -> owner.methods.any(::opensLink) }
+                val stockProfile = profileClass.methods.single(::opensLink)
+                val profileCode = stockProfile.implementation!!.instructions.toList()
+                val linkOpen = profileCode.indexOfFirst { it.call?.name == "getIntentForUri" }
+                val profileContext = profileCode[linkOpen].registers()[2]
+                val linkFormat = (linkOpen downTo 0).first { profileCode[it].call?.name == "formatStrLocaleSafe" }
+                val profileTarget = profileCode[linkFormat].registers()[1]
+                val targetLong = profileCode.indices.single { at ->
+                    profileCode[at].call?.toString() == "Ljava/lang/Number;->longValue()J" && profileCode[at].registers() == listOf(profileTarget)
+                }
+                // From there the button picks a route, the first Facebook's own chats question.
+                val firstRoute = profileCode.indexOfFirst { it.call?.definingClass == chatsHomeClass.type }
+                assertTrue("$name: the button asks the chats question after it has the chat's id", firstRoute > targetLong)
                 val context = PatchContexts.of(
                     (listOf(tapClass, classes.getValue(handlerType), classes.getValue(FRAGMENT_ACTIVITY), router, gateClass,
-                        chatsHomeClass, callCheckClass, launcherClass, diodeClass,
+                        chatsHomeClass, callCheckClass, launcherClass, diodeClass, profileClass,
                         ExtensionDex.classDef(SETTINGS_STATUS), ExtensionDex.classDef(HANDOFF)) +
-                        handoffClasses + reelsEntryHolders + longPressTables)
+                        handoffClasses + reelsEntryHolders + longPressTables + inlinedClasses)
                         .distinctBy { it.type },
                 )
                 openMessengerFromTopBarPatch.execute(context)
@@ -299,22 +336,88 @@ class MessengerIconFixtureTest {
                 val chatsInBuild = context.mutableClassDefBy(HANDOFF).methods.single { it.name == "chatsInBuild" }
                 assertEquals("$name: MessengerHandoff.chatsInBuild still answers false", 1,
                     (chatsInBuild.implementation!!.instructions.first() as NarrowLiteralInstruction).narrowLiteral)
+                // The profile Message button hands the extension its context and the chat's id right
+                // after it has the id, before its chats question or any route of its own, and opens
+                // nothing on its word (#614, still Facebook's chats on 0.28.0). With the question answering
+                // no, 589 and 590 open Facebook's own chat screen from there, never a Messenger launch.
+                val profile = context.mutableClassDefBy(profileClass.type).methods.single {
+                    it.name == stockProfile.name && it.parameterTypes == stockProfile.parameterTypes
+                }
+                val profilePatched = profile.implementation!!.instructions.toList()
+                val asks = profilePatched.indices.filter { profilePatched[it].call?.toString() == openProfileChat }
+                assertEquals("$name: the profile Message button never asks the extension before Facebook's own routes, " +
+                    "so with Open chats in Messenger on it still opens Facebook's chat screen", listOf(targetLong + 2), asks)
+                val ask = asks.single()
+                assertEquals("$name: what the button hands the extension", listOf(profileContext, profileTarget),
+                    profilePatched[ask].registers())
+                assertEquals("$name: the button's early return", listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID),
+                    profilePatched.subList(ask + 1, ask + 4).map { it.opcode })
+                val answer = (profilePatched[ask + 1] as OneRegisterInstruction).registerA
+                assertEquals("$name: the early return reads the extension's answer", answer,
+                    (profilePatched[ask + 2] as OneRegisterInstruction).registerA)
+                assertSame("$name: a no runs the button's own code from where the hook went in", profilePatched[ask + 4],
+                    (profilePatched[ask + 2] as BuilderOffsetInstruction).target.location.instruction)
+                assertEquals(profileCode[targetLong + 2].opcode, profilePatched[ask + 4].opcode)
+                assertTrue("$name: the hook's answer register holds something the button reads later",
+                    answer !in stockProfile.liveAcrossInjection(targetLong + 2))
+                assertEquals("$name: the rest of the button is Facebook's", profileCode.count { it.opcode != Opcode.NOP } + 4,
+                    profilePatched.count { it.opcode != Opcode.NOP })
                 // Both Messenger launches hand the extension their context, their intent and the
                 // chat's link (null where there's none) before anything else, and return without
                 // starting anything on its word, so a chat can open in a copy of Messenger (#614).
                 val launches = context.mutableClassDefBy(launcherClass.type).methods
                 val linkLaunch = launches.single(::isLinkLaunch)
-                val plainLaunch = launches.single(::isPlainLaunch)
-                for ((launch, passed) in listOf(
+                val plainLaunch = launches.singleOrNull(::isPlainLaunch)
+                assertEquals("$name: a plain launch of its own", inlinedClasses.isEmpty(), plainLaunch != null)
+                for ((launch, passed) in listOfNotNull(
                     linkLaunch to listOf(0, 1, 4).map { linkLaunch.localRegisterCount() + it },
-                    plainLaunch to listOf(1, 2).map { plainLaunch.localRegisterCount() + it } + 0,
+                    plainLaunch?.let { plain -> plain to listOf(1, 2).map { plain.localRegisterCount() + it } + 0 },
                 )) {
                     val code = launch.implementation!!.instructions.toList()
                     val ask = firstCall(launch, OPEN_IN_COPY)
-                    assertTrue("$name: ${launch.name} doesn't ask before starting Messenger", ask in 0..1)
-                    assertEquals("$name: what ${launch.name} hands the extension", passed, code[ask].registers())
+                    // A parameter past v15 is moved down into v1, v2 and on first, in order: 590's link
+                    // launch (arm64 `LX/0QgP;->A02`, read 2026-12-13) keeps its parameters from v15 up.
+                    val high = passed.filter { it > 15 }
+                    assertTrue("$name: ${launch.name} doesn't ask before starting Messenger", ask in high.size..high.size + 1)
+                    for ((moved, register) in high.withIndex()) {
+                        assertEquals("$name: ${launch.name} moves v$register down", Opcode.MOVE_OBJECT_FROM16, code[moved].opcode)
+                        assertEquals("$name: ${launch.name} moves v$register down", listOf(moved + 1, register),
+                            (code[moved] as TwoRegisterInstruction).let { listOf(it.registerA, it.registerB) })
+                    }
+                    assertEquals("$name: what ${launch.name} hands the extension",
+                        passed.map { if (it > 15) high.indexOf(it) + 1 else it }, code[ask].registers())
                     assertEquals("$name: ${launch.name}'s early return", listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ,
                         Opcode.RETURN_VOID), code.subList(ask + 1, ask + 4).map { it.opcode })
+                }
+                // Each place running the plain launch's body asks right before the launch's log with the
+                // start's context and intent and no link, and a yes lands past the start.
+                for (owner in inlinedClasses) {
+                    for (stock in owner.methods) {
+                        val sites = inlinedLaunches(stock, launchLogCall!!)
+                        if (sites.isEmpty()) continue
+                        val patched = context.mutableClassDefBy(owner.type).methods.single {
+                            it.name == stock.name && it.parameterTypes.map(CharSequence::toString) == stock.parameterTypes.map(CharSequence::toString)
+                        }
+                        val code = patched.implementation!!.instructions.toList()
+                        assertEquals("$name: ${stock.name} gains four instructions a place",
+                            stock.implementation!!.instructions.count { it.opcode != Opcode.NOP } + 4 * sites.size,
+                            code.count { it.opcode != Opcode.NOP })
+                        for ((placed, site) in sites.sortedBy { it.log }.withIndex()) {
+                            val at = site.log + 4 * placed
+                            val scratch = (code[at] as OneRegisterInstruction).registerA
+                            assertEquals("$name: ${stock.name}'s ask", listOf(Opcode.CONST_4, Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_NEZ),
+                                code.subList(at, at + 4).map { it.opcode })
+                            assertEquals("$name: ${stock.name} asks the extension", OPEN_IN_COPY, code[at + 1].call?.toString())
+                            assertEquals("$name: what ${stock.name} hands the extension", listOf(site.context, site.intent, scratch),
+                                code[at + 1].registers())
+                            assertTrue("$name: ${stock.name} borrows the context or the intent", scratch != site.context && scratch != site.intent)
+                            assertEquals("$name: ${stock.name}'s log follows", launchLogCall.toString(), code[at + 4].call?.toString())
+                            assertEquals("$name: a yes lands past ${stock.name}'s start", at + 6,
+                                (code[at + 3] as BuilderOffsetInstruction).target.location.index)
+                            assertTrue("$name: a jump in ${stock.name} skips the ask", patched.implementation!!.instructions
+                                .filterIsInstance<BuilderOffsetInstruction>().none { it.target.location.index == at + 4 })
+                        }
+                    }
                 }
                 val copyRouteInBuild = context.mutableClassDefBy(HANDOFF).methods.single { it.name == "copyRouteInBuild" }
                 assertEquals("$name: MessengerHandoff.copyRouteInBuild still answers false", 1,
@@ -407,7 +510,8 @@ class MessengerIconFixtureTest {
                 // long-click listener 1: parameter 8 up to 585, and 9 on 586, whose long-click
                 // listener hands the old place a field and its 1 through a move (`LX/0hm3;->onLongClick`
                 // moves v1 into v14 on arm64). 586's long-click listener can also wrap the
-                // tap in a merged lambda (`LX/0Lfr;->invoke` on arm64) that hands it 0 there.
+                // tap in a merged lambda (`LX/0Lfr;->invoke` on arm64) that hands it 0 there. 590's
+                // long-click listener loads its 1 into v19 with const/16 (`LX/0YVb;->onLongClick` on arm64).
                 val onClick = "onClick(Landroid/view/View;)V"
                 val onLongClick = "onLongClick(Landroid/view/View;)Z"
                 fun flagsAt(parameter: Int): Map<String, Int?> = callers(bundle, tap).associate { caller ->
@@ -415,7 +519,7 @@ class MessengerIconFixtureTest {
                     val at = code.indexOfFirst { it.call?.let(::key) == key(tap) }
                     val write = handedFrom(code, at, argument(code[at], parameter))
                     caller.name + caller.parameterTypes.joinToString("", "(", ")") + caller.returnType to
-                        (write as? NarrowLiteralInstruction)?.takeIf { write.opcode == Opcode.CONST_4 }?.narrowLiteral
+                        (write as? NarrowLiteralInstruction)?.takeIf { write.opcode == Opcode.CONST_4 || write.opcode == Opcode.CONST_16 }?.narrowLiteral
                 }
                 val longPresses = (7..9).filter { parameter ->
                     flagsAt(parameter).let { it[onClick] == 0 && it[onLongClick] == 1 }

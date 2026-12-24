@@ -11,6 +11,7 @@ import app.morphe.patcher.patch.BytecodePatchContext
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import java.io.File
+import java.util.WeakHashMap
 
 /**
  * A patcher context over a handful of classes and no APK, so a test can run a patch's execute block
@@ -18,14 +19,14 @@ import java.io.File
  *
  * The patcher fills its class pool from an APK's dex files, and what takes a pool directly is
  * internal to it: the context's constructor, the pool's class and its setter. They are reached by
- * their JVM names, pinned to morphe-patcher 2.9.0. A bump that renames one fails here, naming it,
+ * their JVM names, pinned to morphe-patcher 2.9.1. A bump that renames one fails here, naming it,
  * rather than leaving a test that never ran the patch. Nothing is written to disk: the context only
  * names its work folders until something compiles the dex, which no test here asks for. Patcher
  * 2.3.0 began handing the pool a nullable PatcherProgress beside the classes; tests report none.
  * Patcher 2.4.0 hands the package metadata the bundle's OBB files after the signature block; a
  * context with no APK has none. Patcher 2.7.0 adds the manifest's useEmbeddedDex flag and its
  * minSdk after them; with no manifest the flag is off and the minSdk unknown, so the patcher's
- * target check has nothing to compare. Patchers 2.8.0 through 2.9.0 keep all of these.
+ * target check has nothing to compare. Patchers 2.8.0 through 2.9.1 keep all of these.
  */
 internal object PatchContexts {
     fun of(classes: Collection<ClassDef>, validate: Boolean = false): BytecodePatchContext {
@@ -66,7 +67,21 @@ internal object PatchContexts {
         set("bytecodeContext", context)
         set("packageMetadata", metadata)
         set("fileWorkspace", work)
+        // Only what a new PatcherContext needs: a value that held the context would keep every key alive.
+        synchronized(made) { made[context] = metadata to work }
         val companion = PatcherContext::class.java.getField("Companion").get(null)
         companion.javaClass.getMethod("setCurrent\$morphe_patcher", PatcherContext::class.java).invoke(companion, patcherContext)
+    }
+
+    private val made = WeakHashMap<BytecodePatchContext, Pair<Any, File>>()
+
+    /**
+     * Runs [block] with [context], made by [of], as the current one again: for a test that holds two
+     * contexts and calls a helper with no receiver on the older one, whose lookups go to the current.
+     */
+    fun <T> within(context: BytecodePatchContext, block: BytecodePatchContext.() -> T): T {
+        val (metadata, work) = synchronized(made) { made.getValue(context) }
+        makeCurrent(context, metadata, work)
+        return context.block()
     }
 }

@@ -6,9 +6,9 @@
 package app.morphe.patches.facebook.feed.postprompts
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -17,6 +17,7 @@ import app.morphe.patches.facebook.feed.BASE_MODEL_WITH_TREE
 import app.morphe.patches.facebook.feed.GRAPHQL_STORY
 import app.morphe.patches.facebook.feed.aidetected.isModelListAccessor
 import app.morphe.patches.facebook.feed.fillStoryModelStub
+import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.modelAccessors
 import app.morphe.patches.facebook.feed.words.GRAPHQL_FEEDBACK
 import app.morphe.patches.facebook.feed.words.REACTORS_FIELD
@@ -94,7 +95,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
  * Facebook's comment pin does: a glyph drawer (LX/0DbN;->A00, a Context, the glyph, a size, the
  * variant and a color) at 20 dp. The color is the glyph's own int (LX/0CPz;), the color of its token
  * (LX/03lR;) or, with none, the token the renderer falls back to (LX/01yx;->A39), each token read
- * through Facebook's color of a token for a Context (LX/0206;->A01, the one marked deprecated). The
+ * through Facebook's color of a token for a Context (LX/0206;->A01, the one marked deprecated). 590
+ * drops that one and makes the theme resolver it called static itself (arm64 `LX/0278;->A02`, read
+ * 2026-12-13, unmarked but keeping its [THEME_COLOR_LOOKUP] log name), so that one is read there. The
  * extension's glyph stub calls that helper.
  */
 
@@ -136,7 +139,43 @@ internal const val GLYPH_HELPER = "hushLikeGlyph"
 /** The size the helper draws a glyph at, the button's own: Facebook's glyph sizes keep their names. */
 internal const val GLYPH_SIZE = "SIZE_20"
 internal const val DEPRECATED = "Lkotlin/Deprecated;"
+/** The name Facebook's theme resolver logs a color lookup under, kept in the resolver itself. */
+internal const val THEME_COLOR_LOOKUP = "fds_theme_resolver_get_color"
 private const val LIKE_FACE = "Show reactions on the Like button shows the Like face until a row's faces turn up"
+/** The extension's stub Facebook's Like face comes through, for a button with no count (#541). */
+internal const val FACES_LIKE = "$LIKE_BUTTON_FACES->likeFace()$DRAWABLE"
+/** Like's reaction id, which the reaction type's static Like is built with in every build. */
+internal const val LIKE_REACTION_ID = "1635855486666999"
+private const val BLUE_LIKE = "Blue Like on posts with no count draws its own blue Like when nobody reacted"
+
+/**
+ * The reaction type's static Like: the one static field of [reaction] its initializer sets after
+ * loading [LIKE_REACTION_ID] (590 `LX/02pU;->A0F`, 589 `LX/02w3;->A0F`). The others are no reaction
+ * and an unknown one. Null with why in [why].
+ */
+internal fun likeReaction(reaction: ClassDef, why: (String) -> Unit): FieldReference? {
+    val init = reaction.methods.firstOrNull { it.name == "<clinit>" }?.implementation
+        ?: return null.also { why("${reaction.type} has no static initializer") }
+    var sawLike = false
+    val likes = mutableListOf<FieldReference>()
+    for (instruction in init.instructions) {
+        val ref = (instruction as? ReferenceInstruction)?.reference
+        if (ref is StringReference && ref.string == LIKE_REACTION_ID) sawLike = true
+        if (instruction.opcode == Opcode.SPUT_OBJECT && ref is FieldReference && ref.definingClass == reaction.type &&
+            ref.type == reaction.type
+        ) {
+            if (sawLike) likes += ref
+            sawLike = false
+        }
+    }
+    val like = likes.singleOrNull()
+        ?: return null.also { why("expected one static ${reaction.type} set after \"$LIKE_REACTION_ID\", found ${likes.size}") }
+    val field = reaction.fields.firstOrNull { it.name == like.name && it.type == like.type }
+    if (!isPublic(reaction.accessFlags) || field == null || !isPublic(field.accessFlags)) {
+        return null.also { why("${like.smali()} isn't public") }
+    }
+    return like
+}
 
 /** What the Like button's plugin builds its look from, read off its own code. */
 internal class LikeLook(
@@ -238,7 +277,7 @@ internal fun facesHelper(found: LikeLook) = ImmutableMethod(
     null,
     MutableMethodImplementation(5),
 ).toMutable().apply {
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             if-eqz p0, :keep
@@ -299,7 +338,7 @@ internal fun facesLook(found: LikeLook): MutableMethod {
         null,
         MutableMethodImplementation(3 + others + 2),
     ).toMutable().apply {
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 if-eqz p0, :keep
@@ -342,7 +381,7 @@ private fun parameterRegister(method: Method, index: Int): Int {
  * Every return of [builder] goes through the look helper with the builder's own reaction, unless
  * the builder writes the reaction's register (then it's left alone and the reason logged).
  */
-private fun BytecodePatchContext.facesAtReturns(found: LikeLook, builder: Method, warn: (String) -> Unit) {
+private fun facesAtReturns(found: LikeLook, builder: Method, warn: (String) -> Unit) {
     val reaction = parameterRegister(builder, 3)
     val code = builder.implementation!!.instructions.toList()
     if (code.any { writesRegister(it, reaction) }) return warn("${builder.smali()} writes its reaction register")
@@ -421,7 +460,7 @@ private fun writtenBefore(flow: ControlFlow, at: Int, register: Int): Boolean {
  * Each look [site] builds goes through the look helper right after its constructor. Code that jumps
  * past the constructor keeps its label on the instruction after it, so it never runs the call.
  */
-private fun BytecodePatchContext.facesAfterLooks(found: LikeLook, site: Method, built: List<LookBuilt>) {
+private fun facesAfterLooks(found: LikeLook, site: Method, built: List<LookBuilt>) {
     val method = mutableClassDefBy(site.definingClass).findMutableMethodOf(site)
     for (look in built.sortedByDescending { it.at }) {
         val load = if (look.held == look.reaction) "" else "move-object/from16 v${look.held}, v${look.reaction}"
@@ -444,7 +483,7 @@ internal fun rendererInits(found: LikeLook, renderer: ClassDef): List<Pair<Metho
     }
 
 /** Each of the button renderer's constructors swaps its look for the finished-look helper's first thing. */
-private fun BytecodePatchContext.facesAtRenderers(found: LikeLook, inits: List<Pair<Method, Int>>) {
+private fun facesAtRenderers(found: LikeLook, inits: List<Pair<Method, Int>>) {
     for ((init, look) in inits) {
         mutableClassDefBy(init.definingClass).findMutableMethodOf(init).addInstructions(
             0,
@@ -506,9 +545,9 @@ internal fun facesBox(renderer: Method, methodOf: (MethodReference) -> Method?, 
 }
 
 /** Sets a faces icon's box width again, right after the renderer's square size. */
-private fun BytecodePatchContext.widenFaces(box: FacesBox) {
+private fun widenFaces(box: FacesBox) {
     val method = mutableClassDefBy(box.renderer.definingClass).findMutableMethodOf(box.renderer)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         box.at,
         """
             invoke-static { v${box.drawable} }, $FACES_IS
@@ -583,11 +622,11 @@ internal fun faceAccessors(classOf: (String) -> ClassDef?, why: (String) -> Unit
  * The builder hands the extension its post first thing, read into v0 (a register of its own, not
  * yet in use) from the holder parameter's field, and clears it again at every return.
  */
-private fun BytecodePatchContext.storyFirst(source: StorySource) {
+private fun storyFirst(source: StorySource) {
     val method = mutableClassDefBy(source.builder.definingClass).findMutableMethodOf(source.builder)
     val returns = method.implementation!!.instructions.withIndex().filter { it.value.opcode in RETURNS }.map { it.index }
     for (index in returns.sortedDescending()) method.addInstructionsAtControlFlowLabel(index, "invoke-static { }, $FACES_CLEAR")
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             move-object/from16 v0, v${source.holder}
@@ -603,7 +642,7 @@ private fun BytecodePatchContext.storyFirst(source: StorySource) {
  * Sizes the faces' box to the post's faces: the stubs filled and each [StorySource] patched, or
  * nothing with why logged, which keeps the box wide enough for two.
  */
-private fun BytecodePatchContext.facesCounted(found: LikeLook) {
+private fun facesCounted(found: LikeLook) {
     val warn = { why: String -> patchLog.warning("$PATCH: $why. $WIDE_BOX") }
     val sources = mutableListOf<StorySource>()
     classDefForEachReferencing(types = listOf(LIKE_BUTTON_PLUGIN)) { classDef ->
@@ -681,11 +720,14 @@ internal fun defaultToken(rendererClass: ClassDef, renderer: Method, token: Stri
         ?: null.also { why("expected one method calling ${renderer.smali()} that loads a $token, found ${loading.size} of ${callers.size}") }
 }
 
-/** Whether [method] is Facebook's color of a [token] for a Context: public, static, (Context, token) -> int, and marked deprecated. */
+/**
+ * Whether [method] is Facebook's color of a [token] for a Context: public, static, (Context, token)
+ * -> int, and marked deprecated, or (590) the theme resolver itself, the one naming [THEME_COLOR_LOOKUP].
+ */
 internal fun isTokenColor(method: Method, token: String) =
     isStatic(method) && isPublic(method.accessFlags) && method.returnType == "I" &&
         method.parameterTypes.map(CharSequence::toString) == listOf(CONTEXT, token) &&
-        method.annotations.any { it.type == DEPRECATED }
+        (method.annotations.any { it.type == DEPRECATED } || holdsString(method, THEME_COLOR_LOOKUP))
 
 /**
  * Whether [method] draws a glyph as a Drawable: public, on an object, taking a Context, one of the
@@ -734,7 +776,7 @@ internal fun glyphHelper(parts: GlyphParts, default: FieldReference, resolver: M
     val size = params[2]
     // v0 to v5 end up as the drawer's call: the drawer, the Context, the glyph, the size, the variant
     // and the color.
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             instance-of v0, p1, ${parts.glyph.type}
@@ -783,7 +825,7 @@ internal fun glyphHelper(parts: GlyphParts, default: FieldReference, resolver: M
  * The thumb the extension shows until a row has faces: the glyph helper on the plugin and the
  * extension's glyph stub calling it, or nothing with why logged, which keeps the Like face there.
  */
-private fun BytecodePatchContext.glyphDrawn(found: LikeLook, renderer: Method) {
+private fun glyphDrawn(found: LikeLook, renderer: Method) {
     val warn = { why: String -> patchLog.warning("$PATCH: $why. $LIKE_FACE") }
     val parts = glyphParts(found, renderer, ::classDefByOrNull, warn) ?: return
     val token = parts.tokenColor.type
@@ -796,7 +838,7 @@ private fun BytecodePatchContext.glyphDrawn(found: LikeLook, renderer: Method) {
         if (isPublic(classDef.accessFlags)) classDef.methods.filterTo(resolvers) { isTokenColor(it, token) }
     }
     val resolver = resolvers.distinctBy { it.smali() }.singleOrNull()
-        ?: return warn("expected one deprecated color of a $token for a Context, found ${resolvers.size}")
+        ?: return warn("expected one deprecated color or theme resolver of a $token for a Context, found ${resolvers.size}")
     val drawers = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(parts.others.first().type)) { classDef ->
         if (hasPlainInit(classDef)) classDef.methods.filterTo(drawers) { isGlyphDrawer(it, parts) }
@@ -819,12 +861,34 @@ private fun BytecodePatchContext.glyphDrawn(found: LikeLook, renderer: Method) {
 }
 
 /**
+ * The Like face the extension draws on a button with no count for a post nobody reacted to (#541):
+ * its stub asks the reaction type's static Like for its face, with the getter the look builders use.
+ * Without it the extension draws its own blue Like, and why is logged.
+ */
+private fun likeFaceDrawn(found: LikeLook) {
+    val warn = { why: String -> patchLog.warning("$PATCH: $why. $BLUE_LIKE") }
+    val reaction = classDefByOrNull(found.reaction) ?: return warn("${found.reaction} isn't in this build")
+    val like = likeReaction(reaction, warn) ?: return
+    val stub = mutableClassDefBy(LIKE_BUTTON_FACES).methods.singleOrNull { it.smali() == FACES_LIKE }
+        ?: return warn("the extension has no $FACES_LIKE")
+    stub.addInstructions(
+        0,
+        """
+            sget-object v0, ${like.smali()}
+            invoke-virtual { v0 }, ${found.face}
+            move-result-object v0
+            return-object v0
+        """,
+    )
+}
+
+/**
  * Show reactions on the Like button: the helpers and their calls in the plugin and the litho
  * footer, the swap in the button renderer's constructors, and the wider box in its drawing. A
  * build where any step finds something else gets none of it, and the reason is logged; the rest of
  * the patch is unaffected.
  */
-internal fun BytecodePatchContext.reactionsOnLikeButton() {
+internal fun reactionsOnLikeButton() {
     val warn = { why: String -> patchLog.warning("$PATCH: $why. $WHAT") }
     val plugin = classDefByOrNull(LIKE_BUTTON_PLUGIN) ?: return warn("$LIKE_BUTTON_PLUGIN isn't in this build")
     val found = likeLook(plugin, ::classDefByOrNull, warn) ?: return
@@ -861,4 +925,5 @@ internal fun BytecodePatchContext.reactionsOnLikeButton() {
     widenFaces(box)
     facesCounted(found)
     glyphDrawn(found, renderer)
+    likeFaceDrawn(found)
 }

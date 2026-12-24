@@ -40,6 +40,9 @@ package app.morphe.patches.facebook.updates.playstore
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
@@ -48,10 +51,10 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.executeResources
-import app.morphe.util.finalizeBytecode
 import app.morphe.util.finalizeResources
+import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.readOnly
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -60,12 +63,16 @@ import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
 internal const val EXTENSION_CLASS = "$EXTENSION_PACKAGE/updates/DisablePlayStoreUpdatesPatch;"
 internal const val VERSION_CODE_FIELD = "Landroid/content/pm/PackageInfo;->versionCode:I"
 internal const val LONG_VERSION_CODE = "Landroid/content/pm/PackageInfo;->getLongVersionCode()J"
+private const val VERSION_CODE_NAME = "versionCode"
+private const val LONG_VERSION_CODE_NAME = "getLongVersionCode"
 internal const val GET_VERSION_CODE = "$EXTENSION_CLASS->getVersionCode(Landroid/content/pm/PackageInfo;)I"
 internal const val GET_VERSION_CODE_LONG = "$EXTENSION_CLASS->getVersionCodeLong(Landroid/content/pm/PackageInfo;)J"
 
@@ -100,16 +107,22 @@ private val disablePlayStoreUpdatesResourcePatch = patch {
 
 /** Whether [instruction] reads PackageInfo's int version code. */
 private fun readsVersionCode(instruction: Instruction) =
-    instruction.opcode == Opcode.IGET && (instruction as ReferenceInstruction).reference.toString() == VERSION_CODE_FIELD
+    instruction.opcode == Opcode.IGET && (instruction as ReferenceInstruction).reference.let {
+        it is FieldReference && it.name == VERSION_CODE_NAME && it.toString() == VERSION_CODE_FIELD
+    }
 
 /** Whether [instruction] asks PackageInfo for its long version code. */
 private fun asksLongVersionCode(instruction: Instruction) =
-    instruction.opcode == Opcode.INVOKE_VIRTUAL && (instruction as ReferenceInstruction).reference.toString() == LONG_VERSION_CODE
+    instruction.opcode == Opcode.INVOKE_VIRTUAL && (instruction as ReferenceInstruction).reference.let {
+        it is MethodReference && it.name == LONG_VERSION_CODE_NAME && it.toString() == LONG_VERSION_CODE
+    }
+
+/** Whether [method] reads a version code the patch swaps, read without building the patcher's editable copy. */
+private fun methodReadsVersionCode(method: Method): Boolean =
+    method.readOnly().implementation?.instructions?.any { readsVersionCode(it) || asksLongVersionCode(it) } == true
 
 /** Whether any method of [classDef] reads a version code the patch swaps. */
-internal fun readsVersionCode(classDef: ClassDef): Boolean = classDef.methods.any { method ->
-    method.implementation?.instructions?.any { readsVersionCode(it) || asksLongVersionCode(it) } == true
-}
+internal fun readsVersionCode(classDef: ClassDef): Boolean = classDef.methods.any(::methodReadsVersionCode)
 
 /**
  * Sends every version code read in this method through the extension, which answers the real one
@@ -154,21 +167,25 @@ val disablePlayStoreUpdatesPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch, disablePlayStoreUpdatesResourcePatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("playStoreUpdates")
         val stub = classDefByOrNull(EXTENSION_CLASS)?.methods?.singleOrNull(::isOriginalVersionCodeStub)
         if (stub == null) throw PatchException("Disable Play Store updates: $EXTENSION_CLASS has no originalVersionCode()I")
         enableStatus("playStoreUpdates")
     }
 
-    finalizeBytecode {
+    finalize {
         mutableClassDefBy(EXTENSION_CLASS).methods.single(::isOriginalVersionCodeStub).returnEarly(originalVersionCode)
 
-        // Every class but the extension's own, Hushfacebook's other extension classes included.
+        // Every class but the extension's own, Hushfacebook's other extension classes included. Only the
+        // classes naming one of the two reads are looked at (the reference index), and only the methods
+        // making one are edited: reading every class of the app took about 1.8 s of the patch step.
         val readers = mutableListOf<ClassDef>()
-        classDefForEach { if (it.type != EXTENSION_CLASS && readsVersionCode(it)) readers += it }
+        classDefForEachReferencing(names = listOf(VERSION_CODE_NAME, LONG_VERSION_CODE_NAME)) {
+            if (it.type != EXTENSION_CLASS && readsVersionCode(it)) readers += it
+        }
         for (reader in readers) {
-            mutableClassDefBy(reader.type).methods.forEach { it.readRealVersionCode() }
+            mutableClassDefBy(reader.type).methods.filter(::methodReadsVersionCode).forEach { it.readRealVersionCode() }
         }
     }
 }

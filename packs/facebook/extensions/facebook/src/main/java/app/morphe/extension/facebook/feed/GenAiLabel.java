@@ -8,7 +8,11 @@
  */
 package app.morphe.extension.facebook.feed;
 
+import androidx.annotation.Nullable;
+
+import app.morphe.extension.facebook.download.PostDetails;
 import app.morphe.extension.facebook.settings.FamilyNames;
+import app.morphe.extension.facebook.settings.Settings;
 
 /**
  * Whether a feed unit carries the flag Facebook sets on a post its own detection found to be made
@@ -50,6 +54,69 @@ public final class GenAiLabel {
     static final int SELF_DISCLOSURE_INFO_TYPE_TAG = SELF_LABEL.modelTypeTag;
 
     static final StoryFlag.Accessor SELF_LABEL_PATCHED = GenAiLabel::selfDisclosureInfo;
+
+    /**
+     * In 589 and 590 the feed menu reads a separate disclosure from the story, beside its actors.
+     * The first flag gates the ai_creator_row menu item. The second is the is_page value passed
+     * to the ai_creator_disclosure sheet. The first two field names aren't in the client.
+     */
+    private static final int CREATOR_DISCLOSURE = 0x641add47;
+    private static final int SHOW_DISCLOSURE = 0x631b6320;
+    private static final int IS_PAGE = "is_page".hashCode();
+
+    static String pageReason(Object unit) {
+        Class<?> story = StoryFlag.members().story;
+        if (story == null || !story.isInstance(unit)) return null;
+        Object disclosure = PostDetails.tree(unit, CREATOR_DISCLOSURE);
+        return Boolean.TRUE.equals(PostDetails.flag(disclosure, SHOW_DISCLOSURE))
+                && Boolean.TRUE.equals(PostDetails.flag(disclosure, IS_PAGE)) ? AI_PAGE : null;
+    }
+
+    /** What a creator's own label and a Page Facebook labels are counted under outside the feed (#769). */
+    static final String CREATOR_LABEL = "creator label";
+    static final String AI_PAGE = "AI-generated Page";
+
+    /** Whether one of the two AI switches for posts is on: the detected one, or the one that adds labels. */
+    static boolean switchedOn() {
+        return Settings.HIDE_AI_DETECTED_POSTS.get() || Settings.HIDE_AI_LABELLED_POSTS.get();
+    }
+
+    /**
+     * What the two switches make of [post] outside the News feed (#769), read the way the feed's own
+     * rule reads it: Facebook's detected flag, then the creator's and the Page's label while the
+     * second switch is on, then the same on the post a share wraps.
+     */
+    static String postKind(@Nullable Object post) {
+        return postKind(post, PostText.ATTACHED, PATCHED,
+                Settings.HIDE_AI_LABELLED_POSTS.get() ? SELF_LABEL_PATCHED : null);
+    }
+
+    /** {@link #postKind(Object)} with the accessors passed in; [label] is null to leave labels alone. */
+    static String postKind(@Nullable Object post, StoryFlag.Accessor attached, StoryFlag.Accessor detected,
+            @Nullable StoryFlag.Accessor label) {
+        String own = ownKind(post, detected, label);
+        if (hidesKind(own)) return own;
+        Object wrapped = PostText.wrappedStory(post, attached);
+        if (wrapped == null) return own;
+        String shared = ownKind(wrapped, detected, label);
+        return hidesKind(shared) ? FeedFilter.SHARED + shared : own;
+    }
+
+    private static String ownKind(@Nullable Object story, StoryFlag.Accessor detected, @Nullable StoryFlag.Accessor label) {
+        StoryFlag.Outcome outcome = FLAG.read(story, detected);
+        if (!outcome.hides && label != null) {
+            if (SELF_LABEL.read(story, label).hides) return CREATOR_LABEL;
+            if (pageReason(story) != null) return AI_PAGE;
+        }
+        return FLAG.reason(outcome);
+    }
+
+    /** Whether a post of [kind], as {@link #postKind} names it, goes. */
+    static boolean hidesKind(@Nullable String kind) {
+        if (kind == null) return false;
+        String own = kind.startsWith(FeedFilter.SHARED) ? kind.substring(FeedFilter.SHARED.length()) : kind;
+        return own.equals(FLAG.reason(StoryFlag.Outcome.FLAGGED)) || own.equals(CREATOR_LABEL) || own.equals(AI_PAGE);
+    }
 
     private GenAiLabel() {
     }

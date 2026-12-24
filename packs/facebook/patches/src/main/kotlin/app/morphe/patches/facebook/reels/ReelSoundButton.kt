@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
@@ -20,6 +21,7 @@ import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
+import app.morphe.util.readsAfter
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -91,6 +93,12 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  *   the builder answers null itself (const/4 0, return-object) and render passes a null to the same
  *   add on other ways. The hook goes in the same place, between the move-result-object and the add,
  *   and is taken only when the builder can answer null itself.
+ * - 591 (read 2026-12-21, arm64) draws the corner in the video settings component the footer news up
+ *   (LX/0A6e;->render, from LX/0A5W;->A17). It keeps the builder's answer (LX/0E18;->A02), works out
+ *   the buttons beside it and null-checks the answer only when it sizes the column and adds it, so
+ *   nothing takes it straight after the move. Every way on from there reaches a null check before
+ *   anything else reads the answer, and the builder answers null itself, so the hook goes in the same
+ *   place.
  */
 
 internal const val REEL_SOUND_BUTTON = "$EXTENSION_PACKAGE/reels/ReelDeclutter;->showsSoundButton(Z)Z"
@@ -133,7 +141,7 @@ internal fun soundButtonGates(method: Method, key: String = SOUND_BUTTON_KEY): L
  * Hands the reel speaker button's check to the extension before Facebook branches on it. Refuses
  * unless exactly one gate jumps past [SOUND_BUTTON_KEY] outside the extension.
  */
-internal fun BytecodePatchContext.hideReelSoundButton(): SpeakerSite? {
+internal fun hideReelSoundButton(): SpeakerSite? {
     val found = classDefByStrings(SOUND_BUTTON_KEY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { owner -> methodsHolding(owner, SOUND_BUTTON_KEY).flatMap { method -> soundButtonGates(method).map { owner.type to method } } }
@@ -163,7 +171,8 @@ internal fun BytecodePatchContext.hideReelSoundButton(): SpeakerSite? {
 
 /**
  * A call at [call] whose answer of [type] goes by move-result-object into [register], null-checked by
- * the if-eqz at [call] + 2 (or, in 587's footer, handed to the column's add there).
+ * the if-eqz at [call] + 2 (or, in 587's footer, handed to the column's add there, or, in 591's,
+ * null-checked further on before anything else reads it).
  */
 internal data class SpeakerBuild(val call: Int, val register: Int, val type: String)
 
@@ -189,28 +198,49 @@ private val STATIC_OR_VIRTUAL_CALLS = STATIC_CALLS + setOf(Opcode.INVOKE_VIRTUAL
  * move-result-object straight into an if-eqz on the same register: built, or nothing to add.
  */
 internal fun speakerBuilds(method: Method, buildsSpeaker: (MethodReference) -> Boolean): List<SpeakerBuild> =
-    buildsIn(method, STATIC_CALLS, buildsSpeaker) { next, register, _ -> isNullCheck(next, register) }
+    buildsIn(method, STATIC_CALLS, buildsSpeaker) { next, register, _, _ -> isNullCheck(next, register) }
 
 /**
  * [speakerBuilds] for the video controls, whose builder on 585 is an instance method of a singleton,
  * so a virtual call counts as well as a static one. The footer's builder is one too from 586.
  */
 internal fun controlSpeakerBuilds(method: Method, buildsSpeaker: (MethodReference) -> Boolean): List<SpeakerBuild> =
-    buildsIn(method, STATIC_OR_VIRTUAL_CALLS, buildsSpeaker) { next, register, _ -> isNullCheck(next, register) }
+    buildsIn(method, STATIC_OR_VIRTUAL_CALLS, buildsSpeaker) { next, register, _, _ -> isNullCheck(next, register) }
 
 /**
  * [controlSpeakerBuilds] for the footer, which from 587 hands the answer straight to the column's add
  * with no null check of its own (arm64 LX/0CNe;->render into LX/01PG;->A00). The add takes null: the
  * builder answers null itself when the flag or a player part says so, and Facebook passes a null to the
  * same add on other ways. So a call followed by such an add counts only when [answersNull] says the
- * builder can answer null itself, and the hook's null is then one Facebook already copes with.
+ * builder can answer null itself, and the hook's null is then one Facebook already copes with. The
+ * same goes for an answer 591 null-checks further on ([checkedBeforeUse]).
  */
 internal fun footerSpeakerBuilds(
     method: Method,
     buildsSpeaker: (MethodReference) -> Boolean,
     answersNull: (MethodReference) -> Boolean,
-): List<SpeakerBuild> = buildsIn(method, STATIC_OR_VIRTUAL_CALLS, buildsSpeaker) { next, register, call ->
-    isNullCheck(next, register) || (handsOn(next, register) && answersNull(call))
+): List<SpeakerBuild> = buildsIn(method, STATIC_OR_VIRTUAL_CALLS, buildsSpeaker) { next, register, call, result ->
+    isNullCheck(next, register) || (answersNull(call) && (handsOn(next, register) || checkedBeforeUse(method, result, register)))
+}
+
+/**
+ * Whether what the move-result-object at [result] in [method] puts in [register] is null-checked on
+ * every way to anything else that reads it.
+ */
+private fun checkedBeforeUse(method: Method, result: Int, register: Int): Boolean {
+    val flow = ControlFlow.of(method)
+    val reads = method.readsAfter(result, register).toSet()
+    val checks = reads.filter { isNullCheck(flow.instructions[it], register) }.toSet()
+    if (checks.isEmpty()) return false
+    val seen = mutableSetOf<Int>()
+    val pending = ArrayDeque(flow.normal[result] + flow.exceptional[result])
+    while (pending.isNotEmpty()) {
+        val at = pending.removeFirst()
+        if (!seen.add(at) || at in checks) continue
+        if (at in reads) return false
+        pending += flow.normal[at] + flow.exceptional[at]
+    }
+    return true
 }
 
 /** Whether [next] is an if-eqz on [register]. */
@@ -247,7 +277,7 @@ private fun buildsIn(
     method: Method,
     opcodes: Set<Opcode>,
     buildsSpeaker: (MethodReference) -> Boolean,
-    takesAnswer: (Instruction, Int, MethodReference) -> Boolean,
+    takesAnswer: (next: Instruction, register: Int, call: MethodReference, result: Int) -> Boolean,
 ): List<SpeakerBuild> {
     val code = method.implementation?.instructions?.toList() ?: return emptyList()
     return (0 until code.size - 2).mapNotNull { at ->
@@ -258,8 +288,8 @@ private fun buildsIn(
         val result = code[at + 1]
         if (result.opcode != Opcode.MOVE_RESULT_OBJECT) return@mapNotNull null
         val register = (result as OneRegisterInstruction).registerA
-        if (!takesAnswer(code[at + 2], register, reference)) return@mapNotNull null
         if (!buildsSpeaker(reference)) return@mapNotNull null
+        if (!takesAnswer(code[at + 2], register, reference, at + 1)) return@mapNotNull null
         SpeakerBuild(at, register, reference.returnType)
     }
 }
@@ -269,7 +299,7 @@ private fun buildsIn(
  * Refuses unless exactly one piece the footer news up calls a static builder of the sound toggle
  * that way.
  */
-internal fun BytecodePatchContext.hideReelFooterSoundButton(): SpeakerSite {
+internal fun hideReelFooterSoundButton(): SpeakerSite {
     fun outsideExtension(type: String) = !type.startsWith(EXTENSION_PACKAGE)
     val toggles = classDefByStrings(SOUND_TOGGLE_STRING, StringComparisonType.EQUALS)
         .map { it.type }.filter(::outsideExtension).toSet()
@@ -300,7 +330,7 @@ internal fun BytecodePatchContext.hideReelFooterSoundButton(): SpeakerSite {
  * way. With no such call at all (585's Android 9 build), the controls build the speaker inline, and
  * [hideInlineSpeaker] asks the extension in front of it, answering null like the gate does.
  */
-private fun BytecodePatchContext.hideControlsSpeakerBuild(): SpeakerSite? {
+private fun hideControlsSpeakerBuild(): SpeakerSite? {
     val toggles = classDefByStrings(SOUND_TOGGLE_STRING, StringComparisonType.EQUALS)
         .map { it.type }.filterNot { it.startsWith(EXTENSION_PACKAGE) }.toSet()
     if (toggles.isEmpty()) throw PatchException("$PATCH: no class loads \"$SOUND_TOGGLE_STRING\"")
@@ -404,7 +434,7 @@ internal fun inlineSpeakers(method: Method, toggles: Set<String>): List<InlineSp
  * built, and on no jumps past the column's add of it. Refuses unless exactly one of [controls]
  * builds it inline, once.
  */
-private fun BytecodePatchContext.hideInlineSpeaker(controls: List<Pair<String, Method>>, toggles: Set<String>) {
+private fun hideInlineSpeaker(controls: List<Pair<String, Method>>, toggles: Set<String>) {
     val found = controls.filter { (_, method) -> inlineSpeakers(method, toggles).isNotEmpty() }
     val (owner, holder) = found.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one static check whose false skips \"$SOUND_BUTTON_KEY\", or one method of \"$SPEAKER_CONTROLS\" " +
@@ -416,7 +446,7 @@ private fun BytecodePatchContext.hideInlineSpeaker(controls: List<Pair<String, M
     val speaker = inlineSpeakers(method, toggles).singleOrNull()
         ?: throw PatchException("$PATCH: $owner->${holder.name} doesn't build the speaker button inline exactly once")
     val answer = method.freeLocalsAt(PATCH, speaker.hookAt, 1, targets = listOf(speaker.add + 1)).single()
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         speaker.hookAt,
         """
             const/4 v$answer, 0x1
@@ -433,7 +463,7 @@ internal fun buildsControlsSpeaker(method: Method, call: MethodReference, toggle
     isCalledBy(method, call) && holdsString(method, SOUND_BUTTON_KEY) && newInstanceTypes(method).any(toggles::contains)
 
 /** The one place in [found] that builds the speaker, whose answer goes through the extension before the null check. */
-private fun BytecodePatchContext.hookSpeakerBuild(
+private fun hookSpeakerBuild(
     found: List<Pair<String, Method>>,
     problem: String,
     builds: (Method) -> List<SpeakerBuild>,

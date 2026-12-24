@@ -63,6 +63,25 @@ class OwnFontFixtureTest {
             "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
             "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
         ),
+        // 590 keeps the same ten (arm64 LX/05sg;-><clinit>, 2026-12-12).
+        "591.1.0.61.56-arm64-v8a" to sortedSetOf(
+            "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
+            "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
+            "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
+            "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
+        ),
+        "591.1.0.61.56-armeabi-v7a" to sortedSetOf(
+            "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
+            "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
+            "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
+            "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
+        ),
+        "591.1.0.61.56-arm64-v8a-minapi28-storeless" to sortedSetOf(
+            "FACEBOOK_SANS_VARIABLE", "OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA",
+            "OPTIMISTIC_DISPLAY_APP", "OPTIMISTIC_DISPLAY_APP_MEDIUM",
+            "OPTIMISTIC_TEXT_APP_BOLD", "OPTIMISTIC_TEXT_APP_MEDIUM", "OPTIMISTIC_TEXT_APP_REGULAR",
+            "OPTIMISTIC_VARIABLE_APP_LITE", "OPTIMISTIC_VF_APP_LITE",
+        ),
     )
 
     /**
@@ -74,6 +93,10 @@ class OwnFontFixtureTest {
         "589.0.0.103.55-armeabi-v7a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
         "589.0.0.103.55-arm64-v8a-minapi28-storeless" to
             listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
+        "591.1.0.61.56-arm64-v8a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
+        "591.1.0.61.56-armeabi-v7a" to listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
+        "591.1.0.61.56-arm64-v8a-minapi28-storeless" to
+            listOf("OPTIMISTIC_AI", "OPTIMISTIC_AI_2_BETA", "OPTIMISTIC_MONO", "OPTIMISTIC_VARIABLE_APP_LITE"),
     )
 
     /**
@@ -82,6 +105,15 @@ class OwnFontFixtureTest {
      */
     private val builderMakerCount = mapOf(
         "589.0.0.103.55-arm64-v8a" to 2, "589.0.0.103.55-armeabi-v7a" to 2, "589.0.0.103.55-arm64-v8a-minapi28-storeless" to 1,
+        // 590 keeps one maker taking the family (LX/05Rk;->A08) and makes the badge view's builder
+        // inline in its constructor (LX/10J5;-><init>), for one constant of the family (2026-12-12).
+        "591.1.0.61.56-arm64-v8a" to 3, "591.1.0.61.56-armeabi-v7a" to 3, "591.1.0.61.56-arm64-v8a-minapi28-storeless" to 2,
+    )
+
+    /** How many of those makers take no family but make their builder inline for a constant of it. */
+    private val inlineMakerCount = mapOf(
+        "589.0.0.103.55-arm64-v8a" to 0, "589.0.0.103.55-armeabi-v7a" to 0, "589.0.0.103.55-arm64-v8a-minapi28-storeless" to 0,
+        "591.1.0.61.56-arm64-v8a" to 1, "591.1.0.61.56-armeabi-v7a" to 1, "591.1.0.61.56-arm64-v8a-minapi28-storeless" to 1,
     )
 
     /** [bundle]'s declared build: its version and ABI. */
@@ -110,15 +142,32 @@ class OwnFontFixtureTest {
         checkBuilders(bundle, owners.single())
     }
 
+    /** Whether a declared build still builds that Roboto itself, by version. */
+    private val buildsRoboto = mapOf("589.0.0.103.55" to true, "591.1.0.61.56" to false)
+
+    /** Kept name. What a comment's time is drawn by. */
+    private val timestampPlugin = "Lcom/facebook/feedback/comments/plugins/commentufi/timestamp/TimestampPlugin;"
+
     /**
      * The Roboto Facebook's text engine builds for text that names none of Meta's fonts comes from one
-     * builder in each declared build, found by its log, and it hands its answer back through a return.
+     * builder, found by its log, and it hands its answer back through a return. 591 has no builder and
+     * no log: a comment's time asks Android for "sans-serif" itself, and the patch sends that call to
+     * the extension with every other of [DEFAULT_CALLS].
      */
     @Test
-    fun `each declared build has one Roboto builder`() = bundles { bundle ->
-        val builders = FixtureDex.classesHolding(bundle, NO_ROBOTO).flatMap(::robotoBuilders)
-        assertEquals("${bundle.name}: Roboto builders", 1, builders.size)
-        assertTrue("${bundle.name}: the Roboto builder returns a Typeface", objectReturns(builders.single()).isNotEmpty())
+    fun `each declared build has one Roboto builder or asks Android for its sans-serif`() = bundles { bundle ->
+        val name = bundle.name
+        val holders = FixtureDex.classesHolding(bundle, NO_ROBOTO)
+        val builders = holders.flatMap(::robotoBuilders)
+        val builds = buildsRoboto.entries.single { "-${it.key}-" in name }.value
+        assertEquals("$name: classes naming the Roboto log", if (builds) 1 else 0, holders.size)
+        assertEquals("$name: Roboto builders", if (builds) 1 else 0, builders.size)
+        builders.forEach { assertTrue("$name: the Roboto builder returns a Typeface", objectReturns(it).isNotEmpty()) }
+        if (builds) return@bundles
+        val timestamp = FixtureDex.classes(bundle, setOf(timestampPlugin)).getValue(timestampPlugin)
+        assertTrue("$name: a comment's time asks Android for no typeface", timestamp.methods.any { method ->
+            method.implementation?.instructions?.any { defaultRead(it) == CREATE_FROM_NAME } == true
+        })
     }
 
     /**
@@ -147,7 +196,7 @@ class OwnFontFixtureTest {
         // comes back into the register the read wrote, and each call to the extension's own.
         // With the classes of the static checks they call, whose code says whether each is one.
         val owners = FixtureDex.classes(bundle, readers.map { it.definingClass }.toSet() + staticCheckTypes(readers))
-        val isEquality = PatchContexts.of(owners.values).equalityChecks()
+        val isEquality = PatchContexts.of(owners.values).run { equalityChecks() }
         fun keptIn(method: Method) = method.implementation!!.instructions.toList().withIndex()
             .filter { (at, instruction) -> defaultRead(instruction) in DEFAULT_TYPEFACES && method.onlyCompared(at, isEquality) }.map { it.index }
         val kept = readers.flatMap { method -> keptIn(method).map { method } }
@@ -169,7 +218,7 @@ class OwnFontFixtureTest {
                 }
         })
         val context = PatchContexts.of(owners.values)
-        assertEquals("${bundle.name}: reads sent", reads.size - kept.size, context.hookDefaultTypefaces())
+        assertEquals("${bundle.name}: reads sent", reads.size - kept.size, hookDefaultTypefaces())
         val getters = DEFAULT_TYPEFACES.values.map { "$OWN_FONT->$it()$TYPEFACE" }.toSet()
         val sent = mutableMapOf<String, Int>()
         for ((type, original) in owners) {
@@ -231,7 +280,7 @@ class OwnFontFixtureTest {
         val readers = FixtureDex.methodsWhere(bundle, { true }) { method ->
             method.implementation?.instructions?.any { defaultRead(it) in DEFAULT_TYPEFACES } == true
         }
-        val isEquality = PatchContexts.of(FixtureDex.classes(bundle, staticCheckTypes(readers)).values).equalityChecks()
+        val isEquality = PatchContexts.of(FixtureDex.classes(bundle, staticCheckTypes(readers)).values).run { equalityChecks() }
         fun isCheck(instruction: Instruction): Boolean = when (instruction.opcode) {
             Opcode.IF_EQ, Opcode.IF_NE -> true
             Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE ->
@@ -287,7 +336,7 @@ class OwnFontFixtureTest {
 
         val owners = FixtureDex.classes(bundle, checkers.map { it.definingClass }.toSet() + staticCheckTypes(checkers))
         val context = PatchContexts.of(owners.values)
-        context.hookDefaultTypefaces()
+        hookDefaultTypefaces()
         for (method in checkers) {
             val after = context.mutableClassDefBy(method.definingClass).methods.single {
                 it.name == method.name && it.returnType == method.returnType &&
@@ -370,7 +419,7 @@ class OwnFontFixtureTest {
         }
         for (type in owners.keys) {
             for (method in context.mutableClassDefBy(type).methods) {
-                assertEquals("${bundle.name}: $type->${method.name}: default reads sent", 0, method.sendDefaultReads(context.equalityChecks()))
+                assertEquals("${bundle.name}: $type->${method.name}: default reads sent", 0, method.sendDefaultReads(equalityChecks()))
                 assertEquals("${bundle.name}: $type->${method.name}: text views sent", 0, method.sendTextViews())
             }
         }
@@ -394,7 +443,7 @@ class OwnFontFixtureTest {
 
         val owners = FixtureDex.classes(bundle, makers.map { it.definingClass }.toSet())
         val context = PatchContexts.of(owners.values)
-        assertEquals("${bundle.name}: calls sent", calls.sorted(), context.hookTextLayouts().sorted())
+        assertEquals("${bundle.name}: calls sent", calls.sorted(), hookTextLayouts().sorted())
         for (type in owners.keys) {
             for (method in context.mutableClassDefBy(type).methods) {
                 assertEquals("${bundle.name}: $type->${method.name} keeps a call of Android's", emptyList<String>(),
@@ -417,8 +466,8 @@ class OwnFontFixtureTest {
         val owners = FixtureDex.classes(bundle, makers.map { it.definingClass }.toSet())
         val context = PatchContexts.of(owners.values)
 
-        assertEquals("${bundle.name}: obtains sent", calls.count { it == OBTAIN_LAYOUT }, context.hookLayoutObtains())
-        assertEquals("${bundle.name}: the rest sent", calls.filter { it != OBTAIN_LAYOUT }.sorted(), context.hookTextLayouts().sorted())
+        assertEquals("${bundle.name}: obtains sent", calls.count { it == OBTAIN_LAYOUT }, hookLayoutObtains())
+        assertEquals("${bundle.name}: the rest sent", calls.filter { it != OBTAIN_LAYOUT }.sorted(), hookTextLayouts().sorted())
         for (type in owners.keys) {
             for (method in context.mutableClassDefBy(type).methods) {
                 assertEquals("${bundle.name}: $type->${method.name} keeps a call of Android's", emptyList<String>(),
@@ -452,7 +501,7 @@ class OwnFontFixtureTest {
         val owners = FixtureDex.classes(bundle, spans.map { it.definingClass }.toSet())
         val context = PatchContexts.of(owners.values)
         val writes = spans.sumOf { span -> span.implementation!!.instructions.count { lineEdgeWrite(it) != null } }
-        assertEquals("${bundle.name}: writes sent", writes, context.hookLineHeights())
+        assertEquals("${bundle.name}: writes sent", writes, hookLineHeights())
         for (span in spans) {
             val where = "${bundle.name}: ${span.definingClass}"
             val before = span.implementation!!.instructions.toList()
@@ -500,7 +549,7 @@ class OwnFontFixtureTest {
 
         val owners = FixtureDex.classes(bundle, builders.map { it.definingClass }.toSet())
         val context = PatchContexts.of(owners.values)
-        assertEquals("${bundle.name}: sites hooked", sites, context.hookTextViews())
+        assertEquals("${bundle.name}: sites hooked", sites, hookTextViews())
         val hooks = setOf(OWN_TEXT_VIEW, OWN_INFLATED)
         for ((type, original) in owners) {
             for (method in context.mutableClassDefBy(type).methods) {
@@ -565,9 +614,10 @@ class OwnFontFixtureTest {
         assertEquals("${bundle.name}: an asset builder and a font file builder", 2, builders.size)
 
         // Every maker of a builder takes the family enum (580 takes it in the repository, 577 looked
-        // it up by name in a helper), so a builder is only ever made for a family. Only families with
-        // variable axes reach it, and since 587 one of those is OPTIMISTIC_MONO, so the patch hooks
-        // each maker to tell the extension which family a builder is for.
+        // it up by name in a helper) or, since 590, makes one inline for a constant of it, so a
+        // builder is only ever made for a family. Only families with variable axes reach it, and
+        // since 587 one of those is OPTIMISTIC_MONO, so the patch hooks each maker to tell the
+        // extension which family a builder is for.
         val makers = FixtureDex.methodsWhere(bundle, dexFilter = { dex ->
             dex.methodSection.any { it.definingClass == TYPEFACE_BUILDERS && it.name == BUILDER_FACTORY }
         }) { method ->
@@ -575,19 +625,34 @@ class OwnFontFixtureTest {
         }
         assertEquals("${bundle.name}: builder makers", builderMakerCount.pinFor(bundle, "the builder makers"), makers.size)
         val familyType = familyType(typefaceResolvers(owner).single())
-        val strangers = makers.filterNot { maker -> maker.parameterTypes.count { it.toString() == familyType } == 1 }
+        val inline = makers.filter { maker -> maker.parameterTypes.none { it.toString() == familyType } }
+            .associateWith { inlineBuilders(it, familyType) }
+        assertEquals("${bundle.name}: makers that make their builder inline", inlineMakerCount.pinFor(bundle, "the inline makers"), inline.size)
+        val strangers = makers.filterNot { maker -> maker in inline || maker.parameterTypes.count { it.toString() == familyType } == 1 }
             .map { "${it.definingClass}->${it.name}" }
         assertEquals("${bundle.name}: makers that don't take the family enum", emptyList<String>(), strangers)
 
         // Through the patcher: each maker hands every builder it returns, and its family, to the
-        // extension and casts the answer back to its own return type.
+        // extension and casts the answer back to its own return type. An inline maker does the
+        // same right after it keeps the builder, with the family constant read again.
         val context = PatchContexts.of(FixtureDex.classes(bundle, makers.map { it.definingClass }.toSet()).values.toList())
-        assertEquals("${bundle.name}: builder makers hooked", makers.size, context.hookBuilderMakers(familyType))
+        assertEquals("${bundle.name}: builder makers hooked", makers.size, hookBuilderMakers(familyType))
         for (maker in makers) {
             val where = "${bundle.name}: ${maker.definingClass}->${maker.name}"
             val body = context.mutableClassDefBy(maker.definingClass).methods
                 .single { it.name == maker.name && it.parameterTypes.map(Any::toString) == maker.parameterTypes.map(Any::toString) }
                 .implementation!!.instructions.toList()
+            for ((shift, kept) in inline[maker].orEmpty().sortedBy { it.kept }.withIndex()) {
+                val at = kept.kept + 4 * shift
+                val load = body[at + 1]
+                assertEquals("$where: the family read again after ${kept.kept}", listOf(Opcode.SGET_OBJECT, kept.family.toString()),
+                    listOf(load.opcode, (load as ReferenceInstruction).reference.toString()))
+                assertEquals("$where: the extension's call after ${kept.kept}", REMEMBER_FAMILY, (body[at + 2] as ReferenceInstruction).reference.toString())
+                assertEquals("$where: the builder kept after ${kept.kept}", listOf(Opcode.MOVE_RESULT_OBJECT, kept.register),
+                    listOf(body[at + 3].opcode, (body[at + 3] as OneRegisterInstruction).registerA))
+                assertEquals("$where: the builder cast after ${kept.kept}", listOf(Opcode.CHECK_CAST, kept.made),
+                    listOf(body[at + 4].opcode, (body[at + 4] as ReferenceInstruction).reference.toString()))
+            }
             val returns = body.indices.filter { body[it].opcode == Opcode.RETURN_OBJECT }
             assertEquals("$where: returns", objectReturns(maker).size, returns.size)
             for (at in returns) {
@@ -667,7 +732,7 @@ class OwnFontFixtureTest {
         checkReactNativeCallers(bundle, resolver)
 
         val context = PatchContexts.of(listOf(owner))
-        context.hookReactNativeFonts()
+        hookReactNativeFonts()
         val body = context.mutableClassDefBy(owner.type).methods.single { it.name == resolver.name &&
             it.parameterTypes.map { type -> type.toString() } == resolver.parameterTypes.map { type -> type.toString() } }
             .implementation!!.instructions.toList()

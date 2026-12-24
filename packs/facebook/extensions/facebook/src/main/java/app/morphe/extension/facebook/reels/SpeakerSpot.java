@@ -7,7 +7,11 @@ package app.morphe.extension.facebook.reels;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Rect;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -44,12 +48,17 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * </pre>
  *
  * <p>With Speaker above the play button on, Facebook's controls put the speaker 45 px (17 dp) over the
- * play button's top. Here its bottom sits {@link #GAP_DP} dp over the play button's top, centered on
- * it, wherever the play button is laid out. With the switch off, the speaker in the corner sits 17 px
- * left of the side column's middle; here it's centered under the column.
+ * play button's top. Each button draws its circle inside its own box, with room around it, so lining up
+ * the boxes left the circles further apart than the gap and off center (#665, 2026-12-13: "The speaker
+ * is not aligned vertically with the pause or play button"). Here the speaker's drawn circle sits
+ * {@link #GAP_DP} dp over the play button's drawn circle, centered on it, wherever the play button is
+ * laid out. What each button draws is read now and then ({@link #DRAWN_MS}); a button that draws
+ * nothing that can be read lines up by its box. With the switch off, the speaker in the corner sits
+ * 17 px left of the side column's middle; here it's centered under the column.
  *
- * <p>Each layout looks for speakers in the views at least three quarters of the window tall (a reel's
- * page and the controls fill it; a feed's rows don't), and each frame moves every speaker found by
+ * <p>Each layout, and a frame now and then ({@link #LOOK_MS}), looks for speakers in the views at least
+ * three quarters of the window tall (a reel's page and the controls fill it; a feed's rows don't),
+ * and each frame moves every speaker found by
  * as much as it's off, from where Facebook laid it out, so Facebook's next layout of it is followed.
  * The speaker is the only thing moved. Paused, before the settings are ready, without the patch, or
  * with Hide the speaker button on, nothing moves.
@@ -59,14 +68,20 @@ public final class SpeakerSpot {
     static final String HOOK = "Speaker lined up";
     /** Counted each time a speaker is found and held. */
     static final String HELD = "speaker lined up with its buttons";
-    /** The room between the speaker's bottom and the play button's top. */
+    /** The room between the speaker's drawn circle and the play button's. */
     static final int GAP_DP = 8;
+    /** How long what a button draws is kept before it's read again. */
+    static final long DRAWN_MS = 500;
+    /** The least alpha a pixel needs to count as drawn, so a faint shadow doesn't. */
+    static final int DRAWN_ALPHA = 8;
     /** How much of the window's height a view needs before speakers are looked for under it. */
     static final float TALL = 0.75f;
     /** How deep a page is searched. */
     static final int DEPTH = 40;
     /** How far under the corner its side column may be. Two levels on 589. */
     static final int COLUMN_DEPTH = 4;
+    /** The least time between two looks the frames make (#665). */
+    static final long LOOK_MS = 300;
     private static final String FAMILY = FamilyNames.REEL_DECLUTTER;
 
     /** A speaker held, and what it lines up with: above the play button, or under the side column. */
@@ -80,8 +95,18 @@ public final class SpeakerSpot {
         }
     }
 
+    /** Where a button draws, in its own box, as last read. */
+    static final class Drawn {
+        int width;
+        int height;
+        long at;
+        @Nullable Rect box;
+    }
+
     /** Each speaker held, by the speaker. */
     final Map<View, Spot> held = new WeakHashMap<>();
+    /** What each button lined up draws, by the button. */
+    private final Map<View, Drawn> drawn = new WeakHashMap<>();
 
     private static WeakReference<Application> watching = new WeakReference<>(null);
     private static final Map<View, Watch> watches = new WeakHashMap<>();
@@ -222,8 +247,10 @@ public final class SpeakerSpot {
                     continue;
                 }
                 int gap = Math.round(GAP_DP * speaker.getResources().getDisplayMetrics().density);
-                dx = middle(with) - middle(speaker);
-                dy = with.getTop() - gap - speaker.getBottom();
+                Rect circle = drawnIn(speaker);
+                Rect under = drawnIn(with);
+                dx = with.getLeft() + under.centerX() - (speaker.getLeft() + circle.centerX());
+                dy = with.getTop() + under.top - gap - (speaker.getTop() + circle.bottom);
             } else {
                 ViewParent parent = speaker.getParent();
                 if (!(parent instanceof View)) {
@@ -245,6 +272,58 @@ public final class SpeakerSpot {
             }
         }
         return moved;
+    }
+
+    /** Where [view] draws in its own box, read again after {@link #DRAWN_MS} or a size change; its whole box when nothing could be read. */
+    private Rect drawnIn(View view) {
+        int width = view.getWidth();
+        int height = view.getHeight();
+        long now = SystemClock.uptimeMillis();
+        Drawn known = drawn.get(view);
+        if (known == null) {
+            known = new Drawn();
+            drawn.put(view, known);
+            known.at = now - DRAWN_MS;
+        }
+        if (known.width != width || known.height != height || now - known.at >= DRAWN_MS) {
+            known.width = width;
+            known.height = height;
+            known.at = now;
+            known.box = drawnBox(view);
+        }
+        return known.box != null ? known.box : new Rect(0, 0, width, height);
+    }
+
+    /** The box around what [view] draws with more than {@link #DRAWN_ALPHA} alpha, in its own box; null when nothing could be read. */
+    @Nullable
+    static Rect drawnBox(View view) {
+        int width = view.getWidth();
+        int height = view.getHeight();
+        if (width <= 0 || height <= 0) return null;
+        Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        try {
+            view.draw(new Canvas(bitmap));
+            int[] pixels = new int[width * height];
+            bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
+            int left = width;
+            int top = height;
+            int right = -1;
+            int bottom = -1;
+            for (int y = 0; y < height; y++) {
+                for (int x = 0, row = y * width; x < width; x++) {
+                    if (pixels[row + x] >>> 24 <= DRAWN_ALPHA) continue;
+                    if (x < left) left = x;
+                    if (x > right) right = x;
+                    if (y < top) top = y;
+                    bottom = y;
+                }
+            }
+            return right < 0 ? null : new Rect(left, top, right + 1, bottom + 1);
+        } catch (RuntimeException undrawable) {
+            return null;
+        } finally {
+            bitmap.recycle();
+        }
     }
 
     private static boolean shown(View view) {
@@ -290,20 +369,45 @@ public final class SpeakerSpot {
         return top;
     }
 
-    /** One screen's watch: speakers are looked for after each layout and lined up before each frame. */
+    /**
+     * One screen's watch: speakers are looked for after each layout and in the frames, and lined up
+     * before each frame. Litho mounts a paused reel's controls into a page of the same size without
+     * a layout pass, so on the S22 (pass 28, 2026-12-12) no layout came and the speaker was never
+     * found. A frame looks at most once in {@link #LOOK_MS}, and a frame inside that wait leaves one
+     * look for when it's up, which lines up what it finds, so controls mounted in the last frames
+     * before the screen goes still are found too.
+     */
     static final class Watch implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnPreDrawListener {
         final SpeakerSpot spot = new SpeakerSpot();
         private final WeakReference<View> decor;
+        private long lastLook;
+        private boolean lookWaiting;
+        private final Runnable lateLook = this::lookLate;
 
         Watch(View decor) {
             this.decor = new WeakReference<>(decor);
         }
 
+        private void look() {
+            lastLook = SystemClock.uptimeMillis();
+            View root = decor.get();
+            if (root != null) spot.find(root, root.getHeight());
+        }
+
+        private void lookLate() {
+            lookWaiting = false;
+            try {
+                look();
+                spot.place();
+            } catch (Throwable failure) {
+                HookStatus.threw(FAMILY, HOOK, failure);
+            }
+        }
+
         @Override
         public void onGlobalLayout() {
             try {
-                View root = decor.get();
-                if (root != null) spot.find(root, root.getHeight());
+                look();
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, HOOK, failure);
             }
@@ -312,6 +416,16 @@ public final class SpeakerSpot {
         @Override
         public boolean onPreDraw() {
             try {
+                long since = SystemClock.uptimeMillis() - lastLook;
+                if (since >= LOOK_MS) {
+                    look();
+                } else if (!lookWaiting) {
+                    View root = decor.get();
+                    if (root != null) {
+                        lookWaiting = true;
+                        root.postDelayed(lateLook, LOOK_MS - since);
+                    }
+                }
                 spot.place();
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, HOOK, failure);

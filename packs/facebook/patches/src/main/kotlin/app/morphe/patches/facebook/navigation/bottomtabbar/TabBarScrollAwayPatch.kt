@@ -6,10 +6,12 @@ package app.morphe.patches.facebook.navigation.bottomtabbar
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -18,7 +20,6 @@ import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.util.ControlFlow
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -134,7 +135,7 @@ private const val GATE_WINDOW = 16
 internal val tabBarScrollAwayPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         val holders = classDefByStrings(BOTTOM_TABS_CONTAINER, StringComparisonType.EQUALS)
             .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         val gate = scrollAwayGate(holders)
@@ -167,6 +168,13 @@ internal val tabBarScrollAwayPatch = patch {
         }
         hookReelRow { why ->
             patchLog.warning("$PATCH: $why, so a reel under a top tab bar ends short of the screen's bottom")
+        }
+        try {
+            hookBarAfterWindow(
+                classDefByStrings(BAR_HEIGHT, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) },
+            )
+        } catch (exception: PatchException) {
+            patchLog.warning("$PATCH: ${exception.message}, so the tab bar can sit low after the picture-in-picture window")
         }
         for ((trace, call) in listOf(DEACTIVATE_SCROLL_AWAY to TOP_BARS_LET_GO, REACTIVATE_SCROLL_AWAY to TOP_BARS_TAKEN_BACK)) {
             val switch = scrollAwaySwitch(
@@ -315,7 +323,7 @@ internal fun MutableMethod.showsBarsAtTop(manager: FieldReference, content: Fiel
     val first = implementation!!.instructions[0] as BuilderInstruction
     if (first.location.labels.isNotEmpty()) refuse("$definingClass->$name has a jump back to its start")
     val (view, moved) = freeLocalsAt(PATCH, 0, 2, highest = 15)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v$view, v$self
@@ -364,7 +372,7 @@ internal fun MutableMethod.skipsNudge(at: Int) {
     val next = implementation!!.instructions[at] as BuilderInstruction
     if (next.location.labels.isNotEmpty()) refuse("$definingClass->$name has a jump past the clearing of its pending task")
     val register = freeLocalsAt(PATCH, at, 1, highest = 255).single()
-    addInstructionsWithLabels(
+    addInstructions(
         at,
         """
             invoke-static { }, $SKIPS_OPENING_NUDGE
@@ -493,7 +501,7 @@ internal fun MutableMethod.slideAwayAfterBarCheck(at: Int) {
     val next = implementation!!.instructions[at] as BuilderInstruction
     if (next.location.labels.isNotEmpty()) refuse("$definingClass->$name has a jump past its tab bar position check")
     val register = freeLocalsAt(PATCH, at, 1, highest = 255).single()
-    addInstructionsWithLabels(
+    addInstructions(
         at,
         """
             invoke-static { }, $STAYS_PUT

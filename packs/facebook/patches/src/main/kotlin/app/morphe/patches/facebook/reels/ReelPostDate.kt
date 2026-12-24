@@ -6,11 +6,12 @@ package app.morphe.patches.facebook.reels
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.methodsNaming
@@ -22,6 +23,7 @@ import app.morphe.util.RegisterLiveness
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.namedRegisters
+import app.morphe.util.readOnly
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -62,6 +64,11 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
  *   its own, the same type the helper takes second and casts to TreeJNI for creation_time, and joins
  *   "<artist> · <title>" with one static call of three Strings. A third hook hands the joined line
  *   and the story to the extension, which puts the date in front.
+ * - 590 (arm64 footer LX/09Ns;->A16, read 2026-12-13) dropped the line and its helper: where 589's
+ *   footer asked the helper for its row it now only makes its label lists, and the formatter's only
+ *   callers left are the caption's date row (LX/0cS2) and a comment sheet's caption (LX/0cTS). The
+ *   story type then comes from the footer's label wording call, and the extension is told there's
+ *   no line ([AUTHOR_DATE_MISSING]), so the date goes after the caption, the one place 590 has.
  */
 
 internal const val SHOW_POST_DATE = "$EXTENSION_PACKAGE/reels/ReelDeclutter;->showsPostDate(ZLjava/lang/Object;)Z"
@@ -79,6 +86,8 @@ private const val USER_SESSION = "Lcom/facebook/auth/usersession/FbUserSession;"
 private const val FUNCTION0 = "Lkotlin/jvm/functions/Function0;"
 private val CONSTANTS = setOf(Opcode.CONST, Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST_HIGH16)
 
+// A scan hands the finders below read-only views ([readOnly]), so a body is only given the patcher's
+// editable copy once a hook goes into it; the hooks look their method up again, mutable.
 private val Method.code get() = implementation?.instructions?.toList().orEmpty()
 
 private fun MethodReference.params() = parameterTypes.map(CharSequence::toString)
@@ -287,15 +296,61 @@ private fun handFlagAndStory(method: MutableMethod, at: Int, flag: Int, story: I
 }
 
 /**
+ * The type of the reel's story the reel footer, [footer], words its labels with: the third parameter
+ * of each static (FbUserSession, attribution, story, ...) to String call past [SUBTITLE_LABEL] that a
+ * move-result-object takes, when the footer also reads a field of its own class of that type. 590
+ * has no post date helper to take it from, and every build's footer words its labels this way. Null
+ * unless those calls agree on one type.
+ */
+internal fun footerStoryType(footer: Method): String? {
+    val code = footer.code
+    val named = code.indexOfFirst { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == SUBTITLE_LABEL }
+    if (named < 0) return null
+    val own = code.mapNotNull { instruction ->
+        ((instruction as? ReferenceInstruction)?.reference as? FieldReference)
+            ?.takeIf { instruction.opcode == Opcode.IGET_OBJECT && it.definingClass == footer.definingClass }?.type
+    }.toSet()
+    return code.indices.mapNotNull { at ->
+        val reference = (code[at] as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null
+        val params = reference.params()
+        val static = code[at].opcode == Opcode.INVOKE_STATIC || code[at].opcode == Opcode.INVOKE_STATIC_RANGE
+        params.getOrNull(2)?.takeIf {
+            at > named && static && reference.returnType == STRING && params[0] == USER_SESSION && params[1].startsWith("L") &&
+                it in own && code.getOrNull(at + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
+        }
+    }.distinct().singleOrNull()
+}
+
+/**
+ * The type of the reel's story the post date hooks read their reel by, and whether this build draws
+ * the post date line under a reel's author at all ([underAuthor]): 590 dropped that line and its
+ * helper, and dates a reel only after its caption.
+ */
+internal data class ReelPostDateLine(val storyType: String, val underAuthor: Boolean)
+
+/** The extension's answer to whether this build draws no post date line under a reel's author, made yes where none is found. */
+internal const val AUTHOR_DATE_MISSING = "authorDateMissing"
+
+/**
  * Hands the line's server switch to the extension, which says yes while the setting is on, with the
  * reel's story, so a reel with no caption keeps its date here while the date goes after captions
- * (#490). Answers the type of the story the line is built from.
+ * (#490). Answers the type of the story the line is built from, and whether there was a line: on a
+ * build with no post date helper (590) nothing is hooked and the story type comes from the reel
+ * footer's labels ([footerStoryType]).
  */
-internal fun BytecodePatchContext.showReelPostDate(): String {
+internal fun showReelPostDate(): ReelPostDateLine {
     val found = mutableListOf<Method>()
     classDefForEachReferencing(names = listOf("getTimeValue")) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
-        classDef.methods.filterTo(found, ::isReelPostDate)
+        classDef.methods.map(Method::readOnly).filterTo(found, ::isReelPostDate)
+    }
+    if (found.isEmpty()) {
+        val footer = reelFooter()
+        val storyType = footerStoryType(footer) ?: throw PatchException(
+            "$PATCH: found no post date line reading creation_time behind a server switch, and the reel footer in " +
+                "${footer.definingClass} words its labels with no one story type",
+        )
+        return ReelPostDateLine(storyType, underAuthor = false)
     }
     val helper = found.singleOrNull()
         ?: throw PatchException("$PATCH: expected one post date line reading creation_time behind a server switch, found ${found.size}")
@@ -319,7 +374,7 @@ internal fun BytecodePatchContext.showReelPostDate(): String {
     val storyType = helper.parameterTypes[1].toString()
     // A helper whose story can't be found hands null, and the date follows the switches alone.
     handFlagAndStory(method, gate + 2, result, parameterStory(method, gate + 2, storyType), SHOW_POST_DATE)
-    return storyType
+    return ReelPostDateLine(storyType, underAuthor = true)
 }
 
 /**
@@ -330,37 +385,6 @@ internal fun storyField(method: Method, storyType: String): FieldReference? = me
     val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
     field?.takeIf { instruction.opcode == Opcode.IGET_OBJECT && it.definingClass == method.definingClass && it.type == storyType }
 }.distinctBy(FieldReference::toString).singleOrNull()
-
-/**
- * Where the reel's story arrives in [method] and in which register: right after the one read of its
- * own field of [storyType], or first thing in its one parameter of that type when it reads none
- * (588's Android 9 footer takes the story as a parameter). Null otherwise.
- */
-internal fun storyArrival(method: Method, storyType: String): Pair<Int, Int>? {
-    val code = method.code
-    val reads = code.indices.filter { index ->
-        val field = (code[index] as? ReferenceInstruction)?.reference as? FieldReference ?: return@filter false
-        code[index].opcode == Opcode.IGET_OBJECT && field.definingClass == method.definingClass && field.type == storyType
-    }
-    if (reads.isEmpty()) return parameterRegister(method, storyType)?.let { 0 to it }
-    val read = reads.singleOrNull() ?: return null
-    if (landedOn(method, read + 1)) return null
-    return read + 1 to (code[read] as TwoRegisterInstruction).registerA
-}
-
-internal const val FOOTER_STORY = "$EXTENSION_PACKAGE/reels/ReelDeclutter;->footerStory(Ljava/lang/Object;)V"
-
-/**
- * Hands the reel footer's story to the extension where the footer gets it, ahead of the date row,
- * the recommendation reason and New for you, so their hooks know whether this reel's date shows
- * under the author or after its caption (#490).
- */
-internal fun BytecodePatchContext.keepFooterStory(storyType: String) {
-    val method = reelFooter()
-    val (at, story) = storyArrival(method, storyType)
-        ?: throw PatchException("$PATCH: the reel footer in ${method.definingClass} gets no story of $storyType in one place")
-    method.addInstructions(at, "invoke-static/range { v$story .. v$story }, $FOOTER_STORY")
-}
 
 /**
  * The reel footer's server flag that leaves a recommendation reason alone under the author (#496).
@@ -402,10 +426,10 @@ internal fun unboxesBoolean(code: List<Instruction>, at: Int): Boolean {
 }
 
 /** The reel footer's builder, the one method that reads [REASON_ALONE_FLAG] as a boolean. */
-private fun BytecodePatchContext.reelFooter(): MutableMethod {
+private fun reelFooter(): MutableMethod {
     val builders = classDefByStrings(REASON_ALONE_FLAG, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
-        .flatMap { classDef -> classDef.methods.filter { reasonAloneRead(it) >= 0 }.map { classDef.type to it } }
+        .flatMap { classDef -> classDef.methods.filter { reasonAloneRead(it.readOnly()) >= 0 }.map { classDef.type to it } }
     val (owner, builder) = builders.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one reel footer that reads \"$REASON_ALONE_FLAG\" as a boolean, found ${builders.size}",
     )
@@ -415,7 +439,7 @@ private fun BytecodePatchContext.reelFooter(): MutableMethod {
 }
 
 /** Hands the reel footer's reason-alone flag to the extension, which says no while the date is on. */
-internal fun BytecodePatchContext.keepPostDateBesideReason() {
+internal fun keepPostDateBesideReason() {
     val method = reelFooter()
     val read = reasonAloneRead(method)
     val flag = (method.code[read] as OneRegisterInstruction).registerA
@@ -473,7 +497,7 @@ internal fun newForYouInserts(method: Method, classOf: ((String) -> ClassDef?)? 
 }
 
 /** Hands the reel footer's two New-for-you inserts to the extension. */
-internal fun BytecodePatchContext.slotNewForYou() {
+internal fun slotNewForYou() {
     val method = reelFooter()
     val sites = newForYouInserts(method) { classDefByOrNull(it) }
     if (sites.size != 2) {
@@ -515,12 +539,17 @@ internal const val GROUP_POSTER_TEXT =
 private const val CHAR_SEQUENCE = "Ljava/lang/CharSequence;"
 private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
-/** Whether [instruction] builds a text span: a constructor of (something, CharSequence, Integer). */
-private fun buildsNameSpan(instruction: Instruction): Boolean {
+/**
+ * Whether [instruction] builds a text span: a constructor of (one of Facebook's own, CharSequence,
+ * Integer), with a flag after them on 591. 591's plain text, which this row builds too, has a
+ * constructor starting with two CharSequences.
+ */
+internal fun buildsNameSpan(instruction: Instruction): Boolean {
     val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return false
     val params = reference.params()
-    return instruction.opcode == Opcode.INVOKE_DIRECT && reference.name == "<init>" && params.size == 3 &&
-        params[0].startsWith("L") && params[1] == CHAR_SEQUENCE && params[2] == "Ljava/lang/Integer;"
+    return instruction.opcode == Opcode.INVOKE_DIRECT && reference.name == "<init>" && params.size in 3..4 &&
+        params[0].startsWith("L") && !params[0].startsWith("Ljava/") && params[1] == CHAR_SEQUENCE && params[2] == "Ljava/lang/Integer;" &&
+        (params.size == 3 || params[3] == "Z")
 }
 
 /**
@@ -571,10 +600,10 @@ private fun landedOn(method: Method, at: Int): Boolean {
 }
 
 /** The render of a group video's author row: the one method of a [GROUP_AUTHOR] class whose name spans read one call. */
-private fun BytecodePatchContext.groupAuthorRender(): MutableMethod {
+private fun groupAuthorRender(): MutableMethod {
     val renders = classDefByStrings(GROUP_AUTHOR, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
-        .flatMap { classDef -> classDef.methods.filter { groupPosterName(it) >= 0 }.map { classDef.type to it } }
+        .flatMap { classDef -> classDef.methods.filter { groupPosterName(it.readOnly()) >= 0 }.map { classDef.type to it } }
     val (owner, render) = renders.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one \"$GROUP_AUTHOR\" render that names its poster in one call, found ${renders.size}",
     )
@@ -588,7 +617,7 @@ private fun BytecodePatchContext.groupAuthorRender(): MutableMethod {
  * finds: the name and the video's story, of [storyType], go to the extension right after the name's
  * call, and its answer takes the name's place.
  */
-internal fun BytecodePatchContext.dateGroupPoster(storyType: String) {
+internal fun dateGroupPoster(storyType: String) {
     val method = groupAuthorRender()
     val owner = method.definingClass
     val name = groupPosterName(method)
@@ -798,15 +827,29 @@ private fun parameterRegister(method: Method, type: String): Int? {
 }
 
 /**
- * The methods in [helper]'s class, other than [helper] itself, that word one label with it, build a
+ * The methods among [methods], other than [helper] itself, that word one label with it, build a
  * [soundTicker] from it and take a story of [storyType]: the soundtrack's own ticker label (#496).
  */
 internal fun soundTickerHelpers(methods: Iterable<Method>, helper: MethodReference, storyType: String): List<Method> =
-    methods.filter { method ->
+    methods.map(Method::readOnly).filter { method ->
         val code = method.code
         val calls = code.indices.filter { ((code[it] as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == helper.toString() }
-        method.name != helper.name && calls.size == 1 && code.getOrNull(calls.single() + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
+        !(method.definingClass == helper.definingClass && method.name == helper.name) && calls.size == 1 &&
+            code.getOrNull(calls.single() + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT &&
             soundTicker(method, calls.single()) != null && parameterRegister(method, storyType) != null
+    }
+
+/**
+ * The soundtrack's own ticker label (#496): in [helper]'s class up to 589 (arm64 LX/09E7;->A09), or,
+ * where 590 moved it out (arm64 LX/0Brb;->A00), among the methods that name [SOUNDTRACK_CHIP], the
+ * type it looks for. 591 asks a string table for that name (arm64 LX/0Dnp;->A00).
+ */
+internal fun soundtrackTickers(helper: MethodReference, storyType: String): List<Method> =
+    soundTickerHelpers(classDefByOrNull(helper.definingClass)?.methods ?: emptyList(), helper, storyType).ifEmpty {
+        val naming = methodsNaming(SOUNDTRACK_CHIP) {
+            it.definingClass != helper.definingClass && it.implementation != null && parameterRegister(it, storyType) != null
+        }
+        soundTickerHelpers(naming, helper, storyType)
     }
 
 /**
@@ -814,7 +857,7 @@ internal fun soundTickerHelpers(methods: Iterable<Method>, helper: MethodReferen
  * label for each attribution, and in the soundtrack's own ticker label built when that comes up
  * empty. The extension leaves every other attribution's label as it was.
  */
-internal fun BytecodePatchContext.dateSoundLabels(storyType: String) {
+internal fun dateSoundLabels(storyType: String) {
     val footer = reelFooter()
     val owner = footer.definingClass
     val call = subtitleLabelCall(footer, storyType)
@@ -825,11 +868,11 @@ internal fun BytecodePatchContext.dateSoundLabels(storyType: String) {
     val story = audioLineStory(footer, ticker.first, storyType)
         ?: throw PatchException("$PATCH: the reel footer in $owner holds no story of $storyType where it builds a label")
     dateSoundTicker(footer, call, ticker, story)
-    val helpers = soundTickerHelpers(classDefByOrNull(helper.definingClass)?.methods ?: emptyList(), helper, storyType)
+    val helpers = soundtrackTickers(helper, storyType)
     val soundtrack = helpers.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one soundtrack ticker label beside ${helper.definingClass}->${helper.name}, found ${helpers.size}",
     )
-    val method = mutableClassDefBy(helper.definingClass).methods.single {
+    val method = mutableClassDefBy(soundtrack.definingClass).methods.single {
         it.name == soundtrack.name && it.parameterTypes.map(CharSequence::toString) == soundtrack.parameterTypes.map(CharSequence::toString)
     }
     val worded = method.code.indices.single { ((method.code[it] as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == helper.toString() }
@@ -935,14 +978,15 @@ internal fun footerDateRows(method: Method, isDate: (MethodReference) -> Boolean
  * answers in the reel footer goes to the extension, and the rows go to it right before the view
  * that flips through them is built, its answer taking their place.
  */
-internal fun BytecodePatchContext.holdFooterOnDate() {
+internal fun holdFooterOnDate() {
     val method = reelFooter()
     val owner = method.definingClass
     val flipper = footerFlipper(method)
     if (flipper < 0) throw PatchException("$PATCH: the reel footer in $owner builds no view that flips through its rows")
     val rows = footerDateRows(method) { reference ->
         classDefByOrNull(reference.definingClass)?.methods?.any {
-            it.name == reference.name && it.parameterTypes.map(CharSequence::toString) == reference.params() && isReelPostDate(it)
+            it.name == reference.name && it.parameterTypes.map(CharSequence::toString) == reference.params() &&
+                isReelPostDate(it.readOnly())
         } == true
     }
     if (rows.isEmpty()) throw PatchException("$PATCH: the reel footer in $owner never asks the post date helper for its row")
@@ -1033,13 +1077,13 @@ internal fun captionBlockSkip(method: Method, block: Int, flow: ControlFlow = Co
  * The reel caption's render: the one method naming [CAPTION_RENDER] that adds its caption a date row,
  * mutable, in its class.
  */
-internal fun BytecodePatchContext.captionRender(): MutableMethod {
+internal fun captionRender(): MutableMethod {
     val renders = classDefByStrings(CAPTION_RENDER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
-        .flatMap { classDef -> classDef.methods.filter { captionDateReads(it).isNotEmpty() }.map { classDef.type to it } }
+        .flatMap { classDef -> classDef.methods.filter { captionDateReads(it.readOnly()).isNotEmpty() }.map { classDef.type to it } }
         // 588's Android 9 build dates the caption in a helper class (`LX/09TV;->A02`) that asks a string
         // table (`LX/0vfR;->A00(I)String`) for the render's name instead of loading it.
-        .ifEmpty { methodsNaming(CAPTION_RENDER) { captionDateReads(it).isNotEmpty() }.map { it.definingClass to it } }
+        .ifEmpty { methodsNaming(CAPTION_RENDER) { captionDateReads(it.readOnly()).isNotEmpty() }.map { it.definingClass to it } }
     val (owner, render) = renders.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one reel caption render that dates its caption, found ${renders.size}",
     )
@@ -1092,7 +1136,7 @@ internal fun captionOpenTest(method: Method, above: Int, skip: Int, flow: Contro
  * the start of each row no switch guards (589), and hands it the open flag tested above each one
  * ([CAPTION_DATE_OPEN]).
  */
-internal fun BytecodePatchContext.dropCaptionDate() {
+internal fun dropCaptionDate() {
     val method = captionRender()
     val owner = method.definingClass
     val gates = captionDateGates(method)
@@ -1128,7 +1172,7 @@ internal fun BytecodePatchContext.dropCaptionDate() {
         val ask = asks[at]
         if (ask != null) {
             val (answer, skip) = ask
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 at,
                 """
                     const/16 v$answer, 0x1
@@ -1150,7 +1194,7 @@ internal fun BytecodePatchContext.dropCaptionDate() {
         } else {
             // The call takes the test's place, so a branch onto the test lands on the call.
             method.replaceInstruction(at, "invoke-static/range { v${test.open} .. v${test.open} }, $CAPTION_DATE_OPEN")
-            method.addInstructionsWithLabels(
+            method.addInstructions(
                 at + 1,
                 """
                     move-result v${test.answer}
@@ -1164,3 +1208,83 @@ internal fun BytecodePatchContext.dropCaptionDate() {
 
 /** An open-caption test: the flag it tests, the free register the extension's answer goes to, where a no skips to. */
 private class OpenTest(val open: Int, val answer: Int, val skip: Instruction)
+
+/*
+ * How the date after a reel's caption reads (#706, read from 589, 2026-12-09, arm64).
+ *
+ * - The row the caption's render adds (589 `LX/0egw;`, the (FbUserSession, long) object [captionDateReads]
+ *   finds) words the time in its own render, through a (Context, FbUserSession, long) to String formatter
+ *   (`LX/0fGS;->A00`): "1 day ago", then "October 19" past a week. The line under the author follows
+ *   Show the post date as, so with the date moved after the caption one reel read "October 19" and the
+ *   rest "N days ago".
+ * - The formatter's words go to [CAPTION_DATE_TEXT] with the time, and its answer takes their place. The
+ *   render writes the words over the time's low register (`move-result-object v2` after `{.., v2, v3}`),
+ *   so the time is copied right before the call into two registers nothing reads there.
+ */
+internal const val CAPTION_DATE_TEXT = "$EXTENSION_PACKAGE/reels/ReelDeclutter;->captionDateText(Ljava/lang/String;J)Ljava/lang/String;"
+
+/** The classes of the date rows [render] adds after a reel's caption: what each [captionDateReads] read is handed to. */
+internal fun captionDateTypes(render: Method): Set<String> {
+    val code = render.code
+    return captionDateReads(render).mapNotNull { read ->
+        (read + 2..minOf(read + 6, code.lastIndex)).firstNotNullOfOrNull { at ->
+            constructed(code[at])?.takeIf { it.params() == listOf(USER_SESSION, "J") }?.definingClass
+        }
+    }.toSet()
+}
+
+/** Where [method] words a time: the one (Context, FbUserSession, long) to String call a move-result-object follows, or -1. */
+internal fun captionDateFormat(method: Method): Int {
+    val code = method.code
+    return code.indices.filter { formatsTime(code[it]) && code.getOrNull(it + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT }
+        .singleOrNull() ?: -1
+}
+
+/**
+ * The lowest register of three in a row that the words and the time of the formatter call at [at] in
+ * [method] can go through: none of them read past the call or its move-result, none handed to the call,
+ * none the words' own, and the first two reachable by a from16 move. Null when there's no such three.
+ */
+internal fun captionDateScratch(method: Method, at: Int, liveness: RegisterLiveness = RegisterLiveness.of(method)): Int? {
+    val code = method.code
+    val words = (code[at + 1] as OneRegisterInstruction).registerA
+    val taken = liveness.liveInto(at) + liveness.liveInto(at + 2) + code[at].namedRegisters() + words
+    val registers = method.implementation!!.registerCount
+    return (0..minOf(254, registers - 3)).firstOrNull { base -> (base..base + 2).none { it in taken } }
+}
+
+/**
+ * Hands the words of each caption date row's formatter to [CAPTION_DATE_TEXT] with the time they were
+ * made from, and puts its answer in their place.
+ */
+internal fun wordCaptionDates() {
+    val types = captionDateTypes(captionRender())
+    if (types.isEmpty()) throw PatchException("$PATCH: the reel caption's render adds no date row of its own")
+    types.forEach { type ->
+        if (classDefByOrNull(type) == null) throw PatchException("$PATCH: the caption date row $type isn't in this build")
+        val owner = mutableClassDefBy(type)
+        val worded = owner.methods.filter { captionDateFormat(it.readOnly()) >= 0 }
+        val method = worded.singleOrNull()
+            ?: throw PatchException("$PATCH: expected one method of $type to word its date, found ${worded.size}")
+        val at = captionDateFormat(method)
+        // A branch onto the call would skip the time's copy, and one past the move-result the words' hook.
+        if (landedOn(method, at) || landedOn(method, at + 2)) {
+            throw PatchException("$PATCH: something in $type branches onto where its date is worded")
+        }
+        val call = method.code[at]
+        val time = call.namedRegisters().getOrNull(if (call.opcode in STATICS) 2 else 3)
+            ?: throw PatchException("$PATCH: $type words its date without the time")
+        val words = (method.code[at + 1] as OneRegisterInstruction).registerA
+        val scratch = captionDateScratch(method, at)
+            ?: throw PatchException("$PATCH: no three free registers in a row where $type words its date")
+        method.addInstructions(
+            at + 2,
+            """
+                move-object/from16 v$scratch, v$words
+                invoke-static/range { v$scratch .. v${scratch + 2} }, $CAPTION_DATE_TEXT
+                move-result-object v$words
+            """,
+        )
+        method.addInstructions(at, "move-wide/from16 v${scratch + 1}, v$time")
+    }
+}

@@ -276,8 +276,8 @@ public final class ReelDeclutter {
     static final String DATE_CLOSED_CAPTION = "date after closed caption";
     /** Counted under the date's name each time the date under a reel's author is left off for the one after its caption (#490). */
     static final String DATE_MOVED_OFF_AUTHOR = "date moved off author line";
-    /** Counted under the date's name each time the date stays under the author of a reel with no caption to go after (#490). */
-    static final String DATE_NO_CAPTION = "date kept, no caption";
+    /** Counted under the date's name each time the date after a reel's caption is worded the way the date style says (#706). */
+    static final String DATE_CAPTION_WORDED = "caption date worded";
     /** How many date rows {@link #footerDateRow} keeps on one thread until the footer's rows come by. */
     static final int FOOTER_DATES_KEPT = 4;
     /** Counted under its own name each time a reel's "New for you" is left off the line under its author (#520). */
@@ -311,18 +311,39 @@ public final class ReelDeclutter {
     static final String SPEAKER_MOVED = "speaker kept above the three dots";
     /** How many reels the side column's speaker is remembered for, far past what a viewer keeps built. */
     static final int MOVED_SPEAKERS_KEPT = 24;
-    /** Reels whose speaker goes to their side column, oldest first, by identity: nothing's asked of Facebook's objects. */
+    /** Reels whose speaker goes to their side column, last built last, by identity: nothing's asked of Facebook's objects. */
     private static final ArrayList<MovedSpeaker> MOVED_SPEAKERS = new ArrayList<>();
+    /** How many of a reel's corners are remembered. More than one so a layout Facebook drops takes only its own. */
+    private static final int CORNERS_KEPT = 4;
+    /** The mark whose reel this thread is building, from its side column until its corner. */
+    private static final ThreadLocal<MovedSpeaker> CORNER_COMING = new ThreadLocal<>();
     /** Set while the side column asks Facebook's builder for the speaker, on the thread that asks. */
     private static final ThreadLocal<Boolean> BUILDING_SIDE_SPEAKER = new ThreadLocal<>();
 
-    /** A reel whose speaker goes to its side column, and the corner to build it from once there is one. */
+    /** A reel whose speaker goes to its side column, and the corners to build it from, newest last. */
     private static final class MovedSpeaker {
         final WeakReference<Object> reel;
-        WeakReference<Object> corner;
+        final ArrayList<WeakReference<Object>> corners = new ArrayList<>();
 
         MovedSpeaker(Object reel) {
             this.reel = new WeakReference<>(reel);
+        }
+
+        void remember(Object corner) {
+            for (int i = corners.size() - 1; i >= 0; i--) {
+                if (corners.get(i).get() == null) corners.remove(i);
+            }
+            if (corners.size() >= CORNERS_KEPT) corners.remove(0);
+            corners.add(new WeakReference<>(corner));
+        }
+
+        /** The newest corner still around, or null. */
+        Object corner() {
+            for (int i = corners.size() - 1; i >= 0; i--) {
+                Object corner = corners.get(i).get();
+                if (corner != null) return corner;
+            }
+            return null;
         }
     }
 
@@ -572,7 +593,7 @@ public final class ReelDeclutter {
         try {
             if (label == null || label.length() == 0) return label;
             if (!Utils.settingsReady() || !Settings.HIDE_REEL_HASHTAGS.get()) return label;
-            return ReelHashtags.runsLeftOff(label) == 0 ? label : ReelHashtags.without(label);
+            return ReelHashtags.withoutLabelTags(label);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel caption label hashtags", failure);
             Logger.printException(() -> "Reel caption hashtags: could not read the caption's label", failure);
@@ -747,8 +768,8 @@ public final class ReelDeclutter {
      * (#200). That row picks the soundtrack out of the reel's attribution models on its own, so the
      * chip filter never sees it. True makes it draw nothing, as it does for a reel with no sound
      * line. The post date rides on this line (#357), so while Show the post date on reels is on it's
-     * drawn anyway and {@link #audioLineText} leaves the song off it (#496), unless this reel, its
-     * [story], has its date after the caption (#490). Never throws: false draws it as before.
+     * drawn anyway and {@link #audioLineText} leaves the song off it (#496), unless Post date after the
+     * caption has the date after the caption instead (#490). Never throws: false draws it as before.
      */
     public static boolean hideAudioLine(@Nullable Object story) {
         try {
@@ -756,7 +777,7 @@ public final class ReelDeclutter {
             FeedFilterCounters.sawList(AUDIO_ROUTE, 1);
             FeedFilterCounters.sawKind(AUDIO_ROUTE, AUDIO_LINE);
             boolean hide = Utils.settingsReady() && Settings.HIDE_REEL_AUDIO_LINE.get();
-            if (hide && dateUnderAuthor(story)) {
+            if (hide && dateUnderAuthor()) {
                 logOnce(AUDIO_LINE_DATE_ONLY, () -> "Reel audio line: drawn for the post date, its song left off");
                 return false;
             }
@@ -965,14 +986,16 @@ public final class ReelDeclutter {
      * switch is on: the container is hidden and Facebook returns before it shows it. Any other pill,
      * the 2x speed one included, and any pill once the switch is off, gets a container this hid shown
      * again first, since Facebook only shows what's inside it. An UP NEXT pill that shows is told to
-     * Hide the video comment box, whose band keeps room for it only where it shows (#585). Never
-     * throws: false shows the pill.
+     * Hide the video comment box, whose band keeps room for it only where it shows (#585), and each
+     * pill that shows to Show feed reels uncropped, which centers an opened reel above Up next (#688).
+     * Never throws: false shows the pill.
      */
     public static boolean hideUpNextPill(@Nullable View pill, @Nullable Integer kind, int peekKind, int nextKind) {
         boolean upNext = kind != null && (kind == peekKind || kind == nextKind);
         if (!upNext || !hidesUpNext(UP_NEXT_PILL, "Up next: pill not shown", false)) {
             showHiddenPill(pill);
             if (upNext) CommentSheetOptions.upNextPillShown(pill);
+            FeedReelShape.pillShown(pill, upNext);
             return false;
         }
         try {
@@ -1099,21 +1122,30 @@ public final class ReelDeclutter {
     static final String PRESET_SET_ASIDE = "Long video side buttons";
 
     /**
+     * Hook status: a preset side column without the usual buttons, kept because the switch is off, so a
+     * report from someone missing a reel's buttons says whether the switch would bring them (#525).
+     */
+    static final String PRESET_KEPT = "Side column without standard buttons kept with the switch off";
+
+    /**
      * Injection point, in the side column's list builder, handed the button list a viewer's config
      * presets. Facebook presets a long video's column to the three dots alone, so its builder never
      * makes Like, Comment, Share or Save (#525). While the switch is on, a preset holding none of the
      * four answers null, and the builder makes its usual list as for a short reel. Anything else, and
-     * the switch off, keeps the preset. Never throws.
+     * the switch off, keeps the preset, and one lacking those buttons is counted with the switch off.
+     * Never throws.
      */
     @Nullable
     public static Object presetButtons(@Nullable Object preset) {
         try {
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
-            if (!(preset instanceof Iterable) || !Utils.settingsReady() || !Settings.LONG_VIDEO_BUTTONS.get()) {
-                return preset;
-            }
+            if (!(preset instanceof Iterable) || !Utils.settingsReady()) return preset;
             for (Object type : (Iterable<?>) preset) {
                 if (type instanceof Enum && isSideButton(((Enum<?>) type).name())) return preset;
+            }
+            if (!Settings.LONG_VIDEO_BUTTONS.get()) {
+                HookStatus.counted(FamilyNames.REEL_DECLUTTER, PRESET_KEPT);
+                return preset;
             }
             HookStatus.counted(FamilyNames.REEL_DECLUTTER, PRESET_SET_ASIDE);
             logOnce(PRESET_SET_ASIDE, () -> "Long video side buttons: the three-dots-only preset set aside for Facebook's usual list");
@@ -1131,60 +1163,25 @@ public final class ReelDeclutter {
     /**
      * Whether the post date goes on the line under a reel's author: Show the post date on reels on,
      * and Post date after the caption off (#490). The second moves it to the row Facebook draws after
-     * the caption, away from the song and the other labels that crowd that line.
+     * the caption, away from the song and the other labels that crowd that line. A reel with no
+     * caption used to keep its date under the author, as Facebook drew no row after a caption it
+     * didn't have; now that every caption gets that row with both date switches on ({@link
+     * #captionDateOpen}), 589 drew such a reel's date twice (#706), so the switches alone decide.
      */
     static boolean dateUnderAuthor() {
-        return Settings.SHOW_REEL_POST_DATE.get() && !Settings.REEL_POST_DATE_AFTER_CAPTION.get();
+        return Settings.SHOW_REEL_POST_DATE.get() && !Settings.REEL_POST_DATE_AFTER_CAPTION.get() && !authorDateMissing();
     }
 
-    /** The field a reel's story keeps its caption in, and the caption's words in that (#490). */
-    private static final int MESSAGE = "message".hashCode();
-    private static final int MESSAGE_TEXT = "text".hashCode();
+    /** What {@link #authorDateMissing} answers in a test, which the patch's rewrite can't reach. */
+    public static boolean authorDateMissingForTests;
 
     /**
-     * Whether a reel's [story] has a caption: words in its message (#490, read on a device from the
-     * story the song line gets, a captioned reel's message holding the caption and one without
-     * holding none). Anything unreadable reads as none.
+     * Whether this build draws no post date line under a reel's author for {@link #showsPostDate}
+     * to be handed; the patch makes it answer true where it finds none. Facebook 590 dropped that
+     * line, so there the date goes after the caption whatever Post date after the caption says.
      */
-    static boolean hasCaption(@Nullable Object story) {
-        Object message = story == null ? null : PostDetails.tree(story, MESSAGE);
-        String text = message == null ? null : PostDetails.string(message, MESSAGE_TEXT);
-        return text != null && !text.trim().isEmpty();
-    }
-
-    /**
-     * {@link #dateUnderAuthor()} for one reel, from its [story]: also while Post date after the
-     * caption is on and the reel has no caption, since Facebook draws no row after a caption it
-     * doesn't have and the date showed nowhere (#490). A story that can't be read follows the
-     * switches.
-     */
-    static boolean dateUnderAuthor(@Nullable Object story) {
-        if (!Settings.SHOW_REEL_POST_DATE.get()) return false;
-        if (!Settings.REEL_POST_DATE_AFTER_CAPTION.get()) return true;
-        return story != null && PostDetails.isLiveTree(story) && !hasCaption(story);
-    }
-
-    /** The story the reel footer's builder is building on this thread, kept for the hooks it reaches without it. */
-    private static final ThreadLocal<WeakReference<Object>> FOOTER_STORY = new ThreadLocal<>();
-
-    /**
-     * Injection point, in the reel footer's builder, handed the reel's story where the builder reads
-     * it, before it reaches the date row, the recommendation reason and New for you (#490). Kept so
-     * those hooks put the date where this reel shows it.
-     */
-    public static void footerStory(@Nullable Object story) {
-        try {
-            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
-            FOOTER_STORY.set(story == null ? null : new WeakReference<>(story));
-        } catch (Throwable failure) {
-            HookStatus.threw(FamilyNames.REEL_DECLUTTER, DATE_NO_CAPTION, failure);
-        }
-    }
-
-    /** {@link #dateUnderAuthor(Object)} for the reel {@link #footerStory} last kept on this thread. */
-    private static boolean footerDateUnderAuthor() {
-        WeakReference<Object> kept = FOOTER_STORY.get();
-        return dateUnderAuthor(kept == null ? null : kept.get());
+    public static boolean authorDateMissing() {
+        return authorDateMissingForTests;
     }
 
     /**
@@ -1205,7 +1202,7 @@ public final class ReelDeclutter {
         try {
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
             if (!Utils.settingsReady() || !Settings.SHOW_REEL_POST_DATE.get()) return shown;
-            if (Settings.REEL_POST_DATE_AFTER_CAPTION.get()) {
+            if (!dateUnderAuthor()) {
                 if (shown) return true;
                 FeedFilterCounters.removed(DATE_ROUTE, 1, DATE_AFTER_CAPTION);
                 logOnce(DATE_AFTER_CAPTION, () -> "Reel post date: drawn after the caption");
@@ -1233,7 +1230,7 @@ public final class ReelDeclutter {
         try {
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
             if (open) return true;
-            if (!Utils.settingsReady() || !Settings.SHOW_REEL_POST_DATE.get() || !Settings.REEL_POST_DATE_AFTER_CAPTION.get()) {
+            if (!Utils.settingsReady() || !Settings.SHOW_REEL_POST_DATE.get() || dateUnderAuthor()) {
                 return false;
             }
             FeedFilterCounters.removed(DATE_ROUTE, 1, DATE_CLOSED_CAPTION);
@@ -1250,23 +1247,19 @@ public final class ReelDeclutter {
      * video's author, handed the server switch's answer to whether that line is drawn, right before
      * the helper draws nothing for a no (#296), and the reel's story. True while the switch is on, so
      * the date shows, and false while Post date after the caption is on as well, since the date shows
-     * after the caption then (#490). A reel with no caption has no row after one, so its date stays
-     * here. Never throws: anything going wrong answers what it was handed.
+     * after the caption then (#490), a reel with no caption included: its caption gets the row too
+     * ({@link #captionDateOpen}), so keeping the date here as well showed it twice (#706). Never
+     * throws: anything going wrong answers what it was handed.
      */
     public static boolean showsPostDate(boolean shown, @Nullable Object story) {
         try {
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
             if (!Utils.settingsReady() || !Settings.SHOW_REEL_POST_DATE.get()) return shown;
-            if (!dateUnderAuthor(story)) {
+            if (!dateUnderAuthor()) {
                 if (!shown) return false;
                 FeedFilterCounters.removed(DATE_ROUTE, 1, DATE_MOVED_OFF_AUTHOR);
                 logOnce(DATE_MOVED_OFF_AUTHOR, () -> "Reel post date: left off the line under the author for the caption's");
                 return false;
-            }
-            if (Settings.REEL_POST_DATE_AFTER_CAPTION.get()) {
-                FeedFilterCounters.removed(DATE_ROUTE, 1, DATE_NO_CAPTION);
-                logOnce(DATE_NO_CAPTION, () -> "Reel post date: kept under the author of a reel with no caption");
-                return true;
             }
             if (shown) return true;
             FeedFilterCounters.removed(DATE_ROUTE, 1, DATE_HIDDEN);
@@ -1290,7 +1283,7 @@ public final class ReelDeclutter {
         try {
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
             if (!alone || !Utils.settingsReady()) return alone;
-            if (footerDateUnderAuthor()) {
+            if (dateUnderAuthor()) {
                 FeedFilterCounters.removed(DATE_ROUTE, 1, DATE_BESIDE_REASON);
                 logOnce(DATE_BESIDE_REASON, () -> "Reel post date: kept beside a recommendation reason");
                 return false;
@@ -1322,7 +1315,7 @@ public final class ReelDeclutter {
                     logOnce(NEW_FOR_YOU_HIDDEN, () -> "Reel New for you: left off the line");
                     return;
                 }
-                if (footerDateUnderAuthor() && at < line.size()) {
+                if (dateUnderAuthor() && at < line.size()) {
                     place = line.size();
                     FeedFilterCounters.removed(DATE_ROUTE, 1, DATE_BEFORE_REASON);
                     logOnce(DATE_BEFORE_REASON, () -> "Reel post date: put ahead of New for you");
@@ -1359,6 +1352,32 @@ public final class ReelDeclutter {
     }
 
     /**
+     * Injection point, in the render of the date row after a reel's caption, handed Facebook's words
+     * for the date and the time the reel was posted, in seconds (#706). Facebook words that row its own
+     * way, "1 day ago" and then "October 19" past a week, while the line under the author follows the
+     * date style, so with the date moved after the caption one reel read "October 19" and the rest
+     * "N days ago". While the post date is on the row reads the way the date style says, a blank
+     * included; with it off Facebook's words stay. Never throws: anything going wrong answers what it
+     * was handed.
+     */
+    @Nullable
+    public static String captionDateText(@Nullable String text, long seconds) {
+        try {
+            HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
+            if (!Utils.settingsReady() || !Settings.SHOW_REEL_POST_DATE.get()) return text;
+            String worded = postDate(text, seconds, System.currentTimeMillis(), Settings.REEL_POST_DATE_STYLE.get(),
+                    true, L10n.locale(), TimeZone.getDefault());
+            if (worded == null || worded.equals(text)) return text;
+            FeedFilterCounters.removed(DATE_ROUTE, 1, DATE_CAPTION_WORDED);
+            logOnce(DATE_CAPTION_WORDED, () -> "Reel caption date: worded as " + Settings.REEL_POST_DATE_STYLE.get());
+            return worded;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, DATE_CAPTION_WORDED, failure);
+            return text;
+        }
+    }
+
+    /**
      * Injection point, in the Reels tab's audio line, handed the "artist · title" line it just joined
      * and the reel's story (#357). Facebook draws one line under a reel's author, and on a reel with a
      * song that line is the song's, so no date showed on most reels even with the switch on. With the
@@ -1373,7 +1392,7 @@ public final class ReelDeclutter {
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
             SONG_DATED.remove();
             if (line == null || !Utils.settingsReady()) return line;
-            boolean under = dateUnderAuthor(story);
+            boolean under = dateUnderAuthor();
             SONG_DATED.set(under);
             if (!under) return line;
             Date posted = PostDetails.postedOf(story);
@@ -1459,7 +1478,7 @@ public final class ReelDeclutter {
         FOOTER_DATES.remove();
         try {
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
-            if (rows == null || rows.size() < 2 || kept == null || !Utils.settingsReady() || !footerDateUnderAuthor()) {
+            if (rows == null || rows.size() < 2 || kept == null || !Utils.settingsReady() || !dateUnderAuthor()) {
                 return rows;
             }
             Object date = heldRow(rows, kept);
@@ -1527,7 +1546,7 @@ public final class ReelDeclutter {
     public static String soundLabelText(@Nullable String label, @Nullable Object attribution, @Nullable Object story) {
         try {
             HookStatus.invoked(FamilyNames.REEL_DECLUTTER);
-            if (label == null || !Utils.settingsReady() || !dateUnderAuthor(story)) return label;
+            if (label == null || !Utils.settingsReady() || !dateUnderAuthor()) return label;
             String type = FeedFilter.typeName(attribution);
             if (!SOUNDTRACK.equals(type)) return label;
             Date posted = PostDetails.postedOf(story);
@@ -1829,11 +1848,20 @@ public final class ReelDeclutter {
         return null;
     }
 
-    /** The corner remembered for the reel, while the reel's speaker goes to its side column, or null. */
+    /**
+     * The corner remembered for the reel, while the reel's speaker goes to its side column, or null.
+     * A reel this thread built without getting to a corner has none from here on, whatever it had before:
+     * its side column and corner are drawn on the thread that built them, right after.
+     */
     private static Object rememberedCorner(Object reel) {
         synchronized (MOVED_SPEAKERS) {
             MovedSpeaker mark = movedSpeaker(reel);
-            return mark == null || mark.corner == null ? null : mark.corner.get();
+            if (mark == null) return null;
+            if (CORNER_COMING.get() == mark) {
+                CORNER_COMING.remove();
+                mark.corners.clear();
+            }
+            return mark.corner();
         }
     }
 
@@ -1842,19 +1870,27 @@ public final class ReelDeclutter {
      * (#331): this reel's side column is one that can take the speaker. A reel the builder gives
      * another column never gets here, and stays as Facebook has it. Never throws.
      *
+     * <p>A reel already on screen is built again on every change, and Clean mode going off is two of
+     * them (the viewer's and the footer's own), which layout threads can work out side by side. The
+     * corner it had stays until the new one is here. Without that, a layout drawing meanwhile finds none
+     * and puts the speaker back in the corner, past the end of a column measured without it.
+     *
      * @param reel the reel.
      */
     public static void sideColumnComing(Object reel) {
         try {
+            CORNER_COMING.remove();
             if (reel == null || !movesSpeaker()) return;
             synchronized (MOVED_SPEAKERS) {
                 MovedSpeaker mark = movedSpeaker(reel);
-                if (mark != null) {
-                    mark.corner = null;
-                    return;
+                if (mark == null) {
+                    if (MOVED_SPEAKERS.size() >= MOVED_SPEAKERS_KEPT) MOVED_SPEAKERS.remove(0);
+                    mark = new MovedSpeaker(reel);
+                } else {
+                    MOVED_SPEAKERS.remove(mark);
                 }
-                if (MOVED_SPEAKERS.size() >= MOVED_SPEAKERS_KEPT) MOVED_SPEAKERS.remove(0);
-                MOVED_SPEAKERS.add(new MovedSpeaker(reel));
+                MOVED_SPEAKERS.add(mark);
+                CORNER_COMING.set(mark);
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, SPEAKER_MOVED, failure);
@@ -1874,7 +1910,9 @@ public final class ReelDeclutter {
             if (reel == null) return;
             synchronized (MOVED_SPEAKERS) {
                 MovedSpeaker mark = movedSpeaker(reel);
-                if (mark != null) mark.corner = new WeakReference<>(corner);
+                if (mark == null) return;
+                if (CORNER_COMING.get() == mark) CORNER_COMING.remove();
+                mark.remember(corner);
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, SPEAKER_MOVED, failure);
@@ -1978,12 +2016,11 @@ public final class ReelDeclutter {
     }
 
     /**
-     * Forgets which lines were logged, so a test sees each one again, and the reel the footer and the
-     * song line last kept on this thread, so one test's reel doesn't reach the next.
+     * Forgets which lines were logged, so a test sees each one again, and what the song line last
+     * kept on this thread, so one test's reel doesn't reach the next.
      */
     static void forgetLoggedForTests() {
         LOGGED.clear();
-        FOOTER_STORY.remove();
         SONG_DATED.remove();
     }
 }

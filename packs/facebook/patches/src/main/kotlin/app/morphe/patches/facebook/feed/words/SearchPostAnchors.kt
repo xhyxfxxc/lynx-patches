@@ -6,9 +6,11 @@ package app.morphe.patches.facebook.feed.words
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.ads.sponsoredsearch.SearchPages
 import app.morphe.patches.facebook.ads.sponsoredsearch.requireSharedPageShape
@@ -19,6 +21,8 @@ import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.search.filterPageModulesFirst
 import app.morphe.patches.facebook.search.pageConstructorOf
 import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.readOnly
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -79,13 +83,13 @@ internal class SearchPosts(
  * card reads the words off the module's tree instead ([postTextInTree]). Throws when any of it has
  * moved.
  */
-internal fun BytecodePatchContext.searchPosts(): SearchPosts {
+internal fun searchPosts(): SearchPosts {
     val pages = searchPages()
     val module = classDefBy(pages.module)
     val story = searchStoryField(module)
     val text = postTextInTree(module)
     val page = classDefBy(pages.page)
-    requireSharedPageShape(pageConstructorOf(page.methods, page.superclass, PATCH), pages.moduleList)
+    requireSharedPageShape(pageConstructorOf(page.methods, page.superclass, POST_PLACES), pages.moduleList)
     return SearchPosts(pages, story, text)
 }
 
@@ -93,19 +97,19 @@ internal fun BytecodePatchContext.searchPosts(): SearchPosts {
 internal fun searchStoryField(module: ClassDef): Field {
     val fields = module.fields.filter { it.type == GRAPHQL_STORY && !AccessFlags.STATIC.isSet(it.accessFlags) }
     val field = fields.singleOrNull() ?: throw PatchException(
-        "$PATCH: ${module.type}, the search module, has ${fields.size} fields of GraphQLStory, expected one",
+        "$POST_PLACES: ${module.type}, the search module, has ${fields.size} fields of GraphQLStory, expected one",
     )
     val written = module.methods.filter { it.name == "<init>" }.any { constructor ->
-        constructor.implementation?.instructions?.any { instruction ->
+        constructor.readOnly().implementation?.instructions?.any { instruction ->
             instruction.opcode == Opcode.IPUT_OBJECT &&
                 ((instruction as ReferenceInstruction).reference as FieldReference).let {
                     it.definingClass == module.type && it.name == field.name && it.type == GRAPHQL_STORY
                 }
         } == true
     }
-    if (!written) throw PatchException("$PATCH: no constructor of ${module.type} writes its GraphQLStory ${field.name}")
+    if (!written) throw PatchException("$POST_PLACES: no constructor of ${module.type} writes its GraphQLStory ${field.name}")
     if (!AccessFlags.PUBLIC.isSet(field.accessFlags)) {
-        throw PatchException("$PATCH: ${module.type}->${field.name}, the search module's post, isn't public, so the extension can't read it")
+        throw PatchException("$POST_PLACES: ${module.type}->${field.name}, the search module's post, isn't public, so the extension can't read it")
     }
     return field
 }
@@ -125,29 +129,45 @@ private fun isStaticCall(instruction: Instruction) =
 
 private fun parametersOf(method: MethodReference) = method.parameterTypes.map { it.toString() }
 
+/** Whether [instruction] casts its register to [type]. */
+private fun castsTo(instruction: Instruction, type: String) =
+    instruction.opcode == Opcode.CHECK_CAST && ((instruction as ReferenceInstruction).reference as TypeReference).type == type
+
 /**
- * The interface calls with no arguments [method] makes right after casting their object to the
- * interface they call: how the card asks each kind of view it may be handed for its post.
+ * The interface calls with no arguments [method] makes on an object a cast to the interface they
+ * call left in its register: how the card asks each kind of view it may be handed for its post. Up
+ * to 589 each call comes right after its cast; 590's card asks one view for one thing after
+ * another, each past a null check, on the register that one cast filled (arm64 LX/0DyQ's render).
+ * [method] is only read, so it gets no editable copy ([readOnly]).
  */
-private fun castThenCalled(method: Method): List<MethodReference> {
-    val instructions = method.implementation?.instructions?.toList() ?: return emptyList()
+internal fun castThenCalled(method: Method): List<MethodReference> {
+    val view = method.readOnly()
+    val instructions = view.implementation?.instructions?.toList() ?: return emptyList()
     return instructions.withIndex().mapNotNull { (index, instruction) ->
         if (!isInterfaceCall(instruction)) return@mapNotNull null
         val call = (instruction as ReferenceInstruction).reference as MethodReference
         if (call.parameterTypes.isNotEmpty()) return@mapNotNull null
-        val cast = instructions.getOrNull(index - 1) ?: return@mapNotNull null
-        if (cast.opcode != Opcode.CHECK_CAST || (cast as OneRegisterInstruction).registerA != receiver(instruction)) {
-            return@mapNotNull null
+        val receiver = receiver(instruction) ?: return@mapNotNull null
+        val cast = instructions.getOrNull(index - 1)
+        if (cast != null && cast.opcode == Opcode.CHECK_CAST && (cast as OneRegisterInstruction).registerA == receiver) {
+            return@mapNotNull call.takeIf { castsTo(cast, it.definingClass) }
         }
-        call.takeIf { ((cast as ReferenceInstruction).reference as TypeReference).type == it.definingClass }
+        val writers = view.writersReaching(index, receiver)
+        call.takeIf { writers.isNotEmpty() && writers.all { at -> at >= 0 && castsTo(instructions[at], it.definingClass) } }
     }.distinctBy { it.toString() }
 }
 
+/** Whether [method] builds one of [types]. */
+internal fun builds(method: Method, types: Set<String>): Boolean =
+    method.readOnly().implementation?.instructions?.any {
+        it.opcode == Opcode.NEW_INSTANCE && ((it as ReferenceInstruction).reference as TypeReference).type in types
+    } == true
+
 /** Throws unless [type] is a public class of the app, which the extension may cast to and call. */
-private fun BytecodePatchContext.requirePublic(type: String, what: String) {
-    val classDef = classDefByOrNull(type) ?: throw PatchException("$PATCH: $type, $what, isn't in the app")
+private fun requirePublic(type: String, what: String) {
+    val classDef = classDefByOrNull(type) ?: throw PatchException("$POST_PLACES: $type, $what, isn't in the app")
     if (!AccessFlags.PUBLIC.isSet(classDef.accessFlags)) {
-        throw PatchException("$PATCH: $type, $what, isn't public, so the extension can't read through it")
+        throw PatchException("$POST_PLACES: $type, $what, isn't public, so the extension can't read through it")
     }
 }
 
@@ -159,29 +179,55 @@ private fun BytecodePatchContext.requirePublic(type: String, what: String) {
  * field of [module] the patched app hands a card's constructor as its one Object, which has to be
  * public. Every type the extension casts to or calls through has to be public too. Throws when any
  * of it has moved.
+ *
+ * 590 splits that card in two (arm64): the card that loads [SEARCH_CARD_KEY] (LX/0E2x) is handed the
+ * post's body already built, and the method that builds it (LX/0DyQ's render, which the page hands
+ * the module's tree) casts the tree, asks it for the post and calls the builder. So when no card
+ * that loads the key reads a post itself, the methods that build those cards are read instead.
  */
-internal fun BytecodePatchContext.postTextInTree(module: ClassDef): PostTextInTree {
+internal fun postTextInTree(module: ClassDef): PostTextInTree {
     class Route(val card: String, val views: List<MethodReference>, val read: List<MethodReference>)
 
-    val routes = classDefByStrings(SEARCH_CARD_KEY, StringComparisonType.EQUALS)
+    fun routesOf(draw: Method): List<Route> {
+        val asked = castThenCalled(draw)
+        val answers = asked.map { it.returnType }.toSet()
+        // The card hands the post to more than one static call (588: 0E65's A00 builds the
+        // body, 0E5I's A0A reads something else), so the builder is the one that reads words.
+        return draw.readOnly().implementation!!.instructions.filter(::isStaticCall)
+            .map { (it as ReferenceInstruction).reference as MethodReference }
+            .filter { parametersOf(it).size == 1 && parametersOf(it).single() in answers }
+            .distinctBy { it.toString() }
+            .mapNotNull { builder ->
+                val read = wordsReadBy(builder) ?: return@mapNotNull null
+                Route(draw.definingClass, asked.filter { it.returnType == parametersOf(builder).single() }, read)
+            }
+    }
+
+    val cards = classDefByStrings(SEARCH_CARD_KEY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-        .flatMap { card -> card.methods.filter { holdsString(it, SEARCH_CARD_KEY) } }
-        .flatMap { draw ->
-            val asked = castThenCalled(draw)
-            val answers = asked.map { it.returnType }.toSet()
-            // The card hands the post to more than one static call (588: 0E65's A00 builds the
-            // body, 0E5I's A0A reads something else), so the builder is the one that reads words.
-            draw.implementation!!.instructions.filter(::isStaticCall)
-                .map { (it as ReferenceInstruction).reference as MethodReference }
-                .filter { parametersOf(it).size == 1 && parametersOf(it).single() in answers }
-                .distinctBy { it.toString() }
-                .mapNotNull { builder ->
-                    val read = wordsReadBy(builder) ?: return@mapNotNull null
-                    Route(draw.definingClass, asked.filter { it.returnType == parametersOf(builder).single() }, read)
-                }
+    val routes = cards.flatMap { card -> card.methods.filter { holdsString(it, SEARCH_CARD_KEY) } }.flatMap(::routesOf).ifEmpty {
+        val cardTypes = cards.map { it.type }.toSet()
+        val makers = mutableListOf<Method>()
+        classDefForEachReferencing(types = cardTypes) { classDef ->
+            if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
+            classDef.methods.filterTo(makers) { builds(it, cardTypes) }
         }
-    val route = routes.singleOrNull() ?: throw PatchException(
-        "$PATCH: ${routes.size} search results cards hand a view's post to a builder that reads its words, expected one",
+        makers.flatMap(::routesOf)
+    }
+    // 590 also builds the keyed card in a merged lambda (arm64 LX/0bHe) for the posts other result
+    // rows list, asking each item for its post the same way. Only a card the page builds from the
+    // module's tree reads this module's post.
+    val tied = if (routes.size < 2) routes else routes.filter { route ->
+        try {
+            cardTreeField(module, route.card)
+            true
+        } catch (notTheModule: PatchException) {
+            false
+        }
+    }
+    val route = tied.singleOrNull() ?: throw PatchException(
+        "$POST_PLACES: ${tied.size} search results cards built from the module's tree hand a view's post to a builder " +
+            "that reads its words, expected one (${routes.joinToString { it.card }})",
     )
     val (post, node, text) = route.read
 
@@ -198,11 +244,11 @@ internal fun BytecodePatchContext.postTextInTree(module: ClassDef): PostTextInTr
  * call asks the post for its node, the next asks the node for its text holder, and it reads
  * getText off that holder. The three calls, or null when [builder] reads none of that.
  */
-private fun BytecodePatchContext.wordsReadBy(builder: MethodReference): List<MethodReference>? {
+private fun wordsReadBy(builder: MethodReference): List<MethodReference>? {
     val calls = classDefByOrNull(builder.definingClass)?.methods?.singleOrNull {
         it.name == builder.name && it.returnType == builder.returnType &&
             it.parameterTypes.map { type -> type.toString() } == parametersOf(builder)
-    }?.implementation?.instructions?.filter(::isInterfaceCall)
+    }?.readOnly()?.implementation?.instructions?.filter(::isInterfaceCall)
         ?.map { (it as ReferenceInstruction).reference as MethodReference } ?: return null
     val post = calls.firstOrNull()
         ?.takeIf { it.definingClass == parametersOf(builder).single() && it.parameterTypes.isEmpty() } ?: return null
@@ -219,13 +265,14 @@ private fun BytecodePatchContext.wordsReadBy(builder: MethodReference): List<Met
  * tree. Each card built is traced back from that argument through moves to the field it was read
  * from. Exactly one field of [module] may come out, and it has to be public.
  */
-private fun BytecodePatchContext.cardTreeField(module: ClassDef, card: String): FieldReference {
+internal fun cardTreeField(module: ClassDef, card: String, patch: String = POST_PLACES): FieldReference {
     val trees = mutableSetOf<String>()
     var found: FieldReference? = null
     classDefForEachReferencing(types = listOf(card)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
         for (method in classDef.methods) {
-            val instructions = method.implementation?.instructions?.toList() ?: continue
+            // Read only ([readOnly]), so a class an earlier patch made mutable gets no editable copy of each body.
+            val instructions = method.readOnly().implementation?.instructions?.toList() ?: continue
             for ((index, instruction) in instructions.withIndex()) {
                 if (instruction.opcode != Opcode.INVOKE_DIRECT && instruction.opcode != Opcode.INVOKE_DIRECT_RANGE) continue
                 val call = (instruction as ReferenceInstruction).reference as MethodReference
@@ -242,12 +289,12 @@ private fun BytecodePatchContext.cardTreeField(module: ClassDef, card: String): 
         }
     }
     val tree = found?.takeIf { trees.size == 1 } ?: throw PatchException(
-        "$PATCH: the search card is built with ${trees.size} of ${module.type}'s Object fields, expected one",
+        "$patch: the search card is built with ${trees.size} of ${module.type}'s Object fields, expected one",
     )
     val declared = module.fields.singleOrNull { it.name == tree.name && it.type == OBJECT }
-        ?: throw PatchException("$PATCH: ${module.type} doesn't declare ${tree.name}, the tree its card is built with")
+        ?: throw PatchException("$patch: ${module.type} doesn't declare ${tree.name}, the tree its card is built with")
     if (!AccessFlags.PUBLIC.isSet(declared.accessFlags)) {
-        throw PatchException("$PATCH: ${module.type}->${tree.name}, the search post's tree, isn't public, so the extension can't read it")
+        throw PatchException("$patch: ${module.type}->${tree.name}, the search post's tree, isn't public, so the extension can't read it")
     }
     return tree
 }
@@ -328,11 +375,11 @@ internal fun searchPostTextSmali(module: String, read: PostTextInTree): String =
 
 /**
  * Fills TimelineWords' three stubs from [search] and puts the shared page hook first in the page
- * constructor, which the extension then runs Hide posts by words' filter in. The hook goes in once
+ * constructor, which the extension then runs the post filters in. The hook goes in once
  * whichever search patches ask for it. The first two stubs use only their parameter register. D8
  * builds searchPostText in two registers, so it's rebuilt with a third to test the view in.
  */
-internal fun BytecodePatchContext.judgeSearchPosts(search: SearchPosts) {
+internal fun judgeSearchPosts(search: SearchPosts) {
     val words = mutableClassDefBy(TIMELINE_WORDS_CLASS)
     fun stub(name: String, returnType: String) = words.methods.singleOrNull {
         it.name == name && it.returnType == returnType && AccessFlags.STATIC.isSet(it.accessFlags) &&
@@ -362,8 +409,8 @@ internal fun BytecodePatchContext.judgeSearchPosts(search: SearchPosts) {
     ).toMutable()
     if (!words.methods.remove(stubbed)) throw PatchException("$TIMELINE_WORDS_CLASS->$SEARCH_POST_TEXT_STUB couldn't be replaced")
     words.methods.add(text)
-    text.addInstructionsWithLabels(0, searchPostTextSmali(module, search.text))
+    text.addInstructions(0, searchPostTextSmali(module, search.text))
 
     val page = mutableClassDefBy(search.pages.page)
-    pageConstructorOf(page.methods, page.superclass, PATCH).filterPageModulesFirst(PATCH)
+    pageConstructorOf(page.methods, page.superclass, POST_PLACES).filterPageModulesFirst(POST_PLACES)
 }

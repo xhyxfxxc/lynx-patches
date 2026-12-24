@@ -6,25 +6,29 @@ package app.morphe.patches.facebook.stories.suggested
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.TREE_JNI
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.followinghome.FEED_QUERY_INNER
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.treeFieldKey
 import app.morphe.patches.facebook.media.taptoplay.isEnumNaming
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
+import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.resignedtrust.FB_USER_SESSION
 import app.morphe.patches.facebook.misc.resignedtrust.sessionLookup
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.singleOrPatchException
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -97,6 +101,9 @@ internal class TrayBuckets(
  *
  * The Create story tile isn't a bucket. It goes into the tray's tile list with the story tiles, and
  * Hide Create story takes it out there (CreateStoryTiles.kt, issue #445).
+ *
+ * Facebook scrolls Home's tray back to its start on its own when a story closes. Keep my place in the
+ * stories row has it ask first (StoriesRowPlace.kt, issue #764).
  */
 @Suppress("unused")
 val hideSuggestedStoriesPatch = patch(
@@ -114,7 +121,7 @@ val hideSuggestedStoriesPatch = patch(
     dependsOn(facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val tray = trayBuckets()
         fillBucketStubs(tray)
         mutableClassDefBy(tray.constructor.definingClass).methods
@@ -126,10 +133,47 @@ val hideSuggestedStoriesPatch = patch(
             .single { it.name == parser.name && it.returnType == parser.returnType && it.parameterTypes.map { p -> p.toString() } == parameters }
             .keepOnlyUnsuggestedBuckets(list)
         pageShortTrays(trayPagingAnchors())
+        endRowsWithoutStuckPlaceholders()
         hookPromptCardSkips()
+        watchFeedRefresh()
+        holdStoriesRow()
         hideCreateStoryTile()
         enableStatus("suggestedStories")
     }
+}
+
+/**
+ * The existing feed query hook sees the request before Home receives its new Stories tray (#715).
+ * 589 through 591 pass FetchFeedParams first. Its fetch cause is the one enum below, also used
+ * for prefetch and scrolling. Keep the tray filter usable on a build with a different query.
+ */
+private fun watchFeedRefresh() {
+    val params = "Lcom/facebook/api/feed/model/FetchFeedParams;"
+    val causes = listOf("PULL_TO_REFRESH", "AUTO_REFRESH", "PREFETCH")
+    val cause = classDefByOrNull(params)?.instanceFields?.singleOrNull { field ->
+        field.type.startsWith("L") && classDefByOrNull(field.type)?.let { isEnumNaming(it, causes) } == true
+    } ?: return
+    val query = classDefByStrings(FEED_QUERY_INNER, StringComparisonType.EQUALS)
+        .flatMap { it.methods }
+        .singleOrNull { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.firstOrNull()?.toString() == params &&
+                holdsString(method, FEED_QUERY_INNER) && method.localRegisterCount() > 0
+        } ?: return
+    val parameters = query.parameterTypes.map { it.toString() }
+    val method = mutableClassDefBy(query.definingClass).methods.single {
+        it.name == query.name && it.returnType == query.returnType && it.parameterTypes.map { p -> p.toString() } == parameters
+    }
+    method.addInstructions(
+        0,
+        """
+            move-object/from16 v0, p1
+            if-eqz v0, :feed_query
+            iget-object v0, v0, $params->${cause.name}:${cause.type}
+            invoke-static { v0 }, $SUGGESTED_STORIES->feedRequested(Ljava/lang/Object;)V
+            :feed_query
+            nop
+        """,
+    )
 }
 
 /**
@@ -142,7 +186,7 @@ val hideSuggestedStoriesPatch = patch(
  * the bucket type enum naming the tray's cards, and the tree class answers it with story_bucket_type.
  * Each has to be public for the extension's stubs to reach it.
  */
-internal fun BytecodePatchContext.trayBuckets(): TrayBuckets {
+internal fun trayBuckets(): TrayBuckets {
     val posts = classDefByStrings(POST_PROCESS_RESULT, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter(::isPostProcess) }
@@ -250,7 +294,7 @@ internal fun BytecodePatchContext.trayBuckets(): TrayBuckets {
  * its parameters is the tree bucket list: the one method holding [TRAY_PARSE], with one ImmutableList
  * in and one back, that hands the list on.
  */
-internal fun BytecodePatchContext.trayParser(): Pair<Method, Int> {
+internal fun trayParser(): Pair<Method, Int> {
     val parsers = classDefByStrings(TRAY_PARSE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter(::isTrayParse) }
@@ -274,7 +318,7 @@ private fun requirePublic(classDef: ClassDef, what: String) {
  * type name, id and name, the signed-in session, its id and its expiration_time. Each uses only its
  * parameter registers, so the stub's own register count doesn't matter.
  */
-internal fun BytecodePatchContext.fillBucketStubs(tray: TrayBuckets) {
+internal fun fillBucketStubs(tray: TrayBuckets) {
     val filter = mutableClassDefBy(SUGGESTED_STORIES)
     fun stub(name: String, returnType: String, vararg parameters: String) = filter.methods.singleOrNull {
         it.name == name && it.returnType == returnType && AccessFlags.STATIC.isSet(it.accessFlags) &&
@@ -435,7 +479,7 @@ internal fun BytecodePatchContext.fillBucketStubs(tray: TrayBuckets) {
  * answer takes its place. Two query builders set it on every declared build, each once. Answers how
  * many places were hooked.
  */
-internal fun BytecodePatchContext.hookPromptCardSkips(): Int {
+internal fun hookPromptCardSkips(): Int {
     val methods = classDefByStrings(SKIP_PROMPT_CARDS, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter { holdsString(it, SKIP_PROMPT_CARDS) }.map { classDef.type to it } }

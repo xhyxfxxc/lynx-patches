@@ -6,26 +6,39 @@ package app.morphe.patches.facebook.feed.seen
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefBy
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patches.facebook.ads.affiliate.writesRegister
+import app.morphe.patches.facebook.comments.options.reachableFrom
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
+import app.morphe.patches.facebook.feed.confirm.methodsHolding
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.hook.feedFilterHookPatch
+import app.morphe.patches.facebook.media.resume.videoStartsPatch
 import app.morphe.patches.facebook.misc.extension.enableStatus
+import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
+import app.morphe.patches.facebook.navigation.bottomtabbar.REELS_SHELF_TRACE
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
 internal const val PATCH = "Hide seen posts"
 
@@ -56,7 +69,9 @@ internal const val SEEN = "$SEEN_POSTS->seen(Ljava/lang/Object;)V"
  * persistSeenState. It goes in the runnable, right after the dwell check passes and before the
  * surface check, and hands the extension the unit persistSeenState would get. The extension
  * remembers the unit's cache id. The feed guard drops a remembered post before Facebook adds it, so
- * the rule lives with the other feed rules and this patch only adds the signal. It brings the guard
+ * the rule lives with the other feed rules. Reels in a group are checked individually when the
+ * row builds its display list, since the guard only sees the whole row. A build that moved that row
+ * keeps the rest of the patch. This patch brings the guard
  * ([feedFilterHookPatch]) itself, so picked alone it hides as well as remembers.
  */
 @Suppress("unused")
@@ -68,11 +83,16 @@ val hideSeenPostsPatch = patch(
         "settings > News feed.",
 ) {
     category("Feed")
-    dependsOn(settingsPatch, feedFilterHookPatch)
+    dependsOn(settingsPatch, feedFilterHookPatch, videoStartsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val gate = findDwellGate(findSeenMethod())
+        try {
+            findReelShelf().hook()
+        } catch (moved: PatchException) {
+            patchLog.warning("${moved.message}. Reels you've watched stay in Home's Reels row, and the rest of the patch goes on.")
+        }
         mutableClassDefBy(gate.runner.definingClass).findMutableMethodOf(gate.runner).addInstructions(
             gate.index,
             // A range call takes any register, where a plain one only reaches v0 to v15.
@@ -83,6 +103,127 @@ val hideSeenPostsPatch = patch(
 }
 
 private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $detail")
+
+private const val ARRAY_LIST = "Ljava/util/ArrayList;"
+
+/**
+ * Whether the list [copy] makes goes straight into an immutable one. 591's Android 9 build adds a card to a
+ * copy of its own that way, ahead of the display copy; the phone builds do it in a method the renderer calls.
+ */
+private fun madeImmutable(code: List<Instruction>, copy: Int): Boolean {
+    val list = (code[copy + 1] as OneRegisterInstruction).registerA
+    for (instruction in code.drop(copy + 2)) {
+        val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        if (call?.definingClass == "Lcom/google/common/collect/ImmutableList;" && call.name == "copyOf" &&
+            list in instruction.namedRegisters()) return true
+        if (instruction is OffsetInstruction || !instruction.opcode.canContinue() || writesRegister(instruction, list)) return false
+    }
+    return false
+}
+
+/**
+ * The Home Reels row: its [render] copies the cards for display into [cards] at [copy]. A card of
+ * type [card] holds its video's ID behind [model], [story], [video] and [id], in that order.
+ */
+private class ReelShelf(
+    val render: Method,
+    val copy: Int,
+    val cards: Int,
+    val card: String,
+    val model: FieldReference,
+    val story: MethodReference,
+    val video: MethodReference,
+    val id: MethodReference,
+)
+
+/**
+ * Home counts the reels against a minimum before it copies the cards for display. That copy is the
+ * one to filter, so one watched reel doesn't take its remaining neighbors below the minimum, and a
+ * later render after Pause can still see the original row. The same list feeds the cells and their
+ * taps. Changes nothing.
+ */
+private fun findReelShelf(): ReelShelf {
+    val owner = methodsHolding(REELS_SHELF_TRACE).singleOrNull()?.definingClass
+        ?: refuse("expected one Home Reels shelf")
+    val render = classDefBy(owner).methods.singleOrNull { it.name == "render" }
+        ?: refuse("no unique renderer on the Home Reels shelf")
+    val code = render.implementation!!.instructions.toList()
+    val copy = code.indices.singleOrNull { index ->
+        val instruction = code[index]
+        val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        (instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE) &&
+            call?.returnType == ARRAY_LIST && call.parameterTypes.singleOrNull()?.toString() == "Ljava/util/Collection;" &&
+            code.getOrNull(index + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT && !madeImmutable(code, index)
+    } ?: refuse("expected one display copy of the Home Reels cards")
+    val cards = (code[copy + 1] as OneRegisterInstruction).registerA
+
+    // Take the video ID from the native tap handler. A card's cache ID belongs to its story.
+    val click = methodsHolding("reelsIfuClickEvent").singleOrNull()?.takeIf { holdsString(it, "video_id") }
+        ?: refuse("no unique Home Reels tap handler")
+    val path = click.implementation!!.instructions.toList().windowed(8).singleOrNull { part ->
+        val getId = (part.last() as? ReferenceInstruction)?.reference as? MethodReference
+        getId?.name == "getId" && getId.returnType == "Ljava/lang/String;" && getId.parameterTypes.isEmpty() &&
+            part[0].opcode == Opcode.IGET_OBJECT && part[1].opcode == Opcode.MOVE_OBJECT_FROM16 &&
+            part[2].opcode == Opcode.INVOKE_INTERFACE_RANGE && part[3].opcode == Opcode.MOVE_RESULT_OBJECT &&
+            part[4].opcode == Opcode.INVOKE_STATIC && part[5].opcode == Opcode.MOVE_RESULT_OBJECT &&
+            part[6].opcode == Opcode.IF_EQZ && part[7].opcode == Opcode.INVOKE_INTERFACE
+    } ?: refuse("the Home Reels video ID reader changed")
+    val model = (path[0] as ReferenceInstruction).reference as FieldReference
+    val story = (path[2] as ReferenceInstruction).reference as MethodReference
+    val video = (path[4] as ReferenceInstruction).reference as MethodReference
+    val id = (path[7] as ReferenceInstruction).reference as MethodReference
+    val card = model.definingClass
+    // The count runs before the copy, wherever the build wrote it down (589's Android 9 build puts its loop
+    // at the method's end).
+    val counted = code.indices.any { index ->
+        code[index].opcode == Opcode.INSTANCE_OF &&
+            ((code[index] as ReferenceInstruction).reference as TypeReference).type == card && copy in reachableFrom(render, index)
+    }
+    if (!counted || model.type != story.definingClass || story.parameterTypes.isNotEmpty() ||
+        video.parameterTypes.singleOrNull()?.toString() != story.returnType || video.returnType != id.definingClass
+    ) refuse("the tapped reel doesn't match the cards counted in the Home row")
+    return ReelShelf(render, copy, cards, card, model, story, video, id)
+}
+
+private fun ReelShelf.hook() {
+    val extension = mutableClassDefBy(SEEN_POSTS)
+    val stub = extension.methods.single { it.name == "reelVideoId" }
+    val reader = ImmutableMethod(
+        SEEN_POSTS, stub.name, stub.parameters, stub.returnType, stub.accessFlags, null, null,
+        MutableMethodImplementation(2),
+    ).toMutable()
+    reader.addInstructions(
+        0,
+        """
+            instance-of v0, p0, $card
+            if-eqz v0, :none
+            check-cast p0, $card
+            iget-object v0, p0, $model
+            if-eqz v0, :none
+            invoke-interface { v0 }, $story
+            move-result-object v0
+            if-eqz v0, :none
+            invoke-static { v0 }, $video
+            move-result-object v0
+            if-eqz v0, :none
+            invoke-interface { v0 }, $id
+            move-result-object v0
+            return-object v0
+            :none
+            const/4 v0, 0x0
+            return-object v0
+        """,
+    )
+    if (!extension.methods.remove(stub)) refuse("couldn't replace the reel ID stub")
+    extension.methods.add(reader)
+    mutableClassDefBy(render.definingClass).findMutableMethodOf(render).addInstructions(
+        copy + 2,
+        """
+            invoke-static/range { v$cards .. v$cards }, $SEEN_POSTS->reelCards($ARRAY_LIST)$ARRAY_LIST
+            move-result-object v$cards
+        """,
+    )
+}
 
 /**
  * Where the seen signal goes: the instruction [index] of [runner] that runs once the view lasted
@@ -96,7 +237,7 @@ internal class DwellGate(val runner: Method, val index: Int, val unitRegister: I
  * every surface. Refuses when that instruction is a branch target (a jump could skip the call) or
  * when anything between it and the call writes the unit's register. Changes nothing.
  */
-internal fun BytecodePatchContext.findDwellGate(seen: Method): DwellGate {
+internal fun findDwellGate(seen: Method): DwellGate {
     val runners = classDefByStrings(DWELL_TRACE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter { isDwellRunner(it, seen) } }
@@ -158,7 +299,7 @@ private fun readsCacheId(method: Method): Boolean = method.implementation?.instr
 } == true
 
 /** The one method that saves the seen state. Changes nothing. */
-internal fun BytecodePatchContext.findSeenMethod(): Method {
+internal fun findSeenMethod(): Method {
     val holders = classDefByStrings(SEEN_TRACE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     val methods = holders.flatMap { classDef -> classDef.methods.filter(::isSeenMethod) }

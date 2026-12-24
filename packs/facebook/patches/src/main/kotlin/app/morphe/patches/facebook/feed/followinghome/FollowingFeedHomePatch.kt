@@ -14,8 +14,10 @@ package app.morphe.patches.facebook.feed.followinghome
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
@@ -32,7 +34,6 @@ import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -41,6 +42,7 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
@@ -77,7 +79,7 @@ internal const val FEED_REQUEST_SENT = "$EXTENSION_PACKAGE/feed/FeedRequestParam
  * Feeds tab's All shows, instead of the ranked one.
  *
  * Facebook's NewsFeedQueryParamsPreparer builds every news feed request's parameters, and one of
- * its static helpers, handed the feed type second, sets the query's feed style from it:
+ * its static helpers sets the query's feed style from it:
  * MOST_RECENT_FEED_DEFAULT for the most recent feed types, FAVORITES_FEED and the rest for the
  * Feeds tab's other filters, FOLLOWING_FEED for the Following feed's type, and Home's own ordering
  * for Home's. It's the one method that opens the "Companion.setPagedNewsfeedParams" trace section
@@ -95,6 +97,13 @@ internal const val FEED_REQUEST_SENT = "$EXTENSION_PACKAGE/feed/FeedRequestParam
  * 585 inlined the static helper into the preparer's own instance method (arm64 `LX/01bb;->A01`,
  * still handed the feed type second), which reads the feed type first right after it opens the
  * trace section, so the swap at its start still lands before every read.
+ *
+ * 590 passes two feed types (arm64 LX/01lU;->A01). One is always top_stories, the fallback for
+ * orderby_home_story_param, and only the other selects a feed style. Swapping the first leaves
+ * Home ranked and changes the fallback on other feeds. 590 passes the fallback first and 591 (arm64
+ * `LX/01iy;->A02`, static again and handed the parameter set, the session, two of the preparer's
+ * objects and then the feed type) passes it last, so the one to swap is told by what the builder
+ * does with it: the first test past the trace section is on the feed type that selects the style.
  *
  * 588's Android 9 build inlined it once more, into the prepare method itself (`LX/041q;->A03`,
  * handed only the session), which reads the feed type off its own field once, well before the trace
@@ -123,7 +132,7 @@ val followingFeedHomePatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // Everything is found before anything changes, so a build missing one part is left as it was.
         requireStatusMethod("followingHome")
         val feedTypes = classDefByOrNull(HOME_FEED_TYPE_CLASS) ?: refuse("$HOME_FEED_TYPE_CLASS isn't in this APK")
@@ -153,17 +162,17 @@ private fun Method.sameAs(other: Method) =
         parameterTypes.map(CharSequence::toString) == other.parameterTypes.map(CharSequence::toString)
 
 /**
- * Whether [method] is the news feed parameter builder: handed a feed type second, opening the
- * [PAGED_NEWSFEED_PARAMS] trace section, and reading the feed type nowhere before it. Up to 584 it
+ * Whether [method] is the news feed parameter builder: handed one or two feed types, opening the
+ * [PAGED_NEWSFEED_PARAMS] trace section, and reading the one it picks the style by nowhere before it. Up to 584 it
  * was a static helper of its own; 585 inlined it into the preparer's instance method (arm64
  * `LX/01bb;->A01`), whose first read of the feed type comes right after the trace section opens.
  */
 internal fun isNewsFeedParams(method: Method): Boolean =
     holdsString(method, PAGED_NEWSFEED_PARAMS) && (takesFeedType(method) || feedTypeFieldRead(method) != null)
 
-/** Whether [method] is handed the feed type second and reads it nowhere before the trace section. */
+/** Whether [method] is handed the feed type it picks the style by and leaves it alone before the trace. */
 private fun takesFeedType(method: Method): Boolean =
-    method.parameterTypes.getOrNull(1)?.toString() == HOME_FEED_TYPE_CLASS && !readsFeedTypeBeforeTrace(method)
+    feedTypeParameter(method) != null && !readsFeedTypeBeforeTrace(method)
 
 /**
  * Where [method] reads the feed type off its own field, when that's how it gets it, or null. 588's
@@ -192,27 +201,63 @@ internal fun feedTypeFieldRead(method: Method): Int? {
     return read
 }
 
+/** The p register of each feed type [method] is handed, past any receiver and with wide parameters taking two. */
+private fun feedTypeParameters(method: Method): List<Int> {
+    var next = if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
+    return method.parameterTypes.map(CharSequence::toString).mapNotNull { type ->
+        val at = next
+        next += if (type == "J" || type == "D") 2 else 1
+        at.takeIf { type == HOME_FEED_TYPE_CLASS }
+    }
+}
+
+/** The register p0 is in: [method]'s registers less the ones its receiver and parameters take. */
+private fun firstParameterRegister(method: Method): Int =
+    method.implementation!!.registerCount - (if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1) -
+        method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
+
 /**
- * The register the feed type arrives in, as a `p` number: past `this` on an instance method and
- * past the parameter before it (two registers when that one is wide).
+ * The p register of the feed type [method] picks the feed's style by, or null when it's handed none
+ * or tests none. Its style tests open the [PAGED_NEWSFEED_PARAMS] section, so that's the first of
+ * its feed types anything past the section's load reads. 590 and 591 copy both down out of the high
+ * registers first, so a plain move is followed to its copy instead of counting as a read.
  */
-internal fun feedTypeParameter(method: Method): Int =
-    (if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1) +
-        method.parameterTypes.first().toString().let { if (it == "J" || it == "D") 2 else 1 }
+internal fun feedTypeParameter(method: Method): Int? {
+    val instructions = method.implementation?.instructions?.toList() ?: return null
+    val trace = instructions.indexOfFirst { loads(it, PAGED_NEWSFEED_PARAMS) }
+    if (trace < 0) return null
+    val first = firstParameterRegister(method)
+    // Every register holding one of the feed types, with the p register it came in.
+    val holding = feedTypeParameters(method).associateBy { first + it }.toMutableMap()
+    for (instruction in instructions.drop(trace + 1)) {
+        if (holding.isEmpty()) return null
+        if (instruction.opcode in OBJECT_MOVES) {
+            val (to, from) = (instruction as TwoRegisterInstruction).let { it.registerA to it.registerB }
+            holding.remove(to)
+            holding[from]?.let { holding[to] = it }
+            continue
+        }
+        val named = instruction.namedRegisters()
+        val written = named.firstOrNull()?.takeIf { writesRegister(instruction, it) && instruction.opcode != Opcode.CHECK_CAST }
+        (if (written == null) named else named.drop(1)).firstNotNullOfOrNull { holding[it] }?.let { return it }
+        holding.keys.filter { writesRegister(instruction, it) }.forEach(holding::remove)
+    }
+    return null
+}
+
+private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
 /**
  * Whether anything in [method] reads the feed type's register before the [PAGED_NEWSFEED_PARAMS]
- * load. The swap goes in first thing, so a read up there would see the swapped type where Facebook
- * didn't build for it.
+ * load, or it has no [feedTypeParameter] at all. The swap goes in first thing, so a read up there
+ * would see the swapped type where Facebook didn't build for it.
  */
 internal fun readsFeedTypeBeforeTrace(method: Method): Boolean {
     val implementation = method.implementation ?: return true
     val instructions = implementation.instructions.toList()
     val trace = instructions.indexOfFirst { loads(it, PAGED_NEWSFEED_PARAMS) }
     if (trace < 0) return true
-    val parameterRegisters = method.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 } +
-        (if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1)
-    val register = implementation.registerCount - parameterRegisters + feedTypeParameter(method)
+    val register = firstParameterRegister(method) + (feedTypeParameter(method) ?: return true)
     return instructions.take(trace).any { register in it.namedRegisters() }
 }
 
@@ -220,7 +265,7 @@ internal fun readsFeedTypeBeforeTrace(method: Method): Boolean {
 internal fun newsFeedParams(holders: List<ClassDef>): Method {
     val builders = holders.flatMap { methodsHolding(it, PAGED_NEWSFEED_PARAMS) }.filter(::isNewsFeedParams)
     return builders.singleOrNull()
-        ?: refuse("expected one method opening \"$PAGED_NEWSFEED_PARAMS\" with a feed type second it reads no earlier, found ${builders.size}")
+        ?: refuse("expected one method opening \"$PAGED_NEWSFEED_PARAMS\" with a feed type it reads no earlier, found ${builders.size}")
 }
 
 /**
@@ -261,7 +306,7 @@ internal fun MutableMethod.askForHomeFeed() {
         return
     }
     requireLocals(PATCH, 1)
-    val feedType = "p${feedTypeParameter(this)}"
+    val feedType = "p${feedTypeParameter(this) ?: refuse("$definingClass->$name tests no feed type past \"$PAGED_NEWSFEED_PARAMS\"")}"
     addInstructions(
         0,
         """
@@ -341,6 +386,6 @@ internal fun MutableMethod.sendsFeedParams(query: FeedQuery) {
 }
 
 /** The builder [newsFeedParams] finds in this APK. */
-internal fun BytecodePatchContext.newsFeedParamsBuilder(): Method = newsFeedParams(
+internal fun newsFeedParamsBuilder(): Method = newsFeedParams(
     classDefByStrings(PAGED_NEWSFEED_PARAMS, StringComparisonType.EQUALS).filterNot { it.type.startsWith(EXTENSION_CLASSES) },
 )

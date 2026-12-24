@@ -7,6 +7,7 @@ package app.morphe.patches.facebook.stories.tray
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -33,6 +34,16 @@ import org.junit.Test
 class StoriesTrayCirclesFixtureTest {
     private val versions = Fixtures.versions()
 
+    /**
+     * Whether every container factory is an instance method answering an Object, per build. 590's
+     * are (arm64 `LX/0an7;->ACv` and two more build the wrapper `LX/01f1;` around a new list and
+     * answer it), where 589's `LX/03fG;->A0Z` is static and answers the wrapper's own class.
+     */
+    private val instanceFactoriesOnly = mapOf(
+        "589.0.0.103.55" to false,
+        "591.1.0.61.56" to true,
+    )
+
     @Test
     fun `the row reports its list id and each container goes to the extension, on each declared build`() {
         val checked = mutableSetOf<String>()
@@ -50,13 +61,15 @@ class StoriesTrayCirclesFixtureTest {
                 // A factory's return type, or the list subclass it builds (589), may be read from a later dex
                 // than the factory, so factories are judged with every superclass known.
                 val sizeTypes = picked.flatMap { c -> c.methods.filter { mentions(it, STORIES_ROW_RENDER) } }
-                    .map { tileSizeHelperCall(it).definingClass }.toMutableSet()
+                    .map { tileSizeHelperCall(it)?.definingClass ?: tileWidthCall(it).definingClass }.toMutableSet()
                 FixtureDex.forEach(bundle) { dex ->
                     picked += dex.classes.filter { c -> c.methods.any { isTrayContainerFactory(it) { type -> supers[type] } } }
                     dex.classes.filter { it.type in sizeTypes }.forEach { helperClass ->
                         picked += helperClass
                         helperClass.methods.filter { it.implementation != null }.forEach { helper ->
                             runCatching { tileWidthCall(helper) }.getOrNull()?.let { sizeTypes += it.definingClass }
+                            // 590's Android 9 helper asks the width through a static wrapper (`LX/01zb;->A01`).
+                            tileWidthWrapperCalls(helper).forEach { sizeTypes += it.definingClass }
                         }
                     }
                 }
@@ -66,14 +79,29 @@ class StoriesTrayCirclesFixtureTest {
                 assertEquals("$name: one row render", 1, renders.size)
                 val factories = classes.flatMap { c -> c.methods.filter { isTrayContainerFactory(it) { type -> supers[type] } } }
                 assertTrue("$name: at least one container factory", factories.isNotEmpty())
+                val instance = factories.filterNot { AccessFlags.STATIC.isSet(it.accessFlags) }
+                assertEquals("$name: every factory is an instance method", instanceFactoriesOnly.getValue(version),
+                    instance.size == factories.size)
+                assertTrue("$name: an instance factory answers something other than an Object",
+                    instance.all { it.returnType == "Ljava/lang/Object;" })
 
                 val render = renders.single()
                 val constIndex = trayIdIndex(render)
                 val renderBefore = render.implementation!!.instructions.toList()
 
+                // 590 works the row's spacing out in the render (arm64 `LX/036Y;->render`, read 2026-12-13).
+                // Its Android 9 build keeps the helper (`LX/02BQ;->A00`), which asks the width through a
+                // static wrapper on the sizes class (`LX/01zb;->A01`) and has no width call of its own.
+                val android9 = name.contains("-minapi")
+                assertEquals("$name: the render asks the tile width itself", version.startsWith("591.") && !android9,
+                    tileSizeHelperCall(render) == null)
                 val context = PatchContexts.of(classes)
+                tileSizeHelperCall(render)?.let { storiesMethod(it) }?.let { helper ->
+                    assertEquals("$name: the helper asks the width through a wrapper", version.startsWith("591.") && android9,
+                        runCatching { tileWidthCall(helper) }.isFailure)
+                }
                 val (widthMethod, heightMethod) = with(context) {
-                    val width = storiesMethod(tileWidthCall(storiesMethod(tileSizeHelperCall(render))))
+                    val width = storiesMethod(rowTileWidthCall(render))
                     width to tileHeightMethod(classDefBy(width.definingClass))
                 }
                 val widthBefore = widthMethod.implementation!!.instructions.toList()

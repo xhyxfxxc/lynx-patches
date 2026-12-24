@@ -5,10 +5,10 @@
 package app.morphe.patches.facebook.feed.postmenu
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
@@ -29,8 +29,10 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
@@ -68,6 +70,14 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
  * (LX/0b6s;->A00(CallerContext, LX/0b1J, ...)), as the section lists' rows are. Every caller hands
  * that row to a column's add (LX/02gF;->A1w), which skips a null, so the patch asks the extension
  * first thing in that method and answers no row for a picked kind.
+ *
+ * 589 (2026-12-13, #705) lays the sheet out in one method (LX/0J7L;->A0p(LX/01xg;), 590's
+ * LX/0LwA;->A0r): it reads each section's rows with the rows method, splits and joins some groups,
+ * and puts each group in a card of its own, every row built by that one static method
+ * (LX/0JeZ;->A00), whose row (LX/0J5L) holds its model in a field. So a group's order can't move a
+ * row above another card's. The patch tells the extension when that method starts and ends and hands
+ * it every row the builder answers in between, and the extension moves the models between those rows
+ * in the list's order before anything is drawn.
  */
 
 internal const val POST_MENU_REEL_PREFERENCES_HIDDEN = "$POST_MENU_ITEMS->reelPreferencesHidden()Z"
@@ -83,6 +93,11 @@ internal const val REEL_NOT_INTERESTED = "fds_control_type_preference_signal_neg
 
 internal const val POST_MENU_REEL_ROWS =
     "$POST_MENU_ITEMS->reelRows(Ljava/util/List;Ljava/lang/String;Ljava/lang/String;)Ljava/util/List;"
+
+internal const val POST_MENU_REEL_SHEET_STARTS =
+    "$POST_MENU_ITEMS->reelSheetStarts(Ljava/lang/String;Ljava/lang/String;)V"
+internal const val POST_MENU_REEL_SHEET_ENDS = "$POST_MENU_ITEMS->reelSheetEnds()V"
+internal const val POST_MENU_REEL_ROW_BUILT = "$POST_MENU_ITEMS->reelRowBuilt(Ljava/lang/Object;)V"
 
 /** The helper the patch adds to the section class. */
 internal const val REEL_ROWS_HELPER = "hushfacebookReelMenuRows"
@@ -129,7 +144,7 @@ internal fun reelSheetOf(logger: Method, resolve: (MethodReference) -> Method? =
  * Finds the reel More sheet's section rows method and the names the extension reads a row's id by.
  * Refuses unless exactly one impression logger names them and the rows method has code to hook.
  */
-internal fun BytecodePatchContext.findReelMenuSheet(): ReelMenuSheet {
+internal fun findReelMenuSheet(): ReelMenuSheet {
     val resolve: (MethodReference) -> Method? = { call -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
     val found = methodsNaming(REEL_INTERESTED) { !isStringTable(it) }
         .mapNotNull { reelSheetOf(it, resolve) }
@@ -157,7 +172,7 @@ internal fun BytecodePatchContext.findReelMenuSheet(): ReelMenuSheet {
  * Adds the helper to the rows method's class and runs each list the method answers through it, at
  * each return's control flow label, so every branch to a return runs it.
  */
-internal fun BytecodePatchContext.hookReelMenuSheet(sheet: ReelMenuSheet) {
+internal fun hookReelMenuSheet(sheet: ReelMenuSheet) {
     val owner = mutableClassDefBy(sheet.rows.definingClass)
     val rows = owner.methods.single { it.name == sheet.rows.name && it.parameterTypes.isEmpty() && it.returnType == LIST }
     val helper = ImmutableMethod(
@@ -225,16 +240,44 @@ internal fun readsBothTitles(method: Method, titles: String): Boolean =
  * list), and so is 589's (the Android 9 build's `LX/0XSR;->A0k(LX/01UJ;List;)LX/02mA;` takes no
  * boolean); the 707827143 probe build inlined it as the column's constructor
  * (LX/02lO;-><init>(...List;Z)V, a few moves on). The rows are in the register the List comes back
- * in. Null unless there is exactly one.
+ * in. 590 inlined that static call: the render adds both rows to a children builder and reads the
+ * builder's List field for the column ([builderRowsRead]), and 591's column is a constructor again.
+ * Null unless there is exactly one.
  */
 internal fun preferenceRowsAt(render: Method): Int? {
     val code = render.implementation?.instructions?.toList() ?: return null
     return code.indices.filter { at ->
-        at >= 1 && code[at].opcode == Opcode.MOVE_RESULT_OBJECT &&
+        at >= 1 && (code[at].opcode == Opcode.MOVE_RESULT_OBJECT &&
             (code[at - 1].opcode == Opcode.INVOKE_STATIC || code[at - 1].opcode == Opcode.INVOKE_STATIC_RANGE) &&
-            code[at - 1].called()?.returnType == LIST &&
+            code[at - 1].called()?.returnType == LIST || builderRowsRead(code, at)) &&
             handedToColumn(code, at + 1, (code[at] as OneRegisterInstruction).registerA)
     }.map { it + 1 }.singleOrNull()
+}
+
+/**
+ * Whether [at] reads a children builder's List field right after the builder's second and last add
+ * since it was made, as 590's header render does with its two rows (arm64 `LX/0yaV;->render`, adding
+ * each with `LX/01ex;->A00(LX/01HL;)V`, read 2026-12-13). The render's other column, the pill
+ * layout, reads the same field after a static helper fills it, as 589's does, and stays as it was.
+ */
+private fun builderRowsRead(code: List<Instruction>, at: Int): Boolean {
+    val read = code[at]
+    if (read.opcode != Opcode.IGET_OBJECT) return false
+    val field = (read as ReferenceInstruction).reference as? FieldReference ?: return false
+    if (field.type != LIST) return false
+    val builder = (read as TwoRegisterInstruction).registerB
+    fun addsTo(index: Int): Boolean {
+        val call = code[index].called() ?: return false
+        val add = code[index] as? FiveRegisterInstruction ?: return false
+        return code[index].opcode == Opcode.INVOKE_VIRTUAL && call.definingClass == field.definingClass &&
+            call.returnType == "V" && call.parameterTypes.size == 1 && add.registerCount == 2 && add.registerC == builder
+    }
+    if (!addsTo(at - 1)) return false
+    val made = (at - 1 downTo 0).firstOrNull {
+        code[it].opcode == Opcode.NEW_INSTANCE && (code[it] as OneRegisterInstruction).registerA == builder
+    } ?: return false
+    if (((code[made] as ReferenceInstruction).reference as TypeReference).type != field.definingClass) return false
+    return (made until at).count(::addsTo) == 2
 }
 
 private val INVOKES = setOf(
@@ -243,11 +286,15 @@ private val INVOKES = setOf(
     Opcode.INVOKE_SUPER, Opcode.INVOKE_SUPER_RANGE,
 )
 
+private val OBJECT_MOVES = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+
 /**
- * Whether the first call from [from] on that reads [list] takes it as its List right before a closing
- * boolean or as its last parameter, with nothing writing [list] before it.
+ * Whether the first call from [from] on that reads [rows] takes it as its List right before a closing
+ * boolean or as its last parameter, with nothing writing it before. A plain copy counts as the list
+ * too: 591 hands its column's constructor one (arm64 `LX/14ly;->render`, v0 copied into the range).
  */
-private fun handedToColumn(code: List<Instruction>, from: Int, list: Int): Boolean {
+private fun handedToColumn(code: List<Instruction>, from: Int, rows: Int): Boolean {
+    val held = mutableSetOf(rows)
     for (at in from until code.size) {
         val instruction = code[at]
         val call = instruction.called()
@@ -258,7 +305,7 @@ private fun handedToColumn(code: List<Instruction>, from: Int, list: Int): Boole
                     instruction.registerF, instruction.registerG).take(instruction.registerCount)
                 else -> emptyList()
             }
-            if (list !in registers) continue
+            if (registers.none { it in held }) continue
             val parameters = call.parameterTypes.map { it.toString() }
             val listAt = when {
                 parameters.size >= 2 && parameters.last() == "Z" && parameters[parameters.size - 2] == LIST -> parameters.size - 2
@@ -268,9 +315,12 @@ private fun handedToColumn(code: List<Instruction>, from: Int, list: Int): Boole
             val static = instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE
             // The List's register: after the instance, if any, and every parameter before it (a long or double takes two).
             val offset = (if (static) 0 else 1) + parameters.take(listAt).map { if (it == "J" || it == "D") 2 else 1 }.sum()
-            return registers.getOrNull(offset) == list
+            return registers.getOrNull(offset) in held
         }
-        if (instruction.opcode.setsRegister() && (instruction as? OneRegisterInstruction)?.registerA == list) return false
+        if (!instruction.opcode.setsRegister()) continue
+        val written = (instruction as? OneRegisterInstruction)?.registerA ?: continue
+        if (instruction.opcode in OBJECT_MOVES && (instruction as TwoRegisterInstruction).registerB in held) held += written else held -= written
+        if (held.isEmpty()) return false
     }
     return false
 }
@@ -279,7 +329,7 @@ private fun handedToColumn(code: List<Instruction>, from: Int, list: Int): Boole
  * Finds the render of the reel More sheet's Interested and Not interested header through the sheet
  * logger's title holder. Refuses unless exactly one render reads both titles and hands two rows on.
  */
-internal fun BytecodePatchContext.findReelPreferenceHeader(): ReelPreferenceHeader {
+internal fun findReelPreferenceHeader(): ReelPreferenceHeader {
     val resolve: (MethodReference) -> Method? = { call -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
     val titles = methodsNaming(REEL_INTERESTED) { !isStringTable(it) }
         .filter { reelSheetOf(it, resolve) != null }
@@ -305,7 +355,7 @@ internal fun BytecodePatchContext.findReelPreferenceHeader(): ReelPreferenceHead
  * Runs the header's two rows through the extension before their column, then asks it first thing
  * in the render whether to draw nothing, as when both rows are picked.
  */
-internal fun BytecodePatchContext.hookReelPreferenceHeader(header: ReelPreferenceHeader) {
+internal fun hookReelPreferenceHeader(header: ReelPreferenceHeader) {
     val render = mutableClassDefBy(header.render.definingClass).findMutableMethodOf(header.render)
     val rows = render.getInstruction<OneRegisterInstruction>(header.rowsAt - 1).registerA
     render.addInstructions(
@@ -315,7 +365,7 @@ internal fun BytecodePatchContext.hookReelPreferenceHeader(header: ReelPreferenc
             move-result-object v$rows
         """,
     )
-    render.addInstructionsWithLabels(
+    render.addInstructions(
         0,
         """
             invoke-static { }, $POST_MENU_REEL_PREFERENCES_HIDDEN
@@ -340,7 +390,7 @@ internal fun buildsReelRow(method: Method, model: String): Boolean {
  * Finds the one method turning a reel More sheet row model into its row. Refuses unless exactly one
  * does and it has three registers of its own for the patch's question.
  */
-internal fun BytecodePatchContext.findReelRowBuilder(sheet: ReelMenuSheet): Method {
+internal fun findReelRowBuilder(sheet: ReelMenuSheet): Method {
     val builders = mutableListOf<Method>()
     classDefForEachReferencing(types = listOf(sheet.model)) { owner ->
         if (owner.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -356,9 +406,9 @@ internal fun BytecodePatchContext.findReelRowBuilder(sheet: ReelMenuSheet): Meth
 }
 
 /** Asks the extension first thing in [builder] whether its row is of a picked kind, and answers no row on a yes. */
-internal fun BytecodePatchContext.hookReelRowBuilder(builder: Method, sheet: ReelMenuSheet) {
+internal fun hookReelRowBuilder(builder: Method, sheet: ReelMenuSheet) {
     val method = mutableClassDefBy(builder.definingClass).findMutableMethodOf(builder)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             move-object/from16 v2, p1
@@ -371,5 +421,68 @@ internal fun BytecodePatchContext.hookReelRowBuilder(builder: Method, sheet: Ree
             return-object v0
         """,
         ExternalLabel("build", method.getInstruction(0)),
+    )
+}
+
+/** Whether this call is [method]: the same class, name, parameters and answer. */
+private fun MethodReference.sameAs(method: MethodReference): Boolean =
+    definingClass == method.definingClass && name == method.name && returnType == method.returnType &&
+        parameterTypes.map { it.toString() } == method.parameterTypes.map { it.toString() }
+
+/**
+ * Whether [method] lays a reel More sheet out in its cards: an instance method taking one parameter
+ * and answering one of Facebook's classes that reads a section's rows with [sheet]'s rows method and
+ * builds rows with [builder] itself.
+ */
+internal fun laysOutReelSheet(method: Method, sheet: ReelMenuSheet, builder: MethodReference): Boolean {
+    if (AccessFlags.STATIC.isSet(method.accessFlags) || method.parameterTypes.size != 1 || !ownClass(method.returnType)) {
+        return false
+    }
+    val calls = method.implementation?.instructions?.mapNotNull { it.called() } ?: return false
+    return calls.any { it.sameAs(sheet.rows) } && calls.any { it.sameAs(builder) }
+}
+
+/**
+ * Finds the method laying the reel More sheet out in its cards. Refuses unless exactly one reads the
+ * sections' rows and builds rows with [builder], with two registers of its own for the model's names.
+ */
+internal fun findReelSheetLayout(sheet: ReelMenuSheet, builder: Method): Method {
+    val layouts = mutableListOf<Method>()
+    classDefForEachReferencing(types = listOf(builder.definingClass)) { owner ->
+        if (owner.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
+        owner.methods.filterTo(layouts) { laysOutReelSheet(it, sheet, builder) }
+    }
+    val layout = layouts.singleOrNull()
+        ?: refuseReelSheet("expected one method laying the sheet's cards out with ${builder.definingClass}->${builder.name}, found ${layouts.size}")
+    val parameterRegisters = 1 + layout.parameterTypes.size + layout.parameterTypes.count { it.toString() == "J" || it.toString() == "D" }
+    if (layout.implementation!!.registerCount - parameterRegisters < 2) {
+        refuseReelSheet("${layout.definingClass}->${layout.name} has no room for the patch's names")
+    }
+    return layout
+}
+
+/**
+ * Tells the extension when [layout] starts, with the names it reads a row's model by, hands it each
+ * row [builder] answers, and tells it when [layout] ends, at each return's control flow label.
+ */
+internal fun hookReelSheetLayout(layout: Method, builder: Method, sheet: ReelMenuSheet) {
+    val rows = mutableClassDefBy(builder.definingClass).findMutableMethodOf(builder)
+    val built = rows.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.map { it.index }
+    for (index in built.asReversed()) {
+        val row = rows.getInstruction<OneRegisterInstruction>(index).registerA
+        rows.addInstructionsAtControlFlowLabel(index, "invoke-static/range { v$row .. v$row }, $POST_MENU_REEL_ROW_BUILT")
+    }
+    val method = mutableClassDefBy(layout.definingClass).findMutableMethodOf(layout)
+    val ends = method.implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.map { it.index }
+    for (index in ends.asReversed()) {
+        method.addInstructionsAtControlFlowLabel(index, "invoke-static { }, $POST_MENU_REEL_SHEET_ENDS")
+    }
+    method.addInstructions(
+        0,
+        """
+            const-string v0, "${javaName(sheet.model)}"
+            const-string v1, "${sheet.idMethod}"
+            invoke-static { v0, v1 }, $POST_MENU_REEL_SHEET_STARTS
+        """,
     )
 }

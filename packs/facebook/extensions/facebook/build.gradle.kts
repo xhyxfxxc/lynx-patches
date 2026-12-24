@@ -178,15 +178,23 @@ val verifyBouncyCastleTestGraph = tasks.register("verifyBouncyCastleTestGraph") 
 // testDebugUnitTest is the whole of it, but a second unit-test variant would otherwise start a
 // test JVM on a graph nothing had looked at.
 tasks.withType<Test>().configureEach {
+    // The test JVMs leave jar_extract_*_tmp class files in this task's temporary folder (their
+    // java.io.tmpdir) on every run, and nothing removes them. Tens of thousands piled up, and
+    // the Morphe settings plugin walks this tree before every build, which held a build in
+    // configuration for over fifteen minutes. Emptying it first keeps one run's worth at most.
+    val scratch = temporaryDir
+    doFirst { scratch.listFiles()?.forEach { it.deleteRecursively() } }
     dependsOn(verifyBouncyCastleTestGraph)
     // Codec checks read these in their JVM. A different configuration must not reuse a prior
     // pass or skip just because its Java sources haven't changed.
+    // PATH counts only through the ffmpeg and ffprobe it finds, in the order it finds them (below):
+    // a shell with an unrelated folder added to PATH doesn't make these 7,000 tests run again.
     for (name in listOf("HUSHFACEBOOK_TEST_FFMPEG", "HUSHFACEBOOK_TEST_FFPROBE", "PATH")) {
         val value = providers.environmentVariable(name).orElse("")
-        inputs.property("codecTool.$name", value)
+        if (name != "PATH") inputs.property("codecTool.$name", value)
         environment(name, value.get())
     }
-    inputs.files(provider {
+    val codecExecutables = provider {
         val windows = System.getProperty("os.name").startsWith("Windows")
         val path = providers.environmentVariable("PATH").orElse("").get()
         listOf("ffmpeg", "ffprobe").flatMap { name ->
@@ -198,7 +206,9 @@ tasks.withType<Test>().configureEach {
                 }
             }
         }.filter { it.isFile }
-    }).withPropertyName("codecExecutables").withPathSensitivity(PathSensitivity.NONE)
+    }
+    inputs.property("codecToolOrder", codecExecutables.map { found -> found.map { it.absolutePath } })
+    inputs.files(codecExecutables).withPropertyName("codecExecutables").withPathSensitivity(PathSensitivity.NONE)
     testLogging.events("skipped")
     // Robolectric's AtomicFile at API 30 finishes a write by renaming the new file over the old
     // one. On Windows, JDKs before 25 won't rename over an existing file, so a second crash report

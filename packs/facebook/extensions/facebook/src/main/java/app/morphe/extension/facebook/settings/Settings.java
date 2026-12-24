@@ -17,8 +17,10 @@ import app.morphe.extension.facebook.download.SaveFolder;
 import app.morphe.extension.facebook.download.SaveTo;
 import app.morphe.extension.facebook.download.SendLink;
 import app.morphe.extension.facebook.feed.FoldLines;
+import app.morphe.extension.facebook.feed.GroupOrder;
 import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.media.BufferSize;
+import app.morphe.extension.facebook.menu.MenuBloks;
 import app.morphe.extension.facebook.media.PlaybackQuality;
 import app.morphe.extension.facebook.media.RecentlyWatched;
 import app.morphe.extension.facebook.media.SurfaceQuality;
@@ -41,7 +43,9 @@ import app.morphe.extension.facebook.feed.PostAge;
 import app.morphe.extension.facebook.feed.ReactionCeiling;
 import app.morphe.extension.facebook.theme.AccentColor;
 import app.morphe.extension.facebook.navigation.StartTab;
+import app.morphe.extension.facebook.navigation.TabSlide;
 import app.morphe.extension.facebook.notifications.QuietHour;
+import app.morphe.extension.facebook.profile.ProfileNotes;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.EnumSetting;
@@ -213,6 +217,15 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_FEED_REELS =
             new BooleanSetting("hushfacebook_hide_feed_reels", FALSE);
 
+    /**
+     * The "Reels" title over a row of reels in the feed, its icon with it, goes, and the row's
+     * three-dot menu stays ({@link app.morphe.extension.facebook.feed.FeedFilter#reelsRowTitle},
+     * #706). Hide the Reels title only takes it off the Reels tab. Off by default. A change shows on
+     * the rows drawn after it.
+     */
+    public static final BooleanSetting HIDE_REELS_ROW_TITLE =
+            new BooleanSetting("hushfacebook_hide_reels_row_title", FALSE);
+
     /** Keep the current feed when returning to Facebook within ten minutes. */
     public static final BooleanSetting BLOCK_RETURN_REFRESH =
             new BooleanSetting("hushfacebook_block_return_refresh", FALSE);
@@ -250,12 +263,25 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_ai_detected_posts", FALSE);
 
     /**
-     * Feed posts carrying Facebook's AI label for any reason: the ones its creator labelled as AI,
-     * which {@link #HIDE_AI_DETECTED_POSTS} keeps, and the detected ones too. Off, like the switch
-     * above, until a labelled post has been seen going on a signed-in feed.
+     * Also covers a creator's disclosure and a Page Facebook labels as AI-generated.
+     * The detected-only switch leaves those posts alone. Both start off.
      */
     public static final BooleanSetting HIDE_AI_LABELLED_POSTS =
             new BooleanSetting("hushfacebook_hide_ai_labelled_posts", FALSE);
+
+    /**
+     * Where the two switches above hide posts (#769): the News feed, which they did before, and
+     * groups, profiles and Pages, and search results, which start off. Reels and Watch have
+     * {@link #HIDE_AI_DETECTED_REELS}, which works without either.
+     */
+    public static final BooleanSetting AI_POSTS_ON_FEED = new BooleanSetting("hushfacebook_ai_posts_on_feed", TRUE,
+            Setting.parentsAny(HIDE_AI_DETECTED_POSTS, HIDE_AI_LABELLED_POSTS));
+    public static final BooleanSetting AI_POSTS_IN_GROUPS = new BooleanSetting("hushfacebook_ai_posts_in_groups", FALSE,
+            Setting.parentsAny(HIDE_AI_DETECTED_POSTS, HIDE_AI_LABELLED_POSTS));
+    public static final BooleanSetting AI_POSTS_ON_TIMELINES = new BooleanSetting("hushfacebook_ai_posts_on_timelines", FALSE,
+            Setting.parentsAny(HIDE_AI_DETECTED_POSTS, HIDE_AI_LABELLED_POSTS));
+    public static final BooleanSetting AI_POSTS_IN_SEARCH = new BooleanSetting("hushfacebook_ai_posts_in_search", FALSE,
+            Setting.parentsAny(HIDE_AI_DETECTED_POSTS, HIDE_AI_LABELLED_POSTS));
 
     /**
      * The Meta AI cards Facebook adds to the feed between posts, known by their GraphQL type name
@@ -292,6 +318,14 @@ public class Settings extends BaseSettings {
     /** Applies word-run boundaries to both lists. Existing installs keep substring matching. */
     public static final BooleanSetting POST_WORDS_WHOLE_WORDS =
             new BooleanSetting("hushfacebook_post_words_whole_words", FALSE);
+
+    /**
+     * Also matches {@link #HIDDEN_WORDS} and {@link #KEPT_WORDS} against the words Facebook's own
+     * description of a post's photo quotes from the picture ({@link app.morphe.extension.facebook.feed.PostText},
+     * #715). Starts off.
+     */
+    public static final BooleanSetting POST_WORDS_IN_PICTURES =
+            new BooleanSetting("hushfacebook_post_words_in_pictures", FALSE, Setting.parent(HIDE_POSTS_WITH_WORDS));
 
     /**
      * Where {@link #HIDE_POSTS_WITH_WORDS} hides posts: Home, the Reels tab, groups, and profiles
@@ -338,6 +372,15 @@ public class Settings extends BaseSettings {
      */
     public static final StringSetting HIDDEN_SOURCES =
             new StringSetting("hushfacebook_hidden_sources", "");
+
+    /**
+     * {@link #HIDE_POSTS_FROM_SOURCES} in a group's feed, on the Groups tab and in a member's posts
+     * in a group as well (#715): a post by someone on the list or linking to a site on it, or a share
+     * of one. The group a post is in counts only on the Groups tab, so a listed group still shows its
+     * own feed. Starts off.
+     */
+    public static final BooleanSetting SOURCES_IN_GROUPS =
+            new BooleanSetting("hushfacebook_sources_in_groups", FALSE, Setting.parent(HIDE_POSTS_FROM_SOURCES));
 
     /**
      * The feed unit type names picked in Feed types to hide, as GraphQL names them
@@ -397,6 +440,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_PAGE_POSTS =
             new BooleanSetting("hushfacebook_hide_page_posts", FALSE);
+
+    /**
+     * In a group's feed, on the Groups tab and in a member's posts in a group, a post that shares a
+     * Page's post you don't follow (#715), read from the shared post's authors and their follow
+     * status ({@link app.morphe.extension.facebook.feed.PostSources#pageShareKind}). Shares of Pages
+     * you follow, and ones whose follow status can't be read, stay. Off by default.
+     */
+    public static final BooleanSetting HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS =
+            new BooleanSetting("hushfacebook_hide_unfollowed_page_shares_in_groups", FALSE);
 
     /**
      * Only friends' posts (#406): the feed keeps a post when one of its own authors is a friend
@@ -495,6 +547,17 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting SEEN_STORIES_LAST =
             new BooleanSetting("hushfacebook_seen_stories_last", FALSE);
 
+    /** Keep visible stories in order as background pages arrive (#715). */
+    public static final BooleanSetting KEEP_STORY_ORDER =
+            new BooleanSetting("hushfacebook_keep_story_order", FALSE);
+
+    /**
+     * Home's stories row stays where you left it when a story closes, where Facebook goes back to
+     * the row's start on its own (#764). A tap on Home and a pull to refresh still go there.
+     */
+    public static final BooleanSetting KEEP_STORIES_PLACE =
+            new BooleanSetting("hushfacebook_keep_stories_place", FALSE);
+
     /**
      * The other way round from {@link #HIDE_SEEN_STORIES} (#340): the Stories tray keeps only the
      * buckets you've watched, and Hide seen stories waits while this is on. Off until you turn it on.
@@ -568,6 +631,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting UPLOAD_STORIES_IN_HD =
             new BooleanSetting("hushfacebook_upload_stories_in_hd", FALSE);
+
+    /**
+     * A photo posted to your feed goes up through Facebook's own HD upload, up to 6144 pixels on the
+     * long side instead of 2048 ({@link app.morphe.extension.facebook.feed.PhotoUpload}, #725).
+     * Starts off.
+     */
+    public static final BooleanSetting UPLOAD_PHOTOS_IN_HD =
+            new BooleanSetting("hushfacebook_upload_photos_in_hd", FALSE);
 
     /**
      * A song added to a photo for your Story gets a clip of at least 30 seconds instead of
@@ -725,7 +796,12 @@ public class Settings extends BaseSettings {
      * lays the profile out, so a change shows the next time a profile opens.
      */
     public static final BooleanSetting HIDE_PROFILE_NOTES =
-            new BooleanSetting("hushfacebook_hide_profile_notes", FALSE);
+            new BooleanSetting("hushfacebook_hide_profile_notes", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    ProfileNotes.SWITCHES.changed();
+                }
+            };
 
     /**
      * The Send a gift button on other people's profiles, left out of the profile's Bloks layout the
@@ -733,7 +809,12 @@ public class Settings extends BaseSettings {
      * each time Facebook lays the profile out, so a change shows the next time a profile opens.
      */
     public static final BooleanSetting HIDE_PROFILE_GIFTS =
-            new BooleanSetting("hushfacebook_hide_profile_gifts", FALSE);
+            new BooleanSetting("hushfacebook_hide_profile_gifts", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    ProfileNotes.SWITCHES.changed();
+                }
+            };
 
     /**
      * The Message button at the top of profiles and Pages, Send a message included, left out of the
@@ -742,7 +823,12 @@ public class Settings extends BaseSettings {
      * Facebook lays the profile out, so a change shows the next time a profile opens.
      */
     public static final BooleanSetting HIDE_PROFILE_MESSAGE =
-            new BooleanSetting("hushfacebook_hide_profile_message", FALSE);
+            new BooleanSetting("hushfacebook_hide_profile_message", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    ProfileNotes.SWITCHES.changed();
+                }
+            };
 
     /**
      * Add friend at the top of profiles, left out the same way, only while a friend request can go out:
@@ -750,14 +836,24 @@ public class Settings extends BaseSettings {
      * #564). Starts off.
      */
     public static final BooleanSetting HIDE_PROFILE_ADD_FRIEND =
-            new BooleanSetting("hushfacebook_hide_profile_add_friend", FALSE);
+            new BooleanSetting("hushfacebook_hide_profile_add_friend", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    ProfileNotes.SWITCHES.changed();
+                }
+            };
 
     /**
      * Follow at the top of profiles and Pages, Following included, left out the same way. A Page's
      * Like stays ({@link app.morphe.extension.facebook.profile.ProfileButtons}, #564). Starts off.
      */
     public static final BooleanSetting HIDE_PROFILE_FOLLOW =
-            new BooleanSetting("hushfacebook_hide_profile_follow", FALSE);
+            new BooleanSetting("hushfacebook_hide_profile_follow", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    ProfileNotes.SWITCHES.changed();
+                }
+            };
 
     /**
      * Show your profile is verified, the Meta Verified offer in the menu behind the three dots on your
@@ -785,12 +881,32 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_friend_list_watch", FALSE);
 
     /**
+     * Delete your posts in bulk ({@link app.morphe.extension.facebook.profile.OwnPosts}, #635): while
+     * on, the posts of yours your own profile shows are kept in memory for Your posts to delete, which
+     * deletes the ones you pick through Facebook's own delete, one every 3 seconds, up to
+     * {@link #DELETE_POSTS_A_DAY} a day. Nothing is deleted unless you tap Delete there. Starts off.
+     */
+    public static final BooleanSetting DELETE_OWN_POSTS =
+            new BooleanSetting("hushfacebook_delete_own_posts", FALSE);
+
+    /**
+     * The most deletes a day under Delete your posts in bulk (#635), digits only, blank for
+     * {@link app.morphe.extension.facebook.profile.BulkDelete#DEFAULT_CAP}. Not a switch.
+     */
+    public static final StringSetting DELETE_POSTS_A_DAY =
+            new StringSetting("hushfacebook_delete_posts_a_day", "");
+
+    /**
      * Friends, followers and following counts of your own profile that you type yourself, shown on this
      * phone only ({@link app.morphe.extension.facebook.profile.LocalProfileCounts}, #280). Starts off.
      * Read each time Facebook lays the profile out, so a change shows the next time a profile opens.
      */
     public static final BooleanSetting LOCAL_PROFILE_COUNTS =
             new BooleanSetting("hushfacebook_local_profile_counts", FALSE);
+
+    /** A drawn check beside the name on your own profile, independent of the counts (#280). */
+    public static final BooleanSetting LOCAL_PROFILE_BADGE =
+            new BooleanSetting("hushfacebook_local_profile_badge", FALSE);
 
     /** The count shown for Friends on your own profile: digits only, blank keeps Facebook's own. Not a switch. */
     public static final StringSetting LOCAL_FRIENDS =
@@ -921,6 +1037,39 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_ebay_marketplace_listings", FALSE);
 
     /**
+     * Listings whose price only stands in for one, $1, $123, $1,234, $1,111 and the like, leave
+     * Marketplace's home feed and search results, known by {@link
+     * app.morphe.extension.facebook.ads.MarketplacePrices}. Free ones stay. Read as each answer
+     * starts, so a change shows the next time the feed or a search loads. Off by default.
+     */
+    public static final BooleanSetting HIDE_MADE_UP_MARKETPLACE_PRICES =
+            new BooleanSetting("hushfacebook_hide_made_up_marketplace_prices", FALSE);
+
+    /**
+     * Free listings leave Marketplace's home feed and search results. A search that asks for them,
+     * by a top price of zero, by Facebook's free category or by the word free, keeps them ({@link
+     * app.morphe.extension.facebook.ads.MarketplacePrices#searched}). Read as each answer starts, so
+     * a change shows the next time the feed or a search loads. Off by default.
+     */
+    public static final BooleanSetting HIDE_FREE_MARKETPLACE_LISTINGS =
+            new BooleanSetting("hushfacebook_hide_free_marketplace_listings", FALSE);
+
+    /**
+     * Listings with a phrase from {@link #HIDDEN_WORDS} and none from {@link #KEPT_WORDS} in their
+     * title leave Marketplace's home feed and search results, matched as posts are. It doesn't wait
+     * for {@link #HIDE_POSTS_WITH_WORDS}. Off by default.
+     */
+    public static final BooleanSetting MARKETPLACE_WORDS =
+            new BooleanSetting("hushfacebook_marketplace_words", FALSE);
+
+    /**
+     * The sellers whose listings leave Marketplace's home feed and search results, a line each: the
+     * number Facebook gives them, a space and the name they had when picked. Empty, everyone's show.
+     */
+    public static final StringSetting HIDDEN_MARKETPLACE_SELLERS =
+            new StringSetting("hushfacebook_hidden_marketplace_sellers", "");
+
+    /**
      * A seller's Marketplace page always offers View profile, which opens the seller's regular
      * Facebook profile ({@link app.morphe.extension.facebook.navigation.MarketplaceSellerProfile}).
      * Off or paused, the page asks Facebook's experiment flag again, which shows it to some accounts.
@@ -1005,8 +1154,9 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_reel_threads_cards", FALSE);
 
     /**
-     * The carousel of posts between reels, like Groups, "Catch up on conversations" (#441), a
-     * mid-card Facebook types NEWS_FEED_MIDCARD. It comes off each batch of reels as it arrives.
+     * The carousels of posts between reels: Groups, "Catch up on conversations" (#441), a mid-card
+     * Facebook types NEWS_FEED_MIDCARD, and group posts on one topic, typed
+     * GROUPS_SINGLE_TOPIC_CONVERSATIONS. They come off each batch of reels as it arrives.
      * Off until it's turned on, like the Threads card.
      */
     public static final BooleanSetting HIDE_REEL_POST_CARDS =
@@ -1030,12 +1180,26 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_few_like_reels", FALSE);
 
     /**
+     * Hide photo posts in Reels ({@link app.morphe.extension.facebook.reels.ReelPhotos}, #267): an item
+     * whose story shows a photo and no video comes off each batch of the Reels tab as it arrives. Off
+     * by default.
+     */
+    public static final BooleanSetting HIDE_REEL_PHOTO_POSTS =
+            new BooleanSetting("hushfacebook_hide_reel_photo_posts", FALSE);
+
+    /**
      * The fewest likes a reel keeps under Hide reels with few likes (#693), digits only, blank for
      * {@link app.morphe.extension.facebook.reels.ReelLikes#DEFAULT_FLOOR}. Not a switch. Read as each
      * batch of reels arrives.
      */
     public static final StringSetting REEL_LIKE_FLOOR =
             new StringSetting("hushfacebook_reel_like_floor", "");
+
+    /** Independent minimums on the Reels tab (#693). A blank row leaves that count alone. */
+    public static final StringSetting REEL_VIEW_FLOOR =
+            new StringSetting("hushfacebook_reel_view_floor", "");
+    public static final StringSetting REEL_COMMENT_FLOOR =
+            new StringSetting("hushfacebook_reel_comment_floor", "");
 
     /**
      * Reels and the videos that open in the same viewer start in Facebook's own Clean mode, the
@@ -1210,6 +1374,12 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_REEL_COUNTS =
             new BooleanSetting("hushfacebook_hide_reel_counts", FALSE);
+
+    /** Rearrange or tint Facebook's own reel actions and their counts (#735). */
+    public static final BooleanSetting REEL_BUTTON_ROW =
+            new BooleanSetting("hushfacebook_reel_button_row", FALSE);
+    public static final BooleanSetting REEL_BUTTON_ACCENT =
+            new BooleanSetting("hushfacebook_reel_button_accent", FALSE);
 
     /**
      * The Save button down a reel's right side isn't built, and the buttons above it move down
@@ -1417,7 +1587,8 @@ public class Settings extends BaseSettings {
     /**
      * A reel posted in the feed plays in a frame of its own shape instead of the wider one Facebook
      * cuts it to ({@link app.morphe.extension.facebook.reels.FeedReelShape}, #581), no taller than
-     * the screen has room for. Off by default. A change shows on reels the feed draws after it.
+     * the screen has room for. A reel opened from the feed sits evenly between the status bar and
+     * the comment box (#688). Off by default. A change shows on reels the feed draws after it.
      */
     public static final BooleanSetting UNCROPPED_FEED_REELS =
             new BooleanSetting("hushfacebook_uncropped_feed_reels", FALSE);
@@ -1466,6 +1637,10 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting SAVED_VIDEOS_IN_PLAYER =
             new BooleanSetting("hushfacebook_saved_videos_in_player", FALSE);
+
+    /** Show collections alphabetically in the sheet for saving a post or reel (#715). */
+    public static final BooleanSetting SAVED_COLLECTIONS_AZ =
+            new BooleanSetting("hushfacebook_saved_collections_az", FALSE);
 
     /**
      * A reel opened from Saved goes on to the next one in Saved when it ends or is swiped up, and back
@@ -1529,6 +1704,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting FILL_EVERY_REEL =
             new BooleanSetting("hushfacebook_fill_every_reel", FALSE);
 
+    /** Hide a reel's buttons and caption with a pinch, unless the pinch already zooms or fits it (#177). */
+    public static final BooleanSetting PINCH_HIDE_REEL_DETAILS =
+            new BooleanSetting("hushfacebook_pinch_hide_reel_details", FALSE);
+
     /**
      * The batches of watched reels the Reels viewer sends as FbShortsSeenStateMutation: only their
      * ids, the record Facebook ranks the Reels feed with, which nobody else sees. Held back, reels
@@ -1553,6 +1732,22 @@ public class Settings extends BaseSettings {
      */
     public static final EnumSetting<ReelsOrder> REELS_ORDER =
             new EnumSetting<>("hushfacebook_reels_order", ReelsOrder.NEWEST);
+
+    /**
+     * Groups open in the order {@link #GROUP_ORDER} picks, for a group where Facebook remembers no
+     * order picked in its own sort menu ({@link app.morphe.extension.facebook.feed.DefaultGroupOrder},
+     * D#763). Starts off.
+     */
+    public static final BooleanSetting DEFAULT_GROUP_ORDER =
+            new BooleanSetting("hushfacebook_default_group_order", FALSE);
+
+    /**
+     * The order {@link #DEFAULT_GROUP_ORDER} opens groups in: Facebook's own until someone picks
+     * one, so the switch alone changes nothing. It isn't a switch, and a paused Facebook keeps its
+     * own order.
+     */
+    public static final EnumSetting<GroupOrder> GROUP_ORDER =
+            new EnumSetting<>("hushfacebook_group_order", GroupOrder.FACEBOOK);
 
     /**
      * A profile's Reels tab lists its most viewed reels first
@@ -1631,6 +1826,10 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting TURN_OFF_SCREEN_TRANSITIONS =
             new BooleanSetting("hushfacebook_turn_off_screen_transitions", FALSE);
 
+    /** Leave a plain black background around full-screen photos (#721). */
+    public static final BooleanSetting BLACK_AROUND_PHOTOS =
+            new BooleanSetting("hushfacebook_black_around_photos", FALSE);
+
     /**
      * Facebook's screenshot and screen recording detection
      * ({@link app.morphe.extension.facebook.misc.ScreenshotDetection}). Starts off.
@@ -1662,6 +1861,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_READ_RECEIPTS =
             new BooleanSetting("hushfacebook_hide_read_receipts", FALSE);
+
+    /**
+     * Your friends stop seeing you as active while you still see who's active
+     * ({@link app.morphe.extension.facebook.chats.AppearOffline}, #452). Starts off.
+     */
+    public static final BooleanSetting APPEAR_OFFLINE =
+            new BooleanSetting("hushfacebook_appear_offline", FALSE);
 
     /**
      * Photos and videos sent from a chat that opens inside Facebook go out as the originals
@@ -1782,6 +1988,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_select_post_text", FALSE);
 
     /**
+     * A hold on text that takes no tap and no hold, such as a profile's intro, opens that text in the
+     * select box ({@link app.morphe.extension.facebook.reels.HeldText}, #715). Starts off.
+     */
+    public static final BooleanSetting SELECT_HELD_TEXT =
+            new BooleanSetting("hushfacebook_select_held_text", FALSE);
+
+    /**
      * A hold on a feed post's photo, or anywhere above its buttons that isn't a video, does what a
      * hold on its Like button does: opens the reaction tray, or gives {@link #HOLD_REACTION} straight
      * away ({@link app.morphe.extension.facebook.reels.ReactionHold}, #454). Wins over
@@ -1888,6 +2101,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hold_reel_right_edge", FALSE);
 
     /**
+     * With {@link #HOLD_REEL_FOR_2X} on, a pull down while a reel is held and the lift after it keep
+     * the reel at 2x until the next touch, which puts its speed back (D#712). A reel change, the reel
+     * leaving the screen or the window losing its focus end the lock too
+     * ({@link app.morphe.extension.facebook.reels.ReelHold}). Facebook's own pull down lock is a
+     * server test most accounts aren't in. Starts off.
+     */
+    public static final BooleanSetting HOLD_REEL_LOCK =
+            new BooleanSetting("hushfacebook_hold_reel_lock", FALSE);
+
+    /**
      * A video playing in a feed, Home's or Watch's, plays at double speed while you hold it and goes
      * back to its speed when you let go ({@link app.morphe.extension.facebook.reels.FeedVideoHold}).
      * Works without {@link #HOLD_REEL_FOR_2X}. Starts off. Off or paused, a hold on a feed video is
@@ -1956,7 +2179,7 @@ public class Settings extends BaseSettings {
      * Comments are for reading (#694): one switch that does what Hide Like, Hide Reply and Hide
      * dislike on comments, Hide the comment box and Hide reactions and Hide Reply on a held comment
      * do, whichever of those is off ({@link app.morphe.extension.facebook.comments.CommentSheetOptions#hides}).
-     * Copy and Share on a held comment stay. Off by default. A change shows on the next comments drawn.
+     * Copy on a held comment stays. Off by default. A change shows on the next comments drawn.
      */
     public static final BooleanSetting VIEW_ONLY_COMMENTS =
             new BooleanSetting("hushfacebook_view_only_comments", FALSE);
@@ -2107,6 +2330,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_load_whole_reply_threads", FALSE);
 
     /**
+     * A tap on View replies that Facebook answers with no replies goes on to the comment on
+     * Facebook's website, signed out, in the app ({@link app.morphe.extension.facebook.comments.MissingReplies},
+     * D#336). Off by default. A change shows on the next tap.
+     */
+    public static final BooleanSetting MISSING_REPLIES_ON_WEB =
+            new BooleanSetting("hushfacebook_missing_replies_on_web", FALSE);
+
+    /**
      * The comments Facebook folds behind a View hidden comments row load as the row comes into
      * view, the way a tap on it loads them, and hidden replies too
      * ({@link app.morphe.extension.facebook.comments.CommentSheetOptions}, #678). Off by default. A
@@ -2196,6 +2427,16 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting REACTOR_BLOCK_BUTTON =
             new BooleanSetting("hushfacebook_reactor_block_button", FALSE);
+
+    /**
+     * A post's three-dot menu gets a Block row with the name of the one person who posted it,
+     * which opens Facebook's own block sheet for that person, as the comment Block button does
+     * ({@link app.morphe.extension.facebook.comments.PostBlock}, #714). Pages, posts by more than
+     * one person and your own posts get no row. Off by default. A change shows on menus opened
+     * after it.
+     */
+    public static final BooleanSetting POST_MENU_BLOCK =
+            new BooleanSetting("hushfacebook_post_menu_block", FALSE);
 
     /**
      * Comments whose words link to an online shop, like the Shopee links pasted under reels, are
@@ -2560,7 +2801,8 @@ public class Settings extends BaseSettings {
     /**
      * A button on a feed video that shows its speed and steps it on a tap: 1x, 1.25x, 1.5x, 2x,
      * then 0.5x (#239). Needs Hold a reel for 2x in the build, whose patch reaches the player's
-     * speed. Live videos don't get it. Starts off.
+     * speed. Facebook's full screen player gets it too, and with Keep the video speed on a pick
+     * carries to the next videos (#749). Live videos don't get it. Starts off.
      */
     public static final BooleanSetting FEED_VIDEO_SPEED_BUTTON =
             new BooleanSetting("hushfacebook_feed_video_speed_button", FALSE) {
@@ -2588,6 +2830,19 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting FEED_VIDEO_SEEK_BAR_LENGTH =
             new BooleanSetting("hushfacebook_feed_video_seek_bar_length", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    FeedVideoControls.settingsChanged();
+                }
+            };
+
+    /**
+     * With {@link #FEED_VIDEO_SEEK_BAR_TIMES} on, the time so far and the video's length show
+     * together at the bar's left end, "0:03 / 2:27", as Facebook's own feed player writes them, in
+     * place of one at each end (#730). Starts off.
+     */
+    public static final BooleanSetting FEED_VIDEO_SEEK_BAR_TIMES_TOGETHER =
+            new BooleanSetting("hushfacebook_feed_video_seek_bar_times_together", FALSE) {
                 @Override
                 protected void onValueChanged() {
                     FeedVideoControls.settingsChanged();
@@ -3053,7 +3308,12 @@ public class Settings extends BaseSettings {
      * Off until it's turned on. Like Upgrades, it waits for a restart.
      */
     public static final BooleanSetting HIDE_MENU_SHORTCUTS =
-            new BooleanSetting("hushfacebook_hide_menu_shortcuts", FALSE, true);
+            new BooleanSetting("hushfacebook_hide_menu_shortcuts", FALSE, true) {
+                @Override
+                protected void onValueChanged() {
+                    MenuBloks.SWITCHES.changed();
+                }
+            };
 
     /**
      * The Create Facebook Page row under the profile card at the top of Facebook's Menu, drawn inside
@@ -3061,7 +3321,12 @@ public class Settings extends BaseSettings {
      * Upgrades, it waits for a restart.
      */
     public static final BooleanSetting HIDE_MENU_CREATE_PAGE =
-            new BooleanSetting("hushfacebook_hide_menu_create_page", FALSE, true);
+            new BooleanSetting("hushfacebook_hide_menu_create_page", FALSE, true) {
+                @Override
+                protected void onValueChanged() {
+                    MenuBloks.SWITCHES.changed();
+                }
+            };
 
     /**
      * Keeps the Settings and privacy section of Facebook's Menu, the group Facebook types SETTINGS,
@@ -3085,6 +3350,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_MENU_META_AI =
             new BooleanSetting("hushfacebook_hide_menu_meta_ai", FALSE);
+
+    /**
+     * Facebook's Menu shows every tile with no See more row, as if See more were tapped (#721): the
+     * count of tiles above See more is answered as more than any Menu holds. Asked each time the
+     * Menu builds its tiles, so a change shows the next time it opens. Off until it's turned on.
+     */
+    public static final BooleanSetting OPEN_MENU_SEE_MORE =
+            new BooleanSetting("hushfacebook_open_menu_see_more", FALSE);
 
     /**
      * Edits outside the Menu: the button and badge in the Reels composer's header, and the Edits
@@ -3171,6 +3444,20 @@ public class Settings extends BaseSettings {
      */
     public static final StringSetting HIDDEN_MENU_TILES =
             new StringSetting("hushfacebook_hidden_menu_tiles", "");
+
+    /**
+     * The Menu tiles put first (#721), keyed as {@link #HIDDEN_MENU_TILES} keys them, separated by
+     * commas, in the order they go above the rest. Empty, the tiles keep Facebook's order.
+     */
+    public static final StringSetting MENU_TILE_ORDER =
+            new StringSetting("hushfacebook_menu_tile_order", "");
+
+    /**
+     * How many tiles Facebook's Menu shows above See more (#721), as digits, from 1 to
+     * {@link app.morphe.extension.facebook.menu.MenuTiles#MAX_SHOWN}. Blank, Facebook picks.
+     */
+    public static final StringSetting MENU_TILES_SHOWN =
+            new StringSetting("hushfacebook_menu_tiles_shown", "");
 
     /**
      * The Menu tiles Facebook has shown on this install, a {@code key=name} line each in the Menu's
@@ -3301,6 +3588,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_search_in_profiles", FALSE);
 
     /**
+     * The group results of each page of search results go in member order, biggest first, read
+     * off the line under each group's name ({@link app.morphe.extension.facebook.search.GroupSearchOrder},
+     * #683). Off by default. It's read as each page comes in, so it takes no restart.
+     */
+    public static final BooleanSetting SORT_GROUP_SEARCH =
+            new BooleanSetting("hushfacebook_sort_group_search", FALSE);
+
+    /**
      * The For you section of searches Facebook suggests, on the search screen before anything is
      * typed (#80), found by the module name Facebook gives its entry. Recent searches, the search box
      * and the suggestions while typing stay. Part of Hide suggested and promoted posts, off until picked.
@@ -3315,6 +3610,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_SEARCH_PEOPLE_YOU_MAY_KNOW =
             new BooleanSetting("hushfacebook_hide_search_people_you_may_know", FALSE);
+
+    /**
+     * The grid of reels Facebook suggests on the search screen before anything is typed, found by the
+     * module name Facebook gives its entry (Null_State_Reels_Grid), the same way as For you. Recent
+     * searches, the suggestions while typing and the reels among search results stay. Part of Hide
+     * suggested and promoted posts, off until picked.
+     */
+    public static final BooleanSetting HIDE_SEARCH_REELS =
+            new BooleanSetting("hushfacebook_hide_search_reels", FALSE);
 
     /**
      * People you may know in the Friends tab (#600): its section header and the person rows under it,
@@ -3425,6 +3729,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_likes_shortcut", FALSE);
 
     /**
+     * A launcher shortcut and a Menu row to Facebook's own page with only stories, added only when
+     * the shortcut won't displace an existing entry (#764).
+     */
+    public static final BooleanSetting STORIES_SHORTCUT =
+            new BooleanSetting("hushfacebook_stories_shortcut", FALSE);
+
+    /**
      * A launcher shortcut and a Menu row to Marketplace's free listings (the web's Free Stuff
      * category, which Facebook's link handler opens in Marketplace), added only when the shortcut
      * won't displace an existing entry (Discussion #52).
@@ -3517,6 +3828,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_BLOCKED_LIST_PICTURES =
             new BooleanSetting("hushfacebook_hide_blocked_list_pictures", FALSE);
+
+    /** Show the number of people loaded on Facebook's Blocking page (#748). */
+    public static final BooleanSetting BLOCKED_LIST_COUNT =
+            new BooleanSetting("hushfacebook_blocked_list_count", FALSE);
+
+    /** Review and cancel selected requests on Facebook's Sent Requests page (#746). */
+    public static final BooleanSetting CANCEL_SENT_REQUESTS =
+            new BooleanSetting("hushfacebook_cancel_sent_requests", FALSE);
 
     /**
      * An HTTP proxy Facebook's connections go through, as host:port, blank for the phone's own way
@@ -3615,6 +3934,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_reel_cast_button", FALSE);
 
     /**
+     * A Not interested button on reels (D#763), which does what Facebook's own Not interested under a
+     * held reel does, one tap instead of a hold and a tap. Starts off. See ReelNotInterested.
+     */
+    public static final BooleanSetting REEL_NOT_INTERESTED_BUTTON =
+            new BooleanSetting("hushfacebook_reel_not_interested_button", FALSE);
+
+    /**
      * Copy caption in a reel's More sheet, which copies the reel's whole caption (#240). Starts on.
      * It saves nothing, so it stands apart from DOWNLOAD_REELS.
      */
@@ -3659,6 +3985,19 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting POST_MENU_PHOTO_SEARCH =
             new BooleanSetting("hushfacebook_post_menu_photo_search", FALSE);
+
+    /**
+     * Download any photo's sixth switch (#725): a photo you open loads the biggest copy Facebook has
+     * instead of one about as wide as the screen ({@link app.morphe.extension.facebook.download.FullSizePhotos}).
+     * Off until you turn it on, since a bigger photo takes more data and memory. It works without
+     * {@link #DOWNLOAD_PHOTOS}, for zooming in.
+     */
+    public static final BooleanSetting FULL_SIZE_PHOTOS =
+            new BooleanSetting("hushfacebook_full_size_photos", FALSE);
+
+    /** Ask Android which app should read one photo or a frame from the playing video (#713). */
+    public static final BooleanSetting COPY_TEXT_LENS =
+            new BooleanSetting("hushfacebook_copy_text_lens", FALSE);
 
     /**
      * Download any photo's fourth switch (#515): a long press on a photo opened full screen from a
@@ -3791,7 +4130,12 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_hide_notifications_tab_badge", FALSE);
 
     public static final BooleanSetting HIDE_MENU_TAB_BADGE =
-            new BooleanSetting("hushfacebook_hide_menu_tab_badge", FALSE);
+            new BooleanSetting("hushfacebook_hide_menu_tab_badge", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    MenuBloks.SWITCHES.changed();
+                }
+            };
 
     public static final BooleanSetting HIDE_GROUPS_TAB_BADGE =
             new BooleanSetting("hushfacebook_hide_groups_tab_badge", FALSE);
@@ -3799,6 +4143,9 @@ public class Settings extends BaseSettings {
     /** Every tab but Reels and the six above: Feeds, Gaming, Events, Dating and the rest. */
     public static final BooleanSetting HIDE_OTHER_TAB_BADGES =
             new BooleanSetting("hushfacebook_hide_other_tab_badges", FALSE);
+
+    public static final BooleanSetting HIDE_TAB_SPARKLES =
+            new BooleanSetting("hushfacebook_hide_tab_sparkles", FALSE);
 
     /**
      * Facebook's own launcher badge writers put 0 on the app icon. Notifications still arrive. A
@@ -4051,6 +4398,20 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_glass_tab_bar", FALSE);
 
     /**
+     * Slide along the tab bar (#744): a finger that goes down on a tab and slides sideways opens each
+     * tab it gets to, and the one under it when it lets go stays open
+     * ({@link app.morphe.extension.facebook.navigation.TabSlide}). Read on every touch; the screen in
+     * front is watched as the switch changes, so it works as soon as the settings close.
+     */
+    public static final BooleanSetting SLIDE_TAB_BAR =
+            new BooleanSetting("hushfacebook_slide_tab_bar", FALSE) {
+                @Override
+                protected void onValueChanged() {
+                    TabSlide.settingsChanged();
+                }
+            };
+
+    /**
      * Android's status bar goes from Facebook's main screen, a swipe down from the top edge showing
      * it for a moment (#124, {@link app.morphe.extension.facebook.navigation.HiddenStatusBar}).
      * Asked as the main screen resumes, gets its focus back or lays itself out, so a change shows
@@ -4058,6 +4419,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_STATUS_BAR =
             new BooleanSetting("hushfacebook_hide_status_bar", FALSE);
+
+    /**
+     * With the status bar hidden, the Reels tab stops below the phone's camera cutout, the notch or
+     * the punch hole, instead of running up under it (#745). Off by default, which keeps the reel
+     * at the top edge as before (#466). Asked each time Facebook pads the main screen for the
+     * status bar, which a change of tab asks for, so a change shows on the next visit to the tab.
+     */
+    public static final BooleanSetting REELS_BELOW_CAMERA =
+            new BooleanSetting("hushfacebook_reels_below_camera", FALSE, Setting.parent(HIDE_STATUS_BAR));
 
     /**
      * On a tablet or an unfolded phone, the feed and the other lists on the main screen and the
@@ -4118,6 +4488,27 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_SEARCH_BUTTON =
             new BooleanSetting("hushfacebook_hide_search_button", FALSE, true);
+
+    /**
+     * Facebook's own Search tab goes in the tab bar, before the last tab, and the top bar loses its
+     * search button: the flag Facebook gives some accounts this layout with answers yes (#706,
+     * {@link app.morphe.extension.facebook.navigation.SearchTab}). Off by default, which leaves the
+     * flag as the server set it. Facebook builds the tab bar as the main screen starts, so a change
+     * waits for a restart.
+     */
+    public static final BooleanSetting SEARCH_TAB =
+            new BooleanSetting("hushfacebook_search_tab", FALSE, true);
+
+    /**
+     * The tab bar Facebook built for its newer layout, Reels first, a Feed tab and the profile where
+     * Menu was, goes back to the classic one: Home first, Reels second and Menu in the profile's place
+     * (#724, {@link app.morphe.extension.facebook.navigation.ClassicTabs}). Facebook draws Home's house
+     * and its logo in the top bar again once Reels isn't the first tab, and the Menu button leaves the
+     * top bar once Menu is a tab. Off by default. Facebook builds the tab bar as the main screen starts,
+     * so a change waits for a restart.
+     */
+    public static final BooleanSetting CLASSIC_TABS =
+            new BooleanSetting("hushfacebook_classic_tabs", FALSE, true);
 
     /**
      * Pressing and holding the top bar's search button opens Google Lens (#245,
@@ -4344,6 +4735,15 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting REACTIONS_ON_LIKE_BUTTON =
             new BooleanSetting("hushfacebook_reactions_on_like_button", FALSE);
+
+    /**
+     * With {@link #REACTIONS_ON_LIKE_BUTTON} on, a Like button with no count, on a post nobody reacted
+     * to or one whose count is hidden, shows the blue Like face the counted posts show instead of
+     * Facebook's plain thumb, or the viewer's own reaction once they react (#541). Off by default. A
+     * change shows on the posts drawn after it.
+     */
+    public static final BooleanSetting LIKE_FACE_WITHOUT_COUNT =
+            new BooleanSetting("hushfacebook_like_face_without_count", FALSE);
 
     /**
      * The friend bubbles over a post's photo or video, each a friend's picture with the reaction they
@@ -4652,6 +5052,22 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_photo_carousel", FALSE);
 
     /**
+     * A photo or video Facebook covers with a warning someone can tap through shows right away
+     * ({@link app.morphe.extension.facebook.feed.SensitiveCovers}, #768). Age limits, fact checks and
+     * covers with no way past them stay. Off by default. A change shows on the posts drawn after it.
+     */
+    public static final BooleanSetting SKIP_SENSITIVE_COVERS =
+            new BooleanSetting("hushfacebook_skip_sensitive_covers", FALSE);
+
+    /**
+     * The frame a post's photo, album or video sits in gets rounded corners
+     * ({@link app.morphe.extension.facebook.feed.RoundedFeedMedia}, #690). Off by default. A change
+     * shows on the posts drawn after it.
+     */
+    public static final BooleanSetting ROUNDED_FEED_MEDIA =
+            new BooleanSetting("hushfacebook_rounded_feed_media", FALSE);
+
+    /**
      * Posts, comments and reel captions keep the language they were written in, with Facebook's See
      * translation link under them ({@link app.morphe.extension.facebook.feed.AutoTranslation}). A
      * change shows on the posts, comments and reels drawn after it.
@@ -4825,7 +5241,8 @@ public class Settings extends BaseSettings {
     /**
      * The tab a start from the launcher icon opens on while {@link #OPEN_ON_CHOSEN_TAB} is on:
      * Marketplace, the one people asked for, unless it's changed. A tab this account's tab bar
-     * hasn't got opens Home, which is what Facebook does with a notification about such a tab. It
+     * hasn't got opens Home, which is what Facebook does with a notification about such a tab.
+     * Stories isn't a tab: Facebook's page with only stories opens over Home (#764). It
      * isn't a switch, and a paused Facebook opens where it chooses.
      */
     public static final EnumSetting<StartTab> START_TAB =

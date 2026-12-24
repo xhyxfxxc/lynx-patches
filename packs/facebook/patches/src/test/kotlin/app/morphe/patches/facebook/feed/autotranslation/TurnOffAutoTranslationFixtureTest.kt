@@ -47,10 +47,13 @@ import org.junit.Test
  */
 class TurnOffAutoTranslationFixtureTest {
     /** Whether a build's comment body takes one more step out of the state getter's answer before its lazy updates. */
-    private val unwrapsState = mapOf("589.0.0.103.55" to true)
+    private val unwrapsState = mapOf("589.0.0.103.55" to true, "591.1.0.61.56" to true)
 
-    /** Whether a build's link builder keeps the click id itself, handing it on from a static of its own class. */
-    private val keepsClickId = mapOf("589.0.0.103.55" to true)
+    /**
+     * Whether a build's link builder keeps the click id itself in a class no anchor holds, handing it on
+     * from a static of its own class. 590's builder keeps it too, but as a static of the comment body.
+     */
+    private val keepsClickId = mapOf("589.0.0.103.55" to true, "591.1.0.61.56" to false)
 
     private companion object {
         /** The Reels queries' variable that keeps the server from translating a reel's caption (#579), as 588 names it. */
@@ -111,11 +114,17 @@ class TurnOffAutoTranslationFixtureTest {
         assertEquals("$name: classes naming $SKIP_CAPTION_TRANSLATION", 2, queryHolders.size)
         val calls = namedBooleanCalls(queryHolders.flatMap { it.methods }.filter { holdsString(it, SKIP_CAPTION_TRANSLATION) })
         // 588: the param set's own setter, called straight by one query, and the other query builder's, which hands it on.
-        val onParamSet = calls.filter { it.definingClass == "Lcom/facebook/graphql/query/GraphQlQueryParamSet;" }
-        assertEquals("$name: GraphQlQueryParamSet setters of a named Boolean the Reels queries call", 1, onParamSet.size)
+        // 590: both queries call the builder's (LX/0UNm;->A09), so the param set's comes one step down.
+        val paramSet = "Lcom/facebook/graphql/query/GraphQlQueryParamSet;"
+        val handedOn = FixtureDex.classes(bundle, calls.map { it.definingClass }.toSet() - paramSet).values
+        val onParamSet = (calls.filter { it.definingClass == paramSet } + namedBooleanCalls(handedOn.flatMap { it.methods }.filter { method ->
+            calls.any { it.definingClass == method.definingClass && it.name == method.name }
+        }).filter { it.definingClass == paramSet }).distinctBy { it.toString() }
+        assertEquals("$name: GraphQlQueryParamSet setters of a named Boolean the Reels queries reach", 1, onParamSet.size)
         val setter = onParamSet.single()
-        val setterClasses = FixtureDex.classes(bundle, calls.map { it.definingClass }.toSet()).values
-        assertEquals("$name: classes of the setters", calls.map { it.definingClass }.toSet().size, setterClasses.size)
+        val setterTypes = calls.map { it.definingClass }.toSet() + setter.definingClass
+        val setterClasses = FixtureDex.classes(bundle, setterTypes).values
+        assertEquals("$name: classes of the setters", setterTypes.size, setterClasses.size)
         for (other in calls.filter { it != setter }) {
             val method = setterClasses.single { it.type == other.definingClass }.methods.single {
                 it.name == other.name && it.parameterTypes.map(CharSequence::toString) == other.parameterTypes.map(CharSequence::toString)
@@ -184,7 +193,7 @@ class TurnOffAutoTranslationFixtureTest {
                 // 589's link builder hands the click id on from a static of its own class (LX/07cJ;->A0Q), which
                 // no anchor holds: a first look finds that class, and the patch runs with it.
                 val idKeeper = PatchContexts.of(anchored).let { look ->
-                    val link = look.findCommentTranslationLink(look.findCommentTypeReads().first().method.definingClass) { type ->
+                    val link = findCommentTranslationLink(findCommentTypeReads().first().method.definingClass) { type ->
                         look.classDefByOrNull(type) ?: FixtureDex.classes(bundle, setOf(type))[type]
                     }
                     val keepsId = link.builder.parameterTypes.lastOrNull()?.toString() != "I"
@@ -201,8 +210,8 @@ class TurnOffAutoTranslationFixtureTest {
                         it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;", "Ljava/lang/Boolean;")
                 }
                 val setterBefore = setterMethod.implementation!!.instructions.toList()
-                val getter = context.findTranslationTypeGetter()
-                val reads = context.findCaptionReads()
+                val getter = findTranslationTypeGetter()
+                val reads = findCaptionReads()
                 assertEquals("$name: caption reads", 2, reads.size)
                 // A read outside the footer sits in a static body one of its methods hands its work to.
                 for (read in reads.filter { it.method.definingClass != anchors.footer.type }) {
@@ -210,10 +219,10 @@ class TurnOffAutoTranslationFixtureTest {
                     assertTrue("$name: ${read.method} is handed the footer's work",
                         anchors.footer.methods.any { read.method.definingClass in handedTo(it) })
                 }
-                val comments = context.findCommentTypeReads()
+                val comments = findCommentTypeReads()
                 assertEquals("$name: comment translation type reads", 2, comments.size)
                 assertEquals("$name: the enum the comment body reads", anchors.commentEnum.type, comments.first().enumType)
-                val link = context.findCommentTranslationLink(comments.first().method.definingClass)
+                val link = findCommentTranslationLink(comments.first().method.definingClass)
                 val linkWhere = "$name ${link.body}"
                 assertEquals("$linkWhere: the render builds the handler", link.body, link.render.definingClass)
                 assertEquals("$linkWhere: the builder returns the handler", link.handler, link.builder.returnType)

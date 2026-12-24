@@ -11,6 +11,7 @@ package app.morphe.extension.facebook.settings;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
@@ -47,8 +48,10 @@ import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 
+import app.morphe.extension.facebook.ads.MarketplaceSellers;
 import app.morphe.extension.facebook.comments.CommentOrder;
 import app.morphe.extension.facebook.comments.CommentsHeight;
+import app.morphe.extension.facebook.misc.OpenScreen;
 import app.morphe.extension.facebook.reels.BurnInMode;
 import app.morphe.extension.facebook.reels.BurnInWait;
 import app.morphe.extension.facebook.reels.CleanReturn;
@@ -63,6 +66,7 @@ import app.morphe.extension.facebook.feed.PostSources;
 import app.morphe.extension.facebook.feed.PostWords;
 import app.morphe.extension.facebook.feed.FeedTypeNames;
 import app.morphe.extension.facebook.feed.FoldLines;
+import app.morphe.extension.facebook.feed.GroupOrder;
 import app.morphe.extension.facebook.menu.MenuTiles;
 import app.morphe.extension.facebook.media.BufferSize;
 import app.morphe.extension.facebook.media.PlaybackQuality;
@@ -238,16 +242,50 @@ public class SettingsBackupPreference extends Preference {
         return "hushfacebook-settings-" + LogBufferManager.fileTimestamp() + ".json";
     }
 
-    /** Opens the screen that holds the picker for [action]. */
+    /**
+     * Opens the screen that holds the picker for [action]. A Root Mount install keeps Meta's own
+     * manifest, which never declares that screen, so Android refuses to open it (#743). The page
+     * then opens the picker itself and takes the answer in its onActivityResult, as it did before
+     * #623: Android ending Facebook with the picker up loses that answer, but the rows work.
+     */
     private static void pickFile(HushfacebookPreferenceFragment page, int action) {
         Activity activity = page.getActivity();
         if (activity == null) return;
         try {
-            activity.startActivity(SettingsFileActivity.open(activity, action));
+            OpenScreen.start(activity, SettingsFileActivity.open(activity, action));
+            return;
+        } catch (ActivityNotFoundException undeclared) {
+            Logger.printInfo(() -> "The settings file screen isn't in this install's manifest, so the page opens the picker");
         } catch (RuntimeException error) {
             Logger.printInfo(() -> "Could not open the settings file screen: " + error.getClass().getSimpleName());
             pickerFailed();
+            return;
         }
+        Intent picker = picker(action);
+        if (picker == null) return;
+        try {
+            page.startActivityForResult(picker, action);
+        } catch (ActivityNotFoundException missing) {
+            Logger.printInfo(() -> "No file picker for the settings file");
+            noPicker();
+        } catch (RuntimeException error) {
+            Logger.printInfo(() -> "Could not open the file picker: " + error.getClass().getSimpleName());
+            pickerFailed();
+        }
+    }
+
+    /**
+     * A picker's answer that came to the settings page, which opened the picker itself because the
+     * screen that holds it isn't installed (#743).
+     *
+     * @return whether the request was one of these rows'.
+     */
+    static boolean onPageResult(HushfacebookPreferenceFragment page, int request, int result, @Nullable Intent data) {
+        if (request != EXPORT && request != IMPORT) return false;
+        Activity activity = page.getActivity();
+        Context context = activity != null ? activity.getApplicationContext() : Utils.getContext();
+        if (context != null) picked(context, request, result, data);
+        return true;
     }
 
     /** The picker intent for [action], or null for a row that has none. */
@@ -265,7 +303,7 @@ public class SettingsBackupPreference extends Preference {
     }
 
     static void noPicker() {
-        Utils.showToastLong(L10n.t("This phone has no file picker, so there's no way to choose a file here."));
+        Utils.showToastLong(L10n.t("This phone has no file picker."));
     }
 
     static void pickerFailed() {
@@ -320,8 +358,7 @@ public class SettingsBackupPreference extends Preference {
             }
         });
         if (!accepted) notStarted(run);
-        else watch(run, L10n.t("The app holding the settings file is taking too long, so Hushfacebook stopped waiting. "
-                + "That app may still finish saving it, so check the file before you rely on it."));
+        else watch(run, L10n.t("That app took too long. Check the saved file."));
     }
 
     /**
@@ -345,14 +382,13 @@ public class SettingsBackupPreference extends Preference {
             back = read(resolver, uri, run);
         } catch (SettingsBackup.Rejected refused) {
             if (refused.reason == SettingsBackup.Reason.UNREADABLE) {
-                return L10n.t("Settings exported. Hushfacebook couldn't read the file back to check it.");
+                return L10n.t("Settings exported, but the file couldn't be checked.");
             }
             back = null;
         }
         if (new String(bytes, StandardCharsets.UTF_8).equals(back)) return L10n.t("Settings exported.");
         Logger.printInfo(() -> "Settings export read back differently");
-        return L10n.t("The settings file was saved, but it doesn't match what Hushfacebook wrote. Save it again as a new "
-                + "file.");
+        return L10n.t("The file doesn't match. Save it again as a new file.");
     }
 
     private static void readForPreview(HushfacebookPreferenceFragment page, Uri uri) {
@@ -376,8 +412,7 @@ public class SettingsBackupPreference extends Preference {
             }
         });
         if (!accepted) notStarted(run);
-        else watch(run, L10n.t("The app holding that file is taking too long, so Hushfacebook stopped waiting. "
-                + "Nothing was changed."));
+        else watch(run, L10n.t("That app took too long. Nothing was changed."));
     }
 
     /** The file's text, opened through its app with [run]'s cancel signal and held where the screen can close it. */
@@ -401,21 +436,21 @@ public class SettingsBackupPreference extends Preference {
     static String refusal(SettingsBackup.Reason reason) {
         switch (reason) {
             case SIZE:
-                return L10n.t("That file is too large to be a settings file. Nothing was changed.");
+                return L10n.t("That file is too large. Nothing was changed.");
             case ENCODING:
-                return L10n.t("That file isn't readable text, so it may have been damaged on the way. Nothing was changed.");
+                return L10n.t("That file isn't readable text. Nothing was changed.");
             case DAMAGED:
-                return L10n.t("That settings file is damaged or only partly downloaded. Nothing was changed.");
+                return L10n.t("That file is damaged or cut off. Nothing was changed.");
             case DUPLICATE:
-                return L10n.t("That file lists a setting twice, so Hushfacebook can't tell which value to use. Nothing was changed.");
+                return L10n.t("That file lists a setting twice. Nothing was changed.");
             case FORMAT:
-                return L10n.t("That isn't a Hushfacebook settings file. Nothing was changed.");
+                return L10n.t("Not a Hushfacebook settings file. Nothing was changed.");
             case SCHEMA:
-                return L10n.t("That settings file was written by a newer Hushfacebook than this one. Nothing was changed.");
+                return L10n.t("Needs a newer Hushfacebook. Nothing was changed.");
             case VALUE:
-                return L10n.t("That settings file holds a value Hushfacebook can't read. Nothing was changed.");
+                return L10n.t("That file has an unreadable value. Nothing was changed.");
             case WORDS:
-                return L10n.t("The word lists in that file are longer than the two lists have room for. Nothing was changed.");
+                return L10n.t("The word lists are too long. Nothing was changed.");
             default:
                 return L10n.t("Couldn't open that file. Nothing was changed.");
         }
@@ -482,13 +517,18 @@ public class SettingsBackupPreference extends Preference {
             if (snapshot.ceilingChange() != null) parts.add(ceilingSentence(snapshot.ceilingChange()));
             if (snapshot.postAgeChange() != null) parts.add(postAgeSentence(snapshot.postAgeChange()));
             if (snapshot.shareItemsChange() != null) parts.add(shareItemsSentence(snapshot.shareItemsChange()));
+            if (snapshot.marketplaceSellersChange() != null) {
+                parts.add(marketplaceSellersSentence(snapshot.marketplaceSellersChange()));
+            }
             if (snapshot.postMenuItemsChange() != null) parts.add(postMenuItemsSentence(snapshot.postMenuItemsChange()));
             if (snapshot.menuOrderChange() != null) parts.add(menuOrderSentence(snapshot.menuOrderChange()));
             if (snapshot.menuTilesChange() != null) parts.add(menuTilesSentence(snapshot.menuTilesChange()));
+            if (snapshot.tileOrderChange() != null) parts.add(tileOrderSentence(snapshot.tileOrderChange()));
             if (snapshot.feedTypesChange() != null) parts.add(feedTypesSentence(snapshot.feedTypesChange()));
             if (snapshot.tabOrderChange() != null) parts.add(tabOrderSentence(snapshot.tabOrderChange()));
             if (snapshot.homeFeedChange() != null) parts.add(homeFeedSentence(snapshot.homeFeedChange()));
             if (snapshot.reelsOrderChange() != null) parts.add(reelsOrderSentence(snapshot.reelsOrderChange()));
+            if (snapshot.groupOrderChange() != null) parts.add(groupOrderSentence(snapshot.groupOrderChange()));
             if (snapshot.burnInChange() != null) parts.add(burnInSentence(snapshot.burnInChange()));
             if (snapshot.burnInWaitChange() != null) parts.add(burnInWaitSentence(snapshot.burnInWaitChange()));
             if (snapshot.cleanReturnChange() != null) parts.add(cleanReturnSentence(snapshot.cleanReturnChange()));
@@ -698,6 +738,11 @@ public class SettingsBackupPreference extends Preference {
     /** The sentence that says what Sort loaded reels sorts by after an import. */
     static String reelsOrderSentence(ReelsOrder order) {
         return L10n.f("Reels order will be set to %1$s.", HushfacebookPreferenceFragment.reelsOrderLabel(order));
+    }
+
+    /** The sentence that says what order groups open in after an import (D#763). */
+    static String groupOrderSentence(GroupOrder order) {
+        return L10n.f("Group order will be set to %1$s.", HushfacebookPreferenceFragment.groupOrderLabel(order));
     }
 
     /** The sentence that says what Burn-in guard does after an import (#288). */
@@ -956,7 +1001,10 @@ public class SettingsBackupPreference extends Preference {
     static String numberTitle(StringSetting row) {
         if (row == SettingsBackup.TRAY_SIZE) return L10n.t("Round picture size");
         if (row == SettingsBackup.LIKE_FLOOR) return L10n.t("Fewest likes");
+        if (row == SettingsBackup.VIEW_FLOOR) return L10n.t("Fewest views");
+        if (row == SettingsBackup.COMMENT_FLOOR) return L10n.t("Fewest comments");
         if (row == SettingsBackup.DIM_TO) return L10n.t("Dim to");
+        if (row == SettingsBackup.TILES_SHOWN) return L10n.t("Menu tiles before See more");
         if (row == SettingsBackup.OPACITY) return L10n.t("Bar opacity");
         if (row == SettingsBackup.BLUR) return L10n.t("Blur strength");
         if (row == SettingsBackup.TAB_BAR_WIDTH) return L10n.t("Tab bar width");
@@ -1072,6 +1120,14 @@ public class SettingsBackupPreference extends Preference {
                 "Your list of share sheet items to hide will hold %1$d items.", items);
     }
 
+    /** The sentence that says how many Marketplace sellers will be hidden after an import, never who. */
+    static String marketplaceSellersSentence(String list) {
+        int sellers = MarketplaceSellers.count(list);
+        if (sellers == 0) return L10n.t("Your list of Marketplace sellers to hide will be empty.");
+        return L10n.quantity(sellers, "Your list of Marketplace sellers to hide will hold %1$d seller.",
+                "Your list of Marketplace sellers to hide will hold %1$d sellers.", sellers);
+    }
+
     /** The sentence that says how many kinds of 3-dot menu row will be hidden after an import. */
     static String postMenuItemsSentence(String list) {
         int items = PostMenuItems.count(list);
@@ -1092,6 +1148,12 @@ public class SettingsBackupPreference extends Preference {
         if (tiles == 0) return L10n.t("Your list of Menu tiles to hide will be empty.");
         return L10n.quantity(tiles, "Your list of Menu tiles to hide will hold %1$d tile.",
                 "Your list of Menu tiles to hide will hold %1$d tiles.", tiles);
+    }
+
+    /** The sentence that says what order the Menu's tiles will take after an import (#721). */
+    static String tileOrderSentence(String list) {
+        if (MenuTiles.count(list) == 0) return L10n.t("Your Menu tiles will keep Facebook's order.");
+        return L10n.t("Your Menu will put the tiles you picked first.");
     }
 
     /** The sentence that says how many feed types will be hidden after an import. */
@@ -1323,13 +1385,16 @@ public class SettingsBackupPreference extends Preference {
                     + (snapshot.ceilingChange() == null ? "" : " " + ceilingSentence(snapshot.ceilingChange()))
                     + (snapshot.postAgeChange() == null ? "" : " " + postAgeSentence(snapshot.postAgeChange()))
                     + (snapshot.shareItemsChange() == null ? "" : " " + shareItemsSentence(snapshot.shareItemsChange()))
+                    + (snapshot.marketplaceSellersChange() == null ? "" : " " + marketplaceSellersSentence(snapshot.marketplaceSellersChange()))
                     + (snapshot.postMenuItemsChange() == null ? "" : " " + postMenuItemsSentence(snapshot.postMenuItemsChange()))
                     + (snapshot.menuOrderChange() == null ? "" : " " + menuOrderSentence(snapshot.menuOrderChange()))
                     + (snapshot.menuTilesChange() == null ? "" : " " + menuTilesSentence(snapshot.menuTilesChange()))
+                    + (snapshot.tileOrderChange() == null ? "" : " " + tileOrderSentence(snapshot.tileOrderChange()))
                     + (snapshot.feedTypesChange() == null ? "" : " " + feedTypesSentence(snapshot.feedTypesChange()))
                     + (snapshot.tabOrderChange() == null ? "" : " " + tabOrderSentence(snapshot.tabOrderChange()))
                     + (snapshot.homeFeedChange() == null ? "" : " " + homeFeedSentence(snapshot.homeFeedChange()))
                     + (snapshot.reelsOrderChange() == null ? "" : " " + reelsOrderSentence(snapshot.reelsOrderChange()))
+                    + (snapshot.groupOrderChange() == null ? "" : " " + groupOrderSentence(snapshot.groupOrderChange()))
                     + (snapshot.burnInChange() == null ? "" : " " + burnInSentence(snapshot.burnInChange()))
                     + (snapshot.burnInWaitChange() == null ? "" : " " + burnInWaitSentence(snapshot.burnInWaitChange()))
                     + (snapshot.cleanReturnChange() == null ? "" : " " + cleanReturnSentence(snapshot.cleanReturnChange()))
@@ -1373,9 +1438,8 @@ public class SettingsBackupPreference extends Preference {
                     Logger.printInfo(() -> "Settings import failed: " + failure.getMessage()
                             + (failure.rolledBack ? ", rolled back" : ", not rolled back"));
                     Utils.showToastLong(failure.rolledBack
-                            ? L10n.t("Couldn't import the settings. Nothing was changed.")
-                            : L10n.t("Couldn't import the settings, and couldn't put back the ones you had. "
-                                    + "Check the switches on this screen."));
+                            ? L10n.t("Import failed. Nothing was changed.")
+                            : L10n.t("Import failed and couldn't undo. Check your switches."));
                 } finally {
                     Utils.runOnMainThread(() -> {
                         HushfacebookPreferenceFragment current = latestPage.get();
@@ -1449,7 +1513,7 @@ public class SettingsBackupPreference extends Preference {
         }
         write(page, UNDO_RESET, L10n.t("Putting your settings back"), snapshot,
                 null, () -> Settings.RESET_UNDO.save(""), null,
-                L10n.t("Your settings are back the way they were before the reset."),
+                L10n.t("Your settings are back as before the reset."),
                 L10n.t("Couldn't undo the reset. Nothing was changed."));
     }
 
@@ -1480,8 +1544,7 @@ public class SettingsBackupPreference extends Preference {
                             + (failure.rolledBack ? ", rolled back" : ", not rolled back"));
                     if (failure.rolledBack && refused != null) refused.run();
                     Utils.showToastLong(failure.rolledBack ? failed
-                            : L10n.t("Couldn't finish, and couldn't put back the settings you had. "
-                                    + "Check the switches on this screen."));
+                            : L10n.t("Couldn't finish or undo. Check your switches."));
                 } finally {
                     Utils.runOnMainThread(() -> {
                         HushfacebookPreferenceFragment current = latestPage.get();
@@ -1749,7 +1812,7 @@ public class SettingsBackupPreference extends Preference {
     private static boolean stillStalled() {
         Run held = stalled;
         if (held == null || held.ended) return false;
-        Utils.showToastLong(L10n.t("The app holding the last settings file still hasn't answered. Try again later."));
+        Utils.showToastLong(L10n.t("The last app hasn't answered yet. Try again later."));
         return true;
     }
 

@@ -1,0 +1,14 @@
+# Call sites a patched Facebook Lite must have, checked across every dex of the APK by DexDiff.java,
+# in the forms injected-mutation-contracts.txt lists. verify-injected-registers.ps1 holds an APK
+# whose package is com.facebook.lite to this file instead of Facebook's.
+# Hide sponsored posts in Lite asks the extension once, first thing in the feed unit's own
+# getHeight(), so an ad lays out with no height. The unit's class is a Redex name that moves between
+# builds and ABIs, and getHeight() loads no string, so the rule names the method alone. Left out,
+# every sponsored unit keeps its height; anywhere else, it's no longer the hook the patch wrote.
+single-call Lapp/morphe/extension/facebooklite/ads/HideSponsoredPosts;->hide(Ljava/lang/String;I)Z in getHeight
+# Lite reads the video options when it builds the row. The same player prepares the thin
+# progress line, even on accounts whose controls omit the draggable thumb.
+once-call Lapp/morphe/extension/facebooklite/video/LiteVideo;->skip(Lorg/json/JSONObject;)V in instance (Ljava/lang/String;)V holding force_enable_double_tap_skip show_progress_bar
+once-call Lapp/morphe/extension/facebooklite/video/LiteVideo;->seekBar(Lorg/json/JSONObject;)V in instance (Ljava/lang/String;)V holding force_enable_double_tap_skip show_progress_bar
+once-call Lapp/morphe/extension/facebooklite/video/LiteVideo;->bindProgress(Landroid/widget/ProgressBar;Landroid/widget/MediaController$MediaPlayerControl;Ljava/lang/String;)V in instance (Landroid/media/MediaPlayer;)V holding mediacontroller_progress
+single-call Lapp/morphe/extension/facebooklite/video/LiteVideo;->offer(Landroid/view/View;Landroid/view/MotionEvent;Ljava/lang/String;)Z in onLongPress

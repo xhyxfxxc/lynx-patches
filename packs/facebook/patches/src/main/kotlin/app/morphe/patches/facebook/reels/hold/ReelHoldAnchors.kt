@@ -10,6 +10,7 @@ import app.morphe.patches.facebook.media.taptoplay.MOTION_EVENT
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.util.ControlFlow
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -77,7 +78,8 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  *   (LX/08kZ;->A0X) makes the same choice inline three times, handing the object's A0h a lambda
  *   reading the config (LX/0CxW;, case 8) and one answering 2.0 (LX/0A5F;, case 0x74) and reading
  *   the Number it answers as a double, for the set and for the two compares of the inlined helper.
- *   No other method of that build reads that config value.
+ *   No other method of that build reads that config value. 588 sets a fixed 2x ([fixedHoldSpeeds]),
+ *   and 591 does it in a static the component hands the press to ([speedUpsHandedTo]).
  * - The speed to put back: the speed-up asks a helper (580 LX/B1k;->A00) for it, which answers the
  *   player's speed through its getter (580 Brl, 577 BtK) but normal speed when that already is the
  *   hold speed and MobileConfig 0x101055200213585 says so, and keeps it in the component's state, from
@@ -351,6 +353,17 @@ internal fun fixedHoldSpeeds(method: Method, setter: String): List<Int> {
 }
 
 /**
+ * The statics [component]'s methods hand a long press's MotionEvent and View first. 591 moved the
+ * speed-up out of the component into one (LX/15ml;->A00, called by LX/09Kx;->A0V and the long-press
+ * handler), with the fixed 2x in it.
+ */
+internal fun speedUpsHandedTo(component: ClassDef): List<MethodReference> = component.methods.flatMap { it.code }.mapNotNull {
+    if (it.opcode != Opcode.INVOKE_STATIC && it.opcode != Opcode.INVOKE_STATIC_RANGE) return@mapNotNull null
+    val call = (it as ReferenceInstruction).reference as? MethodReference ?: return@mapNotNull null
+    call.takeIf { call.definingClass != component.type && call.parameterTypes.take(2).map(CharSequence::toString) == listOf(MOTION_EVENT, VIEW) }
+}.distinctBy { it.toString() }
+
+/**
  * Every double [method] reads from one of [configAnswers] through a method of its own handing back
  * an object: the call, a move-result-object, a check-cast of it to Number, its doubleValue() and the
  * move-result-wide taking that, one after the other, with each argument but the answer a lambda
@@ -442,7 +455,7 @@ internal fun attachedPlayerParameter(method: Method, player: String): Int? {
  * [player] methods [method] calls directly are read too.
  */
 internal fun containersWritten(method: Method, player: ClassDef): List<FieldReference> =
-    (method.code + playerCallees(player, method).flatMap { it.code })
+    (method.readOnly().code + playerCallees(player, method).flatMap { it.readOnly().code })
         .filter { it.opcode == Opcode.IPUT_OBJECT }
         .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
         .filter { it.definingClass == player.type && it.type == VIEW_GROUP }
@@ -450,12 +463,12 @@ internal fun containersWritten(method: Method, player: ClassDef): List<FieldRefe
 
 /** The methods of [player] with a body that [method] calls directly (one level), other than [method]. */
 internal fun playerCallees(player: ClassDef, method: Method): List<Method> {
-    val called = method.code.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+    val called = method.readOnly().code.mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
         .filter { it.definingClass == player.type }
         .map { call -> Triple(call.name, call.parameterTypes.map(CharSequence::toString), call.returnType) }
         .toSet()
     return player.methods.filter {
-        it.implementation != null && it != method && Triple(it.name, it.parameters(), it.returnType) in called
+        it != method && Triple(it.name, it.parameters(), it.returnType) in called && it.readOnly().implementation != null
     }
 }
 
@@ -541,9 +554,8 @@ internal const val HIDES_HOLD_NUX = "$LOCK_HINT_CLASS->hidesHoldNux()Z"
 
 /** The NUX check: an instance method taking nothing, answering a boolean, that reads the clock. */
 internal fun isHoldNuxCheck(method: Method): Boolean =
-    !AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
-        method.returnType == "Z" && method.parameterTypes.isEmpty() &&
-        method.code.any {
+    !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" && method.parameterTypes.isEmpty() &&
+        method.readOnly().code.any {
             val called = (it as? ReferenceInstruction)?.reference as? MethodReference
             called != null && called.definingClass == "Ljava/lang/System;" && called.name == "currentTimeMillis"
         }
@@ -691,15 +703,15 @@ private fun arrayFactoryCase(
 }
 
 /** The types [classDef]'s methods make with new-instance, the component's state container among them. */
-internal fun madeTypes(classDef: ClassDef): Set<String> = classDef.methods.flatMap { it.code }
+internal fun madeTypes(classDef: ClassDef): Set<String> = classDef.methods.flatMap { it.readOnly().code }
     .filter { it.opcode == Opcode.NEW_INSTANCE }
     .map { ((it as ReferenceInstruction).reference as TypeReference).type }
     .toSet()
 
 /** [classDef]'s state update: an instance method taking [update] alone, answering nothing, that switches on its case. */
 internal fun stateUpdateMethod(classDef: ClassDef, update: String): Method? = classDef.methods.singleOrNull {
-    !AccessFlags.STATIC.isSet(it.accessFlags) && it.implementation != null && it.returnType == "V" &&
-        it.parameters() == listOf(update) && it.code.any { i -> i.opcode == Opcode.PACKED_SWITCH || i.opcode == Opcode.SPARSE_SWITCH }
+    !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType == "V" && it.parameters() == listOf(update) &&
+        it.readOnly().code.any { i -> i.opcode == Opcode.PACKED_SWITCH || i.opcode == Opcode.SPARSE_SWITCH }
 }
 
 /** The opcodes that end a switch case's straight run. */

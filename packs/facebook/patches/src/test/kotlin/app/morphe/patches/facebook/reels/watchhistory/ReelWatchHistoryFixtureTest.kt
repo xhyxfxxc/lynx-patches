@@ -51,6 +51,7 @@ class ReelWatchHistoryFixtureTest {
     }
 
     private val paramSet = "Lcom/facebook/graphql/query/GraphQlQueryParamSet;"
+
     private val futures = setOf(
         "Lcom/google/common/util/concurrent/SettableFuture;",
         "Lcom/google/common/util/concurrent/ListenableFuture;",
@@ -221,7 +222,8 @@ class ReelWatchHistoryFixtureTest {
                 assertEquals("$name: the flush sends something itself", emptyList<MethodReference>(), futureCalls)
 
                 // The send's run() is where the request is handed to the network layer: it reads the
-                // request back and passes it straight to one static call answering a SettableFuture.
+                // request back and passes it to one static call answering a SettableFuture. 591 puts it
+                // through Kotlin's null check first, which answers nothing.
                 val sender = found.sends.getValue(sendType)
                 val run = sender.methods.single { it.name == "run" && it.parameterTypes.isEmpty() && it.returnType == "V" }
                 val runCode = run.implementation!!.instructions.toList()
@@ -230,7 +232,11 @@ class ReelWatchHistoryFixtureTest {
                         ((runCode[index] as ReferenceInstruction).reference as FieldReference).type == request
                 }
                 assertEquals("$name: reads of the request in run()", 1, reads.size)
-                val handOff = run.literalReads(reads.single())
+                val handOff = run.literalReads(reads.single()).filterNot { index ->
+                    runCode[index].call?.let { call ->
+                        call.returnType == "V" && call.parameterTypes.map(Any::toString) == List(2) { "Ljava/lang/Object;" }
+                    } ?: false
+                }
                 assertEquals("$name: readers of the request in run()", 1, handOff.size)
                 val network = runCode[handOff.single()]
                 assertEquals("$name: the hand-off to the network", Opcode.INVOKE_STATIC, network.opcode)

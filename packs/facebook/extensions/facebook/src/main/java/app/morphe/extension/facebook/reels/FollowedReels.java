@@ -54,9 +54,10 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * only reels from people it doesn't follow, it fetched page after page, had every one emptied, and
  * ended on "Something went wrong" (the 0.21.0 release walk, 2026-11-05), even with one reel kept. So
  * the controller comes in with each page of sections. The first reel of its first page is kept and
- * remembered, so the viewer opens on something, and once {@link #EMPTIED_PAGES_LIMIT} pages in a row
- * have lost every reel, that viewer stops being filtered and a toast says so. A new viewer starts
- * filtering again.
+ * remembered, so the viewer opens on something. If {@link #EMPTIED_PAGES_LIMIT} pages lose every
+ * reel without one getting through, the viewer stops being filtered and a toast says so. Pages of
+ * photos alone have their own fallback because Search can send a dozen between videos (#267).
+ * A new viewer starts filtering again.
  *
  * <p>The same pages fill the full-screen player a video tapped in the feed opens, or a reel opened
  * from a link, a chat or Saved. The reel that player opened on is the first one through after
@@ -108,6 +109,8 @@ public final class FollowedReels {
     static final String LINKS_REASON = "website link";
     /** What the page routes count a reel Hide reels with few likes took off under (#693). */
     static final String FEW_LIKES_REASON = "few likes";
+    /** What the page routes count a photo post Hide photo posts in Reels took off under (#267). */
+    static final String PHOTO_REASON = "photo post";
 
     /**
      * Pages in a row a viewer may have emptied of reels before it stops being filtered. Facebook
@@ -116,10 +119,14 @@ public final class FollowedReels {
      */
     static final int EMPTIED_PAGES_LIMIT = 10;
 
+    /** After this many empty pages, admit one page of photos or one video below the minimum. */
+    static final int EMPTY_PAGE_LIMIT = 30;
+
     /** What the filter knows about one Reels viewer. Read and written under {@link #VIEWERS}. */
     private static final class Viewer {
         boolean hadFirstReel;
-        int emptiedInARow;
+        int emptiedReelPages;
+        int emptyPages;
         boolean showingAll;
     }
 
@@ -193,6 +200,24 @@ public final class FollowedReels {
         }
     }
 
+    /**
+     * Facebook can refresh the same album video with a new story id after its first item consumed the
+     * opening signal (#715). Only the controller's launch list reaches here. Keep the exact item
+     * through the insert and announcement, without exempting any later one-item page.
+     */
+    public static void injectedVideo(@Nullable Collection<?> page) {
+        try {
+            if (page == null || page.size() != 1 || !Utils.settingsReady()) return;
+            Object item = page.iterator().next();
+            if (item == null) return;
+            synchronized (VIEWERS) {
+                KEPT.add(item);
+            }
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.REEL_DECLUTTER, "injected reel", failure);
+        }
+    }
+
     /** Whether a player opened within {@link #OPENING_WINDOW_MS} and no page has brought its reel yet. */
     private static boolean playerOpenedLately() {
         long opened = OPENED_AT.get();
@@ -209,6 +234,14 @@ public final class FollowedReels {
         if (first == null) return;
         long opened = OPENED_AT.get();
         if (opened == NONE || now() - opened > OPENING_WINDOW_MS || !OPENED_AT.compareAndSet(opened, NONE)) return;
+        String by = keepIdentity(first, modelClassName);
+        FeedFilterCounters.sawKind(route, OPENING_REEL);
+        Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE,
+                () -> "kept the reel a player opened on, known by " + by);
+    }
+
+    /** A section and the later item insert can carry the same video in different wrappers (#565). */
+    private static String keepIdentity(Object first, String modelClassName) {
         Object model = modelOf(first, modelClassName);
         String id = idOf(model);
         synchronized (VIEWERS) {
@@ -220,10 +253,7 @@ public final class FollowedReels {
                 while (OPENED_IDS.size() > OPENED_REELS_KNOWN) OPENED_IDS.removeFirst();
             }
         }
-        FeedFilterCounters.sawKind(route, OPENING_REEL);
-        final String by = id != null ? "its id" : model != null ? "its model" : "its item alone";
-        Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE,
-                () -> "kept the reel a player opened on, known by " + by);
+        return id != null ? "its id" : model != null ? "its model" : "its item alone";
     }
 
     /** Whether [item] holds a reel a player lately opened on, whatever item it came in. Never throws. */
@@ -249,7 +279,7 @@ public final class FollowedReels {
     public static void noteOpening(@Nullable Collection<?> page, String modelClassName, String route) {
         try {
             if (page != null && !page.isEmpty() && playerOpenedLately()) {
-                keepOpeningReel(firstReel(page, modelClassName), modelClassName, route);
+                keepOpeningReel(firstReel(page, openingItems(modelClassName)), modelClassName, route);
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel a player opened on", failure);
@@ -260,7 +290,7 @@ public final class FollowedReels {
     public static void noteOpeningSections(@Nullable List<?> page, String modelClassName, String route) {
         try {
             if (page != null && !page.isEmpty() && playerOpenedLately()) {
-                keepOpeningReel(ReelSections.firstItem(page, reels(modelClassName)), modelClassName, route);
+                keepOpeningReel(ReelSections.firstItem(page, openingItems(modelClassName)), modelClassName, route);
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.REEL_DECLUTTER, "reel a player opened on", failure);
@@ -301,10 +331,21 @@ public final class FollowedReels {
         }
     }
 
-    /** The first item of [page] holding a reel model of [modelClassName]'s class, or null. */
+    /** Another rule can receive the same opening before the photo filter does. */
+    private static ReelSections.Pick openingItems(String modelClassName) {
+        boolean photos = ReelPhotos.switchedOn();
+        return item -> viewerReel(item, modelClassName, photos, ReelPhotos.PATCHED);
+    }
+
+    // In Search several videos can arrive as bare stories before the first reel model,
+    // which can be a photo. Count the videos for both opening and empty-page safeguards.
+    private static boolean viewerReel(Object item, String modelClassName, boolean photos, ReelPhotos.Media reader) {
+        return modelOf(item, modelClassName) != null || photos && ReelPhotos.VIDEO.equals(
+                ReelPhotos.kindOf(item, modelClassName, reader));
+    }
+
     @Nullable
-    private static Object firstReel(Collection<?> page, String modelClassName) {
-        ReelSections.Pick isReel = reels(modelClassName);
+    private static Object firstReel(Collection<?> page, ReelSections.Pick isReel) {
         for (Object item : page) {
             if (isReel.picks(item)) return item;
         }
@@ -355,7 +396,7 @@ public final class FollowedReels {
             boolean countItems = PAGES_ROUTE.equals(route);
             Pass pass = Pass.start(modelClassName, statuses, readers, countItems);
             if (pass == null) return page;
-            if (playerOpenedLately()) keepOpeningReel(firstReel(page, modelClassName), modelClassName, route);
+            if (playerOpenedLately()) keepOpeningReel(firstReel(page, pass::isViewerReel), modelClassName, route);
 
             ArrayList<Object> kept = new ArrayList<>(page.size());
             for (Object item : page) {
@@ -382,8 +423,8 @@ public final class FollowedReels {
      * Injection point, before a page of sections reaches the Reels controller: the same page with
      * the reels of authors you don't follow taken out of each section's list, or the very same page
      * when there were none. The first reel of the controller's first page stays, and a controller
-     * whose pages lost every reel {@link #EMPTIED_PAGES_LIMIT} times in a row gets its pages as
-     * Facebook sent them from then on. Never throws.
+     * that runs out of reels gets its pages as Facebook sent them from then on. A run of photo
+     * posts alone never switches off filtering. Never throws.
      *
      * @param controller     the Reels controller the page is for, the method's own instance.
      * @param page           the sections about to be added to the Reels list.
@@ -416,14 +457,14 @@ public final class FollowedReels {
             Pass pass = Pass.start(modelClassName, statuses, readers, true);
             if (pass == null) return page;
             if (playerOpenedLately()) {
-                keepOpeningReel(ReelSections.firstItem(page, reels(modelClassName)), modelClassName, SECTIONS_ROUTE);
+                keepOpeningReel(ReelSections.firstItem(page, pass::isViewerReel), modelClassName, SECTIONS_ROUTE);
             }
             Viewer viewer = viewer(controller);
-            if (viewer != null && keepAllFor(viewer, page, modelClassName)) return page;
-            if (viewer != null) keepFirstReel(viewer, page, modelClassName);
+            if (viewer != null && keepPage(viewer, page, pass)) return page;
+            if (viewer != null) keepFirstReel(viewer, page, pass);
 
             ReelSections.Result result = ReelSections.strip(page, pass::drops, FamilyNames.REEL_DECLUTTER, SOURCE);
-            if (viewer != null) countPage(viewer, result, modelClassName);
+            if (viewer != null) countPage(viewer, result, pass);
             if (result.dropped == 0) return page;
 
             pass.countOn(SECTIONS_ROUTE);
@@ -464,22 +505,39 @@ public final class FollowedReels {
     }
 
     /**
-     * Whether [viewer] stopped being filtered. If so, every reel on [page] is remembered so no route
-     * takes it, and the page goes on as it came.
+     * Remember each item for the later insert and announcement. A viewer out of reels keeps
+     * everything. After a long run without a reel, a page of photos can get through once, but
+     * a page with any other reel still goes through all the rules.
      */
-    private static boolean keepAllFor(Viewer viewer, List<?> page, String modelClassName) {
+    private static boolean keepPage(Viewer viewer, List<?> page, Pass pass) {
+        boolean showAll;
         synchronized (VIEWERS) {
-            if (!viewer.showingAll) return false;
+            showAll = viewer.showingAll;
+            if (!showAll) {
+                if (viewer.emptyPages < EMPTY_PAGE_LIMIT) return false;
+                pass.relaxMinimums = pass.minimums != null;
+                if (!pass.photos) return false;
+            }
         }
-        ReelSections.Pick isReel = reels(modelClassName);
+        ReelSections.Pick isReel = reels(pass.modelClassName);
         ArrayList<Object> reels = new ArrayList<>();
-        ReelSections.firstItem(page, item -> {
-            if (isReel.picks(item)) reels.add(item);
+        Object other = ReelSections.firstItem(page, item -> {
+            if (showAll) {
+                if (isReel.picks(item)) reels.add(item);
+            } else {
+                // The photo rule can read a story even when the item has no reel model.
+                String kind = ReelPhotos.kindOf(item, pass.modelClassName, pass.readers.photos);
+                if (ReelPhotos.hides(kind)) reels.add(item);
+                else if (!ReelLanguages.NO_STORY.equals(kind) || isReel.picks(item)) return true;
+            }
             return false;
         });
+        if (other != null || reels.isEmpty()) return showAll;
         synchronized (VIEWERS) {
             KEPT.addAll(reels);
+            viewer.emptyPages = 0;
         }
+        if (!showAll) FeedFilterCounters.sawKind(SECTIONS_ROUTE, "kept a page of photos");
         return true;
     }
 
@@ -487,41 +545,43 @@ public final class FollowedReels {
      * Remembers the first reel of [viewer]'s first page holding one, so no rule takes it, once per
      * viewer. A page of cards alone leaves the viewer waiting for its first reel.
      */
-    private static void keepFirstReel(Viewer viewer, List<?> page, String modelClassName) {
+    private static void keepFirstReel(Viewer viewer, List<?> page, Pass pass) {
         synchronized (VIEWERS) {
             if (viewer.hadFirstReel) return;
         }
-        Object first = ReelSections.firstItem(page, reels(modelClassName));
+        Object first = ReelSections.firstItem(page, pass::isViewerReel);
         if (first == null) return;
         synchronized (VIEWERS) {
             if (viewer.hadFirstReel) return;
             viewer.hadFirstReel = true;
-            KEPT.add(first);
         }
+        keepIdentity(first, pass.modelClassName);
         FeedFilterCounters.sawKind(SECTIONS_ROUTE, FIRST_REEL);
         Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE, () -> "kept a new viewer's first reel");
     }
 
     /**
-     * Counts a filtered page against [viewer]: one left without a reel adds to the run of emptied
-     * pages, one still holding a reel ends it, and a page of cards alone leaves it as it was. At
-     * {@link #EMPTIED_PAGES_LIMIT} the viewer stops being filtered and says so once.
+     * Cards leave both runs alone. Only a page that lost a reel to a rule other than a minimum spends the ten-page
+     * budget. A kept reel ends both runs, even on a page that lost some photos.
      */
-    private static void countPage(Viewer viewer, ReelSections.Result result, String modelClassName) {
-        boolean holdsReel = ReelSections.firstItem(result.page, reels(modelClassName)) != null;
+    private static void countPage(Viewer viewer, ReelSections.Result result, Pass pass) {
+        boolean holdsReel = ReelSections.firstItem(result.page, pass::isViewerReel) != null;
         synchronized (VIEWERS) {
             if (holdsReel) {
-                viewer.emptiedInARow = 0;
+                viewer.emptiedReelPages = 0;
+                viewer.emptyPages = 0;
                 return;
             }
             if (result.dropped == 0 || viewer.showingAll) return;
-            if (++viewer.emptiedInARow < EMPTIED_PAGES_LIMIT) return;
+            viewer.emptyPages++;
+            if (result.dropped == pass.photoPosts + (pass.minimums == null ? 0 : pass.minimums.dropped())) return;
+            if (++viewer.emptiedReelPages < EMPTIED_PAGES_LIMIT) return;
             viewer.showingAll = true;
         }
         FeedFilterCounters.sawKind(SECTIONS_ROUTE, SHOWING_ALL);
         Logger.diagnosticDebug(DiagnosticCategory.FEED_AND_NAVIGATION, SOURCE,
-                () -> "a viewer lost every reel on " + EMPTIED_PAGES_LIMIT + " pages in a row, so it shows every reel now");
-        Utils.showToastLong(L10n.t("Facebook has no more reels your filters would keep, so these reels aren't filtered for now."));
+                () -> "a viewer lost every reel on " + EMPTIED_PAGES_LIMIT + " reel pages, so it shows every reel now");
+        Utils.showToastLong(L10n.t("Filters ran out of reels, so these aren't filtered."));
     }
 
     /** Whether [item] is a reel every route keeps: a viewer's first, or one of a viewer showing all. */
@@ -557,17 +617,16 @@ public final class FollowedReels {
     /**
      * One page's run of the rules switched on: this followed-only rule, Hide posts in other
      * languages ({@link ReelLanguages}), and Hide posts with words you choose and Hide link posts
-     * ({@link ReelWords}), and Hide reels with few likes ({@link ReelLikes}), with how many items each
-     * took off.
+     * ({@link ReelWords}), and the minimum counts ({@link ReelLikes}), and Hide photo posts in
+     * Reels ({@link ReelPhotos}), with how many items each took off.
      */
     private static final class Pass {
         private final boolean followedOnly;
         private final boolean languages;
         private final boolean words;
         private final boolean links;
-        private final boolean fewLikes;
-        /** The fewest likes a reel keeps, read once per page. */
-        private final int floor;
+        @Nullable private final ReelLikes minimums;
+        private final boolean photos;
         private final String modelClassName;
         private final Statuses statuses;
         private final ReelWords.Readers readers;
@@ -577,16 +636,22 @@ public final class FollowedReels {
         private int otherLanguage;
         private int withWords;
         private int withLinks;
-        private int withFewLikes;
+        private int photoPosts;
+        private boolean relaxMinimums;
 
-        private Pass(boolean followedOnly, boolean languages, boolean words, boolean links, boolean fewLikes,
-                int floor, String modelClassName, Statuses statuses, ReelWords.Readers readers, boolean countItems) {
+        private boolean isViewerReel(Object item) {
+            return viewerReel(item, modelClassName, photos, readers.photos);
+        }
+
+        private Pass(boolean followedOnly, boolean languages, boolean words, boolean links, @Nullable ReelLikes minimums,
+                boolean photos, String modelClassName, Statuses statuses, ReelWords.Readers readers,
+                boolean countItems) {
             this.followedOnly = followedOnly;
             this.languages = languages;
             this.words = words;
             this.links = links;
-            this.fewLikes = fewLikes;
-            this.floor = floor;
+            this.minimums = minimums;
+            this.photos = photos;
             this.modelClassName = modelClassName;
             this.statuses = statuses;
             this.readers = readers;
@@ -600,21 +665,27 @@ public final class FollowedReels {
             boolean languages = ReelLanguages.switchedOn();
             boolean words = ReelWords.WORDS.switchedOn();
             boolean links = ReelWords.LINKS.switchedOn();
-            boolean fewLikes = ReelLikes.switchedOn();
-            if (!followedOnly && !languages && !words && !links && !fewLikes) return null;
-            int floor = fewLikes ? ReelLikes.floor() : ReelLikes.DEFAULT_FLOOR;
-            return new Pass(followedOnly, languages, words, links, fewLikes, floor, modelClassName, statuses, readers,
-                    countItems);
+            ReelLikes minimums = ReelLikes.start();
+            boolean photos = ReelPhotos.switchedOn();
+            if (!followedOnly && !languages && !words && !links && minimums == null && !photos) return null;
+            return new Pass(followedOnly, languages, words, links, minimums, photos, modelClassName, statuses,
+                    readers, countItems);
         }
 
         /**
          * Whether [item] comes off. The follow rule reads first, so a reel both it and a caption rule
          * would take is counted once, as not followed, and its caption is never read. The caption
          * rules go in the order News feed runs them: words, languages, then links. A reel a viewer
-         * keeps, and a reel a player lately opened on in whatever item it comes, is never read.
+         * keeps, and a reel a player lately opened on in whatever item it comes, is never read. A photo
+         * post is no reel at all, so the photo rule reads first and counts it as what it is (#267).
          */
         boolean drops(Object item) {
             if (kept(item) || openedOn(item, modelClassName)) return false;
+            if (photos && (countItems ? ReelPhotos.drops(item, modelClassName, readers.photos)
+                    : ReelPhotos.hides(ReelPhotos.kindOf(item, modelClassName, readers.photos)))) {
+                photoPosts++;
+                return true;
+            }
             if (followedOnly && (countItems ? FollowedReels.drops(item, modelClassName, statuses)
                     : NOT_FOLLOWED.equals(kindOf(item, modelClassName, statuses)))) {
                 notFollowed++;
@@ -633,13 +704,15 @@ public final class FollowedReels {
                 withLinks++;
                 return true;
             }
-            // Last, so a reel a caption rule takes is never read for its likes.
-            if (fewLikes && (countItems ? ReelLikes.drops(item, modelClassName, readers.likes, floor)
-                    : ReelLikes.hides(ReelLikes.kindOf(item, modelClassName, readers.likes, floor)))) {
-                withFewLikes++;
-                return true;
+            // Keep the other rules even when every video so far was below the minimum (#693).
+            if (relaxMinimums && isViewerReel(item)) {
+                relaxMinimums = false;
+                keepIdentity(item, modelClassName);
+                FeedFilterCounters.sawKind(SECTIONS_ROUTE, "kept one reel after empty pages");
+                return false;
             }
-            return false;
+            // Last, so a reel a caption rule takes is never read for its counts.
+            return minimums != null && minimums.drops(item, modelClassName, readers.likes, countItems);
         }
 
         /** Whether [rule] takes [item] off, counted on its route unless this is the listener walk's copy. */
@@ -649,7 +722,8 @@ public final class FollowedReels {
         }
 
         int dropped() {
-            return notFollowed + otherLanguage + withWords + withLinks + withFewLikes;
+            return notFollowed + otherLanguage + withWords + withLinks + photoPosts
+                    + (minimums == null ? 0 : minimums.dropped());
         }
 
         /** What came off the page, on [route] under each rule's reason. */
@@ -658,7 +732,8 @@ public final class FollowedReels {
             if (otherLanguage > 0) FeedFilterCounters.removed(route, otherLanguage, PostLanguages.REASON);
             if (withWords > 0) FeedFilterCounters.removed(route, withWords, WORDS_REASON);
             if (withLinks > 0) FeedFilterCounters.removed(route, withLinks, LINKS_REASON);
-            if (withFewLikes > 0) FeedFilterCounters.removed(route, withFewLikes, FEW_LIKES_REASON);
+            if (minimums != null) minimums.countOn(route);
+            if (photoPosts > 0) FeedFilterCounters.removed(route, photoPosts, PHOTO_REASON);
         }
     }
 

@@ -4,17 +4,26 @@
  */
 package app.morphe.patches.facebook.font
 
+import app.morphe.patcher.PackageMetadata
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.facebook.media.buffer.jumpTargets
 import app.morphe.patches.facebook.misc.extension.enableStatus
+import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.parameterRegister
 import app.morphe.patches.facebook.misc.extension.requireFreeAt
 import app.morphe.patches.facebook.misc.extension.requireLocals
@@ -24,9 +33,10 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
+import app.morphe.util.readOnly
 import app.morphe.util.superclassChain
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -35,6 +45,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.util.WeakHashMap
 
@@ -79,7 +90,7 @@ val useSystemFontPatch = patch(
     dependsOn(settingsPatch, textLayoutObtainPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         hookVariableFontBuilders(hookTypefaceRepository())
         hookReactNativeFonts()
         hookRobotoBuilder()
@@ -99,7 +110,7 @@ internal class FontSites(
     val textViews: Set<String>,
 )
 
-private val fontSiteScans = WeakHashMap<BytecodePatchContext, FontSites>()
+private val fontSiteScans = WeakHashMap<PackageMetadata, FontSites>()
 
 /**
  * The classes [hookDefaultTypefaces], [hookTextLayouts], [hookLineHeights] and [hookTextViews] go
@@ -108,7 +119,7 @@ private val fontSiteScans = WeakHashMap<BytecodePatchContext, FontSites>()
  * another looks for, so a walk made as the first of them starts finds what each would have found on
  * its own. Once per patch run.
  */
-internal fun BytecodePatchContext.fontSites(): FontSites = fontSiteScans.getOrPut(this) {
+internal fun fontSites(): FontSites = fontSiteScans.getOrPut(packageMetadata) {
     val defaults = mutableSetOf<String>()
     val layouts = mutableSetOf<String>()
     val lineHeights = mutableSetOf<String>()
@@ -146,7 +157,7 @@ internal fun BytecodePatchContext.fontSites(): FontSites = fontSiteScans.getOrPu
  * skips it. The extension's own classes are left alone, since they read the defaults themselves.
  * Answers how many reads it sent.
  */
-internal fun BytecodePatchContext.hookDefaultTypefaces(): Int {
+internal fun hookDefaultTypefaces(): Int {
     val owners = fontSites().defaults
     val isEquality = equalityChecks()
     val sent = owners.sumOf { type -> mutableClassDefByOrNull(type)?.methods?.sumOf { it.sendDefaultReads(isEquality) } ?: 0 }
@@ -159,14 +170,14 @@ internal fun BytecodePatchContext.hookDefaultTypefaces(): Int {
  * ([isEqualityCheck]), from the called method's own code, looked up once a call. Java's
  * Objects.equals is one, and a method this build doesn't hold isn't.
  */
-internal fun BytecodePatchContext.equalityChecks(): (MethodReference) -> Boolean {
+internal fun equalityChecks(): (MethodReference) -> Boolean {
     val known = HashMap<String, Boolean>()
     return { call ->
         known.getOrPut(call.toString()) {
             call.toString() == OBJECTS_EQUALS || classDefByOrNull(call.definingClass)?.methods?.singleOrNull { method ->
                 method.name == call.name && method.returnType == call.returnType &&
                     method.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString)
-            }?.let(::isEqualityCheck) == true
+            }?.readOnly()?.let(::isEqualityCheck) == true
         }
     }
 }
@@ -178,6 +189,15 @@ internal fun BytecodePatchContext.equalityChecks(): (MethodReference) -> Boolean
  * whether that typeface is the phone's default, which is what Facebook means by it.
  */
 internal fun MutableMethod.sendDefaultReads(isEquality: (MethodReference) -> Boolean): Int {
+    // Keep comparison-only reads in the original body, including the line table.
+    // Find the edit indices on the mutable body only after a real use is found.
+    val scan = readOnly()
+    val code = scan.implementation?.instructions ?: return 0
+    val needsEdit = code.withIndex().any { (index, instruction) ->
+        val read = defaultRead(instruction) ?: return@any false
+        read !in DEFAULT_TYPEFACES || !scan.onlyCompared(index, isEquality)
+    }
+    if (!needsEdit) return 0
     val sites = (implementation ?: return 0).instructions.withIndex()
         .mapNotNull { (index, instruction) -> defaultRead(instruction)?.let { Triple(index, instruction, it) } }
         .filterNot { (index, _, read) -> read in DEFAULT_TYPEFACES && onlyCompared(index, isEquality) }
@@ -212,7 +232,7 @@ internal fun MutableMethod.staticArguments(instruction: Instruction, what: Strin
  * nothing around the call changes (#96). The extension's own classes make the real calls, so
  * they're left alone. Answers the calls it sent, one entry a call.
  */
-internal fun BytecodePatchContext.hookTextLayouts(): List<String> {
+internal fun hookTextLayouts(): List<String> {
     val owners = fontSites().layouts
     val sent = owners.flatMap { type -> mutableClassDefByOrNull(type)?.methods?.flatMap { it.sendTextLayouts() }.orEmpty() }
     // [textLayoutObtainPatch], which this patch carries, has sent the obtains already.
@@ -224,6 +244,7 @@ internal fun BytecodePatchContext.hookTextLayouts(): List<String> {
 
 /** Sends each of [LAYOUT_CALLS] this method makes to the extension's stand-in. Answers the calls sent. */
 internal fun MutableMethod.sendTextLayouts(): List<String> {
+    if (readOnly().implementation?.instructions?.any { layoutCall(it) != null } != true) return emptyList()
     val sites = (implementation ?: return emptyList()).instructions.withIndex()
         .mapNotNull { (index, instruction) -> layoutCall(instruction)?.let { Triple(index, instruction, it) } }
     sites.forEach { (index, instruction, call) ->
@@ -242,7 +263,7 @@ internal fun MutableMethod.sendTextLayouts(): List<String> {
  * the extension padded, the font's own edge where that's further out. One instruction takes the
  * place of one, so jumps and try blocks stay where they were. Answers how many writes it sent.
  */
-internal fun BytecodePatchContext.hookLineHeights(): Int {
+internal fun hookLineHeights(): Int {
     val owners = fontSites().lineHeights
     val sent = owners.sumOf { type ->
         mutableClassDefByOrNull(type)?.methods?.filter(::isChooseHeight)?.sumOf { it.sendLineEdges() } ?: 0
@@ -253,6 +274,7 @@ internal fun BytecodePatchContext.hookLineHeights(): Int {
 
 /** Sends each write of [LINE_EDGES] in this method to the extension's stand-in. Answers how many. */
 internal fun MutableMethod.sendLineEdges(): Int {
+    if (readOnly().implementation?.instructions?.any { lineEdgeWrite(it) != null } != true) return 0
     val sites = (implementation ?: return 0).instructions.withIndex()
         .mapNotNull { (index, instruction) -> lineEdgeWrite(instruction)?.let { Triple(index, instruction as TwoRegisterInstruction, it) } }
     sites.forEach { (index, write, edge) ->
@@ -272,7 +294,7 @@ internal fun MutableMethod.sendLineEdges(): Int {
  * after the move of the inflater's answer, so a jump to what followed still skips it, and it names
  * one register by range, so any register fits. Answers how many it hooked.
  */
-internal fun BytecodePatchContext.hookTextViews(): Int {
+internal fun hookTextViews(): Int {
     val owners = fontSites().textViews
     val hooked = owners.sumOf { type -> mutableClassDefByOrNull(type)?.methods?.sumOf { it.sendTextViews() } ?: 0 }
     if (hooked == 0) throw PatchException("$PATCH: found no text view Facebook builds")
@@ -285,6 +307,13 @@ internal fun BytecodePatchContext.hookTextViews(): Int {
  * many.
  */
 internal fun MutableMethod.sendTextViews(): Int {
+    var inflated = false
+    val found = readOnly().implementation?.instructions?.any { instruction ->
+        val used = inflated && instruction.opcode == Opcode.MOVE_RESULT_OBJECT
+        inflated = makesView(instruction)
+        used || builtTextView(instruction) != null
+    }
+    if (found != true) return 0
     val instructions = (implementation ?: return 0).instructions.toList()
     val sites = instructions.withIndex().mapNotNull { (index, instruction) ->
         builtTextView(instruction)?.let { register -> index to handOver(register, OWN_TEXT_VIEW) }
@@ -311,12 +340,15 @@ private fun handOver(register: Int, extension: String) = "invoke-static/range { 
  * and for Optimistic text the repository couldn't build. Each answer goes through the extension,
  * which swaps in a picked font file at the same weight and slant. A range call names the answer's
  * register whatever its number, and what comes back goes in the same register, a Typeface either
- * way, so a handler over the return sees what it did before.
+ * way, so a handler over the return sees what it did before. 591 dropped the builder and its log and
+ * asks Android for "sans-serif" where it asked the builder (arm64 TimestampPlugin), which
+ * [hookDefaultTypefaces] sends to the extension, so a build naming the log nowhere has nothing here.
  */
-internal fun BytecodePatchContext.hookRobotoBuilder() {
-    val builders = classDefByStrings(NO_ROBOTO, StringComparisonType.EQUALS)
+internal fun hookRobotoBuilder() {
+    val holders = classDefByStrings(NO_ROBOTO, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
-        .flatMap(::robotoBuilders)
+    if (holders.isEmpty()) return
+    val builders = holders.flatMap(::robotoBuilders)
     val builder = builders.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one Roboto builder logging \"$NO_ROBOTO\", found ${builders.size}",
     )
@@ -336,7 +368,7 @@ internal fun BytecodePatchContext.hookRobotoBuilder() {
  * Every Typeface the repository answers goes through the extension, with the family and the weight
  * asked for. Answers the family enum's type, which the builder makers take too.
  */
-private fun BytecodePatchContext.hookTypefaceRepository(): String {
+private fun hookTypefaceRepository(): String {
     val resolvers = classDefByStrings(NO_BACKING_SOURCE, StringComparisonType.EQUALS).flatMap(::typefaceResolvers)
     val resolver = resolvers.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one typeface resolver holding the no-source refusal, found ${resolvers.size}",
@@ -375,7 +407,7 @@ private fun BytecodePatchContext.hookTypefaceRepository(): String {
  * goes through it. A builder is made for one family of [familyType], and the extension hears which
  * (see [hookBuilderMakers]), so one made for a family the switch leaves alone keeps its face.
  */
-private fun BytecodePatchContext.hookVariableFontBuilders(familyType: String) {
+private fun hookVariableFontBuilders(familyType: String) {
     val apiUtils = classDefByOrNull(TYPEFACE_BUILDERS)
         ?: throw PatchException("$PATCH: this build has no $TYPEFACE_BUILDERS")
     val builders = builderClasses(apiUtils)
@@ -419,11 +451,13 @@ private fun BytecodePatchContext.hookVariableFontBuilders(familyType: String) {
  * it for, and at each of its object returns hands the builder and that family to the extension,
  * which notes a builder made for a family the switch leaves alone and hands it back. 587 gives
  * OPTIMISTIC_MONO variable axes, so monospace text reaches the builders too, and their builds
- * would otherwise swap it like the rest. A maker that doesn't take one family, or answers
- * something other than what the factory made, stops the patch: its builders couldn't be told
- * apart. The answer is cast back to the maker's return type. Answers how many makers it hooked.
+ * would otherwise swap it like the rest. A maker that takes no family but makes its builder inline
+ * for one of the family's constants (590's badge view constructor) goes through [hookInlineMaker].
+ * A maker that takes more than one family, or answers something other than what the factory made,
+ * stops the patch: its builders couldn't be told apart. The answer is cast back to the maker's
+ * return type. Answers how many makers it hooked.
  */
-internal fun BytecodePatchContext.hookBuilderMakers(familyType: String): Int {
+internal fun hookBuilderMakers(familyType: String): Int {
     val makers = mutableListOf<Method>()
     classDefForEachReferencing(names = listOf(BUILDER_FACTORY)) { classDef ->
         if (classDef.type != TYPEFACE_BUILDERS && !classDef.type.startsWith(EXTENSION_CLASSES)) makers += builderMakers(classDef)
@@ -432,6 +466,10 @@ internal fun BytecodePatchContext.hookBuilderMakers(familyType: String): Int {
     for (maker in makers) {
         val where = "${maker.definingClass}->${maker.name}"
         val families = maker.parameterTypes.withIndex().filter { it.value.toString() == familyType }.map { it.index }
+        if (families.isEmpty()) {
+            hookInlineMaker(maker, familyType)
+            continue
+        }
         if (families.size != 1) {
             throw PatchException("$PATCH: the builder maker $where takes ${families.size} parameter(s) of the family $familyType, needs one")
         }
@@ -458,6 +496,83 @@ internal fun BytecodePatchContext.hookBuilderMakers(familyType: String): Int {
     return makers.size
 }
 
+/** Where an inline maker keeps a builder: the move-result after the factory call, its register, the family constant and the factory's answer type. */
+internal data class InlineBuilder(val kept: Int, val register: Int, val family: FieldReference, val made: String)
+
+/**
+ * The builders [maker] makes inline, with no family parameter: each factory call's family name
+ * must be the asset name read off a constant of [familyType] (`sget-object` then `iget-object` of
+ * a String field of that type), and the builder must be kept by the next instruction in a register
+ * the hook can name. Anything else throws, since its builders couldn't be told apart.
+ */
+internal fun inlineBuilders(maker: Method, familyType: String): List<InlineBuilder> {
+    val where = "${maker.definingClass}->${maker.name}"
+    val code = maker.implementation!!.instructions.toList()
+    return code.indices.filter { callsBuilderFactory(code[it]) }.map { call ->
+        val factory = (code[call] as ReferenceInstruction).reference as MethodReference
+        val types = factory.parameterTypes.map { it.toString() }
+        val name = types.indexOf(STRING)
+        if (name < 0) throw PatchException("$PATCH: the builder maker $where takes no family of $familyType, and its factory call at $call takes no family name")
+        val receiver = if (code[call].opcode == Opcode.INVOKE_STATIC || code[call].opcode == Opcode.INVOKE_STATIC_RANGE) 0 else 1
+        val slot = receiver + types.take(name).sumOf { if (it == "J" || it == "D") 2 else 1 }
+        val nameRegister = factoryArguments(code[call]).getOrNull(slot)
+            ?: throw PatchException("$PATCH: the factory call at $call in $where names no register for its family name")
+        val read = maker.writersReaching(call, nameRegister).singleOrNull()?.takeIf { it >= 0 }
+        val asset = read?.let { (code[it] as? ReferenceInstruction)?.reference as? FieldReference }
+        if (read == null || code[read].opcode != Opcode.IGET_OBJECT || asset?.definingClass != familyType || asset.type != STRING) {
+            throw PatchException(
+                "$PATCH: the builder maker $where takes no family of $familyType, and its factory call at $call names a family it didn't read off one",
+            )
+        }
+        val load = maker.writersReaching(read, (code[read] as TwoRegisterInstruction).registerB).singleOrNull()?.takeIf { it >= 0 }
+        val family = load?.let { (code[it] as? ReferenceInstruction)?.reference as? FieldReference }
+        if (load == null || code[load].opcode != Opcode.SGET_OBJECT || family?.definingClass != familyType || family.type != familyType) {
+            throw PatchException("$PATCH: the family name the factory call at $call in $where reads comes from no constant of $familyType")
+        }
+        val kept = call + 1
+        if (code.getOrNull(kept)?.opcode != Opcode.MOVE_RESULT_OBJECT) throw PatchException("$PATCH: $where never keeps the builder made at $call")
+        val register = (code[kept] as OneRegisterInstruction).registerA
+        if (register > 15) throw PatchException("$PATCH: $where keeps the builder made at $call in v$register, past the hook's v15")
+        InlineBuilder(kept, register, family, factory.returnType)
+    }
+}
+
+private fun factoryArguments(call: Instruction): List<Int> = when (call) {
+    is FiveRegisterInstruction -> listOf(call.registerC, call.registerD, call.registerE, call.registerF, call.registerG).take(call.registerCount)
+    is RegisterRangeInstruction -> List(call.registerCount) { call.startRegister + it }
+    else -> emptyList()
+}
+
+/**
+ * Hands each builder [maker] makes inline to the extension with the family constant it was made
+ * for, read again into a free register, right after the builder is kept, and casts the answer back
+ * to what the factory made. Refuses a spot something jumps onto, which would skip the note.
+ */
+internal fun hookInlineMaker(maker: Method, familyType: String) {
+    val where = "${maker.definingClass}->${maker.name}"
+    val builders = inlineBuilders(maker, familyType)
+    val landings = jumpTargets(maker)
+    val scratch = builders.associateWith { builder ->
+        val at = builder.kept + 1
+        if (at in landings) throw PatchException("$PATCH: something in $where jumps onto ${builder.kept + 1}, right after its builder is kept")
+        maker.freeLocalsAt(PATCH, at, 1).single()
+    }
+    val mutable = mutableClassDefBy(maker.definingClass).findMutableMethodOf(maker)
+    for (builder in builders.sortedByDescending { it.kept }) {
+        val free = scratch.getValue(builder)
+        val family = builder.family
+        mutable.addInstructions(
+            builder.kept + 1,
+            """
+                sget-object v$free, ${family.definingClass}->${family.name}:${family.type}
+                invoke-static { v${builder.register}, v$free }, $REMEMBER_FAMILY
+                move-result-object v${builder.register}
+                check-cast v${builder.register}, ${builder.made}
+            """,
+        )
+    }
+}
+
 /**
  * React Native's typeface resolver, which every piece of React Native text is drawn in: its text
  * spans, its text layout and its text inputs all ask it. The family name the screen asked for goes
@@ -465,7 +580,7 @@ internal fun BytecodePatchContext.hookBuilderMakers(familyType: String): Int {
  * fonts. Found in the class Redex merged React Native's typeface utilities into, by the refusal two
  * of them log.
  */
-internal fun BytecodePatchContext.hookReactNativeFonts() {
+internal fun hookReactNativeFonts() {
     val owners = classDefByStrings(INVALID_FONT_VARIATION, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
     val resolvers = owners.flatMap(::reactNativeResolvers).distinct()

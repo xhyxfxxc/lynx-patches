@@ -17,6 +17,7 @@ import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -27,6 +28,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import java.io.File
@@ -49,8 +51,9 @@ class StoryViewerCleanupFixtureTest {
     private val versions = Fixtures.versions()
 
     // Whether a build clears the Up next flag in a merged lambda the card's render makes (589's early
-    // 707827143 build, LX/0cSx;, case 14) rather than in a static of the card, as the declared builds do.
-    private val upNextInLambda = mapOf("589.0.0.103.55" to false)
+    // 707827143 build, LX/0cSx;, case 14, and 590, whose card arm64 LX/0Xt9; has no static writing a
+    // flag) rather than in a static of the card, as 589's release builds do.
+    private val upNextInLambda = mapOf("589.0.0.103.55" to false, "591.1.0.61.56" to false)
 
     private fun Method.code() = implementation!!.instructions.toList()
     private fun Instruction.reference() = (this as ReferenceInstruction).reference.toString()
@@ -119,7 +122,7 @@ class StoryViewerCleanupFixtureTest {
                 // story without them, which goes for the other two as well since all three are one
                 // kind of component, and the turning line's label flags are booleans of its own.
                 assertTrue("$name: the reply suggestions never answer null themselves",
-                    answersNull(renderOf(suggestions)!!.code()))
+                    returnsNull(renderOf(suggestions)!!.code()))
                 assertEquals("$name: the three aren't one kind of component", 1,
                     listOf(creditLine, rotating, suggestions).map { it.superclass }.distinct().size)
                 val plain = plainSubtitleField(rotating)
@@ -137,7 +140,7 @@ class StoryViewerCleanupFixtureTest {
 
                 val originals = listOf(creditLine, rotating, suggestions).associate { it.type to renderOf(it)!!.code() }
                 val context = PatchContexts.of(listOf(creditLine, rotating, suggestions) + tables.values)
-                context.cleanUpStoryViewer()
+                cleanUpStoryViewer()
                 fun patched(classDef: ClassDef) = context.mutableClassDefBy(classDef.type).methods.single {
                     it.name == "render" && it.parameterTypes.size == 1
                 }.code()
@@ -230,7 +233,7 @@ class StoryViewerCleanupFixtureTest {
                 }
 
                 val context = PatchContexts.of((listeners + looked.values.filterNotNull()).distinctBy { it.type })
-                context.followStoryProgress()
+                followStoryProgress()
                 for ((listener, method) in methods) {
                     val move = moves.getValue(method)!!
                     val where = "$name: ${listener.type}->${method.name}"
@@ -313,7 +316,7 @@ class StoryViewerCleanupFixtureTest {
                 }
 
                 val context = PatchContexts.of(listOf(column, enum))
-                context.dropCredits(walker)
+                dropCredits(walker)
                 val code = context.mutableClassDefBy(column.type).methods.single {
                     it.name == "render" && it.parameterTypes.size == 1
                 }.code()
@@ -360,8 +363,35 @@ class StoryViewerCleanupFixtureTest {
                 assertEquals("$name: the song pill isn't the chip row's kind of component",
                     component(bundle, CHIP_GROUP).superclass, pill.superclass)
 
-                val context = PatchContexts.of(holders)
-                context.hideSongPill()
+                val builder = FixtureDex.classesHolding(bundle, "StoryViewerSubtitleBuilder").single {
+                    it.methods.any { m -> holdsString(m, "Playing ") }
+                }
+                val context = PatchContexts.of((holders + builder).distinctBy { it.type })
+                hideSongPill()
+                val patched = context.mutableClassDefBy(builder.type)
+                val song = patched.methods.single { holdsString(it, "Playing ") }.code()
+                val songQuestion = song.indexOfFirst { it.opcode == Opcode.INVOKE_STATIC && it.reference() == HIDE_CREDITS }
+                assertTrue("$name: the inline song still reaches the subtitle", songQuestion > 0)
+                assertEquals(Opcode.IF_EQZ, song[songQuestion - 1].opcode)
+                assertEquals(Opcode.MOVE_RESULT, song[songQuestion + 1].opcode)
+                assertEquals(Opcode.IF_EQZ, song[songQuestion + 2].opcode)
+                val inline = patched.methods.single { m ->
+                    m.returnType == "Landroid/text/SpannableStringBuilder;" &&
+                        m.parameterTypes.firstOrNull()?.toString() == "Lcom/facebook/stories/model/StoryCard;" &&
+                        m.code().any { it.opcode == Opcode.INVOKE_STATIC && it.reference() == DROP_CREDIT }
+                }
+                val credit = inline.code()
+                val filter = credit.indexOfFirst { it.opcode == Opcode.INVOKE_STATIC && it.reference() == DROP_CREDIT }
+                assertEquals(Opcode.MOVE_RESULT_OBJECT, credit[filter - 1].opcode)
+                assertEquals((credit[filter - 1] as OneRegisterInstruction).registerA,
+                    (credit[filter] as FiveRegisterInstruction).registerC)
+                assertEquals(Opcode.IF_EQZ, credit[filter + 2].opcode)
+                assertEquals("a hidden link must take Facebook's empty path", Opcode.CONST_4, credit[filter + 3].opcode)
+                val formatter = builder.methods.single {
+                    it.name == inline.name && it.parameterTypes == inline.parameterTypes
+                }
+                assertEquals("$name: keep the name and time assembly intact", formatter.code().unpadded(),
+                    credit.filterIndexed { index, _ -> index !in filter..filter + 3 }.unpadded())
                 val code = context.mutableClassDefBy(pill.type).methods.single {
                     it.name == "render" && it.parameterTypes.size == 1
                 }.code()
@@ -399,7 +429,7 @@ class StoryViewerCleanupFixtureTest {
                 assertTrue("$name: the Subscribe pill never answers null itself", returnsNull(original))
 
                 val context = PatchContexts.of((holders + looked.values.filterNotNull()).distinctBy { it.type })
-                context.hideSubscribePill()
+                hideSubscribePill()
                 val code = context.mutableClassDefBy(pill.type).methods.single {
                     it.name == "render" && it.parameterTypes.size == 1
                 }.code()
@@ -465,7 +495,7 @@ class StoryViewerCleanupFixtureTest {
                 assertTrue("$name: the story Follow button never answers null itself", returnsNull(original))
 
                 val context = PatchContexts.of(holders)
-                context.hideStoryFollow()
+                hideStoryFollow()
                 val code = context.mutableClassDefBy(button.type).methods.single { it.signature() == layout.signature() }.code()
                 assertEquals("$name: answers null on a yes",
                     listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.CONST_4, Opcode.RETURN_OBJECT),
@@ -522,7 +552,7 @@ class StoryViewerCleanupFixtureTest {
                 val stock = classes.values.filter { it.type != page.definingClass }
                     .associate { it.type to it.methods.filter { m -> m.implementation != null }.associate { m -> m.signature() to m.code().unpadded() } }
                 val context = PatchContexts.of((listOf(card) + classes.values).distinctBy { it.type })
-                context.skipUpNextCard()
+                skipUpNextCard()
                 val code = context.mutableClassDefBy(page.definingClass).methods.single { it.signature() == page.signature() }.code()
                 val calls = code.indices.filter { code[it].opcode in listOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) &&
                     code[it].reference() == SHOW_UP_NEXT }
@@ -587,7 +617,7 @@ class StoryViewerCleanupFixtureTest {
 
                 val classes = FixtureDex.classes(bundle, setOf(check.definingClass, factory.definingClass)).values + overlays
                 val context = PatchContexts.of(classes.distinctBy { it.type })
-                context.skipUpNextChooser()
+                skipUpNextChooser()
 
                 val code = context.mutableClassDefBy(check.definingClass).methods.single { it.signature() == check.signature() }.code()
                 assertEquals("$name: the check says no on a yes",
@@ -644,7 +674,7 @@ class StoryViewerCleanupFixtureTest {
                 assertEquals("$name: the take-down doesn't pass false", 0, (flagSet as NarrowLiteralInstruction).narrowLiteral)
 
                 val context = PatchContexts.of(FixtureDex.classes(bundle, setOf(show.definingClass)).values.toList())
-                context.hideInterestPrompt()
+                hideInterestPrompt()
                 val code = context.mutableClassDefBy(show.definingClass).methods.single { it.signature() == show.signature() }.code()
                 val at = cleared + 1
                 assertEquals("$name: the take-down isn't Facebook's own", stock.take(at).map { it.opcode }, code.take(at).map { it.opcode })
@@ -722,7 +752,7 @@ class StoryViewerCleanupFixtureTest {
                 val stockCheck = check.code()
 
                 val context = PatchContexts.of((sections + strips + classes.values).distinctBy { it.type })
-                context.hideStoryReplyBar()
+                hideStoryReplyBar()
                 for ((bar, type) in bars) {
                     val render = context.mutableClassDefBy(type).methods.single {
                         it.name == "render" && it.parameterTypes.size == 1
@@ -778,7 +808,7 @@ class StoryViewerCleanupFixtureTest {
                 assertEquals("$name: the taken check goes elsewhere", offsets[check.done], offsets[at + 1] + taken.codeOffset)
 
                 val context = PatchContexts.of(holders)
-                context.keepSwipeUpReplyClosed()
+                keepSwipeUpReplyClosed()
                 val patched = context.mutableClassDefBy(handler.definingClass).methods.single(::isStoryDragHandler).code()
                 assertEquals("$name: the swipe up asks the switch before the taken check",
                     listOf(Opcode.INVOKE_STATIC, Opcode.MOVE_RESULT, Opcode.IF_NEZ), patched.subList(at, at + 3).map { it.opcode })
@@ -820,7 +850,7 @@ class StoryViewerCleanupFixtureTest {
                 })
 
                 val context = PatchContexts.of(classes)
-                context.hideCreateStoryCards()
+                hideCreateStoryCards()
                 val code = context.mutableClassDefBy(source.definingClass).methods.single {
                     it.name == source.name && it.parameterTypes.map(CharSequence::toString) ==
                         source.parameterTypes.map(CharSequence::toString)
@@ -877,7 +907,7 @@ class StoryViewerCleanupFixtureTest {
                 val guava = FixtureDex.classes(bundle, setOf(immutableList)).values
 
                 val context = PatchContexts.of(runners + cardHolders + guava + ExtensionDex.classDef(STORY_VIEWER_CLEANUP))
-                context.dropCreateCardsFromViewerList()
+                dropCreateCardsFromViewerList()
                 val code = context.mutableClassDefBy(runner.definingClass).methods.single {
                     it.name == runner.name && it.parameterTypes.map(CharSequence::toString) ==
                         runner.parameterTypes.map(CharSequence::toString)
@@ -953,7 +983,7 @@ class StoryViewerCleanupFixtureTest {
 
                 val context = PatchContexts.of((holders + positioners).distinctBy { it.type } +
                     ExtensionDex.classDef(STORY_VIEWER_CLEANUP))
-                context.flattenStoryCube()
+                flattenStoryCube()
                 for (method in context.mutableClassDefBy(cube.type).methods) {
                     val code = method.implementation?.instructions?.toList() ?: continue
                     val where = "$name: ${cube.type}->${key(method)}"
@@ -1014,7 +1044,7 @@ class StoryViewerCleanupFixtureTest {
 
                 val (_, row) = timeLineRows(bundle, check.definingClass)
                 val context = PatchContexts.of(storyTimeClasses(bundle, check.definingClass, row.single().definingClass).values.toList())
-                context.showStoryTime()
+                showStoryTime()
                 val code = context.mutableClassDefBy(check.definingClass).methods.single { it.signature() == check.signature() }.code()
                 val returns = code.indices.filter { code[it].opcode == Opcode.RETURN }
                 assertEquals("$name: answers", answers.size, returns.size)
@@ -1036,13 +1066,29 @@ class StoryViewerCleanupFixtureTest {
         assertEquals("a declared build has no fixture", versions, checked)
     }
 
-    /** The static methods of [bundle] taking [builder], and those of them that return right before reading its line. */
+    /**
+     * The methods of [bundle] that get a builder ([builder]), and those of them that return right before
+     * reading its line. Static methods taking it first; when none of those returns there (590 moved the
+     * return into a lambda, arm64 `LX/0CP4;->invoke`), the instance methods reading a builder their own
+     * class keeps count too.
+     */
     private fun timeLineRows(bundle: File, builder: String): Pair<List<Method>, List<Method>> {
-        val taking = FixtureDex.methodsWhere(bundle, dexFilter = { dex -> dex.typeSection.any { it == builder } }) {
+        val inDex = { dex: DexBackedDexFile -> dex.typeSection.any { it == builder } }
+        val taking = FixtureDex.methodsWhere(bundle, dexFilter = inDex) {
             AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType.startsWith("L") &&
                 it.parameterTypes.any { type -> type.toString() == builder } && it.definingClass != builder
         }.distinctBy { "${it.definingClass}->${it.signature()}" }
-        return taking to taking.filter { timeLineReturns(it, builder).isNotEmpty() }
+        val rows = taking.filter { timeLineReturns(it, builder).isNotEmpty() }
+        if (rows.isNotEmpty()) return taking to rows
+        val keeping = FixtureDex.methodsWhere(bundle, dexFilter = inDex) { method ->
+            !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType.startsWith("L") &&
+                method.definingClass != builder && method.implementation?.instructions?.any {
+                    it.opcode == Opcode.IGET_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).let { field ->
+                        field.definingClass == method.definingClass && field.type == builder
+                    }
+                } == true
+        }.distinctBy { "${it.definingClass}->${it.signature()}" }
+        return (taking + keeping) to keeping.filter { timeLineReturns(it, builder).isNotEmpty() }
     }
 
     /** The classes the story time hook patches: the line builder, the header row and the story subtitle. */
@@ -1062,9 +1108,9 @@ class StoryViewerCleanupFixtureTest {
 
     /**
      * #563 on an S22: a Page's story header returned before it read the line the builder put the time
-     * in. The one place a static method taking the builder returns right before reading its line asks
-     * the extension first: a yes goes on to read the line, every branch to the return runs the ask,
-     * and the rest stays Facebook's.
+     * in. The one place a method getting the builder (a static one taking it, or on 590 a lambda keeping
+     * it) returns right before reading its line asks the extension first: a yes goes on to read the
+     * line, every branch to the return runs the ask, and the rest stays Facebook's.
      */
     @Test
     fun `each declared build's story header asks the extension before it skips the time line`() {
@@ -1082,14 +1128,14 @@ class StoryViewerCleanupFixtureTest {
                 val builder = check.definingClass
                 val (taking, rows) = timeLineRows(bundle, builder)
                 assertEquals("$name: header rows returning before the line", 1, rows.size)
-                // Negative control: other static methods take the builder too.
+                // Negative control: other methods get the builder too.
                 assertTrue("$name: no other method takes the builder", taking.size > rows.size)
                 val row = rows.single()
                 val (at, builderRegister, line) = timeLineReturns(row, builder).single()
                 val original = row.code()
 
                 val context = PatchContexts.of(storyTimeClasses(bundle, builder, row.definingClass).values.toList())
-                context.showStoryTime()
+                showStoryTime()
                 val code = context.mutableClassDefBy(row.definingClass).methods.single { it.signature() == row.signature() }.code()
                 assertEquals("$name: nothing reads the line before the return", Opcode.IGET_OBJECT, code[at].opcode)
                 val read = code[at] as TwoRegisterInstruction
@@ -1140,13 +1186,7 @@ class StoryViewerCleanupFixtureTest {
                 val (_, rows) = timeLineRows(bundle, builder)
                 val classes = storyTimeClasses(bundle, builder, rows.single().definingClass)
                 val builderClass = classes.getValue(builder)
-                val line = builderClass.methods.single { method ->
-                    method.implementation?.instructions?.any {
-                        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { call ->
-                            call.definingClass == builder && call.name == check.name
-                        } == true
-                    } == true
-                }
+                val line = storyLine(builderClass, check) ?: throw AssertionError("$name: no one method of $builder asks the time check")
                 val labels = builderClass.methods.filter { isStoryLabel(it, builder) && labelSites(line, it).isNotEmpty() }
                 assertEquals("$name: attachment labels the line builder keeps", 1, labels.size)
                 // Negative control: the builder makes other lines of its own too.
@@ -1157,7 +1197,7 @@ class StoryViewerCleanupFixtureTest {
                 val original = line.code()
 
                 val context = PatchContexts.of(classes.values.toList())
-                context.showStoryTime()
+                showStoryTime()
                 val patched = context.mutableClassDefBy(builder)
                 val code = patched.methods.single { it.signature() == line.signature() }.code()
                 val helper = "$builder->$STORY_TIME_HELPER($builder$card)Ljava/lang/String;"
@@ -1242,29 +1282,22 @@ class StoryViewerCleanupFixtureTest {
                 // The formatter the line builder's constructor keeps in the field its time path reads.
                 val classes = storyTimeClasses(bundle, builder, rows.single().definingClass)
                 val builderClass = classes.getValue(builder)
-                val line = builderClass.methods.single { method ->
-                    method.implementation?.instructions?.any {
-                        ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { call ->
-                            call.definingClass == builder && call.name == check.name
-                        } == true
-                    } == true
-                }
+                val line = storyLine(builderClass, check) ?: throw AssertionError("$name: no one method of $builder asks the time check")
                 val source = storyTimeSources(line, builder).first()
                 val builderInit = builderClass.methods.single { it.name == "<init>" }.code()
                 val kept = builderInit.indexOfFirst { it.opcode == Opcode.IPUT_OBJECT && it.reference() == source.formatterField.toString() }
                 assertTrue("$name: the builder's constructor never keeps its formatter", kept >= 3)
                 val made = builderInit.subList(kept - 3, kept - 1)
+                // 590's lazies answer classes of their own (arm64 `LX/040u;`), so they're counted where they're kept.
                 val lazies = builderInit.count {
-                    it.opcode == Opcode.INVOKE_STATIC && ((it as ReferenceInstruction).reference as MethodReference).let { call ->
-                        call.parameterTypes.map(CharSequence::toString) == listOf("I") && call.returnType == source.formatterField.type
-                    }
+                    it.opcode == Opcode.IPUT_OBJECT && ((it as ReferenceInstruction).reference as FieldReference).type == source.formatterField.type
                 }
-                // Negative control: the constructor makes other lazies from numbers, so the field picks the formatter.
+                // Negative control: the constructor keeps other lazies, so the field picks the formatter.
                 assertTrue("$name: no other lazy in the builder's constructor", lazies > 1)
                 val original = init.code()
 
                 val context = PatchContexts.of(classes.values.toList())
-                context.showStoryTime()
+                showStoryTime()
                 val patched = context.mutableClassDefBy(subtitle.type)
                 val code = patched.methods.single { it.name == "<init>" && it.signature() == init.signature() }.code()
                 val end = code.indexOfLast { it.opcode == Opcode.RETURN_VOID }
@@ -1304,6 +1337,10 @@ class StoryViewerCleanupFixtureTest {
                 assertEquals("$name: the formatter's number", (made[0] as NarrowLiteralInstruction).narrowLiteral,
                     (timeCode[0] as NarrowLiteralInstruction).narrowLiteral)
                 assertEquals("$name: the formatter's lazy", made[1].reference(), timeCode[1].reference())
+                // 591's constructor makes the lazy in place, so the time method has to run its constructor too.
+                if (made[1].opcode == Opcode.NEW_INSTANCE) {
+                    assertEquals("$name: the formatter's lazy", builderInit[kept - 1].reference(), timeCode[2].reference())
+                }
                 val calls = timeCode.mapNotNull { ((it as? ReferenceInstruction)?.reference)?.toString() }
                 for (read in listOf(source.lazyGetter.toString(), source.format.toString(), "$card->getTimestamp()J")) {
                     assertTrue("$name: the time method never reads $read", read in calls)

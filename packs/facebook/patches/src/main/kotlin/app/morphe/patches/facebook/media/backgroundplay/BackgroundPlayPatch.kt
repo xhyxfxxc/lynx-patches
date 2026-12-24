@@ -7,11 +7,13 @@ package app.morphe.patches.facebook.media.backgroundplay
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -20,10 +22,12 @@ import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.media.taptoplay.GROOT_PLAY
 import app.morphe.patches.facebook.media.taptoplay.TRIGGER_NAMES
 import app.morphe.patches.facebook.media.taptoplay.grootPauses
+import app.morphe.patches.facebook.media.taptoplay.grootPlay
 import app.morphe.patches.facebook.media.taptoplay.grootPlays
 import app.morphe.patches.facebook.media.taptoplay.hookTouches
 import app.morphe.patches.facebook.media.taptoplay.innerPause
 import app.morphe.patches.facebook.media.taptoplay.isEnumNaming
+import app.morphe.patches.facebook.media.taptoplay.playerControlsPatch
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.parameterRegister
@@ -34,15 +38,33 @@ import app.morphe.patches.facebook.reels.namedRunnable
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val PATCH = "Keep playing in the background"
+
+/**
+ * Both players wait for the next reel behind the window or in the background. With autoplay
+ * off the player can bind without a start, so each patch needs the binder and the loading page
+ * even when the other patch is left out (#750).
+ */
+internal val nextReelBindingPatch = patch {
+    dependsOn(settingsPatch)
+    execute {
+        hookReelBinding()
+        try {
+            hookLoadingPage()
+            hookSurfacePause()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so Next reel stops at the reels Facebook had loaded")
+        }
+    }
+}
 
 /**
  * A video you started keeps its sound after you leave Facebook, through Facebook's own background
@@ -60,22 +82,16 @@ val backgroundPlayPatch = patch(
         "in it. All start off. Turn them on in Hushfacebook settings > Video and audio.",
 ) {
     category("Playback")
-    dependsOn(settingsPatch)
+    dependsOn(settingsPatch, nextReelBindingPatch, playerControlsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val player = findPlayer()
         val handler = findHandler(player.trigger)
         fillStubs(player, handler.classDef.type)
         hookPlayer(player)
         hookHandler(handler)
-        hookNextReel(player, handler)
-        try {
-            hookLoadingPage()
-            hookSurfacePause()
-        } catch (missing: PatchException) {
-            patchLog.warning("${missing.message}, so Next reel in the background stops at the reels Facebook had loaded")
-        }
+        fillRelease(player, handler)
         hookWindowButtons()
         hookTouches(PATCH, doubleTap = false)
         enableStatus("backgroundPlay")
@@ -109,7 +125,7 @@ internal class Handler(
     val gate: Method,
 )
 
-private fun BytecodePatchContext.findPlayer(): Player {
+private fun findPlayer(): Player {
     val plays = classDefByStrings(GROOT_PLAY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap(::grootPlays)
@@ -145,7 +161,7 @@ private fun BytecodePatchContext.findPlayer(): Player {
     return Player(owner, play, pause, triggerPause, trigger, accessor, current)
 }
 
-private fun BytecodePatchContext.findHandler(trigger: String): Handler {
+private fun handlerQuestion(): MethodReference {
     val manager = classDefByOrNull(MANAGER)
     if (manager == null || !isBackgroundManager(manager)) {
         throw PatchException(
@@ -154,9 +170,13 @@ private fun BytecodePatchContext.findHandler(trigger: String): Handler {
         )
     }
     val questions = handlerQuestions(managerStops(manager)!!)
-    val question = questions.singleOrNull() ?: throw PatchException(
+    return questions.singleOrNull() ?: throw PatchException(
         "$PATCH: expected the manager's stop to ask its handlers one (session, record) question, found ${questions.size}",
     )
+}
+
+private fun findHandler(trigger: String): Handler {
+    val question = handlerQuestion()
     val record = question.parameterTypes[1].toString()
     val handlers = classDefByStrings(FULLSCREEN_HANDLER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
@@ -194,7 +214,7 @@ private fun BytecodePatchContext.findHandler(trigger: String): Handler {
  * Fills in the extension's stubs: the player's video id accessor, trigger pause and the fields that
  * make it Facebook's current player, and the handler's class.
  */
-private fun BytecodePatchContext.fillStubs(player: Player, handlerType: String) {
+private fun fillStubs(player: Player, handlerType: String) {
     val extension = mutableClassDefBy(BACKGROUND_PLAY)
     listOf(
         VIDEO_ID_METHOD to player.videoIdAccessor,
@@ -210,7 +230,7 @@ private fun BytecodePatchContext.fillStubs(player: Player, handlerType: String) 
 }
 
 /** The play and the inner pause tell the extension first, with the player and the trigger. */
-private fun BytecodePatchContext.hookPlayer(player: Player) {
+private fun hookPlayer(player: Player) {
     val owner = mutableClassDefBy(player.owner.type)
     // Both take the trigger first, so the player and the trigger are p0 and p1 and the range form
     // passes them without borrowing a register.
@@ -218,7 +238,7 @@ private fun BytecodePatchContext.hookPlayer(player: Player) {
     owner.findMutableMethodOf(player.pause).addInstruction(0, "invoke-static/range { p0 .. p1 }, $PAUSING")
 }
 
-private fun BytecodePatchContext.hookHandler(handler: Handler) {
+private fun hookHandler(handler: Handler) {
     val mutable = mutableClassDefBy(handler.classDef.type)
     hookCheck(mutable.findMutableMethodOf(handler.check), handler)
     hookReturn(mutable.findMutableMethodOf(handler.back))
@@ -226,7 +246,7 @@ private fun BytecodePatchContext.hookHandler(handler: Handler) {
     // The notification's server flag reads on while the extension carries a video on.
     val gate = mutableClassDefBy(handler.gate.definingClass).findMutableMethodOf(handler.gate)
     gate.requireLocals(PATCH, 1)
-    gate.addInstructionsWithLabels(
+    gate.addInstructions(
         0,
         """
             invoke-static { }, $NOTIFICATION_ALLOWED
@@ -286,7 +306,7 @@ internal fun hookCheck(check: MutableMethod, handler: Handler) {
     // Nothing has run yet, so v0 to v2 are free. The handler, the session and the record are p0 to
     // p2, which the range form hands to Next reel in the background as they are.
     check.requireLocals(PATCH, 3)
-    check.addInstructionsWithLabels(
+    check.addInstructions(
         0,
         """
             invoke-static/range { p0 .. p2 }, $CHECKING
@@ -304,21 +324,24 @@ internal fun hookCheck(check: MutableMethod, handler: Handler) {
     )
 }
 
-/**
- * Next reel in the background: the player's binder tells the extension each reel bound with its
- * rich params, which a record needs for Facebook's handler to build a background player, and the
- * extension gets the name of the release the handler's return lets go of its player with.
- */
-private fun BytecodePatchContext.hookNextReel(player: Player, handler: Handler) {
-    val record = classDefByOrNull(handler.record) ?: throw PatchException("$PATCH: the record ${handler.record} isn't in this build")
+private fun hookReelBinding() {
+    val play = grootPlay()
+    val owner = classDefBy(play.definingClass)
+    val trigger = play.parameterTypes.single().toString()
+    val recordType = handlerQuestion().parameterTypes[1].toString()
+    val record = classDefByOrNull(recordType) ?: throw PatchException("$PATCH: the record ${recordType} isn't in this build")
     val params = recordParams(record)
-        ?: throw PatchException("$PATCH: ${handler.record} has no one constructor taking rich params after its PlayerOrigin")
-    val found = binders(player.owner, player.trigger, params)
+        ?: throw PatchException("$PATCH: ${recordType} has no one constructor taking rich params after its PlayerOrigin")
+    val found = binders(owner, trigger, params)
     val binder = found.singleOrNull() ?: throw PatchException(
-        "$PATCH: expected one static binder in ${player.owner.type} taking the player, an origin, the trigger and $params, " +
+        "$PATCH: expected one static binder in ${owner.type} taking the player, an origin, the trigger and $params, " +
             "found ${found.size}",
     )
-    hookBinder(mutableClassDefBy(player.owner.type).findMutableMethodOf(binder), player.owner.type, params)
+    hookBinder(mutableClassDefBy(owner.type).findMutableMethodOf(binder), owner.type, params)
+}
+
+/** The release Facebook uses to let go of the background player on return. */
+private fun fillRelease(player: Player, handler: Handler) {
     val release = returnRelease(handler.back, player.owner.type, player.trigger) ?: throw PatchException(
         "$PATCH: ${handler.classDef.type}->${handler.back.name} doesn't pause and then release its player with the trigger",
     )
@@ -333,7 +356,7 @@ private fun BytecodePatchContext.hookNextReel(player: Player, handler: Handler) 
  * right after making it. That handler is where Facebook asks for more reels, and a stopped screen shows
  * nothing, so a reel playing in the background runs it itself once the loaded reels run out (D#524).
  */
-internal fun BytecodePatchContext.hookLoadingPage() {
+internal fun hookLoadingPage() {
     val renders = classDefByStrings(LOADING_SPINNER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter { holdsString(it, LOADING_SPINNER) } }
@@ -356,7 +379,7 @@ internal fun BytecodePatchContext.hookLoadingPage() {
  * the runnable that resumes one. A paused surface doesn't render the new lists it hears about, so the
  * reels Facebook loads for a background run reach the Reels viewer once the extension resumes it (D#524).
  */
-internal fun BytecodePatchContext.hookSurfacePause() {
+internal fun hookSurfacePause() {
     val managers = classDefByStrings(SURFACE_RECEIVES, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .filter { classDef -> classDef.methods.any { holdsString(it, SURFACE_RECEIVES) } }
@@ -406,13 +429,13 @@ internal fun hookBinder(bind: MutableMethod, player: String, params: String) {
 }
 
 /** The picture-in-picture window's buttons, as Facebook builds them. */
-internal fun BytecodePatchContext.windowActionBuilders(): List<Method> =
+internal fun windowActionBuilders(): List<Method> =
     classDefByStrings(WINDOW_SKIP_BACK, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter(::isWindowActionBuilder) }
 
 /** Each list of window buttons Facebook answers goes through the extension, which can add headphones. */
-private fun BytecodePatchContext.hookWindowButtons() {
+private fun hookWindowButtons() {
     val builders = windowActionBuilders()
     val builder = builders.singleOrNull() ?: throw PatchException(
         "$PATCH: expected one builder of the window's buttons holding \"$WINDOW_SKIP_BACK\", found ${builders.size}",

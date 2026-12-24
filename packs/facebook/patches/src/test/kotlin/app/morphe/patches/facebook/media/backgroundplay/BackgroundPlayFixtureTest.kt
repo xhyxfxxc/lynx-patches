@@ -10,9 +10,11 @@ import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
+import app.morphe.patches.facebook.media.pip.pictureInPicturePatch
 import app.morphe.patches.facebook.media.taptoplay.DOUBLE_TAP_TOUCH
 import app.morphe.patches.facebook.media.taptoplay.FRAGMENT_ACTIVITY
 import app.morphe.patches.facebook.media.taptoplay.GROOT_PLAY
+import app.morphe.patches.facebook.media.taptoplay.tapToPlayPatch
 import app.morphe.patches.facebook.media.taptoplay.TOUCH
 import app.morphe.patches.facebook.media.taptoplay.TRIGGER_NAMES
 import app.morphe.patches.facebook.media.taptoplay.grootPauses
@@ -24,8 +26,10 @@ import app.morphe.patches.facebook.media.taptoplay.touchDispatches
 import app.morphe.patches.facebook.misc.extension.SETTINGS_STATUS
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
+import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.reels.namedRunnable
 import app.morphe.util.ControlFlow
+import app.morphe.util.findMutableMethodOf
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -209,6 +213,14 @@ class BackgroundPlayFixtureTest {
                 val loading = (holders.getValue(LOADING_SPINNER) + shownHandlers + surfaceManagers + surfaceRunnables).distinctBy { it.type }
                 val withWindow = base + windowHolders.filter { holder -> base.none { it.type == holder.type } }
                 val context = PatchContexts.of(withWindow + loading.filter { holder -> withWindow.none { it.type == holder.type } })
+                // #750: the window needs the binder even when Keep playing in the background
+                // wasn't selected. Apply only the shared hooks, before the background patch.
+                pictureInPicturePatch.dependencies.filter {
+                    it in backgroundPlayPatch.dependencies && it !in tapToPlayPatch.dependencies && it !== settingsPatch
+                }.forEach { it.execute(context) }
+                val binding = context.mutableClassDefBy(groot.type).findMutableMethodOf(binders.single())
+                assertEquals("$name: the window alone must hear each reel bind", 1,
+                    binding.implementation!!.instructions.count { it.callsTo(BOUND) })
                 backgroundPlayPatch.execute(context)
                 fun patched(method: Method) = context.mutableClassDefBy(method.definingClass).methods.single {
                     it.name == method.name && it.returnType == method.returnType &&
@@ -372,7 +384,7 @@ class BackgroundPlayFixtureTest {
                 val dispatch = touchDispatches(classes.getValue(FRAGMENT_ACTIVITY)).single()
                 assertEquals("$name: tap clock calls", 1,
                     patched(dispatch).implementation!!.instructions.count { it.callsTo(TOUCH) })
-                context.hookTouches("Tap to play", doubleTap = true)
+                hookTouches("Tap to play", doubleTap = true)
                 val both = patched(dispatch).implementation!!.instructions.toList()
                 assertEquals("$name: tap clock calls beside Tap to play", 1, both.count { it.callsTo(TOUCH) })
                 assertTrue("$name: the double tap goes first beside Tap to play", both[0].callsTo(DOUBLE_TAP_TOUCH))

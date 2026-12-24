@@ -110,11 +110,12 @@ class DoubleTapLikeFixtureTest {
         assertEquals("$name: classes with a method named $ANIMATION_POSITION", listOf(helper.type),
             found.positions.map { it.definingClass }.distinct())
         val likes = feedLikes(helper)
-        assertEquals("$name: the feed helper's static likes taking a GraphQLFeedback", 1, likes.size)
+        assertEquals("$name: the feed helper's static likes taking a GraphQLFeedback, or 590's whole double tap", 1, likes.size)
         val like = likes.single()
 
         // Every method calling the like asks where its heart goes too: it's a double tap's like and
-        // never the Like button's, which is why the like can be held back whole.
+        // never the Like button's, which is why the like can be held back whole. 590's like is the
+        // whole double tap (arm64 `LX/04YZ;->A01`), which asks where the heart goes itself.
         val inHelper = { dex: DexBackedDexFile ->
             dex.methodSection.any { it.definingClass == helper.type }
         }
@@ -124,6 +125,7 @@ class DoubleTapLikeFixtureTest {
             method.code().any { it.call?.let { call -> call.definingClass == helper.type && call.name == ANIMATION_POSITION } == true }
         }
         for (caller in likeCallers) {
+            if (asksHeart(like)) break
             if (asksHeart(caller)) continue
             // 589 outlines the like and its haptic into one static step of another class; each of
             // that step's callers asks where the heart goes before calling it.
@@ -175,7 +177,6 @@ class DoubleTapLikeFixtureTest {
         val doubleTapLikes = doubleTapLikes(helper)
         assertEquals("$name: the helper's double-tap likes", 1, doubleTapLikes.size)
         val doubleTapLike = doubleTapLikes.single()
-        assertTrue("$name: the double-tap like doesn't return on a missing key", likeKeyResult(doubleTapLike) != null)
 
         val components = FixtureDex.classesHolding(bundle, GESTURE_REACTION).filter(::isGestureReactionComponent)
         assertEquals("$name: classes whose constructor holds \"$GESTURE_REACTION\"", 1, components.size)
@@ -305,18 +306,14 @@ class DoubleTapLikeFixtureTest {
                     build.like.localRegisterCount() + 1 + likeSource(build.like)!!, copy.registerB)
                 assertEquals("$name: the like doesn't return while held back", Opcode.RETURN_VOID, like[4].opcode)
 
-                // The double-tap like: the key through the extension, then Facebook's own null check.
-                val original = build.doubleTapLike.code()
-                val taken = likeKeyResult(build.doubleTapLike)!!
-                val keyRegister = (original[taken] as OneRegisterInstruction).registerA
+                // The double-tap like: asks first and returns while held back, before a sidebar
+                // hears of it or it likes a reel itself; the rest is Facebook's.
                 val doubleTapLike = patched(build.doubleTapLike).code()
-                assertEquals("$name: after the key", LIKE_KEY, doubleTapLike[taken + 1].call.toString())
-                assertEquals("$name: the key the extension gets", listOf(keyRegister), doubleTapLike[taken + 1].registers())
-                assertEquals("$name: the key taken back", Opcode.MOVE_RESULT_OBJECT, doubleTapLike[taken + 2].opcode)
-                assertEquals("$name: the key taken back", keyRegister, (doubleTapLike[taken + 2] as OneRegisterInstruction).registerA)
-                assertEquals("$name: the key's type kept", "Ljava/lang/String;",
-                    ((doubleTapLike[taken + 3] as ReferenceInstruction).reference as TypeReference).type)
-                assertEquals("$name: Facebook's null check of the key", original[taken + 1].opcode, doubleTapLike[taken + 4].opcode)
+                assertEquals("$name: the double-tap like's first call", HOLD_BACK_REEL_LIKE, doubleTapLike[0].call.toString())
+                assertEquals("$name: the double-tap like doesn't return while held back",
+                    listOf(Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.RETURN_VOID), doubleTapLike.subList(1, 4).map { it.opcode })
+                assertEquals("$name: the rest of the double-tap like changed", build.doubleTapLike.code().map { it.opcode },
+                    doubleTapLike.drop(4).map { it.opcode })
 
                 // Every read of the handler: the extension's answer in place of it, then the null check.
                 for (reader in build.readers) {

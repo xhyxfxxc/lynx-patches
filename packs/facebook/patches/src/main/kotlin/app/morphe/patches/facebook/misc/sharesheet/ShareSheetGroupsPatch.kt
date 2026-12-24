@@ -6,8 +6,10 @@ package app.morphe.patches.facebook.misc.sharesheet
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.feed.methodsNaming
@@ -18,7 +20,6 @@ import app.morphe.patches.facebook.misc.upsells.enumConstant
 import app.morphe.patches.facebook.misc.upsells.isEnumNaming
 import app.morphe.util.ControlFlow
 import app.morphe.util.addInstructionsAtControlFlowLabel
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -52,7 +53,8 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * "messenger_suggested_recipients_hscroll"), and a button beside the search box (581
  * LX/cOR;->render, the one loading "search_bar_and_create_group_row"). Each GROUP_PLUS read sits
  * after an if-eqz on one boolean, a MobileConfig answer or the search row's own field, and the
- * branch skips the icon when it's false, which is the path Facebook takes with the flag off.
+ * branch skips the icon when it's false, which is the path Facebook takes with the flag off. 591's
+ * body (arm64 LX/0PKb;->render) only has the row: the header's icon and its flag are gone.
  *
  * The people picker's own Send to group, in the broadcast flow (581 LX/bNA), isn't touched here: its
  * footer slots are shared with group creation and message forwarding.
@@ -94,12 +96,13 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * The share sheet's group buttons answer through the extension's ShareSheetGroups: the footer's
  * Send to group button, and the new-group row, header icon and search button. Nameless, so Share
  * sheet items carries it and its fixture tests run it on its own. Everything is found before
- * anything changes, and it refuses unless each place is found once.
+ * anything changes, and it refuses unless each place is found once, the header icon aside, which
+ * 591 no longer draws.
  */
 internal val shareSheetGroupsPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         hookShareSheetGroups()
     }
 }
@@ -110,7 +113,7 @@ internal data class GroupGuard(val insertAt: Int, val register: Int)
 /** Where the footer's Send to group button goes through the extension: the index after it's kept, and its register. */
 internal data class GroupButton(val insertAt: Int, val register: Int)
 
-internal fun BytecodePatchContext.hookShareSheetGroups() {
+internal fun hookShareSheetGroups() {
     val icons = classDefByStrings(GROUP_PLUS, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .filter { isEnumNaming(it, GROUP_ICON_NAMES) }
@@ -122,7 +125,9 @@ internal fun BytecodePatchContext.hookShareSheetGroups() {
     val button = sendToGroupButton(footer) ?: refuse("the share sheet footer builds no Send to group button it keeps")
     val body = singleRender(SHARE_BODY_ANCHOR) { true }
     val bodyGuards = newGroupGuards(body, groupPlus)
-    if (bodyGuards.size != 2) refuse("expected the share sheet body's new-group row and header icon, found ${bodyGuards.size}")
+    if (bodyGuards.size !in 1..2) {
+        refuse("expected the share sheet body's new-group row, with or without the header icon, found ${bodyGuards.size}")
+    }
     val search = singleRender(SHARE_SEARCH_ROW_ANCHOR) { true }
     val searchGuards = newGroupGuards(search, groupPlus)
     if (searchGuards.size != 1) refuse("expected the share sheet search row's new-group button, found ${searchGuards.size}")
@@ -153,7 +158,7 @@ internal fun BytecodePatchContext.hookShareSheetGroups() {
  * The one render naming [anchor] that [wanted] takes, loading it or, as on 582 (`LX/mDc;->A00`),
  * asking a string table for it ([methodsNaming]).
  */
-private fun BytecodePatchContext.singleRender(anchor: String, wanted: (Method) -> Boolean): Method {
+private fun singleRender(anchor: String, wanted: (Method) -> Boolean): Method {
     val renders = methodsNaming(anchor) { it.name == RENDER && wanted(it) }
     return renders.singleOrNull() ?: refuse("expected one render loading \"$anchor\", found ${renders.size}")
 }

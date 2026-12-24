@@ -350,6 +350,7 @@ public final class BurnInGuard {
 
     private static void leave() {
         Activity activity = front.get();
+        ReelFitPinch.restoreDetails();
         if (activity != null) ReelCleanReturn.focused(false);
         putBack();
         if (activity != null) place(activity, false, 0L);
@@ -379,14 +380,14 @@ public final class BurnInGuard {
             Window window = activity.getWindow();
             View decor = window == null ? null : window.peekDecorView();
             BurnInMode mode = mode();
-            // Faint Clean mode button (#519) looks for the Reels screen this way too, whatever the guard's choice.
-            boolean faint = CleanExitSpot.faintOn();
-            watchLayouts(mode != BurnInMode.OFF || faint);
+            // The exit button and the action row need the reel page even with the guard off.
+            boolean buttons = CleanExitSpot.faintOn() || ReelButtonRow.enabled();
+            watchLayouts(mode != BurnInMode.OFF || buttons);
             long now = SystemClock.uptimeMillis();
-            List<View> surfaces = (mode == BurnInMode.OFF && !faint) || decor == null || camera(activity)
+            List<View> surfaces = (mode == BurnInMode.OFF && !buttons) || decor == null || camera(activity)
                     ? Collections.<View>emptyList() : playing(decor);
             View reel = decor == null ? null : reelOf(decor, surfaces);
-            if (faint && reel != null && !frontStory) CleanExitSpot.sawReel(reel);
+            if (buttons && reel != null && !frontStory) CleanExitSpot.sawReel(reel);
             boolean on = mode != BurnInMode.OFF && reel != null;
             if (!on && guarding && mode != BurnInMode.OFF && decor != null) {
                 // Mid-swipe, or a moment without focus: what's dimmed stays so, and a second look decides.
@@ -644,6 +645,13 @@ public final class BurnInGuard {
      */
     private static boolean onAFullPage(View surface, View decor) {
         return pageCheck(surface, decor, null) == ON_A_PAGE;
+    }
+
+    /** The settled viewer page holding this video, excluding ordinary feed rows and mid-swipe pages. */
+    @Nullable
+    static View settledPage(View surface) {
+        View[] found = new View[2];
+        return pageCheck(surface, surface.getRootView(), found) == ON_A_PAGE ? found[0] : null;
     }
 
     /** {@link #pageCheck}'s answers: the full page, and the test each miss failed. */

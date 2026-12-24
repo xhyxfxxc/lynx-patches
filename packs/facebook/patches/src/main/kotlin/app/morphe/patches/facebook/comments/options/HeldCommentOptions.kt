@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.comments.options
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
@@ -72,7 +73,7 @@ internal const val HELD_LEFT_EMPTY = "$EXTENSION_PACKAGE/comments/HeldComment;->
 
 private const val LINKED_HASH_MAP = "Ljava/util/LinkedHashMap;"
 private const val GRAPHQL_FEEDBACK = "Lcom/facebook/graphql/model/GraphQLFeedback;"
-private const val WRAPPER_INIT = "(Ljava/util/List;Lkotlin/jvm/functions/Function1;)V"
+private val WRAPPED = listOf("Ljava/util/List;", "Lkotlin/jvm/functions/Function1;")
 
 /** The option kinds' enum: an enum among [holders] that also loads [OPTION_FIND_SUPPORT]. */
 internal fun optionKinds(holders: List<ClassDef>): Set<String> =
@@ -154,8 +155,9 @@ internal fun emptyGlimpse(handler: Method): EmptyGlimpse? {
 
 /**
  * The reactions' wrapper in [handler]: the one type newed there with a `(List, Function1)` init
- * that a static call in the handler also takes. [init] is the index of its init, and [register]
- * where the wrapper sits.
+ * that a static call in the handler also takes. 591's init (LX/0VM4) takes one object in front of
+ * the two, looked up by the post's reaction set and null without one. [init] is the index of its
+ * init, and [register] where the wrapper sits.
  */
 internal class ReactionWrapper(val type: String, val init: Int, val register: Int)
 
@@ -165,7 +167,8 @@ internal fun reactionWrapper(handler: Method): ReactionWrapper? {
     val found = code.indices.mapNotNull { at ->
         val init = code[at].methodCall() ?: return@mapNotNull null
         if (code[at].opcode != Opcode.INVOKE_DIRECT || init.name != "<init>" || init.definingClass !in taken) return@mapNotNull null
-        if ("(${init.parameterTypes.joinToString("")})${init.returnType}" != WRAPPER_INIT) return@mapNotNull null
+        val takes = init.parameterTypes.map(CharSequence::toString)
+        if (takes.takeLast(2) != WRAPPED || takes.size > 3 || !takes.first().startsWith("L")) return@mapNotNull null
         val register = (code[at] as FiveRegisterInstruction).registerC
         val made = code.getOrNull(at - 1)
         if (made?.opcode != Opcode.NEW_INSTANCE || (made as OneRegisterInstruction).registerA != register ||
@@ -181,7 +184,7 @@ internal fun reactionWrapper(handler: Method): ReactionWrapper? {
  * one can't be found keeps the others and the rest of [patch], with a warning naming the switches
  * left doing nothing.
  */
-internal fun BytecodePatchContext.holdHeldCommentParts(patch: String) {
+internal fun holdHeldCommentParts(patch: String) {
     fun skip(what: String, why: String) = patchLog.warning("$patch: $why. $what does nothing in this build")
     val all = "Hide reactions, Reply, Copy, Report and Hide comment on a held comment"
     val kinds = optionKinds(
@@ -207,7 +210,7 @@ internal fun BytecodePatchContext.holdHeldCommentParts(patch: String) {
             else -> {
                 val method = mutableClassDefBy(helper.definingClass).findMutableMethodOf(helper)
                 val register = helper.parameterRegister(kind)
-                method.addInstructionsWithLabels(
+                method.addInstructions(
                     0,
                     """
                         invoke-static/range { $register .. $register }, $DROPS_HELD_OPTION
@@ -253,7 +256,7 @@ internal fun BytecodePatchContext.holdHeldCommentParts(patch: String) {
         patchLog.warning("$patch: $sheet. A held comment with everything hidden opens Facebook's comment sheet in this build")
     } else {
         hooks += empty.first to {
-            handler.addInstructionsWithLabels(
+            handler.addInstructions(
                 empty.first,
                 """
                     invoke-static { }, $HELD_LEFT_EMPTY

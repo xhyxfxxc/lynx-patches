@@ -137,7 +137,7 @@ public class FollowedReelsTest {
 
         assertTrue(viewerPage(viewer, notFollowedSection()).isEmpty());
         Shadows.shadowOf(Looper.getMainLooper()).idle();
-        assertEquals("Facebook has no more reels your filters would keep, so these reels aren't filtered for now.",
+        assertEquals("Filters ran out of reels, so these aren't filtered.",
                 ShadowToast.getTextOfLatestToast());
         String sections = line(FollowedReels.SECTIONS_ROUTE);
         assertTrue(sections, sections.contains(FollowedReels.SHOWING_ALL + " 1"));
@@ -293,6 +293,24 @@ public class FollowedReelsTest {
         assertEquals(Collections.singletonList(handedOn), viewerPage(viewer, handedOn));
         assertEquals(Collections.singletonList(held), handedOn.items);
         assertTrue(FollowedReelsForTests.followedOnly(page(FollowedReelsForTests.reel(FollowStatus.CAN_SUBSCRIBE))).isEmpty());
+    }
+
+    /** A slow player can get its first section after the tap expired, then a fresh item for that reel (#565). */
+    @Test
+    public void theFirstReelOfALateViewerSurvivesRewrapping() {
+        Settings.FOLLOWED_REELS_ONLY.save(true);
+        long[] clock = {1_000L};
+        FollowedReels.clockForTests = () -> clock[0];
+        FeedVideoAlone.feedVideoTapped();
+        clock[0] += FollowedReels.OPENING_WINDOW_MS + 1;
+        Model tapped = new Model(FollowStatus.CAN_SUBSCRIBE);
+        Section first = new Section(new ArrayList<>(page(new Item(tapped))));
+        assertEquals(Collections.singletonList(first), viewerPage(new Object(), first));
+
+        Item wrapped = new Item(new Holder(tapped));
+        List<Object> next = page(wrapped, FollowedReelsForTests.reel(FollowStatus.CAN_SUBSCRIBE));
+        assertEquals(Collections.singletonList(wrapped), new ArrayList<>(FollowedReelsForTests.followedOnly(next)));
+        assertTrue(FollowedReels.isOpenedReel(wrapped, FollowedReelsForTests.MODEL));
     }
 
     /**

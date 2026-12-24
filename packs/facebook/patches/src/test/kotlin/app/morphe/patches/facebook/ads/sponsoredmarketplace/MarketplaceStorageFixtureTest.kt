@@ -7,6 +7,8 @@ package app.morphe.patches.facebook.ads.sponsoredmarketplace
 import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.patches.facebook.feed.FixtureDex
+import app.morphe.patches.facebook.feed.namesString
+import app.morphe.patches.facebook.feed.resolveStatic
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.namedRegisters
 import com.android.tools.smali.dexlib2.Opcode
@@ -14,7 +16,6 @@ import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -45,11 +46,6 @@ class MarketplaceStorageFixtureTest {
     private fun calls(instruction: Instruction, reference: String) =
         (instruction as? ReferenceInstruction)?.reference?.toString() == reference
 
-    private fun loads(method: Method, string: String) = method.body().any {
-        it.opcode in setOf(Opcode.CONST_STRING, Opcode.CONST_STRING_JUMBO) &&
-            ((it as ReferenceInstruction).reference as StringReference).string == string
-    }
-
     @Test
     fun `each declared build reads the saved home through one storage reader, and the patch asks about its key`() {
         val versions = AppCompatibilities.facebook().single().targets.mapNotNull { it.version }.toSet()
@@ -71,7 +67,11 @@ class MarketplaceStorageFixtureTest {
                 assertNotNull("$name: no $type", reader)
                 val run = readerRun(reader!!)
                 assertNotNull("$name: $type has no one run()", run)
-                assertTrue("$name: $type's run() reads catalystLocalStorage", loads(run!!, "catalystLocalStorage"))
+                // 591's Android 9 build asks a string table for the name.
+                val tables = FixtureDex.classesHolding(bundle, "catalystLocalStorage").associateBy { it.type }
+                assertTrue("$name: $type's run() reads catalystLocalStorage", namesString(run!!, "catalystLocalStorage") { call ->
+                    tables[call.definingClass]?.let { resolveStatic(it, call) }
+                })
                 assertNull("$name: $type", askedKeyRefusal(run))
 
                 val stock = run.body()
@@ -80,7 +80,7 @@ class MarketplaceStorageFixtureTest {
                 assertTrue("$name: the key comes from the ReadableArray", calls(stock[stored - 2], ARRAY_STRING))
 
                 val context = PatchContexts.of(listOf(module, reader))
-                assertNull("$name: what couldn't be hooked", context.holdAsyncStorageHomes())
+                assertNull("$name: what couldn't be hooked", holdAsyncStorageHomes())
                 val after = context.mutableClassDefBy(type).methods
                     .single { it.name == "run" && it.parameterTypes.isEmpty() }.body()
                 assertTrue("$name: asks right before the key is stored", calls(after[stored], STORED_KEY))
@@ -123,7 +123,7 @@ class MarketplaceStorageFixtureTest {
                 val stock = method.body()
                 val key = method.implementation!!.registerCount - 1
                 val context = PatchContexts.of(listOf(module, store))
-                assertNull("$name: what couldn't be hooked", context.holdPrimedHomes())
+                assertNull("$name: what couldn't be hooked", holdPrimedHomes())
                 val after = context.mutableClassDefBy(type).methods.single {
                     it.name == method.name && it.parameterTypes.map(CharSequence::toString) == listOf("Ljava/lang/String;")
                 }.body()

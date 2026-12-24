@@ -66,6 +66,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean photoUploadHd() {
+        return false;
+    }
+
     public static boolean storyMusicLength() {
         return false;
     }
@@ -111,6 +115,10 @@ public final class SettingsStatus {
     }
 
     public static boolean friendList() {
+        return false;
+    }
+
+    public static boolean deleteOwnPosts() {
         return false;
     }
 
@@ -294,6 +302,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean appearOffline() {
+        return false;
+    }
+
     public static boolean originalChatMedia() {
         return false;
     }
@@ -470,6 +482,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean sensitiveCovers() {
+        return false;
+    }
+
     public static boolean autoTranslation() {
         return false;
     }
@@ -531,6 +547,14 @@ public final class SettingsStatus {
     }
 
     public static boolean searchInsideProfiles() {
+        return false;
+    }
+
+    public static boolean defaultGroupOrder() {
+        return false;
+    }
+
+    public static boolean groupSearchOrder() {
         return false;
     }
 

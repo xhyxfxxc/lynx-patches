@@ -272,4 +272,74 @@ public class FullPostTextTest {
         assertTrue("Show full post text's own switch turned this on", FullPostText.plain(post) != post);
         assertFalse(Settings.SHOW_FULL_POST_TEXT.get());
     }
+
+    /**
+     * #639 (2026-12-13): with Plain post text on, a short post its writer styled still showed big.
+     * 589 sets that style's size, up to 36 sp, on the post's text itself, where 0 means the size every
+     * other post has, so the hook answers 0.
+     */
+    @Test
+    public void plainPostTextTakesAStyledPostsOwnSizeOff() {
+        // 30 sp at the S22's 2.625.
+        int big = 79;
+        assertEquals("off, the size changed", big, FullPostText.plainSize(big));
+        Settings.PLAIN_POST_TEXT.save(true);
+        assertEquals("the styled post kept its own size", 0, FullPostText.plainSize(big));
+        assertEquals("a post with no size of its own got one", 0, FullPostText.plainSize(0));
+        assertEquals(FamilyNames.FULL_POST_TEXT + ": invoked 1, 1 found, 0 missing. Counted: "
+                + FullPostText.PLAIN_SIZE + " 1", statusLine());
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals("a paused Hushfacebook still changed the size", big, FullPostText.plainSize(big));
+    }
+
+    /**
+     * Discussion #639 on 590: a short post on a colored background kept its big text with Plain post
+     * text on. Facebook hands that text its background style's size as a Float, where null means the
+     * size every other post has, so the hook answers null.
+     */
+    @Test
+    public void plainPostTextTakesAColoredBackgroundPostsSizeOff() {
+        Float big = 24f;
+        assertSame("off, the size changed", big, FullPostText.plainBackgroundSize(big));
+        assertNull("off, a post with no size of its own got one", FullPostText.plainBackgroundSize(null));
+        Settings.PLAIN_POST_TEXT.save(true);
+        assertNull("the colored background post kept its big size", FullPostText.plainBackgroundSize(big));
+        assertNull("a post with no size of its own got one", FullPostText.plainBackgroundSize(null));
+        assertEquals(FamilyNames.FULL_POST_TEXT + ": invoked 1, 1 found, 0 missing. Counted: "
+                + FullPostText.PLAIN_BACKGROUND_SIZE + " 1", statusLine());
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame("a paused Hushfacebook still changed the size", big, FullPostText.plainBackgroundSize(big));
+    }
+
+    /** A stand-in for Facebook's text styles, which keep their names in the app (590 `LX/02wi;`). */
+    private enum TextStyle { BODY_1, BODY_3, HEADLINE_0_EMPHASIZED, META_1 }
+
+    /** A style set with a headline style and no body style. */
+    private enum NoBody { HEADLINE_0_EMPHASIZED, META_1 }
+
+    /**
+     * Discussion #639, read from 589 and 590 (2026-12-18): Facebook's immersive component draws a
+     * text post under 164 characters in the headline style HEADLINE_0_EMPHASIZED, big and bold, and a
+     * longer one in BODY_3. With Plain post text on, the headline style gives way to BODY_3, so the
+     * short post reads at the size every other post has. Any other style, a set with no BODY_3, the
+     * switch off and a paused Hushfacebook keep the style.
+     */
+    @Test
+    public void plainPostTextGivesAShortTextPostTheBodyStyle() {
+        assertSame("off, the style changed", TextStyle.HEADLINE_0_EMPHASIZED,
+                FullPostText.plainTextPostStyle(TextStyle.HEADLINE_0_EMPHASIZED));
+        Settings.PLAIN_POST_TEXT.save(true);
+        assertSame("the short text post kept its big headline style", TextStyle.BODY_3,
+                FullPostText.plainTextPostStyle(TextStyle.HEADLINE_0_EMPHASIZED));
+        assertSame("the long text post's style changed", TextStyle.BODY_3, FullPostText.plainTextPostStyle(TextStyle.BODY_3));
+        assertSame("another style changed", TextStyle.META_1, FullPostText.plainTextPostStyle(TextStyle.META_1));
+        assertSame("a style set with no body style lost its style", NoBody.HEADLINE_0_EMPHASIZED,
+                FullPostText.plainTextPostStyle(NoBody.HEADLINE_0_EMPHASIZED));
+        assertNull(FullPostText.plainTextPostStyle(null));
+        assertEquals(FamilyNames.FULL_POST_TEXT + ": invoked 1, 1 found, 0 missing. Counted: "
+                + FullPostText.PLAIN_TEXT_POST + " 1", statusLine());
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertSame("a paused Hushfacebook still changed the style", TextStyle.HEADLINE_0_EMPHASIZED,
+                FullPostText.plainTextPostStyle(TextStyle.HEADLINE_0_EMPHASIZED));
+    }
 }

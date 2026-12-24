@@ -57,8 +57,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * alone. A player the Reels viewer plays is left alone by its origin too, since See-through bars
  * stretch that viewer's list past its pages, and a page shorter than its list looks like a feed row.
  * Then the player's speed is read, the player goes to 2x, the phone gives the long-press
- * buzz, and the rest of the gesture goes to Facebook as a cancel, so the lift doesn't also open the
- * video. The lift or a cancel puts back the speed it had. A video already at 2x or faster, and a
+ * buzz, and Facebook gets a cancel at once ({@link #cancelUnderFinger}), so nothing under the still
+ * finger stays pressed over the video (D#712). The rest of the gesture goes to Facebook as cancels
+ * too, so the lift doesn't also open the video. The lift or a cancel puts back the speed it had. A video already at 2x or faster, and a
  * press anywhere else, are Facebook's.
  *
  * <p>Facebook 585 has a hold of its own on feed videos, and its timer can run out first (#387). So
@@ -79,7 +80,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * which pauses the story. The press must sit inside a shown container of a player whose origin is a
  * story's ({@link #storyAt}), so a photo story has nothing to speed up and keeps Facebook's pause.
  * Facebook pauses a story for as long as a finger stays down, so once the story is at 2x the hold
- * sends the window a cancel of its own ({@link #letStoryPlay}), which ends that pause without moving
+ * sends the window a cancel of its own ({@link #cancelUnderFinger}), which ends that pause without moving
  * on, and the rest of the gesture reaches Facebook as cancels, so the pull down that locks it never
  * closes the viewer. A tap on a locked story puts its speed back without changing stories.
  *
@@ -175,7 +176,7 @@ public final class FeedVideoHold {
     /** The gesture started in the story viewer, so its hold is Hold a video story for 2x's. */
     private static boolean stories;
     /** The hold's own cancel is on its way through the window, so this hands it on untouched. */
-    private static boolean lettingStoryPlay;
+    private static boolean cancelling;
     private static WeakReference<View> pressedRoot = new WeakReference<>(null);
     private static float downX;
     private static float downY;
@@ -186,6 +187,11 @@ public final class FeedVideoHold {
     /** The player a hold sped up, weakly, and the speed it played at before. */
     private static WeakReference<Object> heldPlayer = new WeakReference<>(null);
     private static float before = 1f;
+    /**
+     * The hold or lock in {@link #heldPlayer} is a story's. Its lift and the tap ending its lock name
+     * that surface, since the tap's own press resets {@link #stories} first.
+     */
+    private static boolean heldStory;
     /** The video under the finger as it went down, weakly, and the speed it played at then. */
     private static WeakReference<Object> downPlayer = new WeakReference<>(null);
     private static float downSpeed = Float.NaN;
@@ -250,6 +256,7 @@ public final class FeedVideoHold {
             }
             // A player keeps its speed when Facebook moves it, and the next video isn't the one that was locked.
             if (kept && player == heldPlayer.get() && container != keptView.get()) letGo();
+            ReelHold.attached(container, player);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "feed video attach", failure);
         }
@@ -258,7 +265,7 @@ public final class FeedVideoHold {
     /** The hook, first thing in FbFragmentActivity.dispatchTouchEvent. */
     public static void touch(@Nullable Activity activity, @Nullable MotionEvent event) {
         try {
-            if (activity == null || event == null || lettingStoryPlay) return;
+            if (activity == null || event == null || cancelling) return;
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) stories = PinchZoom.storyViewer(activity);
             Window window = activity.getWindow();
             touch(window == null ? null : window.getDecorView(), event);
@@ -358,7 +365,7 @@ public final class FeedVideoHold {
                 if (!(atDown < DOUBLE_SPEED - ReelHold.SAME)) {
                     HookStatus.counted(FAMILY, ALREADY_FAST);
                     float was = speed;
-                    Logger.printDebug(() -> "Feed video hold: the video already plays at " + was + "x");
+                    Logger.printDebug(() -> surface(stories) + "the video already plays at " + was + "x");
                     return;
                 }
                 // Facebook's own hold got there first; the press is still this one's.
@@ -367,36 +374,43 @@ public final class FeedVideoHold {
             }
             before = speed;
             heldPlayer = new WeakReference<>(player);
+            heldStory = stories;
             holding = true;
             pulled = false;
             players.speed(player, DOUBLE_SPEED);
             cancelLongPresses(root, x, y);
             ViewGroup view = players.view(player);
             if (view != null) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            HookStatus.counted(FAMILY, stories ? STORY_HELD : HELD);
+            HookStatus.counted(FAMILY, heldStory ? STORY_HELD : HELD);
             float was = speed;
-            Logger.printDebug(() -> (stories ? "Story hold: " : "Feed video hold: ") + DOUBLE_SPEED + "x, the video was at "
-                    + was + "x");
-            if (stories) letStoryPlay(root);
+            Logger.printDebug(() -> surface(heldStory) + DOUBLE_SPEED + "x, the video was at " + was + "x");
+            cancelUnderFinger(root);
+            // A hold of Facebook's own puts its speed back on that cancel, so this one goes back to 2x after.
+            main().removeCallbacks(REASSERT);
+            main().post(REASSERT);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "feed video hold", failure);
         }
     }
 
     /**
-     * Facebook keeps a story paused while a finger is down on it. A cancel sent through [root] ends
-     * that pause the way a lift Facebook didn't see would, without moving on, so the held story plays
-     * at 2x. The cancel comes back through {@link #touch(Activity, MotionEvent)}, which hands it on.
+     * Once the hold has the gesture, a cancel sent through [root] lets go of everything under the
+     * finger the way a lift Facebook didn't see would. A view pressed under a feed video kept its
+     * press highlight over the picture for as long as the finger stayed still, which turned the
+     * held video whitish (D#712), since the cancels the rest of the gesture becomes only came with
+     * a move. Facebook keeps a story paused while a finger is down on it, and the cancel ends that
+     * pause without moving on, so the held story plays at 2x. The cancel comes back through
+     * {@link #touch(Activity, MotionEvent)}, which hands it on.
      */
-    private static void letStoryPlay(View root) {
+    private static void cancelUnderFinger(View root) {
         long now = SystemClock.uptimeMillis();
         MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, downX, downY, 0);
         cancel.setSource(InputDevice.SOURCE_TOUCHSCREEN);
-        lettingStoryPlay = true;
+        cancelling = true;
         try {
             root.dispatchTouchEvent(cancel);
         } finally {
-            lettingStoryPlay = false;
+            cancelling = false;
             cancel.recycle();
         }
     }
@@ -424,7 +438,7 @@ public final class FeedVideoHold {
             Players players = access;
             if (Math.abs(players.speed(player) - DOUBLE_SPEED) < ReelHold.SAME) return;
             players.speed(player, DOUBLE_SPEED);
-            Logger.printDebug(() -> "Feed video hold: back at " + DOUBLE_SPEED + "x after Facebook's own hold let go");
+            Logger.printDebug(() -> surface(heldStory) + "back at " + DOUBLE_SPEED + "x after Facebook's own hold let go");
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "feed video hold", failure);
         }
@@ -452,8 +466,8 @@ public final class FeedVideoHold {
         keptView = new WeakReference<>(view);
         root.getViewTreeObserver().addOnWindowFocusChangeListener(FOCUS);
         view.addOnAttachStateChangeListener(DETACH);
-        HookStatus.counted(FAMILY, stories ? STORY_KEPT : KEPT);
-        Logger.printDebug(() -> (stories ? "Story hold: " : "Feed video hold: ") + "kept at " + DOUBLE_SPEED + "x");
+        HookStatus.counted(FAMILY, heldStory ? STORY_KEPT : KEPT);
+        Logger.printDebug(() -> surface(heldStory) + "kept at " + DOUBLE_SPEED + "x");
         if (!Settings.HIDE_2X_POPUPS.get()) Utils.showToastShort(L10n.t("Locked at 2x. Tap the video to go back."));
     }
 
@@ -484,13 +498,19 @@ public final class FeedVideoHold {
             return;
         }
         float back = before;
+        String surface = surface(heldStory);
         try {
             unwatch();
             access.speed(player, back);
-            Logger.printDebug(() -> "Feed video hold: back to " + back + "x");
+            Logger.printDebug(() -> surface + "back to " + back + "x");
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "feed video let go", failure);
         }
+    }
+
+    /** How the log names a hold's surface: a video story's or a feed video's. */
+    private static String surface(boolean story) {
+        return story ? "Story hold: " : "Feed video hold: ";
     }
 
     /** The views under the press had their long press timed from the same touch, so it would run next: cancels it. */
@@ -686,9 +706,10 @@ public final class FeedVideoHold {
         kept = false;
         tapping = false;
         stories = false;
-        lettingStoryPlay = false;
+        cancelling = false;
         heldPlayer = new WeakReference<>(null);
         before = 1f;
+        heldStory = false;
         synchronized (players) {
             players.clear();
         }

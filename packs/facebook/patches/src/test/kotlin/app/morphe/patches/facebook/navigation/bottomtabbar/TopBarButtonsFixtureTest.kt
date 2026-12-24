@@ -69,6 +69,12 @@ class TopBarButtonsFixtureTest {
             "armeabi-v7a" to setOf("LX/0BfA;->A05"),
             "arm64-v8a-minapi28-storeless" to setOf("LX/0BjL;->A05"),
         ),
+        // 591, read by the fixture run and the dex probe 2026-12-22.
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to setOf("LX/0CZx;->A05"),
+            "armeabi-v7a" to setOf("LX/0CZx;->A05"),
+            "arm64-v8a-minapi28-storeless" to setOf("LX/0CtH;->A05"),
+        ),
     )
 
     private fun refusedWorders(version: String, bundle: String): Set<String> {
@@ -178,7 +184,7 @@ class TopBarButtonsFixtureTest {
                         it.name == c.name && it.parameterTypes.map(CharSequence::toString) == c.parameters
                     }.code().size
                 }
-                context.hideTopBarButtons()
+                hideTopBarButtons()
 
                 val patchedBar = context.mutableClassDefBy(WORDMARK_NAVIGATION_BAR)
                 val builderAfter = patchedBar.findMutableMethodOf(glyphBuilder).code()

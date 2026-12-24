@@ -41,6 +41,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
 
+import app.morphe.extension.facebook.ads.MarketplaceSellers;
 import app.morphe.extension.facebook.coexist.FamilySignatureTrust;
 import app.morphe.extension.facebook.comments.CommentOrder;
 import app.morphe.extension.facebook.comments.CommentsHeight;
@@ -83,6 +84,7 @@ import app.morphe.extension.facebook.misc.BreakTimer;
 import app.morphe.extension.facebook.misc.HeaderText;
 import app.morphe.extension.facebook.misc.IconDensity;
 import app.morphe.extension.facebook.misc.LogoEmoji;
+import app.morphe.extension.facebook.profile.BulkDelete;
 import app.morphe.extension.facebook.profile.LocalProfileCounts;
 import app.morphe.extension.facebook.stories.StoriesTrayCircles;
 import app.morphe.extension.facebook.misc.OpeningPause;
@@ -112,6 +114,7 @@ import app.morphe.extension.facebook.settings.SettingsRows.SaveRow;
 import app.morphe.extension.facebook.settings.SettingsRows.Subheading;
 import app.morphe.extension.facebook.settings.SettingsRows.Toggle;
 import app.morphe.extension.facebook.settings.ValueRows.CommentOrderRow;
+import app.morphe.extension.facebook.settings.ValueRows.GroupOrderRow;
 import app.morphe.extension.facebook.settings.ValueRows.ReelsOrderRow;
 import app.morphe.extension.facebook.settings.ValueRows.LockAfterRow;
 import app.morphe.extension.facebook.settings.ValueRows.SeenKeepRow;
@@ -136,6 +139,7 @@ import app.morphe.extension.facebook.settings.ValueRows.HeaderTextRow;
 import app.morphe.extension.facebook.settings.ValueRows.MarkColorRow;
 import app.morphe.extension.facebook.settings.ValueRows.ChatColorRow;
 import app.morphe.extension.facebook.chats.ChatBackground;
+import app.morphe.extension.facebook.feed.GroupOrder;
 import app.morphe.extension.facebook.settings.ValueRows.PostAgeRow;
 import app.morphe.extension.facebook.settings.ValueRows.ReactionCeilingRow;
 import app.morphe.extension.facebook.settings.ValueRows.RefreshRateRow;
@@ -282,6 +286,9 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         // The tab bar switches have no rows of their own: each pair is one choice row.
         TabBarChoices.Pair pair = TabBarChoices.Pair.forKey(key);
         if (target == null && pair != null) target = findPreference(pair.rowKey);
+        // Nor do the places a post filter works in: each filter has one row that lists them.
+        PostPlaces places = PostPlaces.forKey(key);
+        if (target == null && places != null) target = findPreference(places.rowKey);
         if (target != null) jumpTo(target);
     }
 
@@ -362,11 +369,13 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
      * The font and header picture pickers' answers. Android finds this page by the name the
      * framework gave it when the picker was opened, and a page rebuilt while the picker was up is
      * given the same name. The settings file's picker answers {@link SettingsFileActivity}
-     * instead, so an export survives Facebook being ended while it's up (#623).
+     * instead, so an export survives Facebook being ended while it's up (#623), except on an
+     * install whose manifest lacks that screen, where it answers here (#743).
      */
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (SettingsBackupPreference.onPageResult(this, requestCode, resultCode, data)) return;
         if (FontFilePreference.onResult(this, requestCode, resultCode, data)) return;
         HeaderPicturePreference.onResult(this, requestCode, resultCode, data);
     }
@@ -405,9 +414,9 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         Preference startsOff = StartsOffNote.row(context, build);
         if (startsOff != null) screen.addPreference(startsOff);
         screen.addPreference(jumpRow(context));
-        // It sits among the section rows, which all lead with a mark.
+        // It leads Pause, backup and diagnostics (SettingsNavigation.addRows), whose rows all lead with a mark.
         screen.addPreference(mark(FavoriteSwitchesScreen.row(this, context), SettingsIcons.SWITCHES));
-        // The list shows them near its end, after Switches that are on (SettingsNavigation.addBottom).
+        // The list shows them near its end, after the view switches (SettingsNavigation.addBottom).
         HushfacebookPages.backup(this, screen, context);
 
         // The sections in the order they come on the page, each in its category page's class.
@@ -438,7 +447,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         if (soft != null) screen.addPreference(soft);
         Preference lacking = missingDefaultsRow(context, build);
         if (lacking != null) screen.addPreference(lacking);
-        // The list shows it after Switches that are on (SettingsNavigation.addBottom). It reads the
+        // The list shows it after Import, as HushGram does (SettingsNavigation.addBottom). It reads the
         // sections above, so it comes once they're built, and it's left out when none is marked.
         Preference metaSees = MetaSeesScreen.row(this, screen, context);
         if (metaSees != null) screen.addPreference(metaSees);
@@ -706,8 +715,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         if (!IconDensity.patchSharper(context)) return null;
         Preference row = info(context, L10n.t("Icons look soft on this screen"),
                 L10n.t("The Facebook you patched has no images made for this screen, so some icons are enlarged. "
-                        + "Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has "
-                        + "images for every screen."));
+                        + "Patch Facebook again from the arm64-v8a bundle on APKMirror, which has images for every "
+                        + "screen."));
         row.setKey(SOFT_ICONS);
         return row;
     }
@@ -729,8 +738,9 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
                     : L10n.f("The file %1$s couldn't be removed. Delete it from %2$s to turn Hushfacebook back on.",
                     file, folder);
             statusCard.setSummary(left + "\n" + overviewBuildDetails());
-            // Resume can be tapped on a category page too, where the card isn't in view.
-            Utils.showToastLong(left);
+            // Resume can be tapped on a category page too, where the card isn't in view. The card's
+            // file name and folder would run a toast past two lines, so the toast says only what to do.
+            Utils.showToastLong(L10n.t("The safe mode file is still there. Delete it first."));
             return;
         }
         if (still != HushfacebookPause.Reason.NONE) {
@@ -856,7 +866,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             row.setPersistent(false);
             row.setSummary(SupportedLinks.otherHolderSummary(other, snapshot));
             row.setOnPreferenceClickListener(p -> {
-                openLinkPage(SupportedLinks.otherHolderIntents(other), "link holder", SupportedLinks.otherHolderNotOpened(other));
+                openLinkPage(SupportedLinks.otherHolderIntents(other), "link holder", SupportedLinks.otherHolderNotOpened());
                 return true;
             });
             otherLinkHolders.put(key, other);
@@ -883,8 +893,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
 
     private void openLinkSettings(Context context) {
         openLinkPage(SupportedLinks.settingsIntents(context), "supported links",
-                L10n.t("Android's settings for this app didn't open. Open App info from Facebook's icon, "
-                        + "then Open by default."));
+                L10n.t("Settings didn't open. Try Facebook's App info."));
     }
 
     private void openLinkPage(List<Intent> pages, String what, String failure) {
@@ -944,10 +953,17 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     @Override
     protected void updateUIAvailability() {
         super.updateUIAvailability();
+        showPostPlaces();
         showMarketplaceSettings();
         showSaveFolder();
         noteSeeThroughRestart();
         if (refreshWaysIn != null) refreshWaysIn.run();
+    }
+
+    /** No setting is behind a filter's places row, so its summary and greying are redone here. */
+    private void showPostPlaces() {
+        if (getPreferenceScreen() == null) return;
+        for (PostPlaces places : PostPlaces.values()) places.showSaved(findPreference(places.rowKey));
     }
 
     /**
@@ -966,9 +982,11 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     @Override
     protected void updateUIToSettingValues() {
         super.updateUIToSettingValues();
+        showPostPlaces();
         showMarketplaceSettings();
         showSaveFolder();
         showShareItemsSummary();
+        showMarketplaceSellersSummary();
         showMenuTilesSummary();
         showFeedTypesSummary();
         showPostMenuItemsSummary();
@@ -979,6 +997,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             TabOrderRow.showSaved(findPreference(TabOrderRow.ROW));
             MenuOrderRow.showSaved(findPreference(MenuOrderRow.POST_ROW), false);
             MenuOrderRow.showSaved(findPreference(MenuOrderRow.REEL_ROW), true);
+            MenuTileOrderRow.showSaved(findPreference(MenuTileOrderRow.ROW));
         }
         if (refreshWaysIn != null) refreshWaysIn.run();
     }
@@ -1017,6 +1036,13 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         if (getPreferenceScreen() == null) return;
         Preference row = findPreference(FeedPages.POST_MENU_ITEMS_ROW);
         if (row != null) row.setSummary(FeedPages.postMenuItemsSummary(PostMenuItems.hidden()));
+    }
+
+    /** No setting is behind the Marketplace sellers row's key, so its summary is redone here after an import. */
+    private void showMarketplaceSellersSummary() {
+        if (getPreferenceScreen() == null) return;
+        Preference row = findPreference(AppPages.MARKETPLACE_SELLERS_ROW);
+        if (row != null) row.setSummary(AppPages.marketplaceSellersSummary(MarketplaceSellers.hidden()));
     }
 
     /** No setting is behind the share sheet row's key, so its summary is redone here after an import. */
@@ -1368,6 +1394,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
                 return L10n.t("Notifications");
             case MENU:
                 return L10n.t("Menu");
+            case STORIES:
+                return L10n.t("Stories");
             case EVENTS:
                 return L10n.t("Events");
             default:
@@ -1380,9 +1408,10 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
      * account's tab bar hasn't got, so the summary says so rather than promise the tab. A Reels tab
      * Hide the Reels tab keeps off the bar is asked for as Home, and the summary says that instead.
      * Feeds is the exception: off the bar, for either reason, its own page opens over Home
-     * (StartTabRoute's openFeedsPage).
+     * (StartTabRoute's openFeedsPage). Stories is no tab at all, so its page always does.
      */
     static String startTabSummary(StartTab tab) {
+        if (tab == StartTab.STORIES) return L10n.t("Facebook opens on a page with only stories. Back goes to Home.");
         if (tab == StartTab.FEEDS) {
             return L10n.t("Facebook opens on Feeds. If your tab bar doesn't have it, the Feeds page opens over Home.");
         }
@@ -1606,6 +1635,53 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         }
         return L10n.f("A post's comments open with %1$s picked in their sort menu, where the post offers it.",
                 commentOrderLabel(order));
+    }
+
+    /**
+     * The order groups open in (D#763), built like the comment order row. Facebook's choice is the
+     * default, so any other pick turns the switch on.
+     */
+    static GroupOrderRow groupOrderRow(Context context) {
+        GroupOrderRow row = new GroupOrderRow(context);
+        row.setKey(Settings.GROUP_ORDER.key);
+        row.setTitle(L10n.t("Group order"));
+        row.setDialogTitle(L10n.t("Group order"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        GroupOrder[] orders = GroupOrder.values();
+        CharSequence[] entries = new CharSequence[orders.length];
+        CharSequence[] values = new CharSequence[orders.length];
+        for (int i = 0; i < orders.length; i++) {
+            entries[i] = groupOrderLabel(orders[i]);
+            values[i] = orders[i].name();
+        }
+        row.setEntries(entries);
+        row.setEntryValues(values);
+        row.setValue(Settings.GROUP_ORDER.savedValue().name());
+        pickTurnsOn(row, Settings.GROUP_ORDER, Settings.DEFAULT_GROUP_ORDER);
+        return row;
+    }
+
+    /** What the list and its summary call [order]: the name a group's own sort menu gives it. */
+    static String groupOrderLabel(GroupOrder order) {
+        switch (order) {
+            case MOST_RELEVANT:
+                return L10n.t("Most relevant");
+            case RECENT_ACTIVITY:
+                return L10n.t("Recent activity");
+            case NEW_POSTS:
+                return L10n.t("New posts");
+            default:
+                return L10n.t("Facebook's choice");
+        }
+    }
+
+    /**
+     * What a group does with [order], for the row's summary. Some groups' menus don't offer every
+     * order, and Facebook ignores one the group doesn't have, so the summary says so.
+     */
+    static String groupOrderSummary(GroupOrder order) {
+        if (order == GroupOrder.FACEBOOK) return L10n.t("Groups open in the order Facebook picks.");
+        return L10n.f("Groups open sorted by %1$s, where the group offers it.", groupOrderLabel(order));
     }
 
     /**
@@ -3263,7 +3339,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             if (raw.isEmpty()) return true;
             InAppProxy.Address proxy = InAppProxy.parse(raw);
             if (proxy == null) {
-                Utils.showToastLong(L10n.f("Type an HTTP proxy's address and port, like %1$s.", PROXY_EXAMPLE));
+                Utils.showToastLong(L10n.f("Type a proxy as host:port, like %1$s.", PROXY_EXAMPLE));
                 return false;
             }
             String clean = proxy.toString();
@@ -3325,9 +3401,59 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         return row;
     }
 
+    /** Each minimum is independent. Leaving a row blank disables it (#693). */
+    static ValueRows.PercentRow reelMinimumRow(Context context, StringSetting setting) {
+        boolean views = setting == Settings.REEL_VIEW_FLOOR;
+        ValueRows.PercentRow row = percentRow(context, setting,
+                views ? L10n.t("Fewest views") : L10n.t("Fewest comments"),
+                L10n.f("Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn "
+                        + "this filter off. A missing count won't hide a reel.", ReelLikes.MAX_FLOOR),
+                0, text -> {
+                    int minimum = ReelLikes.optionalFloor(text);
+                    if (minimum == 0) return L10n.t("Off");
+                    return views ? L10n.f("Minimum view count of %1$s.", minimum)
+                            : L10n.f("Minimum comment count of %1$s.", minimum);
+                });
+        row.getEditText().setHint(L10n.t("Off"));
+        row.getEditText().setFilters(new InputFilter[] {new InputFilter.LengthFilter(SettingsBackup.LIKE_FLOOR_DIGITS)});
+        return row;
+    }
+
+    /** Delete your posts in bulk's Deletes a day row (#635): the day's limit, three digits, blank for 50. */
+    static ValueRows.PercentRow deletesADayRow(Context context) {
+        return percentRow(context, Settings.DELETE_POSTS_A_DAY, L10n.t("Deletes a day"),
+                L10n.f("Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.",
+                        1, BulkDelete.MAX_CAP, BulkDelete.DEFAULT_CAP),
+                BulkDelete.DEFAULT_CAP, HushfacebookPreferenceFragment::deletesADaySummary);
+    }
+
+    /** What the Deletes a day row says for [text], the digits typed there. */
+    static String deletesADaySummary(String text) {
+        return L10n.f("Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.", BulkDelete.cap(text));
+    }
+
     /** What the Fewest likes row says for [text], the digits typed there. */
     static String likeFloorSummary(String text) {
         return L10n.f("Reels with fewer than %1$s likes leave the Reels tab.", ReelLikes.floor(text));
+    }
+
+    /** Menu tiles before See more's row (#721): a count of tiles, two digits, blank for Facebook's. */
+    static ValueRows.PercentRow menuTilesShownRow(Context context) {
+        ValueRows.PercentRow row = percentRow(context, Settings.MENU_TILES_SHOWN, L10n.t("Menu tiles before See more"),
+                L10n.f("How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank "
+                        + "for as many as Facebook picks. Open See more in the Menu shows them all.", 1, MenuTiles.MAX_SHOWN),
+                0, HushfacebookPreferenceFragment::menuTilesShownSummary);
+        EditText field = row.getEditText();
+        field.setFilters(new InputFilter[] {new InputFilter.LengthFilter(2)});
+        field.setHint(null);
+        return row;
+    }
+
+    /** What the Menu tiles before See more row says for [text], the digits typed there. */
+    static String menuTilesShownSummary(String text) {
+        int count = MenuTiles.shownCount(text);
+        if (count == 0) return L10n.t("As many as Facebook picks.");
+        return L10n.f("Tiles before See more: %1$s.", count);
     }
 
     /**
@@ -3752,6 +3878,8 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             ((CommentOrderRow) listPreference).showSummary();
         } else if (listPreference instanceof ReelsOrderRow) {
             ((ReelsOrderRow) listPreference).showSummary();
+        } else if (listPreference instanceof GroupOrderRow) {
+            ((GroupOrderRow) listPreference).showSummary();
         } else if (listPreference instanceof LockAfterRow) {
             ((LockAfterRow) listPreference).showSummary();
         } else if (listPreference instanceof SeenKeepRow) {
@@ -4092,7 +4220,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             String raw = typed == null ? "" : typed.toString();
             String clean = raw.trim();
             if (!clean.isEmpty() && SendLink.targetPackage(clean) == null) {
-                Utils.showToastShort(L10n.f("%1$s isn't a valid app ID, so the app stays as it was.",
+                Utils.showToastShort(L10n.f("%1$s isn't a valid app ID.",
                         L10n.isolate(clean)));
                 return false;
             }
@@ -4283,7 +4411,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
             if (!duplicate) {
                 return kept.length == PostSources.MAX_RULES
                         ? L10n.f("The list holds up to %1$d people, Pages or sites. Remove some, then save again.", PostSources.MAX_RULES)
-                        : L10n.t("This list needs more room than it has. Shorten it, then save again.");
+                        : L10n.t("This list is too long. Shorten it, then save again.");
             }
         }
         return null;

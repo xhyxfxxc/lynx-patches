@@ -6,10 +6,12 @@ package app.morphe.patches.facebook.feed
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -45,7 +47,7 @@ internal fun typeNameFingerprint(typeName: String) = Fingerprint(
 )
 
 /** Stops the patch when no model answers [typeName], so a rename fails here, not silently. */
-internal fun BytecodePatchContext.requireFeedTypeName(typeName: String) {
+internal fun requireFeedTypeName(typeName: String) {
     if (typeNameFingerprint(typeName).methodOrNull == null) {
         throw PatchException("No feed unit answers getTypeName() with \"$typeName\" in this APK")
     }
@@ -67,7 +69,7 @@ private fun Instruction.readsTypeTag(): Boolean = opcode == Opcode.IGET &&
 internal fun addressed(method: Method): Map<Int, Instruction> {
     val byAddress = LinkedHashMap<Int, Instruction>()
     var address = 0
-    for (instruction in method.implementation?.instructions ?: return byAddress) {
+    for (instruction in method.readOnly().implementation?.instructions ?: return byAddress) {
         byAddress[address] = instruction
         address += instruction.codeUnits
     }
@@ -122,7 +124,7 @@ internal fun isStringTableCall(instruction: Instruction): Boolean {
  * name and Messenger's /l.php in), so a method's literals are its own and these together.
  */
 internal fun tableStringsAsked(method: Method, resolve: (MethodReference) -> Method?): List<String> {
-    val code = method.implementation?.instructions?.toList() ?: return emptyList()
+    val code = method.readOnly().implementation?.instructions?.toList() ?: return emptyList()
     return code.indices.mapNotNull { index -> tableStringAt(code, index, resolve) }
 }
 
@@ -158,13 +160,13 @@ internal fun tableIndexAt(code: List<Instruction>, index: Int): Int? {
 
 /** Whether [method] holds [literal] or asks a string table for it ([tableStringsAsked]). */
 internal fun namesString(method: Method, literal: String, resolve: (MethodReference) -> Method?): Boolean =
-    method.implementation?.instructions?.any { it.string() == literal } == true ||
+    method.readOnly().implementation?.instructions?.any { it.string() == literal } == true ||
         literal in tableStringsAsked(method, resolve)
 
 /** Whether [method] is shaped like a string table: a static `(I)Ljava/lang/String;` with a body. */
 internal fun isStringTable(method: Method): Boolean =
-    AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
-        method.returnType == "Ljava/lang/String;" && method.parameterTypes.map { it.toString() } == listOf("I")
+    AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Ljava/lang/String;" &&
+        method.parameterTypes.map { it.toString() } == listOf("I") && method.readOnly().implementation != null
 
 /**
  * The methods outside the extension that [wanted] takes and that name [literal] ([namesString]):
@@ -173,7 +175,7 @@ internal fun isStringTable(method: Method): Boolean =
  * `bookmarks_menu` and share footer anchor are in `LX/6zX;` and `LX/mDc;`), and a caller of a
  * table holds no literal of its own, so only that case sweeps every class.
  */
-internal fun BytecodePatchContext.methodsNaming(literal: String, wanted: (Method) -> Boolean): List<Method> {
+internal fun methodsNaming(literal: String, wanted: (Method) -> Boolean): List<Method> {
     val holders = classDefByStrings(literal, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.associateBy { it.type }
     val found = holders.values.flatMapTo(mutableListOf()) { owner -> owner.methods.filter { wanted(it) && holdsString(it, literal) } }
@@ -182,8 +184,11 @@ internal fun BytecodePatchContext.methodsNaming(literal: String, wanted: (Method
     // Each table's indices for the literal, read once: every caller of a table asks it, and a table is
     // thousands of instructions (#216).
     val indices = HashMap<MethodReference, Set<Int>>()
-    fun asksTable(method: Method): Boolean {
-        val code = method.implementation?.instructions?.toList() ?: return false
+    // A method without the literal that asks a table for it, its body read once and without
+    // building the patcher's editable copy. One that holds the literal is among the holders' own.
+    fun asksTableOnly(method: Method): Boolean {
+        val code = method.readOnly().implementation?.instructions?.toList() ?: return false
+        if (code.any { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == literal }) return false
         return code.indices.any { at ->
             val index = tableIndexAt(code, at) ?: return@any false
             val call = code[at].methodCall()!!
@@ -194,7 +199,7 @@ internal fun BytecodePatchContext.methodsNaming(literal: String, wanted: (Method
     // holders ([namesString], with each table read once).
     classDefForEachReferencing(types = holders.keys) { owner ->
         if (owner.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
-        owner.methods.filterTo(found) { wanted(it) && !holdsString(it, literal) && asksTable(it) }
+        owner.methods.filterTo(found) { wanted(it) && asksTableOnly(it) }
     }
     return found
 }
@@ -260,7 +265,7 @@ internal fun answersTaggedTypeName(method: Method, typeName: String, resolve: (M
  * model class with others, whose `getTypeName()` answers it through a string table rather than a
  * literal of its own, which [requireFeedTypeName] can't see.
  */
-internal fun BytecodePatchContext.requireTaggedFeedTypeName(typeName: String) {
+internal fun requireTaggedFeedTypeName(typeName: String) {
     val tag = treeTypeTag(typeName)
     val resolve = { call: MethodReference -> classDefByOrNull(call.definingClass)?.let { resolveStatic(it, call) } }
     val fingerprint = Fingerprint(

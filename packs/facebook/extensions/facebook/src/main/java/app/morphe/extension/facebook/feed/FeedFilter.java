@@ -15,6 +15,7 @@ import app.morphe.extension.facebook.download.PostDetails;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.facebook.settings.SettingsStatus;
+import app.morphe.extension.facebook.stories.FeedStories;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
@@ -482,6 +483,9 @@ public final class FeedFilter {
             @Nullable AiCharacterPosts.Finder styleFinder, @Nullable PostTypes.Readers typeReaders,
             @Nullable GroupPosts.Readers groupReaders) {
         boolean trayPatched = storiesTrayInBuild();
+        // The family whose rules run now, so a throw is reported against that one family. Null
+        // outside the rule groups, where a throw is reported against every family in the build.
+        String judging = null;
         try {
             if (sponsoredPatched) HookStatus.invoked(FamilyNames.SPONSORED_POSTS);
             if (trayPatched) HookStatus.invoked(FamilyNames.STORIES_TRAY);
@@ -528,6 +532,7 @@ public final class FeedFilter {
             // What a hidden edge counts under on the settings tally. Each group of rules below sets
             // it while nothing has hidden the edge yet, so it ends on the group that did.
             HiddenTally.Kind kind = HiddenTally.Kind.ADS;
+            judging = sponsoredPatched ? FamilyNames.SPONSORED_POSTS : null;
             if (sponsoredPatched && hiddenCategory(category)) {
                 reason = categoryName;
             } else if (sponsoredPatched && withFriendsOnly(Settings.HIDE_SPONSORED_POSTS)
@@ -535,10 +540,12 @@ public final class FeedFilter {
                 reason = MULTI_ADS_TYPE;
             }
             if (reason == null) kind = HiddenTally.Kind.REELS;
+            judging = reelsPatched ? FamilyNames.FEED_REELS : null;
             if (reason == null && reelsPatched && withFriendsOnly(Settings.HIDE_FEED_REELS)) {
                 reason = isReelsCategory(categoryName) ? categoryName : showcaseReason(feedUnit, showcaseAccessor);
             }
             if (reason == null) kind = HiddenTally.Kind.SUGGESTED;
+            judging = suggestedPatched ? FamilyNames.SUGGESTED_POSTS : null;
             if (reason == null && suggestedPatched) {
                 boolean suggestedPosts = withFriendsOnly(Settings.HIDE_SUGGESTED_POSTS);
                 boolean suggestedGroups = withFriendsOnly(Settings.HIDE_SUGGESTED_GROUPS);
@@ -575,10 +582,17 @@ public final class FeedFilter {
                 }
             }
             if (reason == null) kind = HiddenTally.Kind.STORIES;
+            judging = trayPatched ? FamilyNames.STORIES_TRAY : null;
             if (reason == null && trayPatched && Settings.HIDE_STORIES_BETWEEN_POSTS.get()) {
                 reason = storiesRowReason(typeName(feedUnit));
             }
+            if (reason == null) {
+                // Hide seen stories and Hide stories you scrolled past, for the Stories between posts (#737).
+                String type = typeName(feedUnit);
+                if (storiesRowReason(type) != null) reason = FeedStories.hideReason(feedUnit, type);
+            }
             if (reason == null) kind = HiddenTally.Kind.AI;
+            judging = aiPatched ? FamilyNames.AI_DETECTED_POSTS : null;
             boolean metaAi = aiPatched && Settings.HIDE_META_AI_FEED_UNITS.get();
             if (reason == null && metaAi) {
                 String type = typeName(feedUnit);
@@ -588,18 +602,23 @@ public final class FeedFilter {
                     && Settings.HIDE_AI_CHARACTER_POSTS.get()) {
                 reason = aiCharacterReason(feedUnit, attachmentsAccessor, styleFinder);
             }
-            boolean aiLabelled = aiPatched && Settings.HIDE_AI_LABELLED_POSTS.get();
-            if (reason == null && aiPatched && (aiLabelled || Settings.HIDE_AI_DETECTED_POSTS.get())) {
+            // The AI switches' places can leave the feed out while groups or profiles stay in (#769).
+            boolean aiHere = aiPatched && Settings.AI_POSTS_ON_FEED.get();
+            boolean aiLabelled = aiHere && Settings.HIDE_AI_LABELLED_POSTS.get();
+            boolean aiPosts = aiLabelled || aiHere && Settings.HIDE_AI_DETECTED_POSTS.get();
+            if (reason == null && aiPosts) {
                 reason = flagReason(GenAiLabel.FLAG, AI_ROUTE, feedUnit, aiAccessor);
             }
             if (reason == null && aiLabelled) {
                 reason = flagReason(GenAiLabel.SELF_LABEL, AI_LABEL_ROUTE, feedUnit, aiLabelAccessor);
+                if (reason == null) reason = GenAiLabel.pageReason(feedUnit);
             }
             // A share's AI label sits on the post it wraps, whose header Facebook draws inside it (#651).
-            if (reason == null && aiPatched && (aiLabelled || Settings.HIDE_AI_DETECTED_POSTS.get())) {
+            if (reason == null && aiPosts) {
                 reason = sharedAiReason(feedUnit, attachedAccessor, aiAccessor, aiLabelled ? aiLabelAccessor : null);
             }
             if (reason == null) kind = HiddenTally.Kind.YOUR_FILTERS;
+            judging = wordsPatched ? FamilyNames.POST_WORDS : null;
             if (reason == null && wordsPatched && Settings.HIDE_POSTS_WITH_WORDS.get()
                     && Settings.POST_WORDS_ON_FEED.get()) {
                 reason = wordsReason(feedUnit, messageAccessor, attachedAccessor, PostSources.ATTACHMENTS,
@@ -631,6 +650,7 @@ public final class FeedFilter {
             }
             // Last of the filters: a type picked by name, which also writes the type down for its list.
             if (reason == null && wordsPatched) reason = FeedTypeNames.reason(typeName(feedUnit));
+            judging = null;
             // A post the person hid that a pull to refresh brought back as a new edge (#444).
             if (reason == null) reason = HiddenPosts.hideReason(feedUnit);
             // The seen rule goes last so a post another rule would hide is counted under that rule.
@@ -665,12 +685,16 @@ public final class FeedFilter {
             Logger.printDebug(() -> "Feed filter: hid a " + hidden + " post");
             return true;
         } catch (Throwable failure) {
-            if (sponsoredPatched) HookStatus.threw(FamilyNames.SPONSORED_POSTS, "feed guard", failure);
-            if (trayPatched) HookStatus.threw(FamilyNames.STORIES_TRAY, "feed guard", failure);
-            if (reelsPatched) HookStatus.threw(FamilyNames.FEED_REELS, "feed guard", failure);
-            if (suggestedPatched) HookStatus.threw(FamilyNames.SUGGESTED_POSTS, "feed guard", failure);
-            if (aiPatched) HookStatus.threw(FamilyNames.AI_DETECTED_POSTS, "feed guard", failure);
-            if (wordsPatched) HookStatus.threw(FamilyNames.POST_WORDS, "feed guard", failure);
+            if (judging != null) {
+                HookStatus.threw(judging, "feed guard", failure);
+            } else {
+                if (sponsoredPatched) HookStatus.threw(FamilyNames.SPONSORED_POSTS, "feed guard", failure);
+                if (trayPatched) HookStatus.threw(FamilyNames.STORIES_TRAY, "feed guard", failure);
+                if (reelsPatched) HookStatus.threw(FamilyNames.FEED_REELS, "feed guard", failure);
+                if (suggestedPatched) HookStatus.threw(FamilyNames.SUGGESTED_POSTS, "feed guard", failure);
+                if (aiPatched) HookStatus.threw(FamilyNames.AI_DETECTED_POSTS, "feed guard", failure);
+                if (wordsPatched) HookStatus.threw(FamilyNames.POST_WORDS, "feed guard", failure);
+            }
             Logger.printException(() -> "Feed filter: could not judge an edge", failure);
             return false;
         }
@@ -720,8 +744,8 @@ public final class FeedFilter {
     /**
      * The GenAI rules for a share (#651). Facebook draws a shared post's header, AI label included,
      * inside the share, and the flag behind that label sits on the wrapped post, not on the share.
-     * Reads the wrapped post's detected flag, then its creator label when [label] is passed (that
-     * switch on), and answers the flag that hides it with {@link #SHARED} in front, otherwise null. A
+     * Reads the wrapped post's detected flag, then its creator and Page labels when [label] is
+     * passed, and answers the reason with {@link #SHARED} in front, otherwise null. A
      * post that shares nothing, or a build whose attached story stub wasn't filled in, isn't counted.
      */
     @Nullable
@@ -739,11 +763,16 @@ public final class FeedFilter {
             }
         }
         String why = (flag == GenAiLabel.SELF_LABEL ? "creator label " : "") + flag.reason(outcome);
+        String reason = outcome.hides ? flag.flag : null;
+        if (reason == null && label != null) {
+            reason = GenAiLabel.pageReason(wrapped);
+            if (reason != null) why = reason;
+        }
         FeedFilterCounters.sawList(AI_SHARED_ROUTE, 1);
         FeedFilterCounters.sawKind(AI_SHARED_ROUTE, why);
-        if (!outcome.hides) return null;
+        if (reason == null) return null;
         FeedFilterCounters.removed(AI_SHARED_ROUTE, 1, why);
-        return SHARED + flag.flag;
+        return SHARED + reason;
     }
 
     /**
@@ -1005,7 +1034,8 @@ public final class FeedFilter {
             FeedFilterCounters.sawKind(WORDS_ROUTE, NO_WORDS);
             return null;
         }
-        PostText.Read read = PostText.read(feedUnit, message, attached, links, actionLinks);
+        PostText.Read read = PostText.readAll(feedUnit, message, attached, links, actionLinks,
+                Settings.POST_WORDS_IN_PICTURES.get());
         if (read.outcome != PostText.Outcome.TEXT) {
             FeedFilterCounters.sawKind(WORDS_ROUTE, read.outcome.reason);
             return null;
@@ -1467,6 +1497,53 @@ public final class FeedFilter {
         int bit = hide ? 2 : 1;
         if ((PRE_EOF_LOGGED.getAndUpdate(logged -> logged | bit) & bit) != 0) return;
         Logger.printDebug(() -> "Reels in feed: " + (hide ? "skipped" : "kept") + " the pre-EOF Reels unit");
+    }
+
+    /** Counted under the patch's name each time the header over a row of reels is drawn without its title. */
+    static final String REELS_ROW_TITLE_HIDDEN = "Reels row title left out";
+    private static final String REELS_ROW_TITLE_HOOK = "Reels row title";
+
+    private static volatile boolean reelsRowTitleLogged;
+
+    /**
+     * Injection point in the header over a row of reels in the feed, handed the title Facebook read
+     * for the row, "Reels" (#706). Empty while Hide the Reels title in the feed is on, so the header
+     * draws no words there and keeps its three-dot menu. Until the settings are ready, and while
+     * Hushfacebook is paused, the title comes back as it was.
+     */
+    public static String reelsRowTitle(@Nullable String title) {
+        try {
+            HookStatus.invoked(FamilyNames.FEED_REELS);
+            HookStatus.bound(FamilyNames.FEED_REELS, REELS_ROW_TITLE_HOOK);
+            if (title == null || !hidesReelsRowTitle()) return title;
+            HookStatus.counted(FamilyNames.FEED_REELS, REELS_ROW_TITLE_HIDDEN);
+            if (!reelsRowTitleLogged) {
+                reelsRowTitleLogged = true;
+                Logger.printDebug(() -> "Reels in feed: a Reels row's title was left out");
+            }
+            return "";
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_REELS, REELS_ROW_TITLE_HOOK, failure);
+            return title;
+        }
+    }
+
+    /**
+     * Injection point in the same header, handed the icon Facebook is about to put before the title.
+     * Null while the switch is on, and Facebook adds no icon for a null one; the icon otherwise.
+     */
+    @Nullable
+    public static Object reelsRowIcon(@Nullable Object icon) {
+        try {
+            return icon != null && hidesReelsRowTitle() ? null : icon;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.FEED_REELS, REELS_ROW_TITLE_HOOK, failure);
+            return icon;
+        }
+    }
+
+    private static boolean hidesReelsRowTitle() {
+        return Utils.settingsReady() && Settings.HIDE_REELS_ROW_TITLE.get();
     }
 
     /**

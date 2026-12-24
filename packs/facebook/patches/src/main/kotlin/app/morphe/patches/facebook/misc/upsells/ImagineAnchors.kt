@@ -5,7 +5,6 @@
 package app.morphe.patches.facebook.misc.upsells
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -185,7 +184,7 @@ private fun castsToStory(method: Method) = method.code().any {
  */
 internal fun MutableMethod.dropCaptionDeepDive(hook: String = HIDES_CAPTION_DEEP_DIVE, patch: String = PATCH) {
     requireLocals(patch, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $hook
@@ -205,9 +204,10 @@ internal fun isEnumNaming(classDef: ClassDef, names: List<String>): Boolean =
 
 /**
  * The static field holding [enum]'s constant named [name]: the first field of the enum's own type
- * its static initializer stores into after loading the name, with no other string loaded between.
- * Builds differ in how they make the constant (a constructor call, a copy of the register, a
- * factory), but each stores it right after.
+ * its static initializer stores into after loading the name, with no other string loaded between
+ * but the name in lower case, which 590 passes to the constructor too (`LX/05UU;`). Builds differ in
+ * how they make the constant (a constructor call, a copy of the register, a factory), but each
+ * stores it right after.
  */
 internal fun enumConstant(enum: ClassDef, name: String): FieldReference {
     val code = enum.methods.single { it.name == "<clinit>" }.code()
@@ -217,7 +217,8 @@ internal fun enumConstant(enum: ClassDef, name: String): FieldReference {
         val field = (code[at] as? ReferenceInstruction)?.reference as? FieldReference
         code[at].opcode == Opcode.SPUT_OBJECT && field?.definingClass == enum.type && field.type == enum.type
     } ?: refuse("${enum.type} never stores its constant $name")
-    if ((load + 1 until store).any { code[it].string() != null }) refuse("${enum.type} loads another string before storing $name")
+    val own = name.lowercase(java.util.Locale.ROOT)
+    if ((load + 1 until store).any { code[it].string().let { string -> string != null && string != own } }) refuse("${enum.type} loads another string before storing $name")
     return (code[store] as ReferenceInstruction).reference as FieldReference
 }
 

@@ -5,13 +5,14 @@
 package app.morphe.patches.facebook.misc.transitions
 
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
+import app.morphe.util.returnEarly
 
 /**
  * Shows Facebook's tabs, its Menu and the screens that open over it without the slide between
@@ -44,7 +45,7 @@ val turnOffScreenTransitionsPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // Both are found before either is changed, so a build missing one is left as it was.
         val showTab = ShowTabFingerprint.method
         val snapToPanel = SnapToPanelFingerprint.method
@@ -90,6 +91,16 @@ val turnOffScreenTransitionsPatch = patch(
         } catch (moved: PatchException) {
             patchLog.warning("${moved.message}. The patch goes on without the slides of screens inside the app.")
         }
+        patchAvailableBackgrounds()
         enableStatus("turnOffScreenTransitions")
+    }
+}
+
+internal fun patchAvailableBackgrounds() {
+    try {
+        photoBackgrounds()
+    } catch (moved: PatchException) {
+        mutableClassDefByOrNull(SCREEN_TRANSITIONS)?.methods?.single { it.name == "hasPhotoBackgrounds" }?.returnEarly(false)
+        patchLog.warning("${moved.message}. The patch goes on without changing photo backgrounds.")
     }
 }

@@ -262,6 +262,43 @@ public final class ScreenTransitions {
         }
     }
 
+    /** The patch turns this off if either gallery is missing its background hooks. */
+    public static boolean hasPhotoBackgrounds() {
+        return true;
+    }
+
+    /** Keep Facebook's plain layout and skip its blur work for the same photo. */
+    public static boolean blurAroundPhoto(boolean blur) {
+        return blur && !blackAroundPhotos("photo background");
+    }
+
+    /**
+     * Whether the gallery inside either viewer blurs behind its photos. It lies over the viewer's
+     * own background and has a flag of its own, so black behind it takes a no here too. It's asked
+     * again on each frame of a swipe between photos.
+     */
+    public static boolean blurBehindGallery(boolean blur) {
+        return blur && !blackAroundPhotos("photo gallery background");
+    }
+
+    /** The plain viewer and the page opened from a group of photos both read their own color. */
+    public static int photoBackground(int color) {
+        return blackAroundPhotos("photo background") ? android.graphics.Color.BLACK : color;
+    }
+
+    /** [part] is the background asking, as Copy diagnostics counts it. */
+    private static boolean blackAroundPhotos(String part) {
+        try {
+            if (!inBuild() || !Utils.settingsReady() || !Settings.BLACK_AROUND_PHOTOS.get()) return false;
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, part);
+            return true;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, part, failure);
+            return false;
+        }
+    }
+
     private static boolean on() {
         if (!inBuild()) return false;
         HookStatus.invoked(FAMILY);

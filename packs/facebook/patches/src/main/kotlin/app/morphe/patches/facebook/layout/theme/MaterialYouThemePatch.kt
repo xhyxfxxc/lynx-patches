@@ -8,9 +8,17 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.resourceIds
 import app.morphe.patcher.resource.ResourceType
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.enableStatus
@@ -20,9 +28,8 @@ import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.facebook.shared.PatcherMath
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
-import app.morphe.util.finalizeBytecode
 import app.morphe.util.finalizeResources
+import app.morphe.util.readOnly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -106,12 +113,12 @@ internal const val MATERIAL_YOU_BLOKS_FILL = "$MATERIAL_YOU->bloksFill(I)I"
  * signature, same registers, so the `move-result` after it stays right and the bar's colour goes
  * through one hook in AMOLED-then-Material You order, as route four's parser does.
  */
-internal fun BytecodePatchContext.hookMaterialYouStatusBar(darkCheck: String) {
+internal fun hookMaterialYouStatusBar(darkCheck: String) {
     if (!statusBarPainter().takeOverCall(STATUS_BAR, STATUS_BAR_YOU)) hookStatusBarColour(darkCheck, STATUS_BAR_YOU)
 }
 
 /** The same for the navigation bar's painter. */
-internal fun BytecodePatchContext.hookMaterialYouNavigationBar(darkCheck: String) {
+internal fun hookMaterialYouNavigationBar(darkCheck: String) {
     if (!navigationBarPainter().takeOverCall(NAVIGATION_BAR, NAVIGATION_BAR_YOU)) {
         hookNavigationBarColour(darkCheck, NAVIGATION_BAR_YOU)
     }
@@ -395,15 +402,15 @@ private val materialYouResourcePatch = patch {
         // Patcher 2.0 decodes only the files a patch asks for: an undecoded file does not exist yet, so
         // the state list check below needs its folder decoded too.
         decode("res/values*/colors.xml", "res/values*/style*.xml", V31_STATE_LISTS)
-        check(get(NIGHT_COLORS, false).exists()) { "Facebook has no night colours, so text would keep its grey" }
+        check(resourceFile(NIGHT_COLORS, false).exists()) { "Facebook has no night colours, so text would keep its grey" }
         for (path in listOf(NIGHT_V31_COLORS, V31_COLORS)) {
-            val dynamic = get(path, false)
+            val dynamic = resourceFile(path, false)
             if (!dynamic.exists()) {
                 dynamic.parentFile.mkdirs()
                 dynamic.writeText(EMPTY_RESOURCES)
             }
         }
-        val nightColourNames = nightValuedColours(get("res", false))
+        val nightColourNames = nightValuedColours(resourceFile("res", false))
         val accents = sortedMapOf<String, NightTone>()
         // What the theme's switch puts back when it's off (D#527): each night colour's value, and each
         // night style item's, through a colour of the patch's own per value.
@@ -415,8 +422,8 @@ private val materialYouResourcePatch = patch {
         check(changed > 0) { "No night colour is near a palette tone, so text would keep its grey" }
 
         // Route two for the FDS styles (MaterialYouStyles.kt): a night copy of the dark style.
-        val colours = readOnly(get(DEFAULT_COLORS)).colourValues()
-        val styleFiles = get(DEFAULT_VALUES).listFiles().orEmpty()
+        val colours = readOnly(resourceFile(DEFAULT_COLORS)).colourValues()
+        val styleFiles = resourceFile(DEFAULT_VALUES).listFiles().orEmpty()
             .filter { it.name.startsWith("style") && it.name.endsWith(".xml") }.sortedBy { it.name }
         // The tokens whose items keep a plain colour: read as TypedValue.data, or reached from a
         // styleable array's integer read through the styles' attribute aliases (issue #154).
@@ -427,7 +434,7 @@ private val materialYouResourcePatch = patch {
             val family = darkFdsStyles(readOnly(file), tokenAttributeNames)
             if (family.isEmpty()) continue
             val nightStyles = "$NIGHT_VALUES/${file.name}"
-            get(nightStyles, false).let { if (!it.exists()) it.writeText(EMPTY_RESOURCES) }
+            resourceFile(nightStyles, false).let { if (!it.exists()) it.writeText(EMPTY_RESOURCES) }
             restyled += document(nightStyles).use { night ->
                 document(DEFAULT_COLORS).use { paletteColours ->
                     document(V31_COLORS).use { paletteV31Colours ->
@@ -441,7 +448,7 @@ private val materialYouResourcePatch = patch {
             "No FDS dark style item takes a palette colour, so views Facebook inflates from its layouts would keep its blue"
         }
         for ((name, stateList) in stateLists) {
-            val file = get("$V31_STATE_LISTS/$name.xml", false)
+            val file = resourceFile("$V31_STATE_LISTS/$name.xml", false)
             check(!file.exists()) { "Facebook already has a colour state list named $name" }
             file.parentFile.mkdirs()
             file.writeText(stateList)
@@ -449,7 +456,7 @@ private val materialYouResourcePatch = patch {
 
         // What an accent picked in the Accent color row takes over from the wallpaper's: the
         // extension reads this list and gives these resources the pick's tones (AccentResources).
-        val youAccents = youAccentsTable(accents, readOnly(get(DEFAULT_COLORS))) { name ->
+        val youAccents = youAccentsTable(accents, readOnly(resourceFile(DEFAULT_COLORS))) { name ->
             resourceIds.getOrNull(ResourceType.COLOR, name) ?: decodedColourId(name)
         }
         // What the theme's switch puts back when it's off (D#527), read by the extension the same way.
@@ -458,13 +465,13 @@ private val materialYouResourcePatch = patch {
         }
         check(youOriginals.isNotEmpty()) { "Nothing for the theme's switch to put back, so turning it off would keep the palette" }
         decode(STRINGS)
-        check(get(STRINGS, false).exists()) { "Facebook has no $STRINGS to hold the accent colour list" }
+        check(resourceFile(STRINGS, false).exists()) { "Facebook has no $STRINGS to hold the accent colour list" }
         document(STRINGS).use {
             it.putUntranslatedString(YOU_ACCENTS, youAccents)
             it.putUntranslatedString(YOU_ORIGINALS, youOriginals)
         }
 
-        val nightOnly = ownNightOnlyColours(get("res", false))
+        val nightOnly = ownNightOnlyColours(resourceFile("res", false))
         check(nightOnly.isEmpty()) { "These colours have only a night value, so leaving night would crash Facebook: $nightOnly" }
     }
 }
@@ -486,7 +493,7 @@ val materialYouThemePatch = patch(
 
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         enableStatus("materialYouTheme")
         // The theme's switch, read as Facebook starts (D#527): off, the application's resources take
         // Facebook's colours back before Facebook's own startup reads one.
@@ -496,7 +503,7 @@ val materialYouThemePatch = patch(
     // After every patch's execute, so with AMOLED in the build its hooks and rewrites are already
     // there: each hook here goes after AMOLED's and gets AMOLED's colour, and AMOLED's black is no
     // dark-theme colour this recolours.
-    finalizeBytecode {
+    finalize {
         // The selected tab's reads are found first: a build without them fails before any hook
         // below goes in.
         val recolourSelectedTab = selectedTabColourHook()
@@ -633,19 +640,22 @@ val materialYouThemePatch = patch(
  * LinkBoxFallbacks.kt. Facebook renumbers MobileConfig ids between builds: 582 had it at
  * `0x103074c000203a8`, 583 at `0x1030747000203a7` and 584 at `0x1030741000203a6` (584's
  * `LX/5BP;->A00` and renders read it through `MobileConfigUnsafeContext.A0H`, the String reader,
- * which 583 had as `A0C`). 585 has it at the id below on both ABIs, read 2026-10-30 by nine methods
+ * which 583 had as `A0C`). 585 had it at `0x1030736000203aa` on both ABIs, read 2026-10-30 by nine methods
  * that each parse its string: eight renders (arm64 `LX/08d5;->render`, `LX/0Iqd;->render`,
  * `LX/0N8x;->A17` and five more) and the attachment footer's `LX/05X5;->A0B(FbUserSession, LX/01PR, Z)I`.
  * 586 had it at `0x1030731000203a8`, read 2026-11-08 by the same nine methods (arm64
  * `LX/099J;->render`, `LX/0OCK;->render`, `LX/0TJY;->A1E` and five more renders, and the footer's
  * `LX/09Ce;->A00`), each reading it through `MobileConfigUnsafeContext.A0H`. 587 had it at
- * `0x1030725000203a4`, read by nine methods again. 588 moved it to the id below, the same on both
- * ABIs, read 2026-11-18 by eight renders (arm64 `LX/08oV;->render`, `LX/0R9e;->render`,
- * `LX/0RKt;->A1B` and five more) and the footer's `LX/082r;->A00` (v7's is `LX/082u;->A00`), each
- * through a static helper (`LX/01BP;->A0z`) that casts the config and asks it. It's the one config
- * whose string seven `Color.parseColor` calls parse.
+ * `0x1030725000203a4`, read by nine methods again. 588 had it at `0x103071f000203a2` on both ABIs,
+ * read 2026-11-18 by eight renders (arm64 `LX/08oV;->render`, `LX/0R9e;->render`, `LX/0RKt;->A1B`
+ * and five more) and the footer's `LX/082r;->A00` (v7's is `LX/082u;->A00`), each through a static
+ * helper (`LX/01BP;->A0z`) that casts the config and asks it. It's the one config whose string seven
+ * `Color.parseColor` calls parse. 590 had it at `0x1030706000203a1`, read by nine methods. 591, the
+ * declared target, has it at the id below, the same on both ABIs, read 2026-12-21: the renders that parse its
+ * string (arm64 `LX/0Oqq;->render`, `LX/0PHQ;->render`, `LX/0UzI;->A17` and more) and the footer's
+ * `LX/08Rm;->A00(FbUserSession, LX/01To, Z)I`.
  */
-internal const val LINK_BOX_COLOUR_CONFIG = 0x103071f000203a2L
+internal const val LINK_BOX_COLOUR_CONFIG = 0x1030701000203a0L
 
 /**
  * 589's id for [LINK_BOX_COLOUR_CONFIG], read 2026-12-02 by nine methods again on arm64: eight
@@ -656,9 +666,11 @@ internal const val LINK_BOX_COLOUR_CONFIG_589 = 0x10307130002039dL
 
 /**
  * Every id the declared builds give the link box's colour config. Only declared builds' ids belong
- * here: a newer build can hand a dropped build's id to another config.
+ * here: a newer build can hand a dropped build's id to another config. A retarget that drops a
+ * build drops its id here too (588's stayed behind after 590 came in).
  */
-internal val LINK_BOX_COLOUR_CONFIGS: Set<Long> = setOf(LINK_BOX_COLOUR_CONFIG, LINK_BOX_COLOUR_CONFIG_589)
+internal val LINK_BOX_COLOUR_CONFIGS: Set<Long> =
+    setOf(LINK_BOX_COLOUR_CONFIG, LINK_BOX_COLOUR_CONFIG_589)
 
 /** Where the parse of [LINK_BOX_COLOUR_CONFIG]'s string goes instead of route four's parser. */
 internal const val PARSE_LINK_BOX = "$MATERIAL_YOU->parseLinkBox(Ljava/lang/String;)I"
@@ -668,7 +680,7 @@ internal const val PARSE_LINK_BOX = "$MATERIAL_YOU->parseLinkBox(Ljava/lang/Stri
  * boolean that does. 583's armeabi-v7a link attachment asks the second way, through a wrapper that
  * reads the context off its argument and hands it on, so the check still runs and is hooked.
  */
-internal fun BytecodePatchContext.asksDarkCheck(method: Method, darkCheck: String): Boolean =
+internal fun asksDarkCheck(method: Method, darkCheck: String): Boolean =
     method.implementation?.instructions?.any { instruction ->
         if (instruction.referenceText() == darkCheck) return@any true
         val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference ?: return@any false
@@ -685,7 +697,7 @@ internal fun BytecodePatchContext.asksDarkCheck(method: Method, darkCheck: Strin
 
 /** Whether [method] loads one of the [LINK_BOX_COLOUR_CONFIGS]. */
 internal fun readsLinkBoxColour(method: Method): Boolean =
-    method.implementation?.instructions?.any { (it as? WideLiteralInstruction)?.wideLiteral in LINK_BOX_COLOUR_CONFIGS } == true
+    method.readOnly().implementation?.instructions?.any { (it as? WideLiteralInstruction)?.wideLiteral in LINK_BOX_COLOUR_CONFIGS } == true
 
 /**
  * In each method that reads [LINK_BOX_COLOUR_CONFIG], sends its one call to route four's parser to
@@ -696,7 +708,7 @@ internal fun readsLinkBoxColour(method: Method): Boolean =
  * the parse for a dark-mode colour from before Facebook's first answer on, which only that check
  * makes true.
  */
-internal fun BytecodePatchContext.hookLinkBoxColour(darkCheck: String): Int {
+internal fun hookLinkBoxColour(darkCheck: String): Int {
     val parser = standIn(MATERIAL_YOU, PARSE_COLOR)
     val owners = mutableSetOf<String>()
     classDefForEach { classDef ->
@@ -806,7 +818,7 @@ internal fun handsColourPairOn(method: Method, anchor: Method): Boolean {
  * 586, read 2026-11-09: the logging model is arm64 `LX/01IP;->CTK`, and `LX/0va1` hands its pair to
  * it ([handsColourPairOn]), so it's left alone like the ones that only answer their fallback.
  */
-internal fun BytecodePatchContext.hookBloksColourPairs(
+internal fun hookBloksColourPairs(
     parsers: Set<String> = setOf(standIn(MATERIAL_YOU, PARSE_COLOR), AMOLED_PARSE_BLOKS),
     target: String = PARSE_BLOKS,
 ): Int {
@@ -853,7 +865,7 @@ private const val GET_RESOURCE_ID = "Landroid/content/res/TypedArray;->getResour
  * attribute points at. It caches what a helper reads with `TypedArray.getResourceId` (582
  * `LX/24s;->A01`), which tells it from the resolver beside it, which answers a colour.
  */
-internal fun BytecodePatchContext.fdsTokenResourceLookup(): MutableMethod {
+internal fun fdsTokenResourceLookup(): MutableMethod {
     val viewResolver = fdsViewResolver()
     val parameters = viewResolver.parameterTypes.map(CharSequence::toString)
     val lookups = mutableClassDefBy(viewResolver.definingClass).methods.filter { method ->
@@ -878,7 +890,7 @@ internal fun isTokenResourceLookup(method: Method, parameters: List<String>, rea
 }
 
 /** Whether the method [call] names reads a resource id with `TypedArray.getResourceId` itself. */
-internal fun BytecodePatchContext.readsResourceId(call: MethodReference): Boolean =
+internal fun readsResourceId(call: MethodReference): Boolean =
     classDefByOrNull(call.definingClass)?.methods?.any { method ->
         method.name == call.name &&
             method.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString) &&
@@ -896,7 +908,7 @@ private fun Instruction.asksDark(theme: String): Boolean {
  * of the same name instead, except in the [systemBarColourMethods], whose colours the bar hooks
  * decide. Answers how many it replaced.
  */
-internal fun BytecodePatchContext.readSurfaceLiterals(): Int {
+internal fun readSurfaceLiterals(): Int {
     val handsToBar = systemBarColourMethods()
     val fields = classDefBy(MATERIAL_YOU).fields
         .filter { AccessFlags.STATIC.isSet(it.accessFlags) && it.type == "I" }
@@ -911,7 +923,8 @@ internal fun BytecodePatchContext.readSurfaceLiterals(): Int {
         if (classDef.methods.any { it.writesSurface() }) owners += classDef.type
     }
     return owners.sumOf { type ->
-        mutableClassDefByOrNull(type)?.methods?.sumOf { if (handsToBar(it)) 0 else it.readSurfaceFields() } ?: 0
+        // Only a method writing a surface is edited, so only its body gets the patcher's editable copy.
+        mutableClassDefByOrNull(type)?.methods?.filter { it.writesSurface() }?.sumOf { if (handsToBar(it)) 0 else it.readSurfaceFields() } ?: 0
     }
 }
 
@@ -933,7 +946,7 @@ internal const val DARK_BRANCH = "$MATERIAL_YOU->darkBranch(I)I"
  * always answers first: a later call goes in after AMOLED's, and AMOLED's goes in next to the
  * `const`. So a card's grey Black cards gave the page's colour reaches [DARK_BRANCH] as that colour.
  */
-internal fun BytecodePatchContext.readDarkBranchLiterals(darkCheck: String, target: String = DARK_BRANCH): Int {
+internal fun readDarkBranchLiterals(darkCheck: String, target: String = DARK_BRANCH): Int {
     val owners = mutableSetOf<String>()
     // By the check's class: its name is an obfuscated one like A00, which nearly every class names (#216).
     classDefForEachReferencing(types = listOf(darkCheck.substringBefore("->"))) { classDef ->
@@ -954,7 +967,7 @@ private fun Instruction.calls(method: String): Boolean {
 
 /** The indexes of this method's colour `const`s on [darkCheck]'s dark branch, for [readDarkBranchLiterals]. */
 internal fun Method.darkBranchLiterals(darkCheck: String): List<Int> {
-    val instructions = implementation?.instructions?.toList() ?: return emptyList()
+    val instructions = readOnly().implementation?.instructions?.toList() ?: return emptyList()
     if (instructions.none { it.calls(darkCheck) }) return emptyList()
     val targets = branchTargets(instructions)
     return (0 until instructions.size - 3).filter { index ->
@@ -1011,16 +1024,19 @@ internal fun branchTargets(instructions: List<Instruction>): Set<Int> {
  * result is written, so `iget v0, v0` stays right. `iget` only names registers up to v15, which is
  * all the short call form takes too. Answers how many it replaced.
  */
-internal fun BytecodePatchContext.readColourData(): Int {
+internal fun readColourData(): Int {
     val owners = mutableSetOf<String>()
     classDefForEachReferencing(types = listOf(TYPED_VALUE_DATA.substringBefore("->"))) { classDef ->
         if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
-        if (classDef.methods.any { method -> method.implementation?.instructions?.any { it.isColourDataRead() } == true }) {
+        if (classDef.methods.any { it.readsColourData() }) {
             owners += classDef.type
         }
     }
     return owners.sumOf { type -> mutableClassDefByOrNull(type)?.methods?.sumOf { it.readColourData() } ?: 0 }
 }
+
+private fun Method.readsColourData(): Boolean =
+    readOnly().implementation?.instructions?.any { it.isColourDataRead() } == true
 
 private fun Instruction.isColourDataRead(): Boolean =
     opcode == Opcode.IGET && ((this as ReferenceInstruction).reference as? FieldReference)?.name == "data" &&
@@ -1028,6 +1044,7 @@ private fun Instruction.isColourDataRead(): Boolean =
 
 /** [readColourData] for one method. */
 internal fun MutableMethod.readColourData(): Int {
+    if (!readsColourData()) return 0
     val sites = (implementation ?: return 0).instructions.withIndex().filter { it.value.isColourDataRead() }
         .map { it.index to it.value as TwoRegisterInstruction }
     sites.asReversed().forEach { (index, read) ->
@@ -1043,7 +1060,7 @@ private fun Instruction.referenceText(): String? = (this as? ReferenceInstructio
 private fun Instruction.isSurface(): Boolean =
     opcode == Opcode.CONST && this is NarrowLiteralInstruction && narrowLiteral in SURFACE_FIELDS
 
-private fun Method.writesSurface(): Boolean = implementation?.instructions?.any { it.isSurface() } == true
+private fun Method.writesSurface(): Boolean = readOnly().implementation?.instructions?.any { it.isSurface() } == true
 
 /**
  * Replaces each `const vX, <surface>` in this method with a read of the extension field for that

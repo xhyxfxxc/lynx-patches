@@ -7,15 +7,19 @@ package app.morphe.patches.facebook.comments.options
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.comments.summaries.descriptor
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
+import app.morphe.patches.facebook.reels.hold.isReelPillConstructor
+import app.morphe.patches.facebook.reels.hold.isReelPillStates
+import app.morphe.patches.facebook.reels.hold.pillRender
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.classDefForEachReferencing
@@ -80,9 +84,9 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * answers 0 while the switch is on unless the config is marked, and the video fills the screen from
  * its first frame. Each root reads `Dmt()` once when it's made, and `LX/0Aon;->A0S` swaps the viewer's
  * config for a new one (`getAndSet`) from about 20 places, so the list's config and a root's are the
- * same object only until the next swap. A viewer whose roots keep another bar keeps Facebook's band
- * from the list's next layout with a config a root marked; its first layout, and any after a swap,
- * may put the video under that bar. With the switch off all of it stays Facebook's.
+ * same object only until the next swap. On 589 and 590 two viewers can also share a cached config.
+ * The list follows the viewer that supplies the config. A reply entry keeps the band immediately,
+ * before a root renders, and the speed pill still reads the config it has.
  *
  * 586 (read 2026-11-09) inlines the picker into the root's render (arm64 `LX/087O;->render`): each bar
  * is built in place, the comment bar `LX/09A7;` at 727 to 738, and a goto takes it to 565, where every
@@ -116,7 +120,8 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 internal const val DROPS_SHORTS_COMMENT_BAR = "$COMMENT_SHEET_OPTIONS->dropsShortsCommentBar()Z"
 internal const val PICKING_SHORTS_BAR = "$COMMENT_SHEET_OPTIONS->pickingShortsBar()V"
-internal const val KEPT_SHORTS_BAR = "$COMMENT_SHEET_OPTIONS->keptShortsBar(Ljava/lang/Object;Ljava/lang/Object;)V"
+internal const val KEPT_SHORTS_BAR = "$COMMENT_SHEET_OPTIONS->keptShortsBar(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V"
+internal const val USE_SHORTS_BAND = "$COMMENT_SHEET_OPTIONS->useShortsBand(Z)Z"
 internal const val SHORTS_SEEK_BAR_BAND = "$COMMENT_SHEET_OPTIONS->shortsSeekBarBand(I)I"
 internal const val SHORTS_VIDEO_BAND = "$COMMENT_SHEET_OPTIONS->shortsVideoBand(ILjava/lang/Object;)I"
 
@@ -254,7 +259,7 @@ internal fun keptAfterMerge(root: Method, merge: Int, bar: Int, config: Int): In
 }
 
 /** The indices of [method] reachable from [from], [from] included. */
-private fun reachableFrom(method: Method, from: Int): Set<Int> {
+internal fun reachableFrom(method: Method, from: Int): Set<Int> {
     val flow = ControlFlow.of(method)
     val seen = mutableSetOf<Int>()
     val next = ArrayDeque(listOf(from))
@@ -539,9 +544,9 @@ private fun chainedCommentBar(owner: ClassDef, render: Method, at: Int): Chained
     val holders = videoBarHolders(render, at)
     val bar = holders.filter { it in live }.singleOrNull()
         ?: refuse("$where doesn't go on with the bar it builds at ${at - 1} in one register, held in $holders")
-    if (bar > 15) refuse("$where keeps its bar in v$bar, past v15")
+    // 591's Android 9 build keeps it in v36, so its null comes from a const/16.
     val bringsNull = code.indices.any { from ->
-        from != at && merge in flow.normal[from] && code[from].opcode == Opcode.CONST_4 &&
+        from != at && merge in flow.normal[from] && (code[from].opcode == Opcode.CONST_4 || code[from].opcode == Opcode.CONST_16) &&
             (code[from] as OneRegisterInstruction).registerA == bar && (code[from] as NarrowLiteralInstruction).narrowLiteral == 0
     }
     if (!bringsNull) refuse("$where has no path of its own bringing null to $merge in v$bar")
@@ -557,7 +562,7 @@ private fun chainedCommentBar(owner: ClassDef, render: Method, at: Int): Chained
  * and the list reads that same band height exactly once. Every register the hooks name is checked
  * here, so a refusal leaves Facebook's code untouched.
  */
-internal fun BytecodePatchContext.videoCommentBand(): VideoCommentBand {
+internal fun videoCommentBand(): VideoCommentBand {
     val bars = classDefByStrings(VIDEO_COMMENT_BAR, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.map { it.type }.toSet()
     if (bars.isEmpty()) refuse("no class names \"$VIDEO_COMMENT_BAR\"")
@@ -683,7 +688,105 @@ internal fun BytecodePatchContext.videoCommentBand(): VideoCommentBand {
  * extension first thing that a render starts, and right after the pick which bar it got back for
  * which config, so a viewer whose pick keeps another bar keeps its band.
  */
-internal fun BytecodePatchContext.dropVideoCommentBand(band: VideoCommentBand) {
+internal fun dropVideoCommentBand(band: VideoCommentBand) {
+    // Immediately before the first read, a false answer takes the root's own no-bar path.
+    // Both the old scrubber and V2 live there. Leave their gate and inset conversions untouched.
+    val code = band.seekBar.implementation!!.instructions.toList()
+    val gate = band.reads.first() - 3
+    val answer = (code.getOrNull(gate - 1) as? OneRegisterInstruction)?.registerA
+    val check = (code.getOrNull(gate - 2) as? ReferenceInstruction)?.reference as? MethodReference
+    if (answer == null || check?.returnType != "Z" || code[gate - 1].opcode != Opcode.MOVE_RESULT ||
+        code[gate].opcode != Opcode.IF_NE || (code[gate] as TwoRegisterInstruction).registerA != answer ||
+        code[gate + 2].opcode != Opcode.MOVE_RESULT_OBJECT
+    ) refuse("missing the Shorts seek bar's no-bar choice")
+    val noBar = ControlFlow.of(band.seekBar).normal[gate].singleOrNull { it != gate + 1 }
+        ?: refuse("missing the Shorts seek bar's no-bar path")
+    val insets = code.drop(noBar).take(32).mapNotNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }
+    if (3 !in insets || 12f.toRawBits() !in insets) refuse("missing the two no-bar scrubber insets")
+    fun MutableMethod.useNativeInset() {
+        addInstructions(gate, "invoke-static {v$answer}, $USE_SHORTS_BAND\nmove-result v$answer")
+    }
+    // A chat entry carries reply parameters before a video has picked its bar, even when
+    // Facebook replaces the viewer config. The list and the root share that entry (#375).
+    val list = band.list
+    val read = band.listRead
+    val listCode = list.implementation!!.instructions.toList()
+    val (metadata, reply) = listCode.filter { it.opcode == Opcode.IGET_OBJECT }
+        .map { (it as ReferenceInstruction).reference as FieldReference }
+        .filter { it.definingClass == list.definingClass && it.type.startsWith("L") }.distinct()
+        .mapNotNull { field ->
+            classDefByOrNull(field.type)?.instanceFields?.singleOrNull {
+                it.type == "Lcom/facebook/privatesharing/receiver/replybar/fbreels/model/ReplyBarEntryParams;" &&
+                    AccessFlags.PUBLIC.isSet(it.accessFlags)
+            }?.let { field to it }
+        }.singleOrNull() ?: refuse("missing the video list's reply entry")
+    // Read through the list whose full height is live here. Its original p0 can already be reused.
+    val height = listCode[read - 3]
+    if (height.opcode != Opcode.IGET || ((height as ReferenceInstruction).reference as FieldReference).definingClass != list.definingClass)
+        refuse("missing the video list at its height read")
+    val receiver = (height as TwoRegisterInstruction).registerB
+    val (dp, config) = bandHandOff(list, read)
+    if (receiver == dp || receiver == (listCode[read - 1] as OneRegisterInstruction).registerA)
+        refuse("the video list register was reused")
+    val live = RegisterLiveness.of(list).liveInto(read + 2)
+    val scratch = (0 until minOf(16, list.localRegisterCount())).firstOrNull {
+        it != config && it != receiver && it != dp && it !in live
+    } ?: refuse("no free register for the video list's reply entry")
+    // Facebook can reuse a config across viewers or replace it within one (#375). The same
+    // viewer supplies the list and the root. Find its field by the list's config getter.
+    val configType = ((listCode[read] as ReferenceInstruction).reference as MethodReference).parameterTypes.single().toString()
+    val listViewer = (2 until read).mapNotNull { at ->
+        if (listCode[at].opcode != Opcode.INVOKE_INTERFACE_RANGE || listCode[at - 1].opcode !in OBJECT_MOVES ||
+            listCode[at - 2].opcode != Opcode.IGET_OBJECT
+        ) return@mapNotNull null
+        val call = (listCode[at] as ReferenceInstruction).reference as MethodReference
+        val copy = listCode[at - 1] as TwoRegisterInstruction
+        val load = listCode[at - 2] as TwoRegisterInstruction
+        if (call.returnType != configType || call.parameterTypes.isNotEmpty() ||
+            bandConfigRegister(list, at) != copy.registerA || copy.registerB != load.registerA || load.registerB != receiver
+        ) return@mapNotNull null
+        ((load as ReferenceInstruction).reference as FieldReference).takeIf { it.definingClass == list.definingClass }
+    }.distinct().singleOrNull() ?: refuse("missing the list's viewer")
+    val rootViewer = band.owner.instanceFields.singleOrNull { it.type == listViewer.type }
+        ?: refuse("missing the root's viewer")
+    val rootCode = band.root.implementation!!.instructions.toList()
+    val configLoad = videoConfigLoad(band.root, band.config, configType, band.kept)
+        ?: refuse("missing the root's config")
+    // p0 is already reused here. Read the viewer through the root that supplied its config.
+    val rootRegister = (rootCode[configLoad] as TwoRegisterInstruction).registerB
+    if (rootCode.subList(configLoad, band.kept).any {
+            val reg = (it as? OneRegisterInstruction)?.registerA
+            it.opcode.setsRegister() && (reg == rootRegister || (it.opcode.setsWideRegister() && reg == rootRegister - 1))
+        }
+    ) refuse("the root was reused before the bar pick")
+    val rootLive = RegisterLiveness.of(band.root).liveInto(band.kept)
+    val viewer = (0 until minOf(16, band.root.localRegisterCount())).firstOrNull {
+        it != band.config && it != band.bar && it != rootRegister && it !in rootLive
+    } ?: refuse("no free register for the root's viewer")
+    // The 2x pill also leaves room for the comment bar. Only the second read adds a margin.
+    // The first sizes a separate backdrop to band minus 6, which must never become negative.
+    val state = classDefByStrings("INITIATING_LOCK", StringComparisonType.EQUALS).singleOrNull(::isReelPillStates)
+        ?: refuse("missing the Reels speed pill state")
+    val holders = mutableListOf<String>()
+    classDefForEachReferencing(types = listOf(state.type)) { candidate ->
+        if (candidate.methods.any { isReelPillConstructor(it, state.type) }) holders += candidate.type
+    }
+    val pill = holders.distinct().singleOrNull()?.let { mutableClassDefBy(it) }
+        ?: refuse("missing the Reels speed pill")
+    // Hold a reel for 2x may already have added its early return, so use the current render.
+    val render = pillRender(pill)?.let(pill::findMutableMethodOf) ?: refuse("missing the Reels speed render")
+    val heightCall = (listCode[read] as ReferenceInstruction).reference
+    val pillReads = videoBandReads(render) { it.toString() == heightCall.toString() }
+    if (pillReads.size != 2) refuse("expected two Reels speed pill band reads")
+    val margin = pillReads.last()
+    val (room, _) = bandHandOff(render, margin)
+    val pillCode = render.implementation!!.instructions.toList()
+    if ((pillCode[pillReads.first() + 2] as? NarrowLiteralInstruction)?.narrowLiteral != -6 ||
+        pillCode.drop(margin + 2).none {
+            it.opcode == Opcode.ADD_INT_LIT8 && (it as TwoRegisterInstruction).registerB == room &&
+                (it as NarrowLiteralInstruction).narrowLiteral == 16
+        }
+    ) refuse("unknown Reels speed pill margin")
     // Read from the untouched root, where videoCommentBand checked it.
     val free = if (band.jumps) commentBarAnswer(band.root, band.at, band.bar) else null
     if (free == null) mutableClassDefBy(band.owner.type).findMutableMethodOf(band.builder).dropVideoCommentBar(band.at)
@@ -693,18 +796,45 @@ internal fun BytecodePatchContext.dropVideoCommentBand(band: VideoCommentBand) {
         val hooks = mutableListOf<Pair<Int, MutableMethod.() -> Unit>>()
         if (readsInRoot) {
             for (read in band.reads) hooks += read + 2 to { handBandToExtension(listOf(read), SHORTS_SEEK_BAR_BAND, withConfig = false) }
+            hooks += gate to { useNativeInset() }
         }
-        hooks += band.kept to { addInstruction(band.kept, "invoke-static {v${band.bar}, v${band.config}}, $KEPT_SHORTS_BAR") }
+        hooks += band.kept to {
+            addInstructions(
+                band.kept,
+                """
+                    iget-object v$viewer, v$rootRegister, $rootViewer
+                    invoke-static {v${band.bar}, v${band.config}, v$viewer}, $KEPT_SHORTS_BAR
+                """,
+            )
+        }
         if (free != null) hooks += band.at to { dropVideoCommentBarJump(band.at, band.bar, free) }
         hooks += 0 to { addInstruction(0, "invoke-static {}, $PICKING_SHORTS_BAR") }
         hooks.sortedByDescending { it.first }.forEach { (_, hook) -> hook() }
     }
     if (!readsInRoot) {
-        mutableClassDefBy(band.owner.type).findMutableMethodOf(band.seekBar)
-            .handBandToExtension(band.reads, SHORTS_SEEK_BAR_BAND, withConfig = false)
+        mutableClassDefBy(band.owner.type).findMutableMethodOf(band.seekBar).apply {
+            handBandToExtension(band.reads, SHORTS_SEEK_BAR_BAND, withConfig = false)
+            useNativeInset()
+        }
     }
-    mutableClassDefBy(band.list.definingClass).findMutableMethodOf(band.list)
-        .handBandToExtension(listOf(band.listRead), SHORTS_VIDEO_BAND, withConfig = true)
+    mutableClassDefBy(list.definingClass).findMutableMethodOf(list).apply {
+        addInstructions(
+            read + 2,
+            """
+                iget-object v$scratch, v$receiver, $metadata
+                if-eqz v$scratch, :normal
+                iget-object v$scratch, v$scratch, $reply
+                if-nez v$scratch, :keep
+                :normal
+                if-eqz v$config, :keep
+                iget-object v$scratch, v$receiver, $listViewer
+                invoke-static {v$dp, v$scratch}, $SHORTS_VIDEO_BAND
+                move-result v$dp
+            """,
+            ExternalLabel("keep", getInstruction(read + 2)),
+        )
+    }
+    render.handBandToExtension(listOf(margin), SHORTS_VIDEO_BAND, withConfig = true)
     for (bar in band.chained) {
         mutableClassDefBy(bar.owner.type).findMutableMethodOf(bar.render).dropVideoCommentBarJump(bar.at, bar.bar, bar.free)
     }
@@ -717,7 +847,7 @@ internal fun BytecodePatchContext.dropVideoCommentBand(band: VideoCommentBand) {
  */
 internal fun MutableMethod.dropVideoCommentBar(at: Int) {
     val free = commentBarAnswer(this, at)
-    addInstructionsWithLabels(
+    addInstructions(
         at,
         """
             invoke-static {}, $DROPS_SHORTS_COMMENT_BAR
@@ -734,15 +864,17 @@ internal fun MutableMethod.dropVideoCommentBar(at: Int) {
  * 586's form of [dropVideoCommentBar]: right before the goto at [at] takes the bar in [bar] to where
  * the picks meet, a yes from the extension leaves null there instead, what the root's own no-bar path
  * (arm64 `LX/087O;->render` 560) brings. The answer goes in [free], which nothing reads after the goto.
+ * A const/4 only reaches v15, so a [bar] past it gets its null from a const/16.
  */
 internal fun MutableMethod.dropVideoCommentBarJump(at: Int, bar: Int, free: Int) {
-    addInstructionsWithLabels(
+    val none = if (bar > 15) "const/16" else "const/4"
+    addInstructions(
         at,
         """
             invoke-static {}, $DROPS_SHORTS_COMMENT_BAR
             move-result v$free
             if-eqz v$free, :bar
-            const/4 v$bar, 0x0
+            $none v$bar, 0x0
         """,
         ExternalLabel("bar", getInstruction(at)),
     )

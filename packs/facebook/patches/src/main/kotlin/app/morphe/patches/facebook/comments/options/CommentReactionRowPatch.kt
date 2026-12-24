@@ -5,15 +5,15 @@
 package app.morphe.patches.facebook.comments.options
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -116,7 +116,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
 internal val commentReactionRowPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         hookTopReactionPicks()
     }
 }
@@ -145,7 +145,7 @@ internal typealias ClassesNaming = (types: Collection<String>, strings: Collecti
  * no others: on a phone whose patcher has a 512 MB heap, its walks over every method of the app, one
  * after another, stalled patching with the heap full (#663).
  */
-internal fun BytecodePatchContext.appClassesNaming(
+internal fun appClassesNaming(
     types: Collection<String> = emptyList(),
     strings: Collection<String> = emptyList(),
 ): List<ClassDef> {
@@ -157,9 +157,9 @@ internal fun BytecodePatchContext.appClassesNaming(
 }
 
 /** [appClassesNaming] as a search takes it. */
-internal fun BytecodePatchContext.appClasses(): ClassesNaming = { types, strings -> appClassesNaming(types, strings) }
+internal fun appClasses(): ClassesNaming = { types, strings -> appClassesNaming(types, strings) }
 
-internal fun BytecodePatchContext.hookTopReactionPicks() {
+internal fun hookTopReactionPicks() {
     val hooks = topReactionSpots(appClasses()) { classDefByOrNull(it) }
     // Later spots first, so an earlier one's index still holds when two share a method.
     for ((read, hook) in hooks.sortedByDescending { it.first.result }) {
@@ -347,8 +347,9 @@ private fun layoutless(builders: List<Builder>, picks: List<Pick>, check: Shared
 
 /**
  * The older row's icon cap: in a method asking [gate], among the classes [naming] hands over for the
- * gate's class, a static boolean read past it (as [gatedResult] finds it) whose answer picks one icon
- * over three, by [capsIcons]. Only a method asking the gate is read into a list.
+ * gate's class, a boolean read past it (as [gatedResult] finds it) whose answer picks one icon over
+ * three, by [capsIcons]. Only a method asking the gate is read into a list. 590 reads the flag on the
+ * context it casts to MobileConfigUnsafeContext (arm64 `LX/0627;->render`), so the read may be any call.
  */
 private fun iconCap(naming: ClassesNaming, gate: String): TopReactionRead {
     val gateClass = gate.substringBefore("->")
@@ -360,7 +361,7 @@ private fun iconCap(naming: ClassesNaming, gate: String): TopReactionRead {
             if (instructions.none { it.asksGate() }) continue
             val code = instructions.toList()
             for (branch in code.indices) {
-                val result = code.gatedResult(branch, gate, "Z") ?: continue
+                val result = code.gatedResult(branch, gate, "Z", anyCall = true) ?: continue
                 if (code.capsIcons(result)) found += code.read(method, result, branch + 1)
             }
         }
@@ -372,9 +373,9 @@ private fun iconCap(naming: ClassesNaming, gate: String): TopReactionRead {
 /**
  * The `move-result` of a read past [gate]: the gate's answer, which the `if-eqz` at [branch] tests
  * straight away, falls through to an id's load and, within reach, a static read returning [returns]
- * that takes the id. Null anywhere else.
+ * that takes the id, or with [anyCall] a read of any kind. Null anywhere else.
  */
-private fun List<Instruction>.gatedResult(branch: Int, gate: String, returns: String): Int? {
+private fun List<Instruction>.gatedResult(branch: Int, gate: String, returns: String, anyCall: Boolean = false): Int? {
     if (branch < 2 || branch + 1 >= size) return null
     if (this[branch].opcode != Opcode.IF_EQZ || this[branch - 1].opcode != Opcode.MOVE_RESULT ||
         this[branch - 1].register() != this[branch].register() || this[branch - 2].callee()?.toString() != gate
@@ -382,7 +383,8 @@ private fun List<Instruction>.gatedResult(branch: Int, gate: String, returns: St
     val load = branch + 1
     if (this[load].opcode !in WIDE_CONSTS) return null
     val call = (load + 1..minOf(size - 2, load + READ_REACH)).firstOrNull { at ->
-        this[at].isStaticCall(returns) && idLoadFor(at) == load && this[at + 1].opcode == Opcode.MOVE_RESULT
+        (this[at].isStaticCall(returns) || (anyCall && this[at].callee()?.returnType == returns)) &&
+            idLoadFor(at) == load && this[at + 1].opcode == Opcode.MOVE_RESULT
     } ?: return null
     return call + 1
 }

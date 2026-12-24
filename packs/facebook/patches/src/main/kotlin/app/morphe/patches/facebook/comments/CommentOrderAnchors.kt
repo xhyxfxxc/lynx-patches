@@ -5,7 +5,8 @@
 package app.morphe.patches.facebook.comments
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patches.facebook.comments.summaries.descriptor
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.resolveStatic
@@ -102,7 +103,7 @@ private fun variableLoads(code: List<Instruction>, variable: String, resolve: (M
  * The string tables among the classes holding the request variables' names, for [requestFields]
  * and [storyOrderField]: 586's Android 9 build asks them for the names.
  */
-internal fun BytecodePatchContext.variableTables(): (MethodReference) -> Method? {
+internal fun variableTables(): (MethodReference) -> Method? {
     val holders = listOf(ORDER_VARIABLE, FEEDBACK_ID_VARIABLE, FOCUSED_COMMENT_VARIABLE)
         .flatMap { classDefByStrings(it, StringComparisonType.EQUALS) }
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }.associateBy { it.type }
@@ -219,13 +220,50 @@ private fun Method.stringParameterRegisters(): Map<Int, Int> {
 
 /**
  * Whether [method] is a comment sheet's pick handler: an instance method returning nothing, taking
- * the FbUserSession and the picked token, that fetches [PICK_QUERY].
+ * the FbUserSession and the picked token, that fetches [PICK_QUERY] itself or through one of
+ * [siblings], the methods of its own class, taking something else. 590's handler
+ * (`LX/09sj;->M5B`) copies the sheet's FeedbackParams with the token and hands them to a private
+ * `A00(FbUserSession, FeedbackParams)`, which holds the query. 591's (`LX/0CzC;->MC4`) asks a
+ * string table for it, so [names] answers whether a method names the query.
  */
-internal fun isPickHandler(method: Method): Boolean =
-    method.implementation != null && !AccessFlags.STATIC.isSet(method.accessFlags) &&
-        !AccessFlags.ABSTRACT.isSet(method.accessFlags) && method.returnType == "V" &&
-        method.parameterTypes.map { it.toString() } == listOf(USER_SESSION, STRING) &&
-        holdsString(method, PICK_QUERY)
+internal fun isPickHandler(
+    method: Method,
+    siblings: Iterable<Method> = emptyList(),
+    names: (Method) -> Boolean = { holdsString(it, PICK_QUERY) },
+): Boolean {
+    val pickShape = { candidate: Method ->
+        candidate.returnType == "V" && candidate.parameterTypes.map { it.toString() } == listOf(USER_SESSION, STRING)
+    }
+    if (method.implementation == null || AccessFlags.STATIC.isSet(method.accessFlags) ||
+        AccessFlags.ABSTRACT.isSet(method.accessFlags) || !pickShape(method)
+    ) {
+        return false
+    }
+    if (names(method)) return true
+    val fetchers = siblings.filter { it.definingClass == method.definingClass && !pickShape(it) && names(it) }
+    return method.implementation!!.instructions.any { instruction ->
+        val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        call != null && call.definingClass == method.definingClass && fetchers.any { fetcher ->
+            fetcher.name == call.name && fetcher.returnType == call.returnType &&
+                fetcher.parameterTypes.map { it.toString() } == call.parameterTypes.map { it.toString() }
+        }
+    }
+}
+
+/**
+ * The pick handlers in the classes of [naming], the methods naming [PICK_QUERY] that return nothing
+ * and take the FbUserSession first ([takesPickSession]). [classOf] finds a class by its type.
+ */
+internal fun pickHandlers(naming: List<Method>, classOf: (String) -> ClassDef?): List<Method> {
+    val named = naming.map { it.descriptor() }.toSet()
+    return naming.map { it.definingClass }.distinct().mapNotNull(classOf).flatMap { owner ->
+        owner.methods.filter { method -> isPickHandler(method, owner.methods) { it.descriptor() in named } }
+    }
+}
+
+/** The shape a pick handler and its fetch share: nothing returned, the FbUserSession taken first. */
+internal fun takesPickSession(method: Method): Boolean =
+    method.returnType == "V" && method.parameterTypes.firstOrNull()?.toString() == USER_SESSION
 
 /*
  * The sort menu, on the 582 build (#110). Asked for All comments up front, Facebook answered some

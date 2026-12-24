@@ -28,7 +28,7 @@ import org.junit.Test
 /**
  * The buttons over a paused reel (#665) on every Facebook build the bundle declares: the skip builder's
  * first flag handed to the extension at its entry, and each gray circle's setColor swapped for the
- * extension's. Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
+ * extension's, or the circle handed to it after the static that colors it. Reads the fixture bundles from HUSHFACEBOOK_FIXTURE_DIR and skips without it.
  */
 class PausedReelButtonsFixtureTest {
     private fun Method.code() = implementation!!.instructions.toList()
@@ -82,7 +82,7 @@ class PausedReelButtonsFixtureTest {
                 assertTrue("$name: the forward flag was picked", flag != last)
 
                 val context = PatchContexts.of(controls)
-                context.hideSkipButtons()
+                hideSkipButtons()
                 val patched = context.mutableClassDefBy(owner.type).methods.single { same(it, method) }.code()
                 assertEquals("$name: two instructions added", original.size + 2, patched.size)
                 val call = patched[0] as RegisterRangeInstruction
@@ -101,6 +101,9 @@ class PausedReelButtonsFixtureTest {
         assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(abis))
     }
 
+    /** Builds whose circle builder leaves the color to a shared static: 591 arm64 `LX/09nG;->A00`, through `LX/04pP;->A16`. */
+    private val coloredElsewhereBuilds = setOf("591.1.0.61.56")
+
     @Test
     fun `each declared build's gray circles take their color from the extension`() {
         val versions = Fixtures.versions()
@@ -111,15 +114,32 @@ class PausedReelButtonsFixtureTest {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val name = bundle.name
                 val (controls, callees) = controlsAndCallees(bundle)
-                val context = PatchContexts.of((controls + callees).distinctBy { it.type })
-                val circles = context.buttonCircles()
+                val setterTypes = (controls + callees).flatMap { it.methods }.flatMap { it.implementation?.instructions?.toList().orEmpty() }
+                    .mapNotNull { it.called() }.filter { it.returnType == "V" && it.parameterTypes.firstOrNull()?.toString() == "Landroid/graphics/drawable/GradientDrawable;" }
+                    .map { it.definingClass }.toSet()
+                val setters = FixtureDex.classes(bundle, setterTypes)
+                val context = PatchContexts.of((controls + callees + setters.values).distinctBy { it.type })
+                val circles = buttonCircles()
                 assertTrue("$name: no circle found", circles.isNotEmpty())
                 val originals = circles.associate { (type, method) -> (type + method.name) to method.code() }
-                context.hideButtonCircles()
+                hideButtonCircles()
                 var swapped = 0
                 for ((type, method) in circles) {
                     val original = originals.getValue(type + method.name)
-                    val patched = context.mutableClassDefBy(type).methods.single { same(it, method) }.code()
+                    val whole = context.mutableClassDefBy(type).methods.single { same(it, method) }.code()
+                    val painted = whole.indices.filter { whole[it].called()?.toString() == VIDEO_BUTTON_CIRCLE_PAINTED }
+                    for (at in painted) {
+                        val colored = whole[at - 1]
+                        assertEquals("$name: the circle just colored", registers(colored).first(), registers(whole[at]).single())
+                        val setter = setters.getValue(colored.called()!!.definingClass).methods.single {
+                            it.name == colored.called()!!.name && it.parameterTypes.map(CharSequence::toString) == colored.called()!!.parameterTypes.map(CharSequence::toString)
+                        }
+                        assertTrue("$name: ${setter.name} sets the color", setter.code().any { it.called()?.name == "setColor" })
+                        assertTrue("$name: an oval follows", whole.subList(at + 1, minOf(at + 4, whole.size)).any { it.called()?.name == "setShape" })
+                        swapped++
+                    }
+                    assertEquals("$name: circles colored by a shared static", version in coloredElsewhereBuilds, painted.isNotEmpty())
+                    val patched = whole.filterIndexed { at, _ -> at !in painted }
                     assertEquals("$name: $type->${method.name} changed length", original.size, patched.size)
                     for (at in original.indices) {
                         val before = original[at]
@@ -177,7 +197,7 @@ class PausedReelButtonsFixtureTest {
                     arguments.any { it.superclass == "Ljava/lang/Enum;" && !isToggleStyle(it) })
 
                 val context = PatchContexts.of((controls + toggles + arguments).distinctBy { it.type })
-                val chips = context.speakerChips()
+                val chips = speakerChips()
                 assertEquals("$name: the controls' methods building the toggle with a style", 1, chips.size)
                 val (owner, method) = chips.single()
                 val builds = toggleStyleArguments(method, toggles.map { it.type }.toSet(), setOf(style))
@@ -193,7 +213,7 @@ class PausedReelButtonsFixtureTest {
                 }
                 assertEquals("$name: the style register's loads of the style", 2, loads.size)
 
-                context.hideSpeakerChip()
+                hideSpeakerChip()
                 val patched = context.mutableClassDefBy(owner).methods.single { same(it, method) }.code()
                     .filter { it.opcode != Opcode.NOP }
                 assertEquals("$name: three instructions added", original.size + 3, patched.size)

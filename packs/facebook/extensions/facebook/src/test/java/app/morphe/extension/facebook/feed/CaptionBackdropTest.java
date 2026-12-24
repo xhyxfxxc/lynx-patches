@@ -9,16 +9,25 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
+import android.app.Activity;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Looper;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.ScrollView;
 
 import java.util.Locale;
 
@@ -27,8 +36,10 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -195,6 +206,64 @@ public class CaptionBackdropTest {
     }
 
     /**
+     * #706, S22 pass 30: the date's box ran from row 1819 to 1866 at density 2.8125 while "1 day ago"'s
+     * letters ran from 1819 to 1850, so they touched its top edge with 16 px spare under them. Raised,
+     * the box leaves as much room above the letters as under them, and keeps its height.
+     */
+    @Test
+    public void aDatesBoxRisesUntilTheS22DateSitsInItsMiddle() {
+        float density = 2.8125f;
+        Rect bounds = new Rect(21, 1819, 177, 1867);
+        float lift = CaptionBackdrop.dateLift(bounds, density);
+        float above = 1819 - (bounds.top - lift);
+        float below = (bounds.bottom - lift) - 1851;
+        assertEquals("the room above the date's letters and under them differ", above, below, 1f);
+        assertTrue("the box rose past Facebook's room above the date", lift <= CaptionBackdrop.DATE_PADDING_DP * density);
+        assertEquals("a box too short for Facebook's room under the date rose", 0f,
+                CaptionBackdrop.dateLift(new Rect(0, 0, 100, 20), density), 0f);
+    }
+
+    /** #706: the date's box draws that much higher, plain or soft, while a caption's box keeps its bounds. */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(qualifiers = "xxhdpi")
+    public void aDatesBoxDrawsHigherPlainOrSoftWhileACaptionsKeepsItsPlace() {
+        Settings.DIM_OPEN_REEL_CAPTIONS.save(true);
+        float density = Resources.getSystem().getDisplayMetrics().density;
+        Rect bounds = new Rect(20, 80, 220, 80 + 26 + Math.round(CaptionBackdrop.DATE_PADDING_DP * density));
+        float lift = CaptionBackdrop.dateLift(bounds, density);
+
+        int[] caption = rowsDrawn(CaptionBackdrop.forCaption(Integer.MAX_VALUE, CAPTION), bounds);
+        assertEquals("a caption's box left its top", bounds.top, caption[0]);
+        assertEquals("a caption's box left its bottom", bounds.bottom - 1, caption[1]);
+        int[] date = rowsDrawn(CaptionBackdrop.forViewerDate(), bounds);
+        assertTrue("the date's box didn't draw higher at density " + density, date[0] <= bounds.top - 4);
+        assertEquals("the date's box didn't draw as high as its lift", bounds.top - lift, date[0], 1f);
+        assertEquals("the date's box changed height", caption[1] - caption[0], date[1] - date[0], 1f);
+
+        Settings.SOFT_TEXT_BOXES.save(true);
+        int[] softCaption = rowsDrawn(CaptionBackdrop.forCaption(Integer.MAX_VALUE, CAPTION), bounds);
+        int[] softDate = rowsDrawn(CaptionBackdrop.forViewerDate(), bounds);
+        assertEquals("a soft date box didn't draw higher", softCaption[0] - lift, softDate[0], 1f);
+        assertEquals("a soft date box changed height", softCaption[1] - lift, softDate[1], 1f);
+    }
+
+    /** The first and last rows down the middle of [bounds] that [box] draws at least half dark. */
+    private static int[] rowsDrawn(Drawable box, Rect bounds) {
+        Bitmap drawn = Bitmap.createBitmap(bounds.right + 20, bounds.bottom + 60, Bitmap.Config.ARGB_8888);
+        box.setBounds(bounds);
+        box.draw(new Canvas(drawn));
+        int first = -1;
+        int last = -1;
+        for (int y = 0; y < drawn.getHeight(); y++) {
+            if (Color.alpha(drawn.getPixel(bounds.centerX(), y)) * 2 >= Color.alpha(CaptionBackdrop.COLOR)) {
+                if (first < 0) first = y;
+                last = y;
+            }
+        }
+        assertTrue("the box drew nothing", first >= 0);
+        return new int[] {first, last};
+    }
+
+    /**
      * A group reel's name and the line under it get one box from Dark box behind reel names, and keep
      * Facebook's look with it off, with only the other name switches on, or Hushfacebook paused (#490).
      */
@@ -312,6 +381,83 @@ public class CaptionBackdropTest {
         box.setAlpha(128);
         assertEquals("a faded box keeps its own darkness under it", Math.round(0xCC * 128 / 255f), soft.paint.getAlpha());
         assertNotSame(box, CaptionBackdrop.forCaption(Integer.MAX_VALUE, CAPTION));
+    }
+
+    /**
+     * #706: a long open caption scrolls in a ScrollView of its own (S22 [34,1528][900,2010]), which cut
+     * its box off square where the caption ran past the window. The box draws the part the window
+     * shows, so its round corners sit at the window's edge, and draws again as the window scrolls.
+     */
+    @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void aScrollingCaptionsBoxKeepsItsRoundCornersAtTheWindowsEdge() {
+        Settings.DIM_OPEN_REEL_CAPTIONS.save(true);
+        Drawable box = CaptionBackdrop.forCaption(Integer.MAX_VALUE, CAPTION);
+        assertTrue("an open caption's box can't keep its corners in a window", box instanceof CaptionBackdrop.FittedBox);
+        Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout root = new FrameLayout(screen);
+        ScrollView scroller = new ScrollView(screen);
+        View caption = new View(screen);
+        caption.setBackground(box);
+        // A ScrollView measures its child's height unbounded, so a plain View takes its minimum height.
+        caption.setMinimumHeight(900);
+        scroller.addView(caption, new FrameLayout.LayoutParams(300, 900));
+        root.addView(scroller, new FrameLayout.LayoutParams(300, 200));
+        screen.setContentView(root);
+        shadowOf(Looper.getMainLooper()).idle();
+        scroller.scrollTo(0, 128);
+        shadowOf(Looper.getMainLooper()).idle();
+
+        Bitmap drawn = Bitmap.createBitmap(300, 900, Bitmap.Config.ARGB_8888);
+        box.setBounds(0, 0, 300, 900);
+        box.draw(new Canvas(drawn));
+        assertEquals("the box drew under the window's top edge", 0, Color.alpha(drawn.getPixel(150, 60)));
+        assertTrue("the box didn't draw in the window", Color.alpha(drawn.getPixel(150, 228)) > 0);
+        assertEquals("the box's corner at the window's top edge is square", 0, Color.alpha(drawn.getPixel(0, 128)));
+        assertEquals("and at its bottom edge", 0, Color.alpha(drawn.getPixel(299, 327)));
+        assertEquals("the box drew past the window's bottom edge", 0, Color.alpha(drawn.getPixel(150, 400)));
+    }
+
+    /**
+     * #706: the part of a caption a ScrollView shows, in the caption's own place: the window found up
+     * the caption's parents and moved as it scrolls, its padding left out where it clips to it, and
+     * the box's bounds cut to it.
+     */
+    @Test
+    public void theScrollWindowIsThePartOfTheCaptionOnScreen() {
+        Rect window = CaptionBackdrop.windowIn(new int[]{34, 1400}, new int[]{34, 1528}, 866, 482, new Rect());
+        assertEquals("the window in the caption's own place", new Rect(0, 128, 866, 610), window);
+        assertEquals("a window's padding it clips to is left out", new Rect(4, 138, 862, 600),
+                CaptionBackdrop.windowIn(new int[]{34, 1400}, new int[]{34, 1528}, 866, 482, new Rect(4, 10, 4, 10)));
+        RectF shown = new RectF();
+        CaptionBackdrop.shownPart(new Rect(0, 0, 866, 900), window, shown);
+        assertEquals("the box was drawn past the window", new RectF(0, 128, 866, 610), shown);
+        CaptionBackdrop.shownPart(new Rect(0, 0, 866, 300), null, shown);
+        assertEquals("a box in no window changed", new RectF(0, 0, 866, 300), shown);
+        CaptionBackdrop.shownPart(new Rect(0, 0, 866, 100), window, shown);
+        assertEquals("a box out of sight was cut to nothing", new RectF(0, 0, 866, 100), shown);
+        CaptionBackdrop.shownPart(new Rect(0, 200, 866, 400), window, shown);
+        assertEquals("a box the window shows whole changed", new RectF(0, 200, 866, 400), shown);
+
+        Settings.DIM_OPEN_REEL_CAPTIONS.save(true);
+        Drawable box = CaptionBackdrop.forCaption(Integer.MAX_VALUE, CAPTION);
+        Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout root = new FrameLayout(screen);
+        ScrollView scroller = new ScrollView(screen);
+        View caption = new View(screen);
+        caption.setBackground(box);
+        // A ScrollView measures its child's height unbounded, so a plain View takes its minimum height.
+        caption.setMinimumHeight(900);
+        scroller.addView(caption, new FrameLayout.LayoutParams(300, 900));
+        root.addView(scroller, new FrameLayout.LayoutParams(300, 200));
+        screen.setContentView(root);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertSame(caption, CaptionBackdrop.hostOf(box));
+        assertEquals("the window at the caption's top", new Rect(0, 0, 300, 200), CaptionBackdrop.scrollWindow(caption));
+        scroller.scrollTo(0, 128);
+        shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("the window as it scrolls", new Rect(0, 128, 300, 328), CaptionBackdrop.scrollWindow(caption));
+        assertNull("a view in no ScrollView got a window", CaptionBackdrop.scrollWindow(root));
+        assertNull(CaptionBackdrop.scrollWindow(null));
     }
 
     /** Dark box behind story names (#490): the names in the stories row and on an open story. */

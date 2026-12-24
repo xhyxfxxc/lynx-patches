@@ -43,29 +43,46 @@ internal object AppCompatibilities {
     const val META_ROTATED_SIGNER_SHA256 = "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27"
 
     /**
-     * The one Facebook build every patch here declares, was applied to and read against: the newest
-     * stable release. A newer stable build replaces it in the same release, and the one before
-     * goes.
+     * The newest stable Facebook release, the one the README and a device build name. Every patch
+     * here declares it beside [FACEBOOK_PREVIOUS_VERSION], was applied to both and read against
+     * both. The next stable build joins in the same way, and the older of the two then goes.
      */
-    const val FACEBOOK_TARGET_VERSION = "589.0.0.103.55"
+    const val FACEBOOK_TARGET_VERSION = "591.1.0.61.56"
 
     /**
      * The version code of the arm64-v8a build of [FACEBOOK_TARGET_VERSION] (APKMirror's
-     * 120-480dpi, Android 11+ bundle, the widest density range 589 and 588 have for Android 11+;
-     * 587 had a 240-640dpi one, and 585 and 586 a 120-640dpi one). Each APKMirror variant of a Facebook
-     * release is its own build with different DEX, not a split of one bundle, so the code of the
-     * tested variant is pinned.
+     * 160-640dpi, Android 11+ bundle, the widest density range 591 has for Android 11+; 589 and
+     * 588 had a 120-480dpi one, 587 a 240-640dpi one, and 585 and 586 a 120-640dpi one). Each
+     * APKMirror variant of a Facebook release is its own build with different DEX, not a split of
+     * one bundle, so the code of the tested variant is pinned. APKMirror adds splits to a bundle
+     * after it's first up (591's went from 4 to 18 within three days), so its sha256 can change
+     * while its code and its base.apk stay the same.
      */
-    const val FACEBOOK_TARGET_VERSION_CODE = 707827137
+    const val FACEBOOK_TARGET_VERSION_CODE = 708120120
 
     /**
      * The version code of the armeabi-v7a build of [FACEBOOK_TARGET_VERSION] (APKMirror's 320dpi,
-     * Android 11+ bundle). The 32-bit DEX is a separate rebuild. Up to 588 its obfuscated names
-     * shared nothing with the arm64 build's apart from kept names; 589's share them, but its code
-     * still differs, so it is a build of its own and every patch is applied to it in full by
-     * verify-all-patches, and its bundle is signed with the same two Meta certificates.
+     * Android 11+ bundle). The 32-bit DEX is a separate rebuild, so it is a build of its own and
+     * every patch is applied to it in full by verify-all-patches, and its bundle is signed with the
+     * same two Meta certificates.
      */
-    const val FACEBOOK_V7A_TARGET_VERSION_CODE = 707827136
+    const val FACEBOOK_V7A_TARGET_VERSION_CODE = 708120119
+
+    /**
+     * The stable release before [FACEBOOK_TARGET_VERSION], still declared so a phone on it can
+     * patch without updating Facebook first. The declaring of the next stable build drops it.
+     */
+    const val FACEBOOK_PREVIOUS_VERSION = "589.0.0.103.55"
+
+    /** The version code of the arm64-v8a build of [FACEBOOK_PREVIOUS_VERSION] (120-480dpi, Android 11+). */
+    const val FACEBOOK_PREVIOUS_VERSION_CODE = 707827137
+
+    /**
+     * The version code of the armeabi-v7a build of [FACEBOOK_PREVIOUS_VERSION] (320dpi, Android
+     * 11+). Up to 588 a 32-bit build's obfuscated names shared nothing with the arm64 build's apart
+     * from kept names; 589's share them, but its code still differs.
+     */
+    const val FACEBOOK_V7A_PREVIOUS_VERSION_CODE = 707827136
 
     /** Facebook's own floor on every declared build, Android 11. */
     const val FACEBOOK_TARGET_MIN_SDK = 30
@@ -85,6 +102,66 @@ internal object AppCompatibilities {
                         SupportedAbi.ARMEABI_V7A to FACEBOOK_V7A_TARGET_VERSION_CODE,
                     ),
                     minSdk = FACEBOOK_TARGET_MIN_SDK,
+                ),
+                AppTarget(
+                    version = FACEBOOK_PREVIOUS_VERSION,
+                    versionCodes = mapOf(
+                        SupportedAbi.ARM64_V8A to FACEBOOK_PREVIOUS_VERSION_CODE,
+                        SupportedAbi.ARMEABI_V7A to FACEBOOK_V7A_PREVIOUS_VERSION_CODE,
+                    ),
+                    minSdk = FACEBOOK_TARGET_MIN_SDK,
+                ),
+            ),
+        ),
+    )
+
+    const val FACEBOOK_LITE_PACKAGE = "com.facebook.lite"
+
+    /**
+     * The Facebook Lite build the Lite patches declare: the newest stable release on 2026-12-16.
+     * Lite ships as one APK per ABI and keeps all but its start-up code in a Superpack store that
+     * Hush Unpacker turns into plain dex files before Manager patches it. APKMirror carries several
+     * APKs of one release per ABI, each its own build (another store, classes.dex and manifest), so
+     * the highest code of each ABI is the one declared and tested.
+     */
+    const val FACEBOOK_LITE_TARGET_VERSION = "543.0.0.6.108"
+
+    /**
+     * The arm64-v8a APK of [FACEBOOK_LITE_TARGET_VERSION], for Android 8 and newer. From 543 on it
+     * carries Facebook's APK Signature Scheme v3.1 rotation: the original key for Android 12L and
+     * older, [META_ROTATED_SIGNER_SHA256] for Android 13 and newer. 542's was signed by the
+     * original key alone.
+     */
+    const val FACEBOOK_LITE_TARGET_VERSION_CODE = 517902000
+
+    /**
+     * The armeabi-v7a APK of [FACEBOOK_LITE_TARGET_VERSION], for Android 6 and newer, signed by the
+     * original key alone. Its dex is a separate Redex build: the classes the patch reads have other
+     * obfuscated names than arm64's.
+     */
+    const val FACEBOOK_LITE_V7A_TARGET_VERSION_CODE = 517902008
+
+    /**
+     * The lower floor of the two declared Lite APKs, the armeabi-v7a one's Android 6. The arm64 APK
+     * asks for Android 8 itself, and one target holds a single floor.
+     */
+    const val FACEBOOK_LITE_TARGET_MIN_SDK = 23
+
+    fun facebookLite(): Array<Compatibility> = arrayOf(
+        Compatibility(
+            name = "Facebook Lite",
+            packageName = FACEBOOK_LITE_PACKAGE,
+            apkFileType = ApkFileType.APK,
+            appIconColor = FACEBOOK_COLOR,
+            signatures = setOf(FACEBOOK_SIGNER_SHA256, META_ROTATED_SIGNER_SHA256),
+            targets = listOf(
+                AppTarget(
+                    version = FACEBOOK_LITE_TARGET_VERSION,
+                    versionCodes = mapOf(
+                        SupportedAbi.ARM64_V8A to FACEBOOK_LITE_TARGET_VERSION_CODE,
+                        SupportedAbi.ARMEABI_V7A to FACEBOOK_LITE_V7A_TARGET_VERSION_CODE,
+                    ),
+                    minSdk = FACEBOOK_LITE_TARGET_MIN_SDK,
                 ),
             ),
         ),

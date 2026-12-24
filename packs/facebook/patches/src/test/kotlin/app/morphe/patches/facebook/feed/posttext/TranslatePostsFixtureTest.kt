@@ -53,6 +53,13 @@ class TranslatePostsFixtureTest {
             "armeabi-v7a" to (2 to listOf("Ljava/lang/Integer;", "Z")),
             "arm64-v8a-minapi28-storeless" to (2 to listOf("Ljava/lang/Integer;", "Z")),
         ),
+        // Read 2026-12-13 (arm64): `LX/03AO;->A09`, `LX/03oS;->A00` and `LX/03oZ;->A08` show it, and only
+        // `LX/0zxX;->A00` measures it, answering a yes/no.
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to (3 to listOf("Z")),
+            "armeabi-v7a" to (3 to listOf("Z")),
+            "arm64-v8a-minapi28-storeless" to (3 to listOf("Z")),
+        ),
     )
 
     private fun callsOf(method: Method): List<MethodReference> = method.implementation?.instructions
@@ -293,7 +300,7 @@ class TranslatePostsFixtureTest {
                 }
                 val classes = FixtureDex.classes(bundle, callers.map { it.definingClass }.toSet() + builder.definingClass + cutters)
                 val context = PatchContexts.of(classes.values.toList())
-                context.addPlainText(builder)
+                addPlainText(builder)
 
                 val builderCode = builder.code()
                 val builderPatched = context.mutableClassDefBy(builder.definingClass).methods.single {

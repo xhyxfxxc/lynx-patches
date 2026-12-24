@@ -100,13 +100,13 @@ class PreSearchSectionsFixtureTest {
                 val classes = (FixtureDex.classesHolding(bundle, PRE_SEARCH_SECTION) +
                     FixtureDex.classesHolding(bundle, PRE_SEARCH_LIST))
                     .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
-                val entry = PatchContexts.of(classes).preSearchEntryType()
+                val entry = PatchContexts.of(classes).run { preSearchEntryType() }
                 assertNotNull("$name: no entry class for \"$PRE_SEARCH_LIST\"", entry)
                 // The entry's own class says which interfaces stand for it, as the patch reads it.
                 val entryClass = FixtureDex.classes(bundle, setOf(entry!!))[entry]
                     ?: throw AssertionError("$name has no $entry")
                 val context = PatchContexts.of((classes + entryClass).distinctBy { it.type })
-                val sections = context.preSearchSections()
+                val sections = preSearchSections()
                 assertEquals("$name: sections naming themselves \"$PRE_SEARCH_SECTION\"", 1, sections.size)
                 val section = sections.single()
                 // Positive control: the section reads its entries' ids by their key, and their module
@@ -162,7 +162,7 @@ class PreSearchSectionsFixtureTest {
                 }
                 assertTrue("$name: a jump lands on the null test", site.read + 1 !in branchTargets(code))
 
-                context.hookPreSearchSections()
+                hookPreSearchSections()
                 val patched = context.mutableClassDefBy(section.type).methods
                     .single { patchedMethod ->
                         patchedMethod.name == site.method.name &&
@@ -210,7 +210,7 @@ class PreSearchSectionsFixtureTest {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 abis += bundle.name.substringAfter("-$version-").substringBefore(".apkm")
                 val list = FixtureDex.classesHolding(bundle, PRE_SEARCH_LIST).filterNot { it.type.startsWith(EXTENSION_PACKAGE) }
-                val entry = PatchContexts.of(list).preSearchEntryType()
+                val entry = PatchContexts.of(list).run { preSearchEntryType() }
                 assertNotNull("${bundle.name}: no entry class for \"$PRE_SEARCH_LIST\"", entry)
                 val entryClass = FixtureDex.classes(bundle, setOf(entry!!))[entry]
                     ?: throw AssertionError("${bundle.name} has no $entry")
@@ -240,6 +240,12 @@ class PreSearchSectionsFixtureTest {
             "armeabi-v7a" to listOf(1),
             "arm64-v8a-minapi28-storeless" to listOf(1),
         ),
+        // 590, read by the fixture run 2026-12-13.
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to listOf(1),
+            "armeabi-v7a" to listOf(1),
+            "arm64-v8a-minapi28-storeless" to listOf(1),
+        ),
     )
 
     /** Asserts [patched] is [code] with [hook]'s three instructions at [at], keeping [kept] cast back to [type]. */
@@ -261,8 +267,8 @@ class PreSearchSectionsFixtureTest {
     fun `each declared build's first page builder hands each node to the extension`() = forEachBundle { name, bundle, entry, classes ->
         val heads = FixtureDex.classesHolding(bundle, PRE_SEARCH_HEAD)
         val context = PatchContexts.of((classes + heads).distinctBy { it.type })
-        assertEquals("$name: builders naming themselves \"$PRE_SEARCH_HEAD\"", 1, context.preSearchHeads().size)
-        val head = context.preSearchHeads().single()
+        assertEquals("$name: builders naming themselves \"$PRE_SEARCH_HEAD\"", 1, preSearchHeads().size)
+        val head = preSearchHeads().single()
         val entryInterfaces = classes.first { it.type == entry }.interfaces.toSet()
         val sites = preSearchSites(head, entry, entryInterfaces).filter { it.byNode }
         assertEquals("$name: places the builder reads an entry's node", 1, sites.size)
@@ -274,7 +280,7 @@ class PreSearchSectionsFixtureTest {
         val added = code[site.read + 5]
         assertEquals("$name: the module goes into a list",
             listOf("add", site.module), listOf(added.call()?.name, (added as? FiveRegisterInstruction)?.registers()?.getOrNull(1)))
-        context.hookPreSearchHead()
+        hookPreSearchHead()
         assertHanded(name, code, patched(context, head.type, site.method), site.read + 1, PRE_SEARCH_HEAD_NODE, site.node, site.type)
     }
 
@@ -294,7 +300,7 @@ class PreSearchSectionsFixtureTest {
         }
         val callerClasses = FixtureDex.classes(bundle, callers.map { it.definingClass }.toSet()).values.toList()
         val context = PatchContexts.of((classes + holderClasses + callerClasses).distinctBy { it.type })
-        val sites = context.preSearchQuerySites(entry)
+        val sites = preSearchQuerySites(entry)
         val byMethod = sites.groupBy { it.method }
         val version = querySites.keys.firstOrNull { name.contains("-$it-") } ?: throw AssertionError("$name has no pin")
         val pinned = querySites.getValue(version)[name.substringAfter("-$version-").substringBefore(".apkm")]
@@ -310,7 +316,7 @@ class PreSearchSectionsFixtureTest {
             })
             assertTrue("$name: a jump lands on the null test", site.test !in branchTargets(code))
         }
-        context.hookPreSearchQuery()
+        hookPreSearchQuery()
         for ((method, inMethod) in byMethod) {
             val code = stock.getValue(method)
             val ordered = inMethod.sortedBy { it.test }
@@ -338,18 +344,23 @@ class PreSearchSectionsFixtureTest {
     @Test
     fun `each declared build hands the section's paginated list to the extension`() = forEachBundle { name, bundle, entry, classes ->
         val sections = FixtureDex.classesHolding(bundle, PRE_SEARCH_SECTION).filterNot { it.type.startsWith(EXTENSION_PACKAGE) }
-        val context = PatchContexts.of((classes + sections).distinctBy { it.type })
-        val section = context.preSearchSections().single()
-        val sites = preSearchListSites(section)
+        val paginable = FixtureDex.classes(bundle, setOf(PRE_SEARCH_PAGINABLE)).values
+        assertEquals("$name: PaginableList is kept", 1, paginable.size)
+        val context = PatchContexts.of((classes + sections + paginable).distinctBy { it.type })
+        val section = preSearchSections().single()
+        val sites = preSearchListSites(section, preSearchListTypes())
         assertEquals("$name: places the section keeps its paginated list", 1, sites.size)
         val site = sites.single()
         val code = site.method.code()
+        // 591 keeps PaginableList's superclass, a Kotlin rewrite of it, as 590 did, where 589 kept PaginableList.
+        assertEquals("$name: the list's type is PaginableList's superclass",
+            name.contains("-591."), site.type == paginable.single().superclass)
         // Positive control: the list is then handed to the section builder. 586 narrowed the
         // builder's parameter to the concrete list class (LX/09gi;->A06(LX/0mew;)V), so the list's
         // register going into a call counts as well as a call taking the interface.
-        assertEquals("$name: the list read", PRE_SEARCH_PAGINABLE, code[site.read - 1].call()?.returnType)
+        assertEquals("$name: the list read", site.type, code[site.read - 1].call()?.returnType)
         assertTrue("$name: the list isn't handed on", code.subList(site.read + 1, minOf(code.size, site.read + 30)).any {
-            it.call()?.parameterTypes?.map(CharSequence::toString)?.contains(PRE_SEARCH_PAGINABLE) == true ||
+            it.call()?.parameterTypes?.map(CharSequence::toString)?.contains(site.type) == true ||
                 it.call() != null && site.list in it.argumentRegisters()
         })
         // The hook goes in ahead of the section's null test of the list, nothing jumps to that place,
@@ -359,7 +370,7 @@ class PreSearchSectionsFixtureTest {
         assertTrue("$name: something jumps to the hook's place", site.read + 1 !in branchTargets(code))
         assertTrue("$name: the borrowed register is read later",
             site.scratch !in RegisterLiveness.of(site.method).liveInto(site.read + 1))
-        context.hookPreSearchList()
+        hookPreSearchList()
         val patched = patched(context, section.type, site.method)
         assertEquals("$name: four instructions added", code.opcodes().size + 4, patched.opcodes().size)
         val hand = patched[site.read + 2] as FiveRegisterInstruction
@@ -367,7 +378,7 @@ class PreSearchSectionsFixtureTest {
             listOf(Opcode.CONST_STRING, Opcode.INVOKE_STATIC, PRE_SEARCH_LIST_HOOK, 2, site.list, site.scratch),
             listOf(patched[site.read + 1].opcode, hand.opcode, hand.call().toString(), hand.registerCount, hand.registerC, hand.registerD))
         assertEquals("$name: the answer is kept as the list and cast back",
-            listOf(Opcode.MOVE_RESULT_OBJECT, site.list, Opcode.CHECK_CAST, site.list, PRE_SEARCH_PAGINABLE),
+            listOf(Opcode.MOVE_RESULT_OBJECT, site.list, Opcode.CHECK_CAST, site.list, site.type),
             listOf(patched[site.read + 3].opcode, (patched[site.read + 3] as OneRegisterInstruction).registerA,
                 patched[site.read + 4].opcode, (patched[site.read + 4] as OneRegisterInstruction).registerA,
                 ((patched[site.read + 4] as ReferenceInstruction).reference as TypeReference).type))

@@ -40,10 +40,12 @@ import androidx.annotation.RequiresApi;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.ToIntFunction;
 
@@ -200,7 +202,11 @@ public final class TranslucentBars {
 
     private static final String FAMILY = FamilyNames.BOTTOM_TAB_BAR;
 
-    private static boolean watching;
+    /**
+     * The application whose screens are watched. Per application rather than once per process, so
+     * a start the main screen runs late (#706) watches the application it opened in.
+     */
+    private static WeakReference<Application> watching;
     /**
      * The canvas a frost is copying a view into now, or null, so no frost draws itself into the
      * copy. Only that canvas: a view whose own drawing is rebuilt while the copy draws it rebuilds
@@ -279,9 +285,11 @@ public final class TranslucentBars {
      */
     public static synchronized void watch(Context context) {
         try {
-            if (watching || !(context instanceof Application)) return;
+            if (!(context instanceof Application)) return;
+            WeakReference<Application> watched = watching;
+            if (watched != null && watched.get() == context) return;
             ((Application) context).registerActivityLifecycleCallbacks(new Screens());
-            watching = true;
+            watching = new WeakReference<>((Application) context);
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "see-through bars", failure);
         }
@@ -725,6 +733,49 @@ public final class TranslucentBars {
         return gap > 0 && view.getBottom() + margin == holder.getHeight() - holder.getPaddingBottom() ? gap : 0;
     }
 
+    /** Each page whose gap is Facebook's for now ({@link #LEFT_ALONE_MS}), read off the main thread too as Reels rows are made. */
+    static final Set<View> LEFT_ALONE = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+
+    /**
+     * The gap taken from under each stretched page, by the page, read off the main thread too as Reels
+     * rows are made.
+     */
+    static final Map<View, Integer> TAKEN_FROM = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * How much taller [list] gets once the page holding it runs under the tab bar: the room under
+     * the page that stops at [edge], the top of the bar's rows in the window. Its gap is still
+     * Facebook's until the next look takes it, or it's taken and the page waits for its next layout.
+     * That layout reaches the page before the list in it, and Facebook makes rows in between too: 14
+     * ms after a stretch on the S22 (591 and 590) the page ran under the bar already and the list
+     * still ended at it, so its row came out short and the first reel jumped 200 px. 0 for a page
+     * laid out under the bar with its list, one left alone, and a list that stops at the bar itself,
+     * which keeps its gap where it pages (#412).
+     */
+    static int roomToCome(View list, int edge) {
+        boolean listStops = Math.abs(laidOutTop(list) + list.getHeight() - edge) <= 1;
+        ViewParent parent = list.getParent();
+        while (parent instanceof ViewGroup) {
+            ViewGroup page = (ViewGroup) parent;
+            parent = page.getParent();
+            int past = laidOutTop(page) + page.getHeight() - edge;
+            if (Math.abs(past) > 1) {
+                Integer taken = listStops && past > 0 && page.isInLayout() ? TAKEN_FROM.get(page) : null;
+                if (taken != null && Math.abs(past - taken) <= 1) return past;
+                continue;
+            }
+            int gap = gapBelow(page);
+            if (gap <= 0 && parent instanceof ViewGroup && (parent instanceof FrameLayout || isPager((View) parent))) {
+                ViewGroup holder = (ViewGroup) parent;
+                if (holder.isLayoutRequested()) {
+                    gap = holder.getHeight() - holder.getPaddingBottom() - bottomMargin(page) - page.getBottom();
+                }
+            }
+            if (gap > 0) return LEFT_ALONE.contains(page) ? 0 : gap;
+        }
+        return 0;
+    }
+
     private static int bottomMargin(View view) {
         ViewGroup.LayoutParams params = view.getLayoutParams();
         return params instanceof ViewGroup.MarginLayoutParams ? ((ViewGroup.MarginLayoutParams) params).bottomMargin : 0;
@@ -762,6 +813,7 @@ public final class TranslucentBars {
             }
             margin = bottomMargin(view);
             takenAt = now;
+            TAKEN_FROM.put(view, padding + margin);
             if (padding > 0) holder.setPadding(holder.getPaddingLeft(), holder.getPaddingTop(), holder.getPaddingRight(), 0);
             if (margin > 0) {
                 ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
@@ -772,6 +824,7 @@ public final class TranslucentBars {
 
         /** Facebook's gap back on [view], where nothing has set it since. */
         void giveBack(View view) {
+            TAKEN_FROM.remove(view);
             ViewGroup holder = this.holder.get();
             if (holder != null && padding > 0 && holder.getPaddingBottom() == 0) {
                 holder.setPadding(holder.getPaddingLeft(), holder.getPaddingTop(), holder.getPaddingRight(), padding);
@@ -1016,6 +1069,8 @@ public final class TranslucentBars {
         private final Rect stripBox = new Rect();
         /** How much of its own alpha the strip keeps over the feed this frame, of 255, or -1 while the feed doesn't run behind it. */
         private int stripKept = -1;
+        /** A fixed header never slides over the feed. Only follow one we've seen move away. */
+        private boolean headerSlides;
         /** The main screen these bars are on, which says the tab it shows, or none known. */
         WeakReference<Activity> screen = new WeakReference<>(null);
         /** Whether the main screen showed Home at the last read, and when to read it again. */
@@ -1202,6 +1257,7 @@ public final class TranslucentBars {
                 reach.retreat();
                 releaseStrip();
                 stripKept = -1;
+                headerSlides = false;
                 // A feed Facebook put back is tried again after its rest, still Home or not.
                 if (strip != null && now < reach.restsUntil) retryAfter(reach.restsUntil - now);
                 return;
@@ -1215,6 +1271,21 @@ public final class TranslucentBars {
             stripBox.set(rowTop[0], rowTop[1], rowTop[0] + strip.getWidth(), rowTop[1] + strip.getHeight());
             float under = list instanceof ViewGroup ? rowsUnder((ViewGroup) list, stripBox, rowTop) : -1f;
             int kept = Math.round(base + (255 - base) * (1f - Math.max(0f, under)));
+            // The posts can still be under the clock when the opaque header slides back in.
+            // Match the part of that header in view without moving the list or changing glass bars.
+            if (!on()) {
+                if (bar == null) {
+                    headerSlides = true;
+                } else {
+                    bar.getLocationInWindow(rowTop);
+                    int hidden = Math.max(0, reach.panelTop - rowTop[1]);
+                    if (hidden > 0) headerSlides = true;
+                    if (headerSlides) {
+                        float shown = Math.max(0f, 1f - (float) hidden / bar.getHeight());
+                        kept = Math.max(kept, Math.round(255 * shown * bar.getAlpha()));
+                    }
+                }
+            }
             stripKept = kept;
             Drawable background = strip.getBackground();
             if (frosted) {
@@ -1385,12 +1456,14 @@ public final class TranslucentBars {
                     return false;
                 }
                 stretch.leftAlone = false;
+                LEFT_ALONE.remove(content);
                 stretch.putBacks = 0;
                 Logger.printDebug(() -> "See-through bars: a page left alone is tried again");
             } else if (now - stretch.takenAt >= PUT_BACK_MS) {
                 stretch.putBacks = 0;
             } else if (++stretch.putBacks >= MAX_PUT_BACKS) {
                 stretch.leftAlone = true;
+                LEFT_ALONE.add(content);
                 stretch.leftAt = now;
                 retryAfter(LEFT_ALONE_MS);
                 HookStatus.counted(FAMILY, LEFT_SHORT);
@@ -1451,7 +1524,10 @@ public final class TranslucentBars {
             for (Backdrop backdrop : backdrops.values()) backdrop.remove();
             backdrops.clear();
             if (stretched.isEmpty()) return;
-            for (Map.Entry<View, Stretch> entry : stretched.entrySet()) entry.getValue().giveBack(entry.getKey());
+            for (Map.Entry<View, Stretch> entry : stretched.entrySet()) {
+                entry.getValue().giveBack(entry.getKey());
+                LEFT_ALONE.remove(entry.getKey());
+            }
             stretched.clear();
         }
 
@@ -1753,6 +1829,7 @@ public final class TranslucentBars {
             reach.retreat();
             releaseStrip();
             stripKept = -1;
+            headerSlides = false;
         }
 
         /** Every fill gets Facebook's alpha back and the frost goes. Stretched pages stay stretched. */

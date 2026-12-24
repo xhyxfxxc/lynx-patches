@@ -21,12 +21,11 @@ import android.preference.PreferenceCategory;
 import android.preference.PreferenceScreen;
 import android.preference.SwitchPreference;
 
-import androidx.annotation.Nullable;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+import app.morphe.extension.facebook.ads.MarketplaceSellers;
 import app.morphe.extension.facebook.chats.MessengerHandoff;
 import app.morphe.extension.facebook.chats.ShareToChats;
 import app.morphe.extension.facebook.menu.MenuTiles;
@@ -84,7 +83,8 @@ final class AppPages {
                         L10n.t("Hides the banners at the top of Chats, like the one asking you to turn on notifications.")));
                 chats.addPreference(toggle(context, Settings.HIDE_CHAT_META_AI_BUTTON,
                         L10n.t("Removes the Meta AI button beside the search box in Chats, at the top of the list and on the "
-                                + "search screen. The search box stays, and so do your chats with Meta AI.")));
+                                + "search screen. The Muse button and chat go too. The search box stays, and so do your chats "
+                                + "with Meta AI.")));
             }
             if (build.contains(PatchFamily.MESSENGER_ICON)) {
                 chats.addPreference(toggle(context, Settings.OPEN_MESSENGER_APP,
@@ -172,6 +172,17 @@ final class AppPages {
             return true;
         });
         menu.addPreference(likes);
+        SwitchPreference stories = toggle(context, Settings.STORIES_SHORTCUT, build.contains(PatchFamily.MENU_SETTINGS_ROW)
+                ? L10n.t("Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, "
+                        + "if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.")
+                : L10n.t("Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, "
+                        + "if there's room. Existing shortcuts stay."));
+        stories.setOnPreferenceChangeListener((preference, value) -> {
+            Settings.STORIES_SHORTCUT.save((Boolean) value);
+            StoriesShortcut.changed(context);
+            return true;
+        });
+        menu.addPreference(stories);
         // Beside the other Menu rows, though Resume long videos owns it, so a pause takes it too (#529).
         // The Menu asks for its rows each time it builds them, so no restart is needed.
         if (build.contains(PatchFamily.MENU_SETTINGS_ROW) && build.contains(PatchFamily.RESUME_LONG_VIDEOS)) {
@@ -243,6 +254,12 @@ final class AppPages {
                     L10n.t("The Meta AI shortcut leaves the Menu's list with Feeds, Marketplace, Reels and Groups, "
                             + "and the next shortcut moves up into its place.")));
             menu.addPreference(menuTilesRow(page, context));
+            // The Menu asks for its count and order each time it builds its tiles, so no restart is needed.
+            menu.addPreference(toggle(context, Settings.OPEN_MENU_SEE_MORE,
+                    L10n.t("Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row "
+                            + "goes away.")));
+            menu.addPreference(HushfacebookPreferenceFragment.menuTilesShownRow(context));
+            menu.addPreference(MenuTileOrderRow.row(page, context));
         }
         if (build.contains(PatchFamily.GAME_ADS)) {
             menu.addPreference(toggle(context, Settings.BLOCK_GAME_ADS,
@@ -292,7 +309,8 @@ final class AppPages {
                 || build.contains(PatchFamily.SUGGESTED_POSTS) || build.contains(PatchFamily.SEARCH_HISTORY)
                 || build.contains(PatchFamily.SEARCH_DATE_RANGE) || build.contains(PatchFamily.SEARCH_POSTS_TAB)
                 || build.contains(PatchFamily.SEARCH_SAVED_BUTTON)
-                || build.contains(PatchFamily.SEARCH_INSIDE_PROFILES)) {
+                || build.contains(PatchFamily.SEARCH_INSIDE_PROFILES)
+                || build.contains(PatchFamily.GROUP_SEARCH_ORDER)) {
             PreferenceCategory search = category(screen, L10n.t("Search"));
             if (build.contains(PatchFamily.META_AI_SEARCH)) {
                 search.addPreference(toggle(context, Settings.HIDE_META_AI_IN_SEARCH,
@@ -310,6 +328,9 @@ final class AppPages {
                 search.addPreference(toggle(context, Settings.HIDE_SEARCH_PEOPLE_YOU_MAY_KNOW,
                         L10n.t("Hides the People you may know row Facebook shows when you open search. Your recent "
                                 + "searches and the suggestions as you type stay.")));
+                search.addPreference(toggle(context, Settings.HIDE_SEARCH_REELS,
+                        L10n.t("Hides the reels Facebook suggests when you open search. Your recent searches, the "
+                                + "suggestions as you type and reels in your search results stay.")));
             }
             if (build.contains(PatchFamily.SEARCH_HISTORY)) {
                 search.addPreference(toggle(context, Settings.DONT_SAVE_SEARCH_HISTORY,
@@ -340,6 +361,12 @@ final class AppPages {
                 search.addPreference(toggle(context, Settings.SEARCH_INSIDE_PROFILES,
                         L10n.t("The search button at the top of a profile or Page searches only that profile or "
                                 + "Page, so you can find its older posts without scrolling.")));
+            }
+            if (build.contains(PatchFamily.GROUP_SEARCH_ORDER)) {
+                search.addPreference(toggle(context, Settings.SORT_GROUP_SEARCH,
+                        L10n.t("Search results put the groups with the most members first, sorting the results loaded "
+                                + "so far one batch at a time as Facebook sends them. A group that shows no member count "
+                                + "keeps its place.")));
             }
         }
     }
@@ -374,6 +401,21 @@ final class AppPages {
             marketplace.addPreference(toggle(context, Settings.HIDE_EBAY_MARKETPLACE_LISTINGS,
                     L10n.t("Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. "
                             + "Listings people post on Facebook stay.")));
+            // Read as each answer of the feed or a search starts, like the ones above.
+            marketplace.addPreference(toggle(context, Settings.HIDE_MADE_UP_MARKETPLACE_PRICES,
+                    L10n.t("Hides listings priced at numbers sellers put in when they won't say the price, like $1, $123, "
+                            + "$1,234 or $1,111, from Marketplace's feed and search results. Free listings stay.")));
+            marketplace.addPreference(toggle(context, Settings.HIDE_FREE_MARKETPLACE_LISTINGS,
+                    L10n.t("Hides listings marked Free from Marketplace's feed and search results. They still show when you "
+                            + "open Free stuff, search for something free or set the top price to zero.")));
+            // The words are the feed's own lists, edited on the News feed page, so the switch shows
+            // only in a build that has them.
+            if (build.contains(PatchFamily.POST_WORDS)) {
+                marketplace.addPreference(toggle(context, Settings.MARKETPLACE_WORDS,
+                        L10n.t("Hides listings whose title has a word from your Words to hide list in News feed. Words that "
+                                + "keep a post keep a listing too.")));
+            }
+            marketplace.addPreference(marketplaceSellersRow(page, context));
         }
         if (build.contains(PatchFamily.SELLER_VIEW_PROFILE)) {
             // Read as a seller's page opens, so a change shows on the next one.
@@ -482,12 +524,11 @@ final class AppPages {
             case DONE:
                 return L10n.t("All your notifications are marked as read.");
             case NO_SESSION:
-                return L10n.t("Nothing was marked, since Facebook didn't say who's signed in. Open the Notifications tab "
-                        + "once, then try again.");
+                return L10n.t("Nothing marked. Visit Notifications and try again.");
             case NOT_IN_BUILD:
                 return L10n.t("This build can't mark notifications as read.");
             default:
-                return L10n.t("Facebook couldn't mark your notifications as read. Try again in a moment.");
+                return L10n.t("Couldn't mark them as read. Try again in a moment.");
         }
     }
 
@@ -508,24 +549,26 @@ final class AppPages {
         row.setOnPreferenceClickListener(p -> {
             boolean accepted = Utils.runOnBackgroundThread(() ->
                     Utils.showToastLong(notificationSoundMessage(NotificationSound.save(app))));
-            if (!accepted) Utils.showToastLong(notificationSoundMessage(NotificationSound.Outcome.FAILED, null));
+            if (!accepted) Utils.showToastLong(notificationSoundMessage(NotificationSound.Outcome.FAILED));
             return true;
         });
         return row;
     }
 
     static String notificationSoundMessage(NotificationSound.Result result) {
-        return notificationSoundMessage(result.outcome, result.name);
+        return notificationSoundMessage(result.outcome);
     }
 
-    /** What the row's toast says for each way a save can go; the name is the file's, for the two that have one. */
-    static String notificationSoundMessage(NotificationSound.Outcome outcome, @Nullable String name) {
+    /**
+     * What the row's toast says for each way a save can go. The file's name stays out: it ran the
+     * toast past two lines, and Android's sound picker shows the sound by its title anyway.
+     */
+    static String notificationSoundMessage(NotificationSound.Outcome outcome) {
         switch (outcome) {
             case SAVED:
-                return L10n.f("Saved as %1$s in the Notifications folder. Pick it under Sound in Android's notification "
-                        + "settings for Facebook.", L10n.isolate(name));
+                return L10n.t("Saved to Notifications. Pick it under Sound.");
             case ALREADY_THERE:
-                return L10n.f("%1$s is already in your notification sounds.", L10n.isolate(name));
+                return L10n.t("It's already in your notification sounds.");
             case NO_SOUND:
                 return L10n.t("This build has no notification sound to save.");
             default:
@@ -567,6 +610,85 @@ final class AppPages {
         links.addPreference(info(context, L10n.t("Choose which links open here"),
                 L10n.t("Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends "
                         + "those links here. Your other link settings stay.")));
+    }
+
+    /** The row's key, for the settings search. No setting is behind it. */
+    static final String MARKETPLACE_SELLERS_ROW = "action_marketplace_sellers";
+
+    /** Sellers to hide' row: the sellers whose listings stay out of Marketplace, picked from a list of checkboxes. */
+    static Preference marketplaceSellersRow(HushfacebookPreferenceFragment page, Context context) {
+        SettingsRows.Row row = new SettingsRows.Row(context);
+        row.setKey(MARKETPLACE_SELLERS_ROW);
+        row.setTitle(L10n.t("Sellers to hide"));
+        row.setPersistent(false);
+        row.setSummary(marketplaceSellersSummary(MarketplaceSellers.hidden()));
+        row.setOnPreferenceClickListener(p -> {
+            showMarketplaceSellers(page, context, row);
+            return true;
+        });
+        return row;
+    }
+
+    /** The most sellers the row's summary names. The rest are counted, since a hundred can be picked. */
+    private static final int SELLERS_NAMED = 5;
+
+    /** The row's summary: the picked sellers by name, or how to pick one. */
+    static String marketplaceSellersSummary(List<MarketplaceSellers.Seller> hidden) {
+        if (hidden.isEmpty()) {
+            return L10n.t("Open someone's listing in Marketplace, then pick them here to keep their listings out of the "
+                    + "feed and search results.");
+        }
+        List<String> names = new ArrayList<>();
+        for (MarketplaceSellers.Seller seller : hidden) names.add(L10n.isolate(seller.name));
+        if (names.size() > SELLERS_NAMED + 1) {
+            int more = names.size() - SELLERS_NAMED;
+            names = new ArrayList<>(names.subList(0, SELLERS_NAMED));
+            names.add(L10n.f("%1$d more", more));
+        }
+        return L10n.f("Hidden: %s", L10n.join(names));
+    }
+
+    /**
+     * The list: the picked sellers, ticked, then the sellers of the listings opened since Facebook
+     * started. Save keeps the ticks, or keeps the list open with them when it can't, so Save can be
+     * tried again. With nobody to pick, it says how to get someone here.
+     */
+    private static void showMarketplaceSellers(HushfacebookPreferenceFragment page, Context context, Preference row) {
+        List<MarketplaceSellers.Seller> sellers = MarketplaceSellers.choices();
+        if (sellers.isEmpty()) {
+            Utils.showToastLong(L10n.t("Open a listing in Marketplace first."));
+            return;
+        }
+        int picks = MarketplaceSellers.hidden().size();
+        String[] names = new String[sellers.size()];
+        boolean[] ticked = new boolean[sellers.size()];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = sellers.get(i).name;
+            ticked[i] = i < picks;
+        }
+        AlertDialog list = page.show(new AlertDialog.Builder(context)
+                .setTitle(L10n.t("Sellers to hide"))
+                .setMultiChoiceItems(names, ticked, (shown, which, isTicked) -> ticked[which] = isTicked)
+                .setPositiveButton(L10n.t("Save"), null)
+                .setNegativeButton(L10n.t("Cancel"), null));
+        if (list == null) return;
+        list.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(button -> {
+            List<MarketplaceSellers.Seller> picked = new ArrayList<>();
+            for (int i = 0; i < ticked.length; i++) {
+                if (ticked[i]) picked.add(sellers.get(i));
+            }
+            MarketplaceSellers.Saved saved = MarketplaceSellers.hide(picked);
+            if (saved == MarketplaceSellers.Saved.NO_ROOM) {
+                Utils.showToastLong(L10n.t("This list is too long. Shorten it, then save again."));
+                return;
+            }
+            if (saved == MarketplaceSellers.Saved.NOT_STORED) {
+                Utils.showToastLong(L10n.t("Couldn't save the change. Try again."));
+                return;
+            }
+            row.setSummary(marketplaceSellersSummary(MarketplaceSellers.hidden()));
+            list.dismiss();
+        });
     }
 
     /** Share sheet items' row: the items it keeps out, picked from a list of checkboxes. */
@@ -622,7 +744,7 @@ final class AppPages {
             }
             ShareSheetItems.Hidden saved = ShareSheetItems.hide(picked);
             if (saved == ShareSheetItems.Hidden.NO_ROOM) {
-                Utils.showToastLong(L10n.t("This list needs more room than it has. Shorten it, then save again."));
+                Utils.showToastLong(L10n.t("This list is too long. Shorten it, then save again."));
                 return;
             }
             if (saved == ShareSheetItems.Hidden.NOT_STORED) {
@@ -686,7 +808,7 @@ final class AppPages {
             }
             MenuTiles.Hidden saved = MenuTiles.hide(picked);
             if (saved == MenuTiles.Hidden.NO_ROOM) {
-                Utils.showToastLong(L10n.t("This list needs more room than it has. Shorten it, then save again."));
+                Utils.showToastLong(L10n.t("This list is too long. Shorten it, then save again."));
                 return;
             }
             if (saved == MenuTiles.Hidden.NOT_STORED) {
@@ -714,8 +836,7 @@ final class AppPages {
             if (Boolean.TRUE.equals(value) && !AppLock.canLock(context)) {
                 Utils.showToastLong(Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
                         ? L10n.t("Lock Facebook needs Android 10 or newer.")
-                        : L10n.t("Set a screen lock in your phone's settings first, so Facebook has "
-                                + "something to ask for."));
+                        : L10n.t("Set a screen lock in your phone's settings first."));
                 return false;
             }
             return true;
@@ -731,6 +852,10 @@ final class AppPages {
         privacy.addPreference(toggle(context, Settings.HIDE_BLOCKED_LIST_PICTURES,
                 L10n.t("People you've blocked show without their profile pictures on the Blocking page in Facebook's "
                         + "settings. Reopen the page if it's already open.")));
+        privacy.addPreference(toggle(context, Settings.BLOCKED_LIST_COUNT,
+                L10n.t("Count people as the Blocking page loads them. Scroll to the bottom for the full count.")));
+        privacy.addPreference(toggle(context, Settings.CANCEL_SENT_REQUESTS,
+                L10n.t("On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.")));
         // The settings entry's own too: each of Facebook's processes sets it as it starts (#504).
         privacy.addPreference(HushfacebookPreferenceFragment.proxyRow(context));
         if (build.contains(PatchFamily.ANALYTICS_UPLOADS)) {
@@ -740,9 +865,9 @@ final class AppPages {
                             + "Restart Facebook to see the change.")));
             // Facebook cancels the work it scheduled the next time it asks, which a restart brings about.
             privacy.addPreference(toggle(context, Settings.HOLD_CAMERA_ROLL_PROCESSING,
-                    L10n.t("Stops the camera roll processing behind sharing suggestions, which goes through your photos "
-                            + "and videos and uploads photos and details about them, and stops the report of how many you "
-                            + "have. Restart Facebook to see the change.")));
+                    L10n.t("Prevents the scans and uploads for Facebook's “Get creative ideas made for you by "
+                            + "allowing camera roll cloud processing” setting. Also stops Facebook from reporting "
+                            + "how many photos and videos you have. Restart Facebook to apply.")));
             // Facebook registers its motion listeners as it starts.
             privacy.addPreference(toggle(context, Settings.HOLD_MOTION_SENSORS,
                     L10n.t("Stops Facebook keeping the motion sensor busy the whole time it's open, for shake to report "
@@ -779,6 +904,12 @@ final class AppPages {
             privacy.addPreference(toggle(context, Settings.HIDE_READ_RECEIPTS,
                     L10n.t("People you chat with in Facebook's own chats can't see that you've read their messages. The chat "
                             + "can stay unread on this phone.")));
+        }
+        if (build.contains(PatchFamily.APPEAR_OFFLINE)) {
+            // Facebook reports your status as it comes to the foreground or leaves it, so the switch lands then.
+            privacy.addPreference(toggle(context, Settings.APPEAR_OFFLINE,
+                    L10n.t("Your friends don't see you as active while you're using Facebook, and you still see "
+                            + "who's active. Takes hold the next time Facebook goes to the background or comes back.")));
         }
         AdsMap.add(page, privacy, context, build);
     }

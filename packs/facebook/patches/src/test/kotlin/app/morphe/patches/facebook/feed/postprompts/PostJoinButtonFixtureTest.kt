@@ -49,8 +49,8 @@ class PostJoinButtonFixtureTest {
                 assertFalse("$name: no class holds \"$VIDEO_JOIN_TRACE\"", bars.isEmpty())
                 val classes = (headers + bars).distinctBy { it.type }
                 val context = PatchContexts.of(classes)
-                val entry = context.findJoinButtonEntry()
-                val bar = context.findVideoJoinBar()
+                val entry = findJoinButtonEntry()
+                val bar = findVideoJoinBar()
                 val barCode = bar.implementation!!.instructions.toList()
                 // Positive control: the provider already answers null itself (a const/4 0 handed to a return-object).
                 val nulls = barCode.filter { it.opcode == Opcode.CONST_4 && (it as NarrowLiteralInstruction).narrowLiteral == 0 }
@@ -67,7 +67,7 @@ class PostJoinButtonFixtureTest {
                 assertEquals("$name: more than one entry on the class", 1, owner.methods.count(::isJoinButtonEntry))
                 // Positive control: nothing in the original jumps back to instruction 0, so every call runs the hook.
                 assertNotNull(original.first())
-                context.hidePostJoinButton()
+                hidePostJoinButton()
                 val patched = context.mutableClassDefBy(entry.definingClass).methods
                     .single { it.name == entry.name && it.parameterTypes.size == 5 && it.returnType == "V" && isJoinButtonEntry(it) }
                     .implementation!!.instructions.toList()
@@ -103,15 +103,23 @@ class PostJoinButtonFixtureTest {
     /**
      * Where each read build's group reel author line reads its Join flag (#649), read 2026-12-03 from the
      * dex: 588 arm64 `LX/0X81;` and armeabi-v7a `LX/0X82;` at 645 in v23 (jumping to 707), 589 arm64
-     * `LX/0VGl;` (build 707827137, and armeabi-v7a 707827136, read 2026-12-05) at 688 in v22. Another build
-     * is held to the shape alone.
+     * `LX/0VGl;` (build 707827137, and armeabi-v7a 707827136, read 2026-12-05) at 688 in v22, 590 arm64
+     * and armeabi-v7a `LX/0XvF;` at 602 in v20 (jumping to 662, read 2026-12-13), 591 arm64 `LX/0Uy5;` at
+     * 702 in v20 (jumping to 759, read 2026-12-21). Another build is held to the shape alone.
      */
     private val reelJoinGates = mapOf(
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to "LX/0VGl;->render@688/v22",
             "armeabi-v7a" to "LX/0VGl;->render@688/v22",
         ),
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to "LX/0Uy5;->render@702/v20",
+            "armeabi-v7a" to "LX/0Uy5;->render@702/v20",
+        ),
     )
+
+    /** The row's add: through ArrayList's own class up to 589 and on 591, through the List interface on 590 (`LX/0XvF;->render` at 661). */
+    private val rowAdds = setOf("Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z", "Ljava/util/List;->add(Ljava/lang/Object;)Z")
 
     @Test
     fun `each declared build's group reel asks the extension before it builds its Join button`() {
@@ -126,7 +134,7 @@ class PostJoinButtonFixtureTest {
                 val classes = FixtureDex.classesHolding(bundle, GROUP_AUTHOR)
                 assertFalse("$name: no class holds \"$GROUP_AUTHOR\"", classes.isEmpty())
                 val context = PatchContexts.of(classes)
-                val line = context.findReelJoinLine()
+                val line = findReelJoinLine()
                 val code = line.implementation!!.instructions.toList()
                 val gate = reelJoinGate(line)
                 val flag = (code[gate] as OneRegisterInstruction).registerA
@@ -141,11 +149,11 @@ class PostJoinButtonFixtureTest {
                 // Positive control: what the gate skips is the button, the label's getString and an add to the row.
                 val skipped = code.subList(gate + 1, skipTo)
                 assertTrue("$name: the gate skips no label", skipped.any { called(it) == "Landroid/content/Context;->getString(I)Ljava/lang/String;" })
-                assertTrue("$name: the gate skips no add to the row", skipped.any { called(it) == "Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z" })
+                assertTrue("$name: the gate skips no add to the row", skipped.any { called(it) in rowAdds })
                 // Negative control: nothing jumps onto the gate, so every way to the button passes the hook.
                 assertFalse("$name: something jumps onto the gate", gate in jumpTargets(line))
 
-                context.hideReelJoinButton()
+                hideReelJoinButton()
                 val patched = context.mutableClassDefBy(line.definingClass).methods
                     .single { it.name == line.name && it.parameterTypes.map(CharSequence::toString) == line.parameterTypes.map(CharSequence::toString) }
                 val after = patched.implementation!!.instructions.toList()

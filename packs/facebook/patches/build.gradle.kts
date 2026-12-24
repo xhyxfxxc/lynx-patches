@@ -1121,7 +1121,7 @@ dependencies {
     // exact version at run time; this puts it on the test compile classpath as well.
     testImplementation("com.android.tools.build:apksig:9.1.1")
     // Reads the resource tables of the fixtures, for the Material You theme's colour table. This is
-    // the module and commit the patcher brings at run time (2.9.0, 2.8.2, 2.8.1, 2.8.0 and 2.7.0 pin e016e76dcc, 2.6.0 pinned
+    // the module and commit the patcher brings at run time (2.9.1 pins 07bc67108b, 2.9.0 back to 2.7.0 pinned e016e76dcc, 2.6.0
     // 6435903152, 2.5.0 and 2.4.0 50418a07a8, 2.3.0 675bed2de3, 2.1.0 and 2.2.0 4695b583ef); it puts that copy on the test
     // compile classpath as well. Gradle keeps whichever of two commits sorts higher, so a stale pin
     // here can silently replace the patcher's: 675bed2de3 sorts above 50418a07a8, and left here it put
@@ -1130,7 +1130,7 @@ dependencies {
     // REAndroid's own arsclib is a different module that
     // shares most of its com.reandroid classes, so it would sit beside the patcher's copy instead of
     // merging with it.
-    testImplementation("com.github.MorpheApp:ARSCLib:e016e76dcc")
+    testImplementation("com.github.MorpheApp:ARSCLib:07bc67108b")
 }
 
 // The patch tests run in two parts. fixtureTest takes the ones that read the Facebook fixtures,
@@ -1155,8 +1155,11 @@ val fixtureFiles = fixtureDirectory.map { configured ->
     if (configured.isBlank()) emptyList() else {
         val directory = File(configured)
         check(directory.isDirectory) { "HUSHFACEBOOK_FIXTURE_DIR names $directory, which is not a folder." }
-        checkNotNull(directory.listFiles()) { "HUSHFACEBOOK_FIXTURE_DIR names $directory, which cannot be read." }
-            .filter { it.isFile }.sortedBy { it.name }
+        val top = checkNotNull(directory.listFiles()) { "HUSHFACEBOOK_FIXTURE_DIR names $directory, which cannot be read." }
+            .filter { it.isFile }
+        // Facebook Lite's APKs sit in the lite subfolder, the one subfolder a test reads (Fixtures.liteApks).
+        val lite = File(directory, "lite").listFiles()?.filter { it.isFile }.orEmpty()
+        (top + lite).sortedBy { it.name }
     }
 }.orElse(emptyList())
 fun fixtureSha256(file: File): String {
@@ -1193,7 +1196,7 @@ val fixtureTest = tasks.register<Test>("fixtureTest") {
     // deleted under the same path has to run again, not come back up to date or out of the build
     // cache with the last folder's verdict. Relative, so where the folder sits on this machine
     // does not count, and an APK moved into or out of a subfolder does: the tests read only the
-    // folder's top level, and name only would call that move no change. A configured empty
+    // folder's top level and its lite subfolder, and name only would call that move no change. A configured empty
     // folder must run and fail, never reuse an unset folder's skip.
     inputs.property("fixturesConfigured", fixtureDirectory.map { it.isNotBlank() }.orElse(false))
     inputs.files(fixtureFiles).withPropertyName("fixtures").withPathSensitivity(PathSensitivity.RELATIVE)

@@ -7,10 +7,13 @@
 package app.morphe.patches.facebook.misc.settings
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.ImageSize
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.imageOption
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -18,6 +21,7 @@ import app.morphe.patches.facebook.coexist.MAX_APP_NAME
 import app.morphe.patches.facebook.coexist.TaskLabel
 import app.morphe.patches.facebook.coexist.appLabelPatch
 import app.morphe.patches.facebook.coexist.clonedPackagePatch
+import app.morphe.patches.facebook.coexist.forEachTaskDescriptionClass
 import app.morphe.patches.facebook.coexist.labelsTaskWithAppName
 import app.morphe.patches.facebook.coexist.pickedAppName
 import app.morphe.patches.facebook.coexist.taskLabels
@@ -33,11 +37,12 @@ import app.morphe.patches.facebook.misc.appicons.notificationIconPatch
 import app.morphe.patches.facebook.misc.extension.FACEBOOK_APPLICATION
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.facebook.misc.extension.requireThisIntact
 import app.morphe.patches.facebook.misc.resignedtrust.fbnsSignersPatch
 import app.morphe.patches.facebook.misc.resignedtrust.ownSignersPatch
 import app.morphe.patches.facebook.notifications.pushDiagnosticsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.superclassChain
 import com.android.tools.smali.dexlib2.Opcode
@@ -84,7 +89,7 @@ internal fun compressedCodeRefusal(hasApplication: Boolean, mainTab: ClassDef?, 
  * The first class in [type]'s hierarchy, as far as the APK carries it, that declares this
  * method with a body.
  */
-internal fun BytecodePatchContext.declaredInHierarchy(
+internal fun declaredInHierarchy(
     type: String,
     name: String,
     vararg parameters: String,
@@ -96,6 +101,27 @@ internal fun BytecodePatchContext.declaredInHierarchy(
                 method.parameterTypes.map { it.toString() } == parameters.toList()
         }
     } ?: throw PatchException("No class of $type's hierarchy declares $name(${parameters.joinToString("")})V")
+
+/**
+ * Calls the entry's onApplicationCreate before each return-void of the application's [onCreate],
+ * after Facebook's own startup: the application overrides registerActivityLifecycleCallbacks, and
+ * the override is only safe to call once Facebook has set itself up. Each call goes in at the
+ * return's label, so a branch that jumps straight to a return runs it too (590's one return is
+ * reached by falling through, but a build that jumps to it would otherwise skip the call).
+ */
+internal fun hookApplicationCreateReturns(onCreate: MutableMethod) {
+    val returns = onCreate.implementation!!.instructions.withIndex()
+        .filter { it.value.opcode == Opcode.RETURN_VOID }
+        .map { it.index }
+    if (returns.isEmpty()) throw PatchException("${onCreate.definingClass}.onCreate never returns")
+    onCreate.requireThisIntact("Hushfacebook settings", returns)
+    returns.asReversed().forEach { index ->
+        onCreate.addInstructionsAtControlFlowLabel(
+            index,
+            "invoke-static/range { p0 .. p0 }, $ENTRY->onApplicationCreate(Landroid/content/Context;)V",
+        )
+    }
+}
 
 /**
  * Makes the Hushfacebook screen reachable two ways. Inside Facebook, a long press on the Facebook
@@ -204,7 +230,7 @@ val settingsPatch = patch(
     dependsOn(pushDiagnosticsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         // A build whose code the patcher can't read is refused first, naming the build it most
         // likely is, before anything in it changes.
         compressedCodeRefusal(classDefByOrNull(FACEBOOK_APPLICATION) != null, classDefByOrNull(MAIN_TAB_ACTIVITY)) {
@@ -213,20 +239,7 @@ val settingsPatch = patch(
             classes
         }?.let { throw PatchException(it) }
 
-        // Before each return of the application's onCreate, after Facebook's own startup: the
-        // application overrides registerActivityLifecycleCallbacks, and the override is only safe
-        // to call once Facebook has set itself up.
-        val applicationOnCreate = declaredInHierarchy(FACEBOOK_APPLICATION, "onCreate")
-        val returns = applicationOnCreate.implementation!!.instructions.withIndex()
-            .filter { it.value.opcode == Opcode.RETURN_VOID }
-            .map { it.index }
-        if (returns.isEmpty()) throw PatchException("$FACEBOOK_APPLICATION.onCreate never returns")
-        returns.asReversed().forEach { index ->
-            applicationOnCreate.addInstruction(
-                index,
-                "invoke-static/range { p0 .. p0 }, $ENTRY->onApplicationCreate(Landroid/content/Context;)V",
-            )
-        }
+        hookApplicationCreateReturns(declaredInHierarchy(FACEBOOK_APPLICATION, "onCreate"))
 
         declaredInHierarchy(MAIN_TAB_ACTIVITY, "onCreate", "Landroid/os/Bundle;").addInstruction(
             0,
@@ -250,12 +263,15 @@ val settingsPatch = patch(
         // The other tabs show a menu button and a title in that bar, with no logo (#374), so every new title bar is
         // handed to the extension too, which gives the bar the same long press.
         hookTitleBarLongPress()
+        // A title Facebook gave a tap takes the touch before that listener hears it (#691), so the bar also shows the
+        // extension each touch on its way in.
+        hookTitleBarTouches()
 
         // A picked App name also goes on the task, the label the recent apps screen shows, which
         // Facebook sets from its brand string. See AppLabel.kt.
         if (pickedAppName(appName) != null) {
             val labels = mutableListOf<TaskLabel>()
-            classDefForEach { if (!it.type.startsWith(EXTENSION_CLASSES)) labels += taskLabels(it) }
+            forEachTaskDescriptionClass { if (!it.type.startsWith(EXTENSION_CLASSES)) labels += taskLabels(it) }
             if (labels.isEmpty()) throw PatchException("Hushfacebook settings, App name: Facebook makes no task description from a label")
             // Highest index first, so the ones before it in the same method stay where they were.
             for (label in labels.sortedByDescending { it.at }) {

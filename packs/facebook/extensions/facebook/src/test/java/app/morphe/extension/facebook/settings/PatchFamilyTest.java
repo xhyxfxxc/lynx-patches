@@ -205,6 +205,27 @@ public class PatchFamilyTest {
     }
 
     @Test
+    public void aMinimumAloneCountsAsReelCleanup() {
+        EnumSet<PatchFamily> build = EnumSet.of(PatchFamily.REEL_DECLUTTER);
+        try {
+            for (BooleanSetting setting : PatchFamily.REEL_DECLUTTER.switches) setting.save(false);
+            String off = PatchFamily.reportLines(build, false).get(0);
+            assertTrue(off, off.startsWith(FamilyNames.REEL_DECLUTTER + ": disabled by its switch ("));
+            Settings.REEL_VIEW_FLOOR.save("42");
+            assertTrue(PatchFamily.reportLines(build, false).get(0).startsWith(FamilyNames.REEL_DECLUTTER + ": on ("));
+            Settings.REEL_VIEW_FLOOR.save("");
+            Settings.REEL_COMMENT_FLOOR.save("5");
+            assertTrue(PatchFamily.reportLines(build, false).get(0).startsWith(FamilyNames.REEL_DECLUTTER + ": on ("));
+            assertTrue(PatchFamily.reportLines(build, true).get(0).startsWith(
+                    FamilyNames.REEL_DECLUTTER + ": disabled while paused (saved "));
+        } finally {
+            for (BooleanSetting setting : PatchFamily.REEL_DECLUTTER.switches) setting.resetToDefault();
+            Settings.REEL_VIEW_FLOOR.resetToDefault();
+            Settings.REEL_COMMENT_FLOOR.resetToDefault();
+        }
+    }
+
+    @Test
     public void aTopBarColorAloneCountsAsTheTabBarFamilyBeingOn() {
         try {
             String line = PatchFamily.reportLines(EnumSet.of(PatchFamily.BOTTOM_TAB_BAR), false).get(0);
@@ -255,6 +276,20 @@ public class PatchFamilyTest {
     }
 
     @Test
+    public void groupPageSharesAloneCountsAsTheFamilyBeingOn() {
+        assertFalse("starts off", Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS.defaultValue);
+        assertFalse("starts off", Settings.SOURCES_IN_GROUPS.defaultValue);
+        try {
+            Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS.save(true);
+            String line = PatchFamily.reportLines(EnumSet.of(PatchFamily.POST_WORDS), false).get(0);
+            assertTrue(line, line.startsWith(FamilyNames.POST_WORDS + ": on ("));
+            assertTrue(line, line.contains(Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS.key + "=on"));
+        } finally {
+            Settings.HIDE_UNFOLLOWED_PAGE_SHARES_IN_GROUPS.resetToDefault();
+        }
+    }
+
+    @Test
     public void everyStatusFlagBelongsToExactlyOneFamily() {
         Set<String> flags = new TreeSet<>();
         for (Method method : SettingsStatus.class.getDeclaredMethods()) {
@@ -274,8 +309,7 @@ public class PatchFamilyTest {
     /** The names are Morphe Manager's, so a report and the patch list say the same thing. */
     @Test
     public void everyPatchButTheSettingsEntryIsAFamily() throws Exception {
-        JSONArray patches = new JSONObject(new String(Files.readAllBytes(patchesList().toPath()),
-                StandardCharsets.UTF_8)).getJSONArray("patches");
+        JSONArray patches = facebookPatches();
         Set<String> listed = new TreeSet<>();
         for (int i = 0; i < patches.length(); i++) listed.add(patches.getJSONObject(i).getString("name"));
         assertTrue("the settings entry left the patch list", listed.remove("Hushfacebook settings"));
@@ -291,8 +325,7 @@ public class PatchFamilyTest {
      */
     @Test
     public void theDefaultSelectionIsTheOneManagerMakes() throws Exception {
-        JSONArray patches = new JSONObject(new String(Files.readAllBytes(patchesList().toPath()),
-                StandardCharsets.UTF_8)).getJSONArray("patches");
+        JSONArray patches = facebookPatches();
         Set<String> selected = new TreeSet<>();
         for (int i = 0; i < patches.length(); i++) {
             JSONObject patch = patches.getJSONObject(i);
@@ -469,10 +502,10 @@ public class PatchFamilyTest {
                 "Block background ad prefetch: no switch, stays in while paused: No ads downloaded in advance",
                 "not in this build: Hide suggested and promoted posts, Hide Stories tray, Hide Reels in the feed, "
                         + "Block background-return feed refresh, Hide AI-detected posts, Hide posts by words, Hide "
-                        + "post prompts, Hide profile pictures, Hide seen posts, Hide Meta AI questions under posts, Keep post dates, Show full post text, Fold long text, Translate posts, See who shared, Photo carousel, Turn "
+                        + "post prompts, Hide profile pictures, Hide seen posts, Hide Meta AI questions under posts, Keep post dates, Show full post text, Fold long text, Translate posts, See who shared, Photo carousel, Skip sensitive content covers, Turn "
                         + "off auto-translation, Hide the Feeds header, Hide sponsored stories, Hide suggested "
-                        + "stories, Stop Story auto-advance, View stories anonymously, Upload Stories in HD, Longer music on photo stories, Round stories tray, Story viewer taps, Clean up the story viewer, Hide story rings, Pinch to zoom, Hide sponsored search results, "
-                        + "Hide sponsored profile posts, Hide profile notes, Local profile counts, Friends no longer on your list, Post action buttons, Hide sponsored Marketplace listings, Block Instant Games "
+                        + "stories, Stop Story auto-advance, View stories anonymously, Upload Stories in HD, Upload photos in HD, Longer music on photo stories, Round stories tray, Story viewer taps, Clean up the story viewer, Hide story rings, Pinch to zoom, Hide sponsored search results, "
+                        + "Hide sponsored profile posts, Hide profile notes, Local profile counts, Friends no longer on your list, Delete your posts, Post action buttons, Hide sponsored Marketplace listings, Block Instant Games "
                         + "ads, Hide affiliate product links, Clean up Reels, Hide reel interest prompts, Don't send "
                         + "reel watch history, Newest reels first, Turn off double tap to like, Ask before a like, Double tap to skip, Tap shows the controls, Open comments with a gesture, Keep the reel speed, Hold a reel for 2x, "
                         + "Default comment order, Hide Meta AI comment summaries, Comment sheet options, Open comments "
@@ -485,8 +518,8 @@ public class PatchFamilyTest {
                         + "tab, Hide the Reels tab dot, Hide tab badges, Hide tabs, Tab bar at the bottom, Force dark "
                         + "mode, Hide the Get Messenger card, Clean up Facebook's chat list, Open Messenger from the "
                         + "top bar, Hide Menu promotions, Hide Meta upsells, Share sheet items, Post menu items, Hide Meta AI in search, "
-                        + "Don't save search history, Search date range, Search posts tab, Saved button in search, Search inside profiles, Hold back analytics uploads, Allow screenshots, Block screenshot detection, Skip location prompts, Hide typing indicator, "
-                        + "Hide read receipts, Send chat photos and videos at original quality, Share to Facebook chats, Chat background, Block promotional "
+                        + "Don't save search history, Search date range, Search posts tab, Saved button in search, Search inside profiles, Default group order, Sort group search results, Hold back analytics uploads, Allow screenshots, Block screenshot detection, Skip location prompts, Hide typing indicator, "
+                        + "Hide read receipts, Appear offline, Send chat photos and videos at original quality, Share to Facebook chats, Chat background, Block promotional "
                         + "notifications, Block ad telemetry, Disable Audience Network, AMOLED black theme, Material "
                         + "You theme, Accent color, Badge and logo colors, Restore screens on re-signed builds, Start on x86 devices, "
                         + "Install beside Meta's apps, Disable Play Store updates, GmsCore support, Clone install under "
@@ -494,9 +527,9 @@ public class PatchFamilyTest {
                 "left out of Manager's default selection: Hide suggested and promoted posts, Hide Stories tray, Hide "
                         + "Reels in the feed, Block background-return feed refresh, Hide AI-detected posts, Hide "
                         + "posts by words, Hide post prompts, Hide profile pictures, Hide seen posts, Hide Meta AI questions under posts, "
-                        + "Keep post dates, Show full post text, Fold long text, Translate posts, See who shared, Photo carousel, Turn off auto-translation, Hide the Feeds header, Hide sponsored stories, "
-                        + "Hide suggested stories, Stop Story auto-advance, View stories anonymously, Upload Stories in HD, Longer music on photo stories, Round stories tray, Story viewer taps, Clean up the story viewer, Hide story rings, Pinch to zoom, Hide sponsored "
-                        + "search results, Hide sponsored profile posts, Hide profile notes, Local profile counts, Friends no longer on your list, Post action buttons, Hide sponsored Marketplace listings, Block "
+                        + "Keep post dates, Show full post text, Fold long text, Translate posts, See who shared, Photo carousel, Skip sensitive content covers, Turn off auto-translation, Hide the Feeds header, Hide sponsored stories, "
+                        + "Hide suggested stories, Stop Story auto-advance, View stories anonymously, Upload Stories in HD, Upload photos in HD, Longer music on photo stories, Round stories tray, Story viewer taps, Clean up the story viewer, Hide story rings, Pinch to zoom, Hide sponsored "
+                        + "search results, Hide sponsored profile posts, Hide profile notes, Local profile counts, Friends no longer on your list, Delete your posts, Post action buttons, Hide sponsored Marketplace listings, Block "
                         + "Instant Games ads, Hide affiliate product links, Clean up Reels, Hide reel interest "
                         + "prompts, Don't send reel watch history, Newest reels first, Turn off double tap to like, Ask before a like, Double tap to skip, Tap shows the controls, Open comments with a gesture, Keep the reel speed, "
                         + "Hold a reel for 2x, Default comment order, Hide Meta AI comment summaries, Comment sheet "
@@ -509,8 +542,8 @@ public class PatchFamilyTest {
                         + "the Reels tab, Hide the Reels tab dot, Hide tab badges, Hide tabs, Tab bar at the bottom, "
                         + "Force dark mode, Hide the Get Messenger card, Clean up Facebook's chat list, Open "
                         + "Messenger from the top bar, Hide Menu promotions, Hide Meta upsells, Share sheet items, Post menu items, Hide "
-                        + "Meta AI in search, Don't save search history, Search date range, Search posts tab, Saved button in search, Search inside profiles, Hold back analytics uploads, Allow screenshots, Block screenshot detection, Skip location prompts, Hide "
-                        + "typing indicator, Hide read receipts, Send chat photos and videos at original quality, Share to Facebook chats, Chat background, "
+                        + "Meta AI in search, Don't save search history, Search date range, Search posts tab, Saved button in search, Search inside profiles, Default group order, Sort group search results, Hold back analytics uploads, Allow screenshots, Block screenshot detection, Skip location prompts, Hide "
+                        + "typing indicator, Hide read receipts, Appear offline, Send chat photos and videos at original quality, Share to Facebook chats, Chat background, "
                         + "Block promotional notifications, Block ad telemetry, Disable Audience Network, Accent "
                         + "color, Badge and logo colors, Restore screens on re-signed builds, Start on x86 devices, Install beside Meta's "
                         + "apps, Open in Facebook from the share menu, Hushfacebook in the Menu"),
@@ -519,14 +552,15 @@ public class PatchFamilyTest {
         Settings.HIDE_REEL_FOLLOW_BUTTON.save(true);
         assertEquals("Clean up Reels: on (hushfacebook_hide_reel_chips=off, hushfacebook_hide_reel_follow_button=on, "
                         + "hushfacebook_hide_video_subscribe_button=off, hushfacebook_hide_reel_social_footer=off, hushfacebook_hide_reel_threads_cards=off, "
-                        + "hushfacebook_hide_reel_post_cards=off, hushfacebook_followed_reels_only=off, hushfacebook_hide_few_like_reels=off, hushfacebook_reel_clean_mode=off, hushfacebook_reel_clean_button=off, "
+                        + "hushfacebook_hide_reel_post_cards=off, hushfacebook_followed_reels_only=off, hushfacebook_hide_few_like_reels=off, hushfacebook_hide_reel_photo_posts=off, hushfacebook_reel_clean_mode=off, hushfacebook_reel_clean_button=off, "
                         + "hushfacebook_reel_clean_return=OFF, hushfacebook_reel_clean_exit_faint=off, hushfacebook_play_reels_once=off, "
                         + "hushfacebook_original_audio=off, hushfacebook_hide_reel_search_pill=off, "
                         + "hushfacebook_hide_viewer_top_buttons=off, hushfacebook_hide_reels_tab_title=off, "
                         + "hushfacebook_hide_viewer_back_button=off, hushfacebook_burn_in_guard=OFF, "
                         + "hushfacebook_burn_in_wait=FIVE_SECONDS, hushfacebook_burn_in_level=25, "
                         + "hushfacebook_burn_in_stay_dim=off, hushfacebook_burn_in_tap_back=off, hushfacebook_burn_in_fade=off, "
-                        + "hushfacebook_gray_reels=off, hushfacebook_reels_minutes=off, hushfacebook_hide_reel_counts=off, hushfacebook_hide_reel_save_button=off, "
+                        + "hushfacebook_gray_reels=off, hushfacebook_reels_minutes=off, hushfacebook_hide_reel_counts=off, "
+                        + "hushfacebook_reel_button_row=off, hushfacebook_reel_button_accent=off, hushfacebook_hide_reel_save_button=off, "
                         + "hushfacebook_hide_reel_whatsapp_button=off, hushfacebook_hide_reel_like_button=off, "
                         + "hushfacebook_hide_reel_comment_button=off, hushfacebook_hide_reel_repost_button=off, "
                         + "hushfacebook_hide_reel_share_button=off, "
@@ -540,11 +574,13 @@ public class PatchFamilyTest {
                         + "hushfacebook_hide_slow_connection_message=off, hushfacebook_hide_up_next=off, "
                         + "hushfacebook_hide_reel_fullscreen_pill=off, hushfacebook_hide_feed_video_buttons=off, hushfacebook_feed_videos_alone=off, "
                         + "hushfacebook_shared_reels_alone=off, hushfacebook_hide_shared_reel_friend_sheet=off, hushfacebook_watch_again_in_place=off, "
-                        + "hushfacebook_saved_videos_in_player=off, hushfacebook_saved_videos_in_order=off, "
+                        + "hushfacebook_saved_videos_in_player=off, hushfacebook_saved_collections_az=off, "
+                        + "hushfacebook_saved_videos_in_order=off, "
                         + "hushfacebook_saved_videos_stay_on_end=off, hushfacebook_saved_posts_in_row=off, "
                         + "hushfacebook_feed_reels_row_in_order=off, "
                         + "hushfacebook_skip_still_watching=off, hushfacebook_fill_reels=off, "
-                        + "hushfacebook_fill_every_reel=off, hushfacebook_play_feed_reels_whole=off, hushfacebook_uncropped_feed_reels=off)",
+                        + "hushfacebook_fill_every_reel=off, hushfacebook_pinch_hide_reel_details=off, "
+                        + "hushfacebook_play_feed_reels_whole=off, hushfacebook_uncropped_feed_reels=off)",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.REEL_DECLUTTER), false).get(0));
         // Share sheet items is set by its list, and its group switch is saved beside it.
         Settings.HIDE_SHARE_GROUP_BUTTONS.save(true);
@@ -600,37 +636,37 @@ public class PatchFamilyTest {
         Settings.AMOLED_BLACK.resetToDefault();
         // The reel button has a switch now, so the report says what it's set to.
         assertEquals("Download any reel: on (hushfacebook_download_reels=on, hushfacebook_show_reel_download_button=on, "
-                        + "hushfacebook_reel_cast_button=off, hushfacebook_copy_reel_caption=on, "
+                        + "hushfacebook_reel_cast_button=off, hushfacebook_reel_not_interested_button=off, hushfacebook_copy_reel_caption=on, "
                         + "hushfacebook_queue_reel_saves=off)",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.REEL_DOWNLOAD), false).get(0));
         Settings.SHOW_REEL_DOWNLOAD_BUTTON.save(false);
         assertEquals("Download any reel: on (hushfacebook_download_reels=on, hushfacebook_show_reel_download_button=off, "
-                        + "hushfacebook_reel_cast_button=off, hushfacebook_copy_reel_caption=on, "
+                        + "hushfacebook_reel_cast_button=off, hushfacebook_reel_not_interested_button=off, hushfacebook_copy_reel_caption=on, "
                         + "hushfacebook_queue_reel_saves=off)",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.REEL_DOWNLOAD), false).get(0));
         Settings.SHOW_REEL_DOWNLOAD_BUTTON.resetToDefault();
         // Copy caption saves nothing, so with downloads off it still keeps the patch on (#240).
         Settings.DOWNLOAD_REELS.save(false);
         assertEquals("Download any reel: on (hushfacebook_download_reels=off, hushfacebook_show_reel_download_button=on, "
-                        + "hushfacebook_reel_cast_button=off, hushfacebook_copy_reel_caption=on, "
+                        + "hushfacebook_reel_cast_button=off, hushfacebook_reel_not_interested_button=off, hushfacebook_copy_reel_caption=on, "
                         + "hushfacebook_queue_reel_saves=off)",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.REEL_DOWNLOAD), false).get(0));
         Settings.COPY_REEL_CAPTION.save(false);
         assertEquals("Download any reel: disabled by its switch (hushfacebook_download_reels=off, "
-                        + "hushfacebook_show_reel_download_button=on, hushfacebook_reel_cast_button=off, "
+                        + "hushfacebook_show_reel_download_button=on, hushfacebook_reel_cast_button=off, hushfacebook_reel_not_interested_button=off, "
                         + "hushfacebook_copy_reel_caption=off, hushfacebook_queue_reel_saves=off)",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.REEL_DOWNLOAD), false).get(0));
         // The queue (#449) is an option of the reel's Download button: on alone, it saves nothing.
         Settings.QUEUE_REEL_SAVES.save(true);
         assertEquals("Download any reel: disabled by its switch (hushfacebook_download_reels=off, "
-                        + "hushfacebook_show_reel_download_button=on, hushfacebook_reel_cast_button=off, "
+                        + "hushfacebook_show_reel_download_button=on, hushfacebook_reel_cast_button=off, hushfacebook_reel_not_interested_button=off, "
                         + "hushfacebook_copy_reel_caption=off, hushfacebook_queue_reel_saves=on)",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.REEL_DOWNLOAD), false).get(0));
         Settings.QUEUE_REEL_SAVES.resetToDefault();
         // Neither does the Cast button (#182), so on alone it keeps the patch on too.
         Settings.REEL_CAST_BUTTON.save(true);
         assertEquals("Download any reel: on (hushfacebook_download_reels=off, hushfacebook_show_reel_download_button=on, "
-                        + "hushfacebook_reel_cast_button=on, hushfacebook_copy_reel_caption=off, "
+                        + "hushfacebook_reel_cast_button=on, hushfacebook_reel_not_interested_button=off, hushfacebook_copy_reel_caption=off, "
                         + "hushfacebook_queue_reel_saves=off)",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.REEL_DOWNLOAD), false).get(0));
         Settings.REEL_CAST_BUTTON.resetToDefault();
@@ -658,7 +694,7 @@ public class PatchFamilyTest {
                         + "hushfacebook_hide_menu_also_from_meta=off, hushfacebook_hide_menu_help=off, "
                         + "hushfacebook_hide_menu_shortcuts=off, hushfacebook_hide_menu_create_page=off, "
                         + "hushfacebook_keep_menu_settings_expanded=off, hushfacebook_hide_menu_muse=on, "
-                        + "hushfacebook_hide_menu_meta_ai=off)",
+                        + "hushfacebook_hide_menu_meta_ai=off, hushfacebook_open_menu_see_more=off)",
                 PatchFamily.reportLines(EnumSet.of(PatchFamily.MENU_PROMOTIONS), false).get(0));
         // Every notification switch starts off, so the patch reads off until one of them is turned on.
         assertEquals("Block promotional notifications: disabled by its switch ("
@@ -746,6 +782,22 @@ public class PatchFamilyTest {
         for (String line : PatchFamily.reportLines(EnumSet.allOf(PatchFamily.class), true)) {
             assertTrue("the export changed or lost \"" + line + "\":\n" + report, report.contains("\n" + line + "\n"));
         }
+    }
+
+    /**
+     * The patches in patches-list.json that Facebook takes. Facebook Lite's patches share the list
+     * and have a package of their own, and no switch in these settings.
+     */
+    private static JSONArray facebookPatches() throws Exception {
+        JSONArray all = new JSONObject(new String(Files.readAllBytes(patchesList().toPath()),
+                StandardCharsets.UTF_8)).getJSONArray("patches");
+        JSONArray facebook = new JSONArray();
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject packages = all.getJSONObject(i).optJSONObject("compatiblePackages");
+            if (packages != null && packages.has("com.facebook.katana")) facebook.put(all.getJSONObject(i));
+        }
+        assertTrue("no patch in patches-list.json is Facebook's", facebook.length() > 0);
+        return facebook;
     }
 
     /** patches-list.json at the repository root, found from wherever Gradle runs the test. */

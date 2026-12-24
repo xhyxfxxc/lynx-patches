@@ -5,31 +5,39 @@
 package app.morphe.patches.facebook.stories.rings
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.enableStatus
 import app.morphe.patches.facebook.misc.extension.facebookExtensionPatch
+import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
+import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.filterBooleanReturns
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
+import app.morphe.patches.facebook.profile.bloksNodeFactsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
@@ -60,6 +68,18 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  *   profile header (LX/0cXF;) once and the shared profile picture with ring (LX/0Duw;, also drawn
  *   by search and some lists) twice. Right before each build the kind goes through the extension,
  *   which answers null, Facebook's own no-ring value, with the switch on.
+ * - #666, read from 589 and 590, 2026-12-13, arm64: the renders are LX/0D1E; and LX/0XPZ; on 589,
+ *   LX/0DzV; and LX/0X85; on 590. Each keeps whose picture it draws, a profile or Page id, in a
+ *   String field of its own (A01 on all four), which it puts in a one-element array as the key it
+ *   remembers the ring state by and adds to the unseen ring's test tag. Redex reuses `this`'s
+ *   register later in the render, so the render's first instructions read that field off `this`
+ *   and hand it to the extension, which keeps it for the ring kind hook further down. A story
+ *   watched to the end with views held back then draws the owner's ring as watched.
+ * - #666, pass 32 on the S22 (590, 2026-12-15): a search result's id isn't always the owner a
+ *   watch records, so its ring stayed blue. Its render reads the ring kind off a ring state of its
+ *   own (LX/0aPA;->A00, 589 LX/0fAO;->A00), whose one String is the story bucket a tap opens (its
+ *   launch hands it to the story viewer, LX/0X85;->A07). Right before that read the bucket goes to
+ *   the extension through the register the read fills, and a watch records the bucket's id too.
  */
 
 internal const val STORY_RINGS_PATCH = "Hide story rings"
@@ -68,6 +88,8 @@ internal const val STORY_RINGS = "$EXTENSION_PACKAGE/stories/StoryRings;"
 internal const val FEED_RING = "$STORY_RINGS->feedRing(I)Z"
 internal const val HIDE_COMMENT_RING = "$STORY_RINGS->hideCommentRing()Z"
 internal const val PROFILE_RING = "$STORY_RINGS->profileRing(Ljava/lang/Object;)Ljava/lang/Object;"
+internal const val RING_OWNER = "$STORY_RINGS->ringOwner(Ljava/lang/String;)V"
+internal const val RING_STATE = "$STORY_RINGS->ringState(Ljava/lang/String;)V"
 
 internal const val GRAPHQL_ACTOR = "Lcom/facebook/graphql/model/GraphQLActor;"
 
@@ -107,10 +129,10 @@ val hideStoryRingsPatch = patch(
         "comments and on profiles, one for each. All start off. Turn them on in Hushfacebook settings > Stories.",
 ) {
     category("Stories")
-    dependsOn(settingsPatch, facebookExtensionPatch)
+    dependsOn(settingsPatch, facebookExtensionPatch, bloksNodeFactsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("storyRings")
         hideStoryRings()
         enableStatus("storyRings")
@@ -154,7 +176,7 @@ internal fun isRingEnum(classDef: ClassDef): Boolean =
         classDef.methods.any { method -> method.name == "<clinit>" && RING_NAMES.all { holdsString(method, it) } }
 
 /** The types of the classes whose [where] (`<init>` or `<clinit>`) loads [name]. */
-private fun BytecodePatchContext.componentTypes(name: String, where: String): Set<String> =
+private fun componentTypes(name: String, where: String): Set<String> =
     classDefByStrings(name, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }
         .filter { classDef -> classDef.methods.any { it.name == where && holdsString(it, name) } }
@@ -163,7 +185,7 @@ private fun BytecodePatchContext.componentTypes(name: String, where: String): Se
         .ifEmpty { refuse("no class names itself $name") }
 
 /** The check of the one feed header decorator building one of [components]. */
-private fun BytecodePatchContext.decoratorCheck(components: Set<String>, what: String): Method {
+private fun decoratorCheck(components: Set<String>, what: String): Method {
     val found = mutableListOf<ClassDef>()
     classDefForEachReferencing(types = components) { classDef ->
         if (isDecoratorOf(classDef, components) && found.none { it.type == classDef.type }) found += classDef
@@ -173,7 +195,7 @@ private fun BytecodePatchContext.decoratorCheck(components: Set<String>, what: S
 }
 
 /** The two statics the feed asks about a header picture's ring: the story one, then the LIVE one. */
-internal fun BytecodePatchContext.feedRingChecks(): List<MethodReference> {
+internal fun feedRingChecks(): List<MethodReference> {
     val storyCheck = decoratorCheck(componentTypes(STORY_RING_COMPONENT, "<init>"), "story ring")
     val liveCheck = decoratorCheck(componentTypes(LIVE_RING_COMPONENT, "<clinit>"), "LIVE ring")
     val story = actorChecksCalled(storyCheck).filter { it.parameterNames() == listOf(GRAPHQL_ACTOR, "Z", "Z") }
@@ -185,7 +207,7 @@ internal fun BytecodePatchContext.feedRingChecks(): List<MethodReference> {
 }
 
 /** The ring kind enum: the one argument of the profile photo's constructor that is it. */
-internal fun BytecodePatchContext.ringEnum(): String {
+internal fun ringEnum(): String {
     val photo = classDefByOrNull(PROFILE_PHOTO) ?: refuse("$PROFILE_PHOTO isn't in this build")
     val constructor = photo.methods.singleOrNull { it.name == "<init>" } ?: refuse("$PROFILE_PHOTO has more than one constructor")
     val found = constructor.parameterNames().filter { type -> classDefByOrNull(type)?.let(::isRingEnum) == true }
@@ -198,7 +220,7 @@ internal fun BytecodePatchContext.ringEnum(): String {
  * argument after the ring kind (LX/0Cvl;-><init>(LX/02lb;LX/054y;Function0)), and Facebook itself
  * builds the no-ring state with every argument null, so any further arguments must be objects too.
  */
-private fun BytecodePatchContext.ringStateConstructor(type: String, ring: String): Method? {
+private fun ringStateConstructor(type: String, ring: String): Method? {
     val classDef = classDefByOrNull(type) ?: return null
     val constructor = classDef.methods.singleOrNull { it.name == "<init>" } ?: return null
     val parameters = constructor.parameterNames()
@@ -226,7 +248,7 @@ private fun buildsReturnType(method: Method): Boolean = method.code().any { inst
  * answers a ring state too but only looks one up, calling the helper (LX/02MD;->A0M) or reading a
  * static, so a helper must build the state it answers.
  */
-internal fun BytecodePatchContext.commentRingState(ring: String): Pair<Method, Method> {
+internal fun commentRingState(ring: String): Pair<Method, Method> {
     val holders = classDefByStrings(STORY_RING_PLUGIN, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
     fun isHelper(method: Method) = AccessFlags.STATIC.isSet(method.accessFlags) && method.implementation != null &&
@@ -255,7 +277,7 @@ internal fun BytecodePatchContext.commentRingState(ring: String): Pair<Method, M
 }
 
 /** The renders that test for a profile ring, by the tags they give the picture. */
-internal fun BytecodePatchContext.profileRingRenders(): List<Pair<ClassDef, Method>> =
+internal fun profileRingRenders(): List<Pair<ClassDef, Method>> =
     classDefByStrings(PROFILE_RING_TAGS.last(), StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .flatMap { classDef ->
@@ -265,8 +287,111 @@ internal fun BytecodePatchContext.profileRingRenders(): List<Pair<ClassDef, Meth
 
 private fun Method.reference() = "$definingClass->$name(${parameterNames().joinToString("")})$returnType"
 
+/**
+ * The String field of [classDef]'s own that its profile ring [render] keeps whose picture it draws
+ * in (#666): the one read into the register a one-element array is made from, within the three
+ * instructions before it.
+ */
+internal fun ringOwnerField(classDef: ClassDef, render: Method): FieldReference {
+    val code = render.code()
+    val keys = code.indices.filter { at ->
+        code[at].opcode == Opcode.FILLED_NEW_ARRAY && (code[at] as FiveRegisterInstruction).registerCount == 1
+    }.mapNotNull { at ->
+        val register = (code[at] as FiveRegisterInstruction).registerC
+        val writer = (at - 1 downTo maxOf(0, at - 3)).map { code[it] }
+            .firstOrNull { it.opcode.setsRegister() && (it as? OneRegisterInstruction)?.registerA == register }
+        (writer?.takeIf { it.opcode == Opcode.IGET_OBJECT } as? ReferenceInstruction)?.reference as? FieldReference
+    }.filter { it.definingClass == classDef.type && it.type == "Ljava/lang/String;" }.distinctBy { it.toString() }
+    val key = keys.singleOrNull()
+        ?: refuse("${classDef.type}->${render.name} keeps ${keys.size} String fields of its own in a one-element array, not one")
+    if (classDef.instanceFields.none { it.name == key.name && it.type == key.type }) refuse("$key isn't an instance field of ${classDef.type}")
+    return key
+}
+
+/** Where a profile ring render reads its ring kind off a ring state, and the state's id field (#666). */
+internal class RingStateRead(
+    /** The index of the read. */
+    val at: Int,
+    /** The register the ring kind is read into, free right before the read. */
+    val into: Int,
+    /** The register holding the ring state. */
+    val state: Int,
+    /** The ring state's one String, the id of the story bucket a tap on the picture opens. */
+    val bucket: String,
+)
+
+/**
+ * The read of the ring kind off the ring state a search result's render keeps, a class of its own
+ * with one String field: the id of the story bucket a tap on the picture opens, which its launch
+ * hands the story viewer (#666; 590 `LX/0X85;` reads `LX/0aPA;->A00`, 589 `LX/0XPZ;` reads
+ * `LX/0fAO;->A00`). The profile header's render keeps its ring elsewhere and gets none, so null.
+ * [classOf] loads a type, null when it isn't in the build.
+ */
+/** [type]'s class in the build being patched, or null when it isn't there. */
+private fun loadedClass(type: String): ClassDef? = classDefByOrNull(type)
+
+internal fun ringStateRead(render: Method, ring: String, classOf: (String) -> ClassDef?): RingStateRead? {
+    val reads = render.code().withIndex().mapNotNull { (at, instruction) ->
+        if (instruction.opcode != Opcode.IGET_OBJECT) return@mapNotNull null
+        val field = (instruction as ReferenceInstruction).reference as FieldReference
+        if (field.type != ring || field.definingClass == render.definingClass) return@mapNotNull null
+        val ids = classOf(field.definingClass)?.instanceFields?.filter { it.type == "Ljava/lang/String;" }.orEmpty()
+        val id = ids.singleOrNull() ?: return@mapNotNull null
+        val registers = instruction as TwoRegisterInstruction
+        if (registers.registerA == registers.registerB) return@mapNotNull null
+        RingStateRead(at, registers.registerA, registers.registerB, "${field.definingClass}->${id.name}:${id.type}")
+    }
+    return reads.singleOrNull()
+}
+
+private const val ACCESSIBILITY = "on_accessibility_focus_change is never called on a text component; put the accessibility extension on a container around the text instead"
+private const val DESCRIBE = "Landroid/view/View;->setContentDescription(Ljava/lang/CharSequence;)V"
+private const val BIND_PICTURE = "$STORY_RINGS->bindPicture(Landroid/view/View;Ljava/lang/Object;)V"
+private const val UNBIND_PICTURE = "$STORY_RINGS->unbindPicture(Landroid/view/View;)V"
+
+/**
+ * The Bloks accessibility binder hands the photo host and its component to the extension after
+ * binding the description. Both parameter registers are reused before that call on 589 and 590.
+ * The component's local copy survives it, in a different register on the Android 9 builds.
+ * Unbinding the description gives the next item the original border.
+ */
+private fun bindBloksPictures() {
+    val binder = classDefByStrings(ACCESSIBILITY, StringComparisonType.EQUALS).singleOrNull()
+        ?: refuse("missing Bloks accessibility binder")
+    val methods = binder.methods.filter {
+        val args = it.parameterNames()
+        it.returnType == "V" && args.size == 4 && args[1] == args[2] && args.last() == "Ljava/lang/Object;" &&
+            it.code().count { ins -> (ins as? ReferenceInstruction)?.reference?.toString() == DESCRIBE } == 1
+    }
+    val bind = methods.singleOrNull { holdsString(it, ACCESSIBILITY) }
+        ?: refuse("expected one Bloks description binder")
+    val unbind = methods.singleOrNull { it != bind && it.parameterNames() == bind.parameterNames() }
+        ?: refuse("expected one Bloks description unbinder")
+    val owner = mutableClassDefBy(binder.type)
+    for (method in listOf(bind, unbind)) {
+        val code = method.code()
+        val at = code.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString() == DESCRIBE }
+        val view = (code[at] as FiveRegisterInstruction).registerC
+        val mutable = owner.findMutableMethodOf(method)
+        if (method == unbind) {
+            mutable.addInstructionsAtControlFlowLabel(at, "invoke-static { v$view }, $UNBIND_PICTURE")
+            continue
+        }
+        val parameter = method.parameterRegisterNumber(2)
+        val copy = code.take(10).indexOfFirst {
+            it.opcode == Opcode.MOVE_OBJECT_FROM16 && (it as TwoRegisterInstruction).registerB == parameter
+        }
+        if (copy !in 0 until at) refuse("missing Bloks component copy")
+        val model = (code[copy] as TwoRegisterInstruction).registerA
+        if (model > 15 || (copy + 1 until at).any {
+                code[it].opcode.setsRegister() && (code[it] as? OneRegisterInstruction)?.registerA == model
+            }) refuse("Bloks component local reused before the description")
+        mutable.addInstructions(at + 1, "invoke-static { v$view, v$model }, $BIND_PICTURE")
+    }
+}
+
 /** Finds everything first, so a build without one of the parts refuses before any code changes. */
-internal fun BytecodePatchContext.hideStoryRings() {
+internal fun hideStoryRings() {
     val feedChecks = feedRingChecks()
     val ring = ringEnum()
     val (helper, ringState) = commentRingState(ring)
@@ -286,6 +411,14 @@ internal fun BytecodePatchContext.hideStoryRings() {
         if (at.isEmpty()) refuse("${classDef.type}->${render.name} tests for a ring but builds no profile photo")
         Triple(classDef, render, at)
     }
+    val owners = renders.map { (classDef, render) -> ringOwnerField(classDef, render) }
+    val stateReads = renders.map { (_, render) -> ringStateRead(render, ring, ::loadedClass) }
+    if (stateReads.all { it == null }) {
+        patchLog.warning("$STORY_RINGS_PATCH: no profile ring render reads its ring kind off a ring state, so a search " +
+            "result's ring grays only by the id it keeps of its own")
+    }
+
+    bindBloksPictures()
 
     for (check in feedChecks) {
         val method = mutableClassDefBy(check.definingClass).methods.singleOrNull {
@@ -299,7 +432,7 @@ internal fun BytecodePatchContext.hideStoryRings() {
     mutableHelper.requireLocals(STORY_RINGS_PATCH, 2)
     // The state with no ring: null for every argument, as Facebook builds it (one per argument, 3 on 587).
     val nulls = List(ringState.parameterTypes.size) { "v0" }.joinToString(", ")
-    mutableHelper.addInstructionsWithLabels(
+    mutableHelper.addInstructions(
         0,
         """
             invoke-static { }, $HIDE_COMMENT_RING
@@ -313,18 +446,48 @@ internal fun BytecodePatchContext.hideStoryRings() {
         ExternalLabel("facebooks_ring", mutableHelper.getInstruction(0)),
     )
 
-    for ((classDef, render, at) in sites) {
+    for ((which, site) in sites.withIndex()) {
+        val (classDef, render, at) = site
+        val owner = owners[which]
+        val read = stateReads[which]
         val method = mutableClassDefBy(classDef.type).findMutableMethodOf(render)
-        for (index in at.asReversed()) {
-            val register = method.getInstruction<RegisterRangeInstruction>(index).startRegister + ringOffset
-            method.addInstructionsAtControlFlowLabel(
-                index,
-                """
-                    invoke-static/range { v$register .. v$register }, $PROFILE_RING
-                    move-result-object v$register
-                    check-cast v$register, $ring
-                """,
-            )
-        }
+        val hooks = at.map { index ->
+            index to {
+                val register = method.getInstruction<RegisterRangeInstruction>(index).startRegister + ringOffset
+                method.addInstructionsAtControlFlowLabel(
+                    index,
+                    """
+                        invoke-static/range { v$register .. v$register }, $PROFILE_RING
+                        move-result-object v$register
+                        check-cast v$register, $ring
+                    """,
+                )
+            }
+        } + listOfNotNull(read?.let { state ->
+            // The bucket goes to the extension through the register the ring kind's read is about
+            // to fill, so nothing live is touched (#666).
+            state.at to {
+                method.addInstructionsAtControlFlowLabel(
+                    state.at,
+                    """
+                        iget-object v${state.into}, v${state.state}, ${state.bucket}
+                        invoke-static/range { v${state.into} .. v${state.into} }, $RING_STATE
+                    """,
+                )
+            }
+        })
+        // From the last to the first, so each index still points at its own instruction.
+        for ((_, hook) in hooks.sortedByDescending { it.first }) hook()
+        // Whose picture it draws, read off `this` before Redex reuses its register (#666). Nothing
+        // holds v0 at the entry, and the code put first stays outside every try block.
+        method.requireLocals(STORY_RINGS_PATCH, 1)
+        method.addInstructions(
+            0,
+            """
+                move-object/from16 v0, p0
+                iget-object v0, v0, $owner
+                invoke-static { v0 }, $RING_OWNER
+            """,
+        )
     }
 }

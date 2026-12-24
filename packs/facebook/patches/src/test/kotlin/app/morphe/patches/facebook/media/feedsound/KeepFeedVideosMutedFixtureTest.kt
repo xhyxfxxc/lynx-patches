@@ -61,15 +61,20 @@ class KeepFeedVideosMutedFixtureTest {
         val type = starts.single().definingClass
         val owners = FixtureDex.classes(bundle, setOf(type))
         val context = PatchContexts.of(owners.values)
-        val state = context.feedSoundState()
+        val state = feedSoundState()
         assertEquals("${bundle.name}: the sound state", type, state.owner)
         assertEquals("${bundle.name}: the sound flag's type", "Z", state.field.type)
+        // Up to 589 the setter taking the reason compares the flag itself. 591's hands it to a static, state first.
+        val reasonType = state.session.parameterTypes[0].toString()
+        assertEquals("${bundle.name}: the reasoned setter takes the reason, a String and the flag",
+            listOf(reasonType, "Ljava/lang/String;", "Z"),
+            state.change.parameterTypes.map(CharSequence::toString).dropWhile { it == type }.take(3))
 
         val change = owners.getValue(type).methods.single { same(it, state.change) }
         val changeCode = change.implementation!!.instructions.toList()
         val session = owners.getValue(type).methods.single { same(it, state.session) }
         val sessionCode = session.implementation!!.instructions.toList()
-        context.askFeedSound(state)
+        askFeedSound(state)
         val mutable = context.mutableClassDefBy(type)
 
         val where = "${bundle.name}: $type->${change.name}"
@@ -128,7 +133,7 @@ class KeepFeedVideosMutedFixtureTest {
         // Probed on 585 (2026-10-31): StoryViewerVideoComponentSpec's static setter, 0Cb4 on arm64 and 0Cb7 on v7.
         assertEquals("${bundle.name}: classes holding $STORY_AUDIBLE", 1, owners.size)
         val context = PatchContexts.of(owners)
-        val volume = context.storyVolume()
+        val volume = storyVolume()
         val type = owners.single().type
         assertEquals("${bundle.name}: the story viewer", type, volume.owner)
         val code = volume.method.implementation!!.instructions.toList()
@@ -137,7 +142,7 @@ class KeepFeedVideosMutedFixtureTest {
         assertEquals("${bundle.name}: the volume rides in the call", volume.volume,
             (code[volume.askAt + 2] as FiveRegisterInstruction).registerE)
 
-        context.askStorySound(volume)
+        askStorySound(volume)
         val where = "${bundle.name}: $type->${volume.method.name}"
         val body = context.mutableClassDefBy(type).methods.single { same(it, volume.method) }.implementation!!.instructions.toList()
         assertEquals("$where: two instructions added", code.size + 2, body.size)
@@ -166,7 +171,7 @@ class KeepFeedVideosMutedFixtureTest {
         assertEquals("${bundle.name}: the decision answers a boolean", "Z", decision.returnType)
         val types = setOf(setterOwner.type, decision.definingClass)
         val context = PatchContexts.of(FixtureDex.classes(bundle, types).values)
-        val sites = context.storyMuteSites(decision)
+        val sites = storyMuteSites(decision)
         assertEquals("${bundle.name}: reads of the mute decision", 2, sites.size)
         assertEquals("${bundle.name}: one is the volume setter", 1, sites.count { it.owner == setterOwner.type && same(it.method, volume.method) })
         val stock = sites.associateWith { it.method.implementation!!.instructions.toList() }
@@ -181,8 +186,8 @@ class KeepFeedVideosMutedFixtureTest {
         }
 
         // Applied after the volume setter's ask, as the patch does, both asks land where they should.
-        context.askStorySound(volume)
-        context.askStoryMuted(context.storyMuteSites(decision))
+        askStorySound(volume)
+        askStoryMuted(storyMuteSites(decision))
         for (site in sites) {
             val code = stock.getValue(site)
             val where = "${bundle.name}: ${site.owner}->${site.method.name}"
@@ -216,12 +221,12 @@ class KeepFeedVideosMutedFixtureTest {
         assertEquals("${bundle.name}: tab bar restyles", 1, restyles.size)
         val type = restyles.single().definingClass
         val context = PatchContexts.of(FixtureDex.classes(bundle, setOf(type)).values)
-        val site = context.feedSoundTabSite()
+        val site = feedSoundTabSite()
         assertEquals("${bundle.name}: the restyle's class", type, site.method.definingClass)
         assertEquals("${bundle.name}: the tab is the TabTag parameter", site.method.implementation!!.registerCount - 2, site.tab)
         val code = site.method.implementation!!.instructions.toList()
 
-        context.tellTabShown(site)
+        tellTabShown(site)
         val where = "${bundle.name}: $type->${site.method.name}"
         val body = context.mutableClassDefBy(type).methods.single { same(it, site.method) }.implementation!!.instructions.toList()
         assertEquals("$where: one instruction added", code.size + 1, body.size)
@@ -254,14 +259,14 @@ class KeepFeedVideosMutedFixtureTest {
         }
         val toggles = FixtureDex.classesHolding(bundle, SOUND_TOGGLE_STRING)
         val context = PatchContexts.of(FixtureDex.classes(bundle, types).values + toggles)
-        val state = context.feedSoundState()
-        val speaker = context.speakerListener(state)
+        val state = feedSoundState()
+        val speaker = speakerListener(state)
         val where = "${bundle.name}: ${speaker.type}"
-        val reason = state.change.parameterTypes[0].toString()
+        val reason = state.session.parameterTypes[0].toString()
         assertEquals("$where: the callback takes the reason", listOf(reason), speaker.callback.parameterTypes.map(CharSequence::toString))
         val before = speaker.inits.associateWith { it.implementation!!.instructions.toList() }
 
-        context.speakerCatchesUp(speaker)
+        speakerCatchesUp(speaker)
         val mutable = context.mutableClassDefBy(speaker.type)
         for ((init, code) in before) {
             val body = mutable.methods.single { same(it, init) }.implementation!!.instructions.toList()
@@ -298,24 +303,27 @@ class KeepFeedVideosMutedFixtureTest {
         // Probed on 585 (2026-11-02): WarionSoundStateManager's restore step, 0BWo.A0W on arm64 and
         // 0BWr.A0W on v7, and a table of marker point names, 0D5Y.A0W and 0D5b.A0W, that the finder skips.
         // 586's Android 9 build (2026-11-10) has the table, 07hI.A00, and a lambda, 0A5C.A00, and its
-        // restore step, 0BT9.A0k, asks the table for the name.
-        assertEquals("${bundle.name}: classes holding $SOUND_ON_WHEN_EXIT", 2, owners.size)
+        // restore step, 0BT9.A0k, asks the table for the name. 590 (2026-12-13) names the marker point
+        // nowhere: its restore step (arm64 0BI2.A0g, the Watch tab's fragment) raises a flag on the
+        // weighing instead, and it's the one class holding the step's name.
+        val marked = MARKERLESS.none { bundle.name.contains("-$it-") }
+        assertEquals("${bundle.name}: classes holding $SOUND_ON_WHEN_EXIT", if (marked) 2 else 0, owners.size)
         val tables = owners.associateBy { it.type }
         val resolve: (MethodReference) -> Method? = { call -> tables[call.definingClass]?.let { resolveStatic(it, call) } }
         val restoring = FixtureDex.classesHolding(bundle, RESTORE_STEP)
         val steps = restoring.filter { owner ->
-            owner.methods.any { holdsString(it, RESTORE_STEP) && namesString(it, SOUND_ON_WHEN_EXIT, resolve) }
+            owner.methods.any { holdsString(it, RESTORE_STEP) && (!marked || namesString(it, SOUND_ON_WHEN_EXIT, resolve)) }
         }
         assertEquals("${bundle.name}: classes holding $RESTORE_STEP and naming $SOUND_ON_WHEN_EXIT", 1, steps.size)
         val context = PatchContexts.of((owners + restoring).distinctBy { it.type })
-        val close = context.viewerExitSound()
+        val close = viewerExitSound()
         val type = steps.single().type
         assertEquals("${bundle.name}: the close step's class", type, close.owner)
         val code = close.method.implementation!!.instructions.toList()
         assertEquals("${bundle.name}: the time is kept right before the ask", Opcode.MOVE_RESULT_WIDE, code[close.askAt - 1].opcode)
         assertEquals("${bundle.name}: the time's register", close.time, (code[close.askAt - 1] as OneRegisterInstruction).registerA)
 
-        context.askViewerSoundTime(close)
+        askViewerSoundTime(close)
         val where = "${bundle.name}: $type->${close.method.name}"
         val body = context.mutableClassDefBy(type).methods.single { same(it, close.method) }.implementation!!.instructions.toList()
         assertEquals("$where: two instructions added", code.size + 2, body.size)
@@ -331,5 +339,10 @@ class KeepFeedVideosMutedFixtureTest {
             val patchedIndex = if (index < close.askAt) index else index + 2
             assertEquals("$where: instruction $index", code[index].opcode, body[patchedIndex].opcode)
         }
+    }
+
+    private companion object {
+        /** The declared builds whose opened video close names no marker point. */
+        val MARKERLESS = setOf("591.1.0.61.56")
     }
 }

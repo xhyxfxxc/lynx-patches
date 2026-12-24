@@ -6,8 +6,10 @@ package app.morphe.patches.facebook.stories.suggested
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.feed.tableIndices
@@ -50,7 +52,7 @@ internal class TrayTiles(val tile: String, val kind: String, val kinds: Set<Int>
  * ADD_TO_STORY_TILE or ADD_TO_STORY_SPLIT_TILE. Anything not found leaves the tray as Facebook
  * builds it, with a warning, since the rest of Hide suggested stories doesn't depend on it.
  */
-internal fun BytecodePatchContext.hideCreateStoryTile() {
+internal fun hideCreateStoryTile() {
     try {
         val tiles = trayTiles()
         val (builder, index, register) = tileListBuilt()
@@ -77,7 +79,7 @@ internal fun BytecodePatchContext.hideCreateStoryTile() {
  * asks the tile's interface for its kind and switches on it, and the cases that answer
  * [ADD_TO_STORY_TILE] and [ADD_TO_STORY_SPLIT_TILE] give the kinds.
  */
-internal fun BytecodePatchContext.trayTiles(): TrayTiles {
+internal fun trayTiles(): TrayTiles {
     val namers = classDefByStrings(ADD_TO_STORY_SPLIT_TILE, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef ->
@@ -106,10 +108,11 @@ internal fun BytecodePatchContext.trayTiles(): TrayTiles {
  * The tray's tile list builder, the index of the `move-result-object` that takes the list from
  * ImmutableList.Builder, and its register. The register is the one the builder stores in its
  * ImmutableList field straight after handing it to a `(List)V` setter, so the hook lands on the
- * list that's kept. The instruction after it can't be a branch target, or a path that never built
- * the list would run the hook.
+ * list that's kept. From 590 the kept list is a filtered copy of the built one ([filteredFrom]), so
+ * the register is the built list's. The instruction after it can't be a branch target, or a path
+ * that never built the list would run the hook.
  */
-internal fun BytecodePatchContext.tileListBuilt(): Triple<Method, Int, Int> {
+internal fun tileListBuilt(): Triple<Method, Int, Int> {
     val builders = classDefByStrings(SET_TILE_LIST, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .flatMap { classDef -> classDef.methods.filter { holdsString(it, SET_TILE_LIST) } }
@@ -125,13 +128,14 @@ internal fun BytecodePatchContext.tileListBuilt(): Triple<Method, Int, Int> {
         val call = set.methodCall(Opcode.INVOKE_VIRTUAL) ?: return@mapNotNull null
         val register = (store as TwoRegisterInstruction).registerA
         val passed = set as FiveRegisterInstruction
-        register.takeIf {
+        (i - 1 to register).takeIf {
             call.returnType == "V" && call.parameterTypes.map { p -> p.toString() } == listOf("Ljava/util/List;") &&
                 passed.registerCount == 2 && passed.registerD == register
         }
-    }.distinct()
-    val register = stored.singleOrNull()
+    }.distinctBy { it.second }
+    val (set, kept) = stored.singleOrNull()
         ?: throw PatchException("$PATCH: the tile list builder stores ${stored.size} lists it hands a setter, not one")
+    val register = filteredFrom(code, set, kept) ?: kept
 
     val built = code.indices.drop(1).filter { i ->
         val result = code[i]
@@ -149,6 +153,23 @@ internal fun BytecodePatchContext.tileListBuilt(): Triple<Method, Int, Int> {
     return Triple(builder, index, register)
 }
 
+/**
+ * The register of the list [kept] was filtered from, when its last write before the setter at [set]
+ * takes the answer of a static call that hands back an ImmutableList given one first. 590 (arm64
+ * `LX/029L;->A08`, read 2026-12-13) builds the tiles into another register and sets the answer of
+ * a static filter given that list and a set (`LX/02Er;->A00`). Null when the kept list is written
+ * any other way, as through 589, where the Builder's list itself is kept.
+ */
+private fun filteredFrom(code: List<Instruction>, set: Int, kept: Int): Int? {
+    val write = (set - 1 downTo 1).firstOrNull {
+        code[it].opcode.setsRegister() && (code[it] as? OneRegisterInstruction)?.registerA == kept
+    } ?: return null
+    if (code[write].opcode != Opcode.MOVE_RESULT_OBJECT) return null
+    val call = code[write - 1].methodCall(Opcode.INVOKE_STATIC) ?: return null
+    if (call.returnType != IMMUTABLE_LIST || call.parameterTypes.firstOrNull()?.toString() != IMMUTABLE_LIST) return null
+    return (code[write - 1] as FiveRegisterInstruction).registerC
+}
+
 private fun Instruction.methodCall(vararg opcodes: Opcode): MethodReference? =
     if (opcode in opcodes) (this as ReferenceInstruction).reference as? MethodReference else null
 
@@ -157,7 +178,7 @@ private fun Instruction.methodCall(vararg opcodes: Opcode): MethodReference? =
  * interface whose kind is one of the Create story kinds. The kind goes in the spare int parameter's
  * register, which nothing reads, so the stub needs no more registers than it has.
  */
-internal fun BytecodePatchContext.fillTileStub(tiles: TrayTiles) {
+internal fun fillTileStub(tiles: TrayTiles) {
     val stub = mutableClassDefBy(CREATE_STORY_TILE).methods.singleOrNull {
         it.name == CREATE_STORY_STUB && it.returnType == "I" && AccessFlags.STATIC.isSet(it.accessFlags) &&
             it.parameterTypes.map { type -> type.toString() } == listOf("Ljava/lang/Object;", "I")

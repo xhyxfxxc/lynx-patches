@@ -4,7 +4,7 @@
  */
 package app.morphe.patches.facebook.search
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -46,7 +46,7 @@ internal fun <T : Method> pageConstructorOf(methods: Iterable<T>, superclass: St
     }
     val page = shaped.singleOrNull() ?: throw PatchException(
         "$patch: expected one search results page constructor taking a header, the modules, two more lists, " +
-            "four strings and two flags, found ${shaped.size} among ${constructors.size}",
+            "four or five strings and one or two flags, found ${shaped.size} among ${constructors.size}",
     )
     val parameters = page.parameterTypes.map { it.toString() }
     // 585 adds a shorter constructor that hands everything to the full one: hold every other to that.
@@ -94,7 +94,7 @@ internal fun MutableMethod.filterPageModulesFirst(patch: String) {
     listOf(PAGE_MODULES, PAGE_NAME).map(::parameterRegisterNumber).filter { it > 15 }.firstOrNull()?.let {
         throw PatchException("$patch: $definingClass-><init> keeps its modules or its name in v$it, past v15")
     }
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { $modules, $name }, $KEPT_MODULES

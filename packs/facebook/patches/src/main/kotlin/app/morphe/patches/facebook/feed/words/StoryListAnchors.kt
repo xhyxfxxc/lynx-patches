@@ -5,10 +5,12 @@
 package app.morphe.patches.facebook.feed.words
 
 import app.morphe.patcher.StringComparisonType
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.GRAPHQL_STORY
@@ -68,45 +70,45 @@ internal class StoryComponent(
  *   a getter of a list type whose own getter answers an enum holding every name of
  *   [LIST_NAME_MARKERS] (FeedListName).
  */
-internal fun BytecodePatchContext.storyComponent(): StoryComponent {
+internal fun storyComponent(): StoryComponent {
     val components = classDefByStrings(STORY_COMPONENT_NAME, StringComparisonType.EQUALS)
         .filter { classDef -> methodsHolding(classDef, STORY_COMPONENT_NAME).any { it.name == "<init>" } }
         .distinctBy { it.type }
     val component = components.singleOrNull() ?: throw PatchException(
-        "$PATCH: expected one class whose constructor holds \"$STORY_COMPONENT_NAME\", found " +
+        "$POST_PLACES: expected one class whose constructor holds \"$STORY_COMPONENT_NAME\", found " +
             components.joinToString { it.type }.ifEmpty { "none" },
     )
 
     val renders = component.methods.filter { !AccessFlags.STATIC.isSet(it.accessFlags) && it.returnType.startsWith("L") }
         .mapNotNull { method -> storyRead(method)?.let { method to it } }
     val (render, story) = renders.singleOrNull() ?: throw PatchException(
-        "$PATCH: expected one method of ${component.type} that casts an Object field of its props to GraphQLStory, " +
+        "$POST_PLACES: expected one method of ${component.type} that casts an Object field of its props to GraphQLStory, " +
             "found ${renders.joinToString { it.first.name }.ifEmpty { "none" }}",
     )
 
     val instanceFields = component.fields.filter { !AccessFlags.STATIC.isSet(it.accessFlags) }
     val props = instanceFields.filter { it.type == story.definingClass }
     val propsField = props.singleOrNull() ?: throw PatchException(
-        "$PATCH: expected one field of ${component.type} typed ${story.definingClass}, found ${props.size}",
+        "$POST_PLACES: expected one field of ${component.type} typed ${story.definingClass}, found ${props.size}",
     )
     if (!readsField(render, propsField)) {
-        throw PatchException("$PATCH: ${component.type}->${render.name} doesn't read ${propsField.name}")
+        throw PatchException("$POST_PLACES: ${component.type}->${render.name} doesn't read ${propsField.name}")
     }
 
     val enums = mutableMapOf<String, Boolean>()
     val environments = instanceFields.mapNotNull { field -> listGetters(field.type, enums)?.let { field to it } }
     val (environment, getters) = environments.singleOrNull() ?: throw PatchException(
-        "$PATCH: expected one field of ${component.type} whose type names the row's list, found " +
+        "$POST_PLACES: expected one field of ${component.type} whose type names the row's list, found " +
             environments.joinToString { it.first.name }.ifEmpty { "none" },
     )
     if (!readsField(render, environment)) {
-        throw PatchException("$PATCH: ${component.type}->${render.name} doesn't read ${environment.name}")
+        throw PatchException("$POST_PLACES: ${component.type}->${render.name} doesn't read ${environment.name}")
     }
     return StoryComponent(render, propsField, story, environment, getters.first, getters.second)
 }
 
 /** The render method [found] names, as the method a patch can add to. */
-internal fun BytecodePatchContext.mutableStoryRender(found: StoryComponent): MutableMethod =
+internal fun mutableStoryRender(found: StoryComponent): MutableMethod =
     mutableClassDefBy(found.render.definingClass).methods.single {
         it.name == found.render.name && it.returnType == found.render.returnType &&
             it.parameterTypes.map(Any::toString) == found.render.parameterTypes.map(Any::toString)
@@ -145,7 +147,7 @@ private fun readsField(method: Method, field: Field): Boolean =
  * interfaces, with the list type's getter of the list's name: null unless there's exactly one of
  * each. A getter declared on two of the interfaces counts once.
  */
-private fun BytecodePatchContext.listGetters(type: String, enums: MutableMap<String, Boolean>): Pair<Method, Method>? {
+private fun listGetters(type: String, enums: MutableMap<String, Boolean>): Pair<Method, Method>? {
     if (!type.startsWith("L")) return null
     val found = linkedMapOf<String, Pair<Method, Method>>()
     for (classDef in closure(type)) {
@@ -164,7 +166,7 @@ private fun BytecodePatchContext.listGetters(type: String, enums: MutableMap<Str
 }
 
 /** [type], its superclasses and every interface any of them implements, those the app carries. */
-private fun BytecodePatchContext.closure(type: String): List<ClassDef> {
+private fun closure(type: String): List<ClassDef> {
     val seen = linkedMapOf<String, ClassDef>()
     val pending = ArrayDeque(listOf(type))
     while (pending.isNotEmpty()) {
@@ -179,7 +181,7 @@ private fun BytecodePatchContext.closure(type: String): List<ClassDef> {
 }
 
 /** Whether [type] is an enum whose static initializer holds every name of [LIST_NAME_MARKERS], kept in [seen]. */
-private fun BytecodePatchContext.isListNameEnum(type: String, seen: MutableMap<String, Boolean>): Boolean =
+private fun isListNameEnum(type: String, seen: MutableMap<String, Boolean>): Boolean =
     seen.getOrPut(type) {
         val classDef = classDefByOrNull(type)
         val init = classDef?.takeIf { it.superclass == "Ljava/lang/Enum;" }?.methods?.firstOrNull { it.name == "<clinit>" }
@@ -194,12 +196,12 @@ private fun BytecodePatchContext.isListNameEnum(type: String, seen: MutableMap<S
  * goes straight to Facebook's own code.
  */
 internal fun MutableMethod.judgeStoryRows(found: StoryComponent) {
-    if (AccessFlags.STATIC.isSet(accessFlags)) throw PatchException("$PATCH: $definingClass->$name is static")
+    if (AccessFlags.STATIC.isSet(accessFlags)) throw PatchException("$POST_PLACES: $definingClass->$name is static")
     val props = found.props
     val environment = found.environment
     val story = found.story
-    requireLocals(PATCH, 2)
-    addInstructionsWithLabels(
+    requireLocals(POST_PLACES, 2)
+    addInstructions(
         0,
         """
             move-object/from16 v0, p0

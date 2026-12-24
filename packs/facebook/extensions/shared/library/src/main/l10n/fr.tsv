@@ -33,21 +33,23 @@ Clear diagnostic data	Effacer les données de diagnostic
 Copy or save a report to send with a bug report. Links, IDs, cookies and sign-in details are left out. Check it before sharing.	Copiez ou enregistrez un rapport à joindre à un signalement de bug. Les liens, identifiants, cookies et informations de connexion n'y figurent pas. Vérifiez-le avant de le partager.
 Copy quick report	Copier le rapport rapide
 Copying to the gallery	Copie dans la galerie
-Couldn't import the settings, and couldn't put back the ones you had. Check the switches on this screen.	Impossible d'importer les paramètres, et impossible de restaurer ceux que vous aviez. Vérifiez les options sur cet écran.
-Couldn't import the settings. Nothing was changed.	Impossible d'importer les paramètres. Rien n'a été modifié.
-Couldn't open or share that saved file. Try again.	Impossible d'ouvrir ou de partager ce fichier enregistré. Réessayez.
-Couldn't open that file. Nothing was changed.	Impossible d'ouvrir ce fichier. Rien n'a été modifié.
-Couldn't open the file picker. Try again.	Impossible d'ouvrir le sélecteur de fichiers. Réessayez.
-Couldn't put back the diagnostic data. Try again.	Impossible de restaurer les données de diagnostic. Réessayez.
-Couldn't save the settings file. Try again.	Impossible d'enregistrer le fichier de paramètres. Réessayez.
-Couldn't save this video. Play it for a moment, then try again.	Impossible d'enregistrer cette vidéo. Lisez-la un instant, puis réessayez.
-Couldn't start that. Try again in a moment.	Impossible de lancer cette action. Réessayez dans un instant.
-Couldn't start the report export. Try again shortly.	Impossible de lancer l'export du rapport. Réessayez d'ici peu.
+Import failed and couldn't undo. Check your switches.	Import et annulation ratés. Vérifiez les options.
+Import failed. Nothing was changed.	Échec de l'import. Rien n'a été modifié.
+Couldn't open or share that saved file. Try again.	Fichier non ouvert ni partagé. Réessayez.
+Couldn't open that file. Nothing was changed.	Fichier non ouvert. Rien n'a été modifié.
+Couldn't open the file picker. Try again.	Sélecteur de fichiers non ouvert. Réessayez.
+Couldn't put back the diagnostic data. Try again.	Données de diagnostic non restaurées. Réessayez.
+Couldn't save the settings file. Try again.	Fichier de paramètres non enregistré. Réessayez.
+Couldn't save it. Play it a moment and try again.	Non enregistrée. Lisez-la un instant et réessayez.
+Couldn't start that. Try again in a moment.	Lancement impossible. Réessayez dans un instant.
+Couldn't start the report export. Try again shortly.	Export du rapport non lancé. Réessayez bientôt.
 Couldn't turn Hushfacebook back on. Try again.	Impossible de réactiver Hushfacebook. Réessayez.
+# context: toast when Resume can't delete the safe mode file; the status card names the file and its folder
+The safe mode file is still there. Delete it first.	Le fichier du mode sans échec est là. Supprimez-le.
 Dark mode uses black instead of dark gray. Turn on dark mode in Facebook to see it.	Le mode sombre utilise du noir au lieu du gris foncé. Activez le mode sombre dans Facebook pour le voir.
 Dark mode uses %1$s instead of dark gray. Turn on dark mode in Facebook to see it.	Le mode sombre utilise %1$s au lieu du gris foncé. Activez le mode sombre dans Facebook pour le voir.
 Debug logging	Journal de débogage
-Diagnostic data cleared. Tap again to put it back.	Données de diagnostic effacées. Touchez à nouveau pour les restaurer.
+Diagnostic data cleared. Tap again to put it back.	Diagnostic effacé. Touchez à nouveau pour le rétablir.
 Diagnostic data put back.	Données de diagnostic restaurées.
 Diagnostic report copied to the clipboard.	Rapport de diagnostic copié dans le presse-papiers.
 Download	Télécharger
@@ -55,6 +57,8 @@ Download button on reels	Bouton Télécharger sur les reels
 Download failed. Try again in a moment.	Échec du téléchargement. Réessayez dans un instant.
 Download feed and Watch videos	Télécharger les vidéos du fil et de Watch
 Save any photo	Enregistrer n'importe quelle photo
+Open photos at full size	Ouvrir les photos en taille réelle
+Opens photos at the biggest size Facebook has instead of about your screen's size, so you can zoom in further. Uses more data.	Ouvre les photos dans la plus grande taille que Facebook possède, au lieu d'une taille proche de celle de ton écran, pour zoomer plus loin. Utilise plus de données.
 Shows Save photo on every photo you open, even where saving is turned off, and saves the biggest size. Off or paused, Facebook decides again.	Affiche Enregistrer la photo sur chaque photo que vous ouvrez, même là où l'enregistrement est désactivé, et enregistre la plus grande taille. Si l'option est désactivée ou en pause, Facebook décide à nouveau.
 Download to phone	Télécharger sur le téléphone
 Downloading	Téléchargement
@@ -75,15 +79,14 @@ Try Facebook without Hushfacebook. From the next start, switches act as if off, 
 Hides Stories shown between posts, from the next time the feed loads. The Stories tray at the top has its own switch.	Masque les stories affichées entre les publications, dès le prochain chargement du fil. La barre des stories en haut a sa propre option.
 Open	Ouvrir
 Photo saved	Photo enregistrée
-Settings exported. Hushfacebook couldn't read the file back to check it.	Paramètres exportés. Hushfacebook n'a pas pu relire le fichier pour le vérifier.
+Settings exported, but the file couldn't be checked.	Exporté, mais le fichier n'a pas pu être vérifié.
 Share	Partager
 That saved file is no longer available.	Ce fichier enregistré n'est plus disponible.
-The app holding that file is taking too long, so Hushfacebook stopped waiting. Nothing was changed.	L'appli qui contient ce fichier met trop de temps, Hushfacebook a donc arrêté d'attendre. Rien n'a été modifié.
-The app holding the last settings file still hasn't answered. Try again later.	L'appli qui contient le dernier fichier de paramètres n'a toujours pas répondu. Réessayez plus tard.
-The app holding the settings file is taking too long, so Hushfacebook stopped waiting. That app may still finish saving it, so check the file before you rely on it.	L'appli qui contient le fichier de paramètres met trop de temps, Hushfacebook a donc arrêté d'attendre. Cette appli peut encore finir de l'enregistrer, vérifiez donc le fichier avant de vous y fier.
+That app took too long. Nothing was changed.	L'appli a trop tardé. Rien n'a été modifié.
+That app took too long. Check the saved file.	L'appli a trop tardé. Vérifiez le fichier.
 The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.	Impossible de supprimer le fichier %1$s. Supprimez-le de %2$s, puis touchez à nouveau Reprendre.
-The settings file was saved, but it doesn't match what Hushfacebook wrote. Save it again as a new file.	Le fichier de paramètres a été enregistré, mais il ne correspond pas à ce que Hushfacebook a écrit. Enregistrez-le à nouveau dans un nouveau fichier.
-There's no app here that can open or share this saved file.	Aucune appli ici ne peut ouvrir ou partager ce fichier enregistré.
+The file doesn't match. Save it again as a new file.	Le fichier diffère. Faites une nouvelle copie.
+No app here can open or share this file.	Aucune appli ne peut ouvrir ou partager ce fichier.
 # context: line at the top of a settings page while paused; Lock Facebook keeps working while paused
 Until you resume, every switch but Debug logging and Lock Facebook acts as if it were off. Changes made when you patched stay in.	Jusqu'à ce que vous repreniez, toutes les options sauf Journal de débogage et Verrouiller Facebook agissent comme si elles étaient désactivées. Les modifications faites lors du patch restent en place.
 Shows your phone's own emoji instead of Facebook's, or the ones in a font file you choose below. Reactions and stickers don't change. Restart Facebook to see the change.	Affiche les emoji de votre téléphone au lieu de ceux de Facebook, ou ceux d'un fichier de police que vous choisissez ci-dessous. Les réactions et les autocollants ne changent pas. Redémarrez Facebook pour voir le changement.
@@ -133,14 +136,9 @@ Draws Facebook's text in your phone's font, or in a font file you choose below. 
 Font file	Fichier de police
 Use your phone's font	Utiliser la police du téléphone
 Copying the font file	Copie du fichier de police
-That isn't a .ttf or .otf font file. Your font didn't change.	Ce n'est pas un fichier de police .ttf ou .otf. Votre police n'a pas changé.
-That font file is over %1$d MB. Your font didn't change.	Ce fichier de police dépasse %1$d Mo. Votre police n'a pas changé.
-Android couldn't use that font file. Your font didn't change.	Android n'a pas pu utiliser ce fichier de police. Votre police n'a pas changé.
-Couldn't save a copy of that font. Check that the phone has room, then try again.	Impossible d'enregistrer une copie de cette police. Vérifiez qu'il reste de la place sur le téléphone, puis réessayez.
-Couldn't open that file. Your font didn't change.	Impossible d'ouvrir ce fichier. Votre police n'a pas changé.
-Couldn't go back to your phone's font. Try again.	Impossible de revenir à la police de votre téléphone. Réessayez.
-The app holding that font file is taking too long, so Hushfacebook stopped waiting. Your font didn't change.	L'appli qui contient ce fichier de police met trop de temps, Hushfacebook a donc arrêté d'attendre. Votre police n'a pas changé.
-The app holding the last font file still hasn't answered. Try again later.	L'appli qui contient le dernier fichier de police n'a toujours pas répondu. Réessayez plus tard.
+Couldn't copy that font. Free up space and try again.	Police non copiée. Libérez de l'espace et réessayez.
+Couldn't go back to your phone's font. Try again.	Police du téléphone non rétablie. Réessayez.
+The last app hasn't answered yet. Try again later.	La dernière appli ne répond pas. Réessayez plus tard.
 Full report saved to %1$s	Rapport complet enregistré dans %1$s
 The GPL-3.0 license, plus notices for the projects this is built on	La licence GPL-3.0, ainsi que les mentions des projets sur lesquels il repose
 Hide "People you may know"	Masquer « Vous connaissez peut-être »
@@ -171,7 +169,7 @@ Privacy	Confidentialité
 Material You theme	Thème Material You
 News feed	Fil d'actualité
 Facebook doesn't watch for screenshots to target ads, and doesn't report which apps you install.	Facebook ne surveille pas les captures d'écran pour cibler les pubs, et ne signale pas quelles applis vous installez.
-Not saved: that isn't a Facebook photo or video	Non enregistré : ce n'est pas une photo ou une vidéo Facebook
+Not saved: that isn't a Facebook photo or video	Non enregistré : pas une photo ou vidéo Facebook
 Not saved: the file is over 512 MB	Non enregistré : le fichier dépasse 512 Mo
 OK	OK
 Choose a folder name under Movies and Pictures. Invalid characters become underscores. Leave it blank to use the default folder, %1$s.	Choisissez un nom de dossier dans Movies et Pictures. Les caractères non valides deviennent des tirets bas. Laissez vide pour utiliser le dossier par défaut, %1$s.
@@ -214,13 +212,17 @@ Save folder	Dossier d'enregistrement
 Save full report	Enregistrer le rapport complet
 Saved to %1$s	Enregistré dans %1$s
 Saved to the gallery	Enregistré dans la galerie
-Saved to %1$s in lower quality than on Facebook	Enregistré dans %1$s en qualité inférieure à celle de Facebook
-Saved to the gallery in lower quality than on Facebook	Enregistré dans la galerie en qualité inférieure à celle de Facebook
+Saved to %1$s in lower quality	Enregistré dans %1$s, qualité réduite
+Saved to the gallery in lower quality	Enregistré dans la galerie en qualité réduite
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the folder, %2$s the smaller file's quality, such as 480p
-Saved to %1$s at %2$s, since the bigger file is over 512 MB	Enregistré dans %1$s en %2$s, car le fichier plus grand dépasse 512 Mo
+Saved at %2$s, under 512 MB, to %1$s	En %2$s, sous 512 Mo, dans %1$s
 # context: a video save's end message when the best file was over 512 MB and a smaller one was saved instead; %1$s is the smaller file's quality, such as 480p
-Saved to the gallery at %1$s, since the bigger file is over 512 MB	Enregistré dans la galerie en %1$s, car le fichier plus grand dépasse 512 Mo
-Saved. Restart Facebook to see the change.	Enregistré. Redémarrez Facebook pour voir le changement.
+Saved to the gallery at %1$s, under 512 MB	Enregistré en %1$s dans la galerie, sous 512 Mo
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the folder, %2$s the saved quality, such as 360p, %3$s the quality it fell short of, such as 1080p
+Saved at %2$s, not %3$s, to %1$s	En %2$s, pas %3$s, dans %1$s
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the saved quality, such as 360p, %2$s the quality it fell short of, such as 1080p
+Saved to the gallery at %1$s, not %2$s	Enregistré en %1$s dans la galerie, pas %2$s
+Saved. Restart Facebook to see the change.	Enregistré. Redémarrez Facebook.
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	Enregistre vos options et vos choix de téléchargement dans un fichier, pour les sauvegarder ou les copier sur un autre téléphone. Pause, Journal de débogage et la recherche de mises à jour ne sont pas inclus.
 # The release check: its switch and Check now row under Updates, the status card's line about a newer release, and what a failed try says.
 Check for new Hushfacebook releases	Rechercher les nouvelles versions de Hushfacebook
@@ -244,7 +246,7 @@ Saving the settings file	Enregistrement du fichier de paramètres
 Saving...	Enregistrement...
 Set when you patched	Choisi lors du patch
 Settings couldn't open	Les paramètres n'ont pas pu s'ouvrir
-Settings couldn't refresh completely. Reopen settings and try again.	Les paramètres n'ont pas pu s'actualiser complètement. Rouvrez les paramètres et réessayez.
+Couldn't refresh settings. Reopen them and try again.	Paramètres non actualisés. Rouvrez-les et réessayez.
 Settings exported.	Paramètres exportés.
 Settings imported. %1$d switch changed.	Paramètres importés. %1$d option modifiée.
 Settings imported. %1$d switches changed.	Paramètres importés. %1$d options modifiées.
@@ -254,26 +256,25 @@ Stays in while paused	Reste actif pendant la pause
 Stories	Stories
 Removes tracking tags like mibextid from links you share or copy. A facebook.com/share/ link is unique to each share, so Facebook can still trace it.	Retire les balises de suivi comme mibextid des liens que vous partagez ou copiez. Un lien facebook.com/share/ est unique à chaque partage, donc Facebook peut toujours le retracer.
 Tap to turn it back on.	Touchez pour le réactiver.
-That file is too large to be a settings file. Nothing was changed.	Ce fichier est trop volumineux pour être un fichier de paramètres. Rien n'a été modifié.
-That file isn't readable text, so it may have been damaged on the way. Nothing was changed.	Ce fichier n'est pas du texte lisible, il a peut-être été endommagé en route. Rien n'a été modifié.
-That file lists a setting twice, so Hushfacebook can't tell which value to use. Nothing was changed.	Ce fichier contient deux fois le même paramètre, Hushfacebook ne peut donc pas savoir quelle valeur utiliser. Rien n'a été modifié.
-That isn't a Hushfacebook settings file. Nothing was changed.	Ce n'est pas un fichier de paramètres Hushfacebook. Rien n'a été modifié.
-That settings file holds a value Hushfacebook can't read. Nothing was changed.	Ce fichier de paramètres contient une valeur que Hushfacebook ne peut pas lire. Rien n'a été modifié.
+That file is too large. Nothing was changed.	Fichier trop gros. Rien n'a été modifié.
+That file isn't readable text. Nothing was changed.	Pas du texte lisible. Rien n'a été modifié.
+That file lists a setting twice. Nothing was changed.	Un paramètre y figure deux fois. Rien n'a changé.
+Not a Hushfacebook settings file. Nothing was changed.	Pas un fichier Hushfacebook. Rien n'a été modifié.
+That file has an unreadable value. Nothing was changed.	Valeur illisible dans le fichier. Rien n'a changé.
 # context: a settings file refused on import: its word lists, beside one it leaves as it is, take more than the room the two lists share
-The word lists in that file are longer than the two lists have room for. Nothing was changed.	Les listes de mots de ce fichier sont plus longues que la place disponible pour les deux listes. Rien n'a été modifié.
-That settings file is damaged or only partly downloaded. Nothing was changed.	Ce fichier de paramètres est endommagé ou n'a été téléchargé qu'en partie. Rien n'a été modifié.
-That settings file was written by a newer Hushfacebook than this one. Nothing was changed.	Ce fichier de paramètres a été écrit par une version de Hushfacebook plus récente que celle-ci. Rien n'a été modifié.
-The diagnostic report couldn't be saved yet. Try again in a moment.	Le rapport de diagnostic n'a pas encore pu être enregistré. Réessayez dans un instant.
-The diagnostic report couldn't be saved. Try again.	Le rapport de diagnostic n'a pas pu être enregistré. Réessayez.
+The word lists are too long. Nothing was changed.	Listes de mots trop longues. Rien n'a été modifié.
+That file is damaged or cut off. Nothing was changed.	Fichier abîmé ou incomplet. Rien n'a été modifié.
+Needs a newer Hushfacebook. Nothing was changed.	Hushfacebook trop ancien. Rien n'a été modifié.
+The report couldn't be saved yet. Try again soon.	Rapport non enregistré. Réessayez bientôt.
 The file %1$s couldn't be removed. Delete it from %2$s to turn Hushfacebook back on.	Impossible de supprimer le fichier %1$s. Supprimez-le de %2$s pour réactiver Hushfacebook.
 Hides friend suggestions between posts and on your own profile.	Masque les suggestions d'amis entre les publications et sur votre propre profil.
 Hides the row of stories at the top of the feed, including Create story.	Masque la rangée de stories en haut du fil, y compris Créer une story.
 Hides rows of reels between posts, and the reels Facebook adds where your feed ends.	Masque les rangées de reels entre les publications, et les reels que Facebook ajoute à la fin de votre fil.
-The setting couldn't finish updating. Its saved value is shown.	Le paramètre n'a pas pu finir sa mise à jour. Sa valeur enregistrée est affichée.
+Couldn't update the setting. Showing its saved value.	Non mis à jour. Valeur enregistrée affichée.
 There's no diagnostic data to clear.	Il n'y a aucune donnée de diagnostic à effacer.
 There's no diagnostic data to put back.	Il n'y a aucune donnée de diagnostic à restaurer.
 They're chosen in Morphe Manager when you patch, and Pause doesn't turn them off. Patch again to change them.	Elles sont choisies dans Morphe Manager au moment du patch, et Pause ne les désactive pas. Patchez à nouveau pour les modifier.
-This phone has no file picker, so there's no way to choose a file here.	Ce téléphone n'a pas de sélecteur de fichiers, il n'y a donc aucun moyen de choisir un fichier ici.
+This phone has no file picker.	Ce téléphone n'a pas de sélecteur de fichiers.
 Try again, or go back to Facebook.	Réessayez, ou revenez à Facebook.
 A change shows the next time you pull down to refresh.	Un changement s'affiche la prochaine fois que vous tirez vers le bas pour actualiser.
 Use the system font	Utiliser la police du système
@@ -315,8 +316,8 @@ Hide post cards between reels	Masquer les cartes de publications entre les reels
 Hides the carousels of posts Facebook puts between reels, like "Catch up on conversations" from your groups. Off by default.	Masque les carrousels de publications que Facebook place entre les reels, comme « Rattrapez les conversations » de vos groupes. Désactivée par défaut.
 Only reels from accounts I follow	Seulement les reels des comptes que je suis
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	L'onglet Reels n'affiche que les reels des personnes et des Pages que vous suivez, à partir du prochain lot que Facebook charge. L'onglet peut mettre plus de temps à se remplir. Désactivée par défaut.
-Facebook has no more reels your filters would keep, so these reels aren't filtered for now.	Facebook n'a plus de reels que vos filtres garderaient, ces reels ne sont donc pas filtrés pour l'instant.
-Hush hid the suggested posts after this, so Home ends here.	Hush a masqué les publications suggérées après celle-ci, l'Accueil s'arrête donc ici.
+Filters ran out of reels, so these aren't filtered.	Plus de reels à filtrer, ceux-ci ne sont pas filtrés.
+Home ends here. Suggested posts past it are hidden.	L'Accueil s'arrête ici. Suggestions masquées.
 Download quality	Qualité de téléchargement
 Choose quality on each save	Choisir la qualité à chaque enregistrement
 A reel's Download button and a video's Download to phone show the qualities first, and the save takes the one you pick. Download quality stays as it is.	Le bouton Télécharger d'un reel et Télécharger sur le téléphone d'une vidéo affichent d'abord les qualités, et l'enregistrement prend celle que vous choisissez. Qualité de téléchargement reste inchangée.
@@ -340,7 +341,10 @@ Saved photos will be named %1$s.	Les photos enregistrées seront nommées %1$s.
 File name	Nom du fichier
 File name set to %1$s.	Nom du fichier défini sur %1$s.
 Hide AI-detected reels and videos	Masquer les reels et vidéos détectés comme IA
-No app on this phone can open the link. The address is %1$s.	Aucune appli de ce téléphone ne peut ouvrir le lien. L'adresse est %1$s.
+# context: toast when no browser or app takes a link; the address follows on a toast of its own
+No app on this phone can open the link.	Aucune appli du téléphone ne peut ouvrir le lien.
+# context: toast on the Recently watched list for a story saved without the story tray it belongs to, so it has no address
+This story has no link to open.	Cette story n'a pas de lien pour l'ouvrir.
 Hushfacebook pauses when Facebook restarts.	Hushfacebook se met en pause au redémarrage de Facebook.
 Pause, backup and diagnostics	Pause, sauvegarde et diagnostic
 Updates	Mises à jour
@@ -353,7 +357,7 @@ Stops Facebook sending usage statistics in the background and running its on-pho
 # context: switch title under Privacy; camera roll means the photos and videos saved on the phone, and sharing suggestions is Facebook's own feature name, so use Facebook's wording in your language if you know it
 Hold back camera roll processing	Retenir l'analyse de la pellicule
 # context: description of that switch; the report is a count of the photos and videos on the phone
-Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.	Arrête l'analyse de la pellicule derrière les suggestions de partage, qui parcourt vos photos et vidéos et envoie des photos et des détails à leur sujet, et arrête le rapport sur leur nombre. Redémarrez Facebook pour voir le changement.
+Prevents the scans and uploads for Facebook's “Get creative ideas made for you by allowing camera roll cloud processing” setting. Also stops Facebook from reporting how many photos and videos you have. Restart Facebook to apply.	Bloque l'analyse et l'envoi de fichiers pour l'option « Obtenez des idées créatives rien que pour vous en autorisant le traitement de la pellicule dans le cloud » de Facebook. Empêche aussi Facebook de signaler le nombre de photos et de vidéos que vous avez. Redémarrez Facebook.
 # context: switch title under Privacy; the motion sensors are the phone's accelerometer and the like
 Hold back motion sensors	Retenir les capteurs de mouvement
 # context: description of that switch; shake to report is Facebook's own feature (shake the phone to report a problem), so use Facebook's wording in your language if you know it; a flashlight shake is a phone gesture that turns the flashlight on
@@ -405,7 +409,7 @@ With %1$s on, Facebook will open on %2$s.	Avec %1$s activé, Facebook s'ouvrira 
 # context: switch title under Opening Facebook; Following is Facebook's feed of the friends, Pages and groups you follow, and Home is the tab
 Following feed on Home	Fil Abonnements sur l'Accueil
 # context: summary of that switch; the ranked feed is the one Facebook orders for you, and the Feeds tab has its own filters
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	L'Accueil affiche les publications les plus récentes des amis, groupes et Pages que vous suivez, comme Tout dans l'onglet Fils, ou le filtre que vous choisissez ci-dessous. Les filtres de l'onglet Fils ne changent pas.
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	L'Accueil affiche les publications les plus récentes des amis, groupes et Pages que vous suivez, comme Tout dans l'onglet Fils, ou le filtre que vous choisissez ci-dessous. Les filtres de l'onglet Fils ne changent pas. Facebook peut omettre la rangée de reels dans ce fil.
 Jump to a section	Aller à une section
 Go straight to one group of settings. Back returns to where you were.	Allez directement à un groupe de paramètres. Retour vous ramène où vous étiez.
 # context: switch title under Downloads; on, every video save keeps to formats other apps accept
@@ -436,8 +440,8 @@ Hide chat list promotions	Masquer les promotions de la liste des discussions
 Hides the banners at the top of Chats, like the one asking you to turn on notifications.	Masque les bannières en haut de Discussions, comme celle qui vous invite à activer les notifications.
 # context: switch title under Chats; Meta AI is Meta's assistant and keeps its name; the button sits beside the search box at the top of Chats and on Chats' search screen
 Hide the Meta AI button in Chats	Masquer le bouton Meta AI dans Discussions
-# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list
-Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The search box stays, and so do your chats with Meta AI.	Retire le bouton Meta AI à côté de la zone de recherche dans Discussions, en haut de la liste et sur l'écran de recherche. La zone de recherche reste, ainsi que vos discussions avec Meta AI.
+# context: summary of that switch; your chats with Meta AI are conversations with the assistant, which stay in the list; Muse is Meta's agent, a brand name kept as is, with a round button and a chat of its own
+Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The Muse button and chat go too. The search box stays, and so do your chats with Meta AI.	Retire le bouton Meta AI à côté de la zone de recherche dans Discussions, en haut de la liste et sur l'écran de recherche. Le bouton et la discussion Muse partent aussi. La zone de recherche reste, ainsi que vos discussions avec Meta AI.
 # context: switch title under Chats; on, Facebook's Messenger icon opens the Messenger app
 Open the Messenger app	Ouvrir l'appli Messenger
 # context: summary of that switch; Messenger is the app's name, Chats is Facebook's own chat screen as named above
@@ -529,6 +533,15 @@ Open every reply thread	Ouvrir tous les fils de réponses
 Comments show their replies right away, so there's no View replies to tap.	Les commentaires affichent leurs réponses tout de suite, il n'y a donc plus de Voir les réponses à toucher.
 # context: switch title under Comments; it makes an open reply thread load the rest of its replies by itself as the list is scrolled
 Load whole reply threads	Charger les fils de réponses en entier
+Open missing replies on the web	Ouvrir les réponses manquantes sur le web
+When you tap View replies and Facebook sends none back, the comment opens on Facebook's website, right in the app. You're signed out there, so it works for public posts.	Quand tu touches Voir les réponses et que Facebook n'en renvoie aucune, le commentaire s'ouvre sur le site web de Facebook, directement dans l'appli. Tu n'y es pas connecté, donc ça marche pour les publications publiques.
+Facebook sent no replies. Opened on the web.	Aucune réponse de Facebook. Ouvert sur le web.
+# context: a toast after a tap on View replies led to a post that a visitor who is not signed in may not see
+Only public posts show replies on the web.	Sur le web, seuls les posts publics ont des réponses.
+# context: a toast after View replies came up empty; Android System WebView is the name of an app in the Play Store
+No replies. Update Android System WebView.	Pas de réponse. Mets à jour Android System WebView.
+# context: the title over Facebook's website when it opens inside the app for missing replies; the reader is not signed in on it
+Facebook's website, signed out	Site web de Facebook, hors connexion au compte
 # context: summary of that switch; View more replies is the row Facebook shows under an open thread that has more replies to load
 An open reply thread keeps loading as you scroll, so there's no View more replies to tap.	Un fil de réponses ouvert continue de se charger pendant le défilement, il n'y a donc plus de Voir plus de réponses à toucher.
 # context: switch title under Comments; it makes the comments Facebook folds behind its View hidden comments row load by themselves, as a tap on that row would
@@ -549,7 +562,7 @@ Hide reaction counts	Masquer le nombre de réactions
 # context: summary of that row; Preferences and Reaction preferences are the names Facebook's own settings use
 Facebook has its own setting for this. Open Facebook's settings, then Preferences and Reaction preferences.	Facebook a son propre réglage pour cela. Ouvrez les paramètres de Facebook, puis Préférences et Préférences de réaction.
 # context: message shown when Facebook's own settings could not be opened from that row
-Facebook's settings didn't open. You'll find Reaction preferences in its Settings, under Preferences.	Les paramètres de Facebook ne se sont pas ouverts. Vous trouverez Préférences de réaction dans ses Paramètres, sous Préférences.
+Didn't open. See Preferences in Facebook's settings.	Non ouvert. Voir Préférences dans Facebook.
 # context: title of the list of comment orders, and of its dialog
 Comment order	Ordre des commentaires
 # context: entry of that list: the order Facebook's servers pick, which is what happens without Hushfacebook
@@ -610,7 +623,7 @@ Ignore taps beside the buttons	Ignorer les touches à côté des boutons
 A tap on the empty part of the row under a post, between the buttons and the reaction icons, does nothing instead of opening the comments or who reacted. The buttons work as before.	Un toucher sur la partie vide de la ligne sous une publication, entre les boutons et les icônes de réaction, ne fait rien au lieu d'ouvrir les commentaires ou la liste des personnes qui ont réagi. Les boutons fonctionnent comme avant.
 # context: what stays in while Hushfacebook is paused, followed by the patch name in brackets; the row in Facebook's own Menu that opens Hushfacebook settings
 # context: a short message when the Hushfacebook row in Facebook's Menu couldn't open the settings
-Hushfacebook settings can't open here. Long-press the Facebook logo instead.	Les paramètres Hushfacebook ne peuvent pas s'ouvrir ici. Faites plutôt un appui long sur le logo Facebook.
+Can't open here. Long-press the Facebook logo instead.	Ne s'ouvre pas ici. Appui long sur le logo Facebook.
 # context: switch title under News feed; the row of groups Facebook suggests joining, shown between posts
 Hide suggested groups	Masquer les groupes suggérés
 # context: summary of that switch; Discover more groups is the label of Facebook's own button under that row
@@ -776,10 +789,10 @@ Hides Meta AI cards between posts and cards promoting the Vibes app. People's po
 Hide AI character posts	Masquer les publications de personnages IA
 Hides posts featuring Meta's AI characters, the chatbots people make with Meta AI Studio. Off by default, since it hasn't been tried on a real feed yet.	Masque les publications montrant les personnages IA de Meta, les chatbots que les gens créent avec Meta AI Studio. Désactivée par défaut, car l'option n'a pas encore été testée sur un vrai fil.
 # context: summary of that switch; the AI label is the one Facebook shows next to the poster's name on such posts
-Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	Masque aussi les publications que leur créateur a étiquetées comme faites avec l'IA, pas seulement celles que Facebook détecte lui-même. Désactivé par défaut, car pas encore testé sur un vrai fil.
+Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.	Masque les publications que Facebook ou leur auteur a signalées comme créées par IA. Masque aussi les publications des Pages que Facebook indique comme générées par IA, même si elles sont partagées. Désactivé par défaut.
 Return to regular Facebook	Revenir au Facebook normal
 Restore the normal tabs at the next restart. Your other settings stay saved.	Rétablit les onglets normaux au prochain redémarrage. Vos autres paramètres restent enregistrés.
-Marketplace only and Events only are off. Restart Facebook to restore its normal tabs.	Marketplace uniquement et Évènements uniquement sont désactivés. Redémarrez Facebook pour rétablir ses onglets normaux.
+Marketplace and Events only are off. Restart Facebook.	Modes Marketplace/Évènements coupés. Redémarrez Facebook.
 Couldn't save the change. Try again.	Impossible d'enregistrer le changement. Réessayez.
 Marketplace only chooses the opening tab. Your previous choice stays saved.	Marketplace uniquement choisit l'onglet d'ouverture. Votre choix précédent reste enregistré.
 # context: summary of the tab rows under Opening Facebook while Events only is on
@@ -803,7 +816,7 @@ Off. Turn on to open Marketplace and hide the feed and other social tabs after r
 Off. Turn on to open Events and hide the feed and other social tabs after restarting Facebook.	Désactivé. Activez-le pour ouvrir Évènements et masquer le fil et les autres onglets sociaux après le redémarrage de Facebook.
 Quiet social notifications	Notifications sociales discrètes
 Skip feed preloading	Ne pas précharger le fil
-Marketplace only and Events only are off.	Marketplace uniquement et Évènements uniquement sont désactivés.
+Marketplace only and Events only are off.	Marketplace/Évènements uniquement désactivés.
 Paused with Hushfacebook. Your Marketplace choice stays saved. Tabs already hidden return after a restart while paused.	En pause avec Hushfacebook. Votre choix Marketplace reste enregistré. Les onglets déjà masqués reviennent après un redémarrage pendant la pause.
 # context: status line under the Events only switch
 Paused with Hushfacebook. Your Events choice stays saved. Tabs already hidden return after a restart while paused.	En pause avec Hushfacebook. Votre choix Évènements reste enregistré. Les onglets déjà masqués reviennent après un redémarrage pendant la pause.
@@ -848,7 +861,7 @@ The app Android picks	L'appli choisie par Android
 # context: a list entry for an app picked before that's no longer installed; %1$s is its package name
 %1$s (not installed)	%1$s (non installée)
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	Android ne peut pas vérifier un Facebook patché pour les liens Facebook. Si vous sélectionnez vous-même les adresses, ces liens arrivent ici. Vos autres paramètres de liens restent.
-Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	Les paramètres Android de cette appli ne se sont pas ouverts. Ouvrez Infos sur l'appli depuis l'icône de Facebook, puis Ouvrir par défaut.
+Settings didn't open. Try Facebook's App info.	Non ouvert. Essayez Infos sur l'appli de Facebook.
 # context: title of a row under Links; Meta App Manager is the name of Meta's preinstalled app, keep it as is
 Meta App Manager	Meta App Manager
 # context: that row once Facebook's web addresses go to this app
@@ -856,7 +869,7 @@ Facebook's web addresses open here now.	Les adresses web de Facebook s'ouvrent d
 # context: that row's description; "Open supported links" is Android's own switch, "Supported links" is the row above
 Meta App Manager can claim Facebook's web addresses for itself, so their links skip this app. Tap, turn off Open supported links there, then recheck Supported links above.	Meta App Manager peut s'approprier les adresses web de Facebook, et leurs liens évitent alors cette appli. Touchez, désactivez-y Ouvrir les liens compatibles, puis revérifiez Liens pris en charge ci-dessus.
 # context: message when Android's page for Meta App Manager doesn't open; "Open by default" is Android's page name
-Meta App Manager's settings didn't open. Find it in Android's app list with system apps shown, then Open by default.	Les paramètres de Meta App Manager ne se sont pas ouverts. Trouvez-le dans la liste des applis d'Android en affichant les applis système, puis Ouvrir par défaut.
+Didn't open. Find Meta App Manager among system apps.	Non ouvert. Meta App Manager est une appli système.
 # context: title of a row under Links; Messenger is the name of Meta's app, keep it as is
 Messenger	Messenger
 # context: title of a row under Links; Instagram is the name of Meta's app, keep it as is
@@ -866,9 +879,9 @@ Messenger can claim facebook.com and m.me links for itself, which turns this app
 # context: the Instagram row's description; "Open supported links" is Android's own switch, "Supported links" is the row above
 Instagram can claim facebook.com links for itself, which turns this app's link switches back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	Instagram peut s'approprier les liens facebook.com, ce qui désactive à nouveau les options de liens de cette appli. Touchez, désactivez-y Ouvrir les liens compatibles (sur les versions récentes d'Android, choisissez Dans votre navigateur), puis revérifiez Liens pris en charge ci-dessus.
 # context: message when Android's page for Messenger doesn't open; "App info" and "Open by default" are Android's page names
-Messenger's settings didn't open. Open App info from Messenger's icon, then Open by default.	Les paramètres de Messenger ne se sont pas ouverts. Ouvrez Infos sur l'appli depuis l'icône de Messenger, puis Ouvrir par défaut.
+Settings didn't open. Try Messenger's App info.	Non ouvert. Essayez Infos sur l'appli de Messenger.
 # context: message when Android's page for Instagram doesn't open; "App info" and "Open by default" are Android's page names
-Instagram's settings didn't open. Open App info from Instagram's icon, then Open by default.	Les paramètres d'Instagram ne se sont pas ouverts. Ouvrez Infos sur l'appli depuis l'icône d'Instagram, puis Ouvrir par défaut.
+Settings didn't open. Try Instagram's App info.	Non ouvert. Essayez Infos sur l'appli d'Instagram.
 # context: the Messenger row's description once both addresses open in this app; keep facebook.com and m.me as is
 facebook.com and m.me links open here now.	Les liens facebook.com et m.me s'ouvrent désormais ici.
 # context: the Instagram row's description once its addresses open in this app; keep facebook.com as is
@@ -878,9 +891,9 @@ facebook.com links open here now.	Les liens facebook.com s'ouvrent désormais ic
 # context: that row's description once the addresses that app (%1$s) held open in this app
 The addresses %1$s held open here now.	Les adresses que %1$s s'appropriait s'ouvrent désormais ici.
 # context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
-%1$s's settings didn't open. Open App info from its icon, then Open by default.	Les paramètres de %1$s ne se sont pas ouverts. Ouvrez Infos sur l'appli depuis son icône, puis Ouvrir par défaut.
+Settings didn't open. Try its App info.	Non ouvert. Essayez Infos sur l'appli.
 # context: message when a save starts and its notification can't show (Facebook's notifications or the saves channel are off); Downloads is the settings section that lists running saves, each with its own Cancel
-Saving... To cancel, open Downloads in Hushfacebook settings.	Enregistrement... Pour annuler, ouvrez Téléchargements dans les paramètres Hushfacebook.
+Saving... Cancel it in Hushfacebook Downloads.	Enregistrement... Annulez dans Téléchargements.
 # context: switch title under Reels and Watch; on, a double tap on a reel or a video doesn't like it
 Turn off double tap to like	Désactiver le double toucher pour aimer
 # context: summary of that switch; Like is the name of Facebook's own button, as Facebook shows it in this language
@@ -941,7 +954,7 @@ With the switch above on, only a hold on the right third of a reel plays it at d
 Hold a feed video for 2x	Maintenir une vidéo du fil pour 2x
 # context: summary of that switch; Watch is Facebook's video tab, keep its name; the switches above are Hold a reel for 2x and Only on the right edge
 Holding a video in the feed or in Watch plays it at double speed until you let go. Pull down before you let go to keep it at 2x, then tap the video to go back. It works without the switches above.	Maintenir une vidéo dans le fil ou dans Watch la lit en vitesse double jusqu'à ce que vous la relâchiez. Tirez vers le bas avant de relâcher pour la garder en 2x, puis touchez la vidéo pour revenir à la normale. Fonctionne sans les options ci-dessus.
-Locked at 2x. Tap the video to go back.	Verrouillé en 2x. Touchez la vidéo pour revenir à la normale.
+Locked at 2x. Tap the video to go back.	Verrouillé en 2x. Touchez la vidéo pour revenir.
 Hide the pull down to lock hint	Masquer l'astuce pour verrouiller en tirant vers le bas
 Hide the 2x popups	Masquer les bulles 2x
 Holding a video for 2x shows no pill at all, so no "Speed: 2x", "Release to lock" or "Locked at 2x speed", and feed videos drop the "2x speed" tip. The hold and the lock still work.	Maintenir une vidéo pour le 2x n'affiche aucune pastille, donc pas de « Vitesse : 2x », « Relâchez pour verrouiller » ni « Verrouillé à la vitesse 2x », et les vidéos du fil perdent l'astuce « Vitesse 2x ». L'appui long et le verrouillage fonctionnent toujours.
@@ -998,13 +1011,13 @@ Test the Messenger link	Tester le lien Messenger
 # context: summary of that row; Debug logging is the switch's name as this table gives it
 Checks now whether Facebook can reach Messenger, the way it does at startup, and shows each result. Appears while Debug logging is on.	Vérifie maintenant si Facebook peut joindre Messenger, comme au démarrage, et affiche chaque résultat. Apparaît quand Journal de débogage est activé.
 # context: toast when the test can't begin
-The Messenger link test couldn't start. Try again.	Le test du lien Messenger n'a pas pu démarrer. Réessayez.
+The Messenger link test couldn't start. Try again.	Le test du lien Messenger n'a pas démarré. Réessayez.
 # context: toast on a build without the test
-This build can't run the Messenger link test.	Cette version ne peut pas lancer le test du lien Messenger.
+This build can't run the Messenger link test.	Cette version ne fait pas le test du lien Messenger.
 # context: toast when Facebook has no signed-in account
-No signed-in account to test with. Sign in to Facebook and try again.	Aucun compte connecté pour faire le test. Connectez-vous à Facebook et réessayez.
+No account signed in. Sign in and try again.	Aucun compte connecté. Connectez-vous et réessayez.
 # context: toast with the test's result; each placeholder is one of: answered, no answer, failed (...)
-Opt-out read: %1$s. Triggered read: %2$s.	Lecture opt-out : %1$s. Lecture déclenchée : %2$s.
+Opt-out read: %1$s. Triggered read: %2$s.	Opt-out : %1$s. Déclenchée : %2$s.
 # context: a read's result in that toast
 no answer	pas de réponse
 # context: a read's result in that toast
@@ -1042,9 +1055,9 @@ Not in this build: %1$s. Morphe Manager selects it by default. Patch again with 
 # context: that row's summary once opened, several patches missing; the placeholder is their English names joined as a list
 Not in this build: %1$s. Morphe Manager selects them by default. Patch again with them selected to get what they do.	Absents de cette version : %1$s. Morphe Manager les sélectionne par défaut. Patchez à nouveau en les sélectionnant pour en profiter.
 # context: Toast at the end of a video save whose file uses a codec WhatsApp and some video editors can't open (AV1, VP9, HEVC or xHE-AAC). A notification with a button to the fix is showing too. Keep it short: Android shows two lines at most.
-Saved, but WhatsApp and some editors may not accept it	Enregistré, mais WhatsApp et certaines applis de montage risquent de le refuser
+Saved, but WhatsApp and some editors may not accept it	Enregistré. WhatsApp et des éditeurs peuvent le refuser
 # context: Toast at the end of a video save whose file WhatsApp may not open, when no notification can be shown. Downloads is the section of Hushfacebook settings with the fix. Two lines at most.
-Saved, but WhatsApp may not accept it. Open Downloads in Hushfacebook settings to fix that.	Enregistré, mais WhatsApp risque de le refuser. Ouvrez Téléchargements dans les paramètres Hushfacebook pour corriger ça.
+Saved, but WhatsApp may refuse it. Fix in Downloads.	Enregistré. Pour WhatsApp, voir Téléchargements.
 # context: Second line of the notification after such a save. %1$s is the switch's name, Save videos other apps can open. They: WhatsApp and the editors.
 Turn on %1$s to save videos that WhatsApp and these editors accept.	Activez %1$s pour enregistrer des vidéos que WhatsApp et ces applis de montage acceptent.
 # context: Title of the notification after a video save whose file uses a codec WhatsApp and some video editors can't open.
@@ -1148,6 +1161,8 @@ Adds See who shared to a post's menu. It opens Facebook's list of the people who
 # context: switch title under News feed; a post's photos and videos shown one at a time in a row you swipe, instead of a grid
 Photo carousel	Carrousel de photos
 A post with several photos or videos shows them in a row you swipe through, one at a time, instead of a grid.	Une publication avec plusieurs photos ou vidéos les affiche dans une rangée à faire défiler, une à la fois, au lieu d'une grille.
+Rounded feed photos and videos	Photos et vidéos du fil arrondies
+Gives the photos and videos in posts rounded corners. A change shows on the posts drawn after it.	Arrondit les coins des photos et vidéos des publications. Un changement s'applique aux publications affichées ensuite.
 # context: message shown when tapping that row doesn't open the list
 Couldn't open the list of shares.	Impossible d'ouvrir la liste des partages.
 # context: switch title under News feed; the Feeds header is the row at the top of the Feeds tab with Feeds, the menu and search, and the filters under it, All, Favorites, Friends, Groups and Pages
@@ -1205,7 +1220,7 @@ The ID of the app that gets the links, such as %1$s for YTDLnis or %2$s for Seal
 # context: Hint in the send-to app field
 App ID	ID de l'appli
 # context: Toast when what was typed in the send-to app row isn't a package name; %1$s is what was typed
-%1$s isn't a valid app ID, so the app stays as it was.	%1$s n'est pas un ID d'appli valide, l'appli reste donc inchangée.
+%1$s isn't a valid app ID.	%1$s n'est pas un ID d'appli valide.
 # context: Summary of the send-to app row with no app named
 Android asks which app each time.	Android demande quelle appli utiliser à chaque fois.
 # context: Summary of the send-to app row; %1$s is the package name
@@ -1244,17 +1259,17 @@ Saved	Enregistrements
 Saved shortcut	Raccourci Enregistrements
 Adds Saved to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Ajoute Enregistrements au menu qui s'ouvre quand vous maintenez l'icône de Facebook, s'il y a de la place. Les raccourcis existants restent.
 Adds Saved to the menu you get by holding Facebook's icon, if there's room, and a Saved row in Settings and privacy. Existing shortcuts stay.	Ajoute Enregistrements au menu qui s'ouvre quand vous maintenez l'icône de Facebook, s'il y a de la place, et une ligne Enregistrements dans Paramètres et confidentialité. Les raccourcis existants restent.
-Your launcher has no room for another shortcut.	Votre lanceur n'a plus de place pour un autre raccourci.
-Saved isn't available in this build.	Enregistrements n'est pas disponible dans cette version.
+Your launcher has no room for another shortcut.	Votre lanceur n'a plus de place pour un raccourci.
+Saved isn't available in this build.	Enregistrements n'existe pas dans cette version.
 Watch history	Historique de visionnage
 Watch history shortcut	Raccourci Historique de visionnage
-Watch history isn't available in this build.	Historique de visionnage n'est pas disponible dans cette version.
+Watch history isn't available in this build.	Historique de visionnage absent de cette version.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room, and a Watch history row in Settings and privacy. Existing shortcuts stay.	Ajoute Historique de visionnage, les vidéos et reels que vous avez regardés, au menu qui s'ouvre quand vous maintenez l'icône de Facebook, s'il y a de la place, et une ligne Historique de visionnage dans Paramètres et confidentialité. Les raccourcis existants restent.
 Adds Watch history, the videos and reels you've watched, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Ajoute Historique de visionnage, les vidéos et reels que vous avez regardés, au menu qui s'ouvre quand vous maintenez l'icône de Facebook, s'il y a de la place. Les raccourcis existants restent.
 # context: Facebook's own Activity log category for the posts and comments you liked or reacted to; title of the Menu row and the launcher shortcut that open it
 Likes and reactions	J'aime et réactions
 Likes and reactions shortcut	Raccourci J'aime et réactions
-Likes and reactions isn't available in this build.	J'aime et réactions n'est pas disponible dans cette version.
+Likes and reactions isn't available in this build.	J'aime et réactions n'existe pas dans cette version.
 Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	Ajoute J'aime et réactions, les publications et commentaires que vous avez aimés ou auxquels vous avez réagi, au menu qui s'ouvre quand vous maintenez l'icône de Facebook, s'il y a de la place, et une ligne J'aime et réactions dans Paramètres et confidentialité. Les raccourcis existants restent.
 Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Ajoute J'aime et réactions, les publications et commentaires que vous avez aimés ou auxquels vous avez réagi, au menu qui s'ouvre quand vous maintenez l'icône de Facebook, s'il y a de la place. Les raccourcis existants restent.
 # context: The optional matching mode for both post word lists.
@@ -1273,6 +1288,8 @@ Tap Resume, then restart Facebook.	Touchez Reprendre, puis redémarrez Facebook.
 Turn off haptics	Désactiver les vibrations
 Stops the small vibrations Facebook makes when you tap or swipe. Your keyboard and phone vibrations aren't affected.	Arrête les petites vibrations de Facebook quand vous touchez ou balayez l'écran. Les vibrations du clavier et du téléphone ne changent pas.
 Turn off screen transitions	Désactiver les transitions d'écran
+Black background for photos	Fond noir pour les photos
+Show plain black around full-screen photos instead of a blurred copy of the photo.	Affiche un fond noir autour des photos en plein écran à la place d'une copie floue de la photo.
 Tabs, the Menu, photos and screens that open over Facebook appear at once instead of sliding or zooming in. Swiping between tabs still works.	Les onglets, le Menu, les photos et les écrans qui s'ouvrent par-dessus Facebook apparaissent tout de suite au lieu de glisser ou de zoomer. Le balayage entre les onglets fonctionne toujours.
 # context: switch title under Playback; Android's own name for the floating video window
 Picture-in-picture	Picture-in-picture
@@ -1319,9 +1336,9 @@ Takes out the empty band some phones show above a listing's top row, like Pixels
 # context: the Save Facebook's notification sound row under Notifications and its toasts (#83)
 Save Facebook's notification sound	Enregistrer le son de notification de Facebook
 Adds Facebook's chime to your phone's notification sounds, for categories set to None. Then pick it in Android's notification settings for Facebook, under Sound.	Ajoute le carillon de Facebook aux sons de notification du téléphone, pour les catégories réglées sur Aucun. Choisissez-le ensuite dans les paramètres de notification Android pour Facebook, sous Son.
-Saved as %1$s in the Notifications folder. Pick it under Sound in Android's notification settings for Facebook.	Enregistré sous %1$s dans le dossier Notifications. Choisissez-le sous Son dans les paramètres de notification Android pour Facebook.
-%1$s is already in your notification sounds.	%1$s est déjà dans vos sons de notification.
-This build has no notification sound to save.	Cette version n'a pas de son de notification à enregistrer.
+Saved to Notifications. Pick it under Sound.	Mis dans Notifications. Choisissez-le sous Son.
+It's already in your notification sounds.	Il est déjà dans vos sons de notification.
+This build has no notification sound to save.	Cette version n'a pas de son de notification.
 Couldn't save the sound. Try again.	Impossible d'enregistrer le son. Réessayez.
 # context: switch title on the Feed page; the composer row is the "What's on your mind?" box at the top of Home where a post starts
 Hide the composer row	Masquer la zone de publication
@@ -1384,9 +1401,11 @@ With Save any photo on, a post with photos gets Save photo in its three-dot menu
 Search photo	Rechercher la photo
 Search photo with	Rechercher la photo avec
 Search photo in post menus	Rechercher la photo dans les menus des publications
+Copy text with Google Lens	Copier le texte avec Google Lens
+From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.	Dans le menu à trois points, choisissez une appli pour lire le texte d'une photo ou de l'image vidéo en cours. Désactivez d'abord Autoriser les captures d'écran.
 With Save any photo on, a post with one photo gets Search photo in its three-dot menu. It hands the photo to the app you pick, such as Google Lens, to look up what's in it or copy its text.	Avec Enregistrer n'importe quelle photo activé, une publication avec une seule photo propose Rechercher la photo dans son menu à 3 points. Cette option transmet la photo à l'appli de votre choix, comme Google Lens, pour savoir ce qu'elle contient ou copier son texte.
-No app on this phone can search with a photo	Aucune appli sur ce téléphone ne peut faire de recherche avec une photo
-Couldn't get this photo. Try again in a moment.	Impossible de récupérer cette photo. Réessayez dans un instant.
+No app on this phone can search with a photo	Aucune appli ne peut chercher avec une photo
+Couldn't get this photo. Try again in a moment.	Photo non récupérée. Réessayez dans un instant.
 # context: menu item in a post's three-dot menu that saves the post's one photo to the phone
 Save photo	Enregistrer la photo
 # context: primary save row for a Story that reshares a Reel
@@ -1396,16 +1415,15 @@ Save all photos	Enregistrer toutes les photos
 # context: menu item in a post's three-dot menu that saves every video of a post with several videos
 Save all videos	Enregistrer toutes les vidéos
 # context: short message shown when the photos of a post could not start saving
-Couldn't save this post's photos. Try again in a moment.	Impossible d'enregistrer les photos de cette publication. Réessayez dans un instant.
+Couldn't save the photos. Try again in a moment.	Photos non enregistrées. Réessayez dans un instant.
 # context: row in a comment's long-press sheet that saves the GIF the comment holds; keep it short like Save photo
 Save GIF	Enregistrer le GIF
 # context: message after a tap on Save GIF when the save didn't start
-Couldn't save this GIF. Try again in a moment.	Impossible d'enregistrer ce GIF. Réessayez dans un instant.
-Couldn't save this photo. Try again in a moment.	Impossible d'enregistrer cette photo. Réessayez dans un instant.
+Couldn't save this GIF. Try again in a moment.	GIF non enregistré. Réessayez dans un instant.
+Couldn't save this photo. Try again in a moment.	Photo non enregistrée. Réessayez dans un instant.
 # context: sentence added after the summary of the Save any photo switch; Save GIF is the row's name, keep it as translated for that row
 A GIF comment gets Save GIF when you long-press it.	Un commentaire GIF propose Enregistrer le GIF quand vous appuyez longuement dessus.
-Couldn't save this story's photo. Try again in a moment.	Impossible d'enregistrer la photo de cette story. Réessayez dans un instant.
-Too many saves at once. Try again when one finishes.	Trop d'enregistrements en même temps. Réessayez quand l'un d'eux sera terminé.
+Too many saves at once. Try again when one finishes.	Trop d'enregistrements. Attendez qu'un se termine.
 # context: settings switch under Block Instant Games ads that makes a game's rewarded ad count as watched
 Answer rewarded game ads as watched	Compter les pubs récompensées des jeux comme vues
 # context: description under that switch
@@ -1450,6 +1468,8 @@ Hide the Menu tab badge	Masquer le badge de l'onglet Menu
 Hide the Groups tab badge	Masquer le badge de l'onglet Groupes
 # context: switch that takes the new-item dot and count off every tab without a switch of its own
 Hide other tabs' badges	Masquer les badges des autres onglets
+Hide tab sparkles	Masquer les étincelles des onglets
+Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.	Masque les étincelles bleues autour de Marketplace et des autres onglets. Vos réglages des points et des compteurs restent inchangés.
 # context: switch that keeps Facebook from putting its count on the launcher icon
 Hide the app icon count	Masquer le compteur sur l'icône de l'appli
 # context: summary of the switch for the badges on every tab without a switch of its own
@@ -1475,7 +1495,7 @@ Download the video you copied?	Télécharger la vidéo copiée ?
 # context: button of that dialog that declines; the same link is never offered again
 No thanks	Non merci
 # context: toast when a copied share link couldn't be followed to a video, so Facebook opened the link itself
-Couldn't find the video in that link, so it opened in Facebook instead.	Impossible de trouver la vidéo dans ce lien, il s'est donc ouvert dans Facebook.
+No video found in that link, so it opened in Facebook.	Pas de vidéo dans ce lien. Ouvert dans Facebook.
 # context: toast when Download on a copied link opens the video first, so Facebook loads it and the save can start
 Opening the video to save it	Ouverture de la vidéo pour l'enregistrer
 # context: switch title under Stories, View stories anonymously's second switch; it adds an eye button over each story
@@ -1535,8 +1555,8 @@ A few seconds after you leave Facebook, it closes all the way and leaves your re
 # context: summary of the Lock Facebook switch; the time below is the Lock after row under it
 Facebook asks for your fingerprint, face or screen lock at startup and when you return after the time below. Your phone needs a screen lock.	Facebook demande votre empreinte, votre visage ou le verrouillage de l'écran au démarrage et quand vous revenez après le délai ci-dessous. Votre téléphone doit avoir un verrouillage d'écran.
 # context: toast when Lock Facebook is turned on and the phone has no screen lock to ask for
-Set a screen lock in your phone's settings first, so Facebook has something to ask for.	Configurez d'abord un verrouillage d'écran dans les paramètres du téléphone, pour que Facebook ait quelque chose à demander.
-Lock Facebook needs Android 10 or newer.	Verrouiller Facebook nécessite Android 10 ou version ultérieure.
+Set a screen lock in your phone's settings first.	Configurez d'abord un verrouillage d'écran.
+Lock Facebook needs Android 10 or newer.	Verrouiller Facebook demande Android 10 ou plus.
 # context: title of the row and list that picks how long Facebook may be away before it locks
 Lock after	Verrouiller après
 # context: Lock after choice: Facebook locks the moment you leave it
@@ -1693,7 +1713,7 @@ Facebook's own screen for security testing. It can make Facebook trust security 
 # context: summary of that row when Facebook hasn't downloaded the screen, so the row opens a web page
 Facebook hasn't downloaded this screen to this phone, so a tap opens the Whitehat page on the web instead.	Facebook n'a pas téléchargé cet écran sur ce téléphone, un toucher ouvre donc la page Whitehat sur le web à la place.
 # context: toast when the Facebook version has no such screen
-This Facebook build has no Whitehat settings screen.	Cette version de Facebook n'a pas d'écran de paramètres Whitehat.
+This Facebook build has no Whitehat settings screen.	Pas d'écran Whitehat dans cette version de Facebook.
 Only the first reel waits	Seul le premier reel attend
 With the switch above on, after you play one reel, the reels you swipe to play on their own. The feed and Watch always wait.	Avec l'option ci-dessus activée, une fois que vous avez lancé un reel, les reels vers lesquels vous balayez démarrent seuls. Le fil et Watch attendent toujours.
 Slower speeds	Vitesses plus lentes
@@ -1792,7 +1812,7 @@ A diagnostic report is already being exported.	Un rapport de diagnostic est déj
 Copying diagnostic report...	Copie du rapport de diagnostic...
 Diagnostic report copied.	Rapport de diagnostic copié.
 Diagnostic report saved.	Rapport de diagnostic enregistré.
-Font file cleared. Restart Facebook to apply the font change.	Fichier de police effacé. Redémarrez Facebook pour appliquer le changement de police.
+Font cleared. Restart Facebook to apply it.	Police effacée. Redémarrez Facebook.
 Last save	Dernier enregistrement
 Line %1$d can't be saved. Check its length or use the profile or Page ID, then save again.	La ligne %1$d ne peut pas être enregistrée. Vérifiez sa longueur ou utilisez l'ID du profil ou de la Page, puis enregistrez à nouveau.
 No file chosen. Choose a .ttf or .otf font file of up to %1$d MB.	Aucun fichier choisi. Choisissez un fichier de police .ttf ou .otf de %1$d Mo maximum.
@@ -1800,17 +1820,15 @@ Removes the saved font file. Restart Facebook to use your phone's font.	Supprime
 Removes the saved font file. Use the system font stays off.	Supprime le fichier de police enregistré. Utiliser la police du système reste désactivé.
 Saving diagnostic report...	Enregistrement du rapport de diagnostic...
 Selected %1$s. Font changes apply after restarting Facebook.	%1$s sélectionné. Les changements de police s'appliquent après le redémarrage de Facebook.
-Selected %1$s. Restart Facebook to apply the font change.	%1$s sélectionné. Redémarrez Facebook pour appliquer le changement de police.
-Selected %1$s. Turn on Use the system font and restart Facebook to use it.	%1$s sélectionné. Activez Utiliser la police du système et redémarrez Facebook pour l'utiliser.
+Selected. Turn on Use the system font, then restart.	Choisie. Activez Utiliser la police du système.
 Selected %1$s. Use the system font is off. Turn it on and restart Facebook to use this file.	%1$s sélectionné. Utiliser la police du système est désactivé. Activez-le et redémarrez Facebook pour utiliser ce fichier.
-The diagnostic report couldn't be copied. Try again.	Le rapport de diagnostic n'a pas pu être copié. Réessayez.
 The list holds up to %1$d people, Pages or sites. Remove some, then save again.	La liste contient jusqu'à %1$d personnes, Pages ou sites. Retirez-en quelques-uns, puis enregistrez à nouveau.
 The photo wasn't saved. Try again.	La photo n'a pas été enregistrée. Réessayez.
 The report couldn't be copied. Try again.	Le rapport n'a pas pu être copié. Réessayez.
 The report couldn't be saved. Try again.	Le rapport n'a pas pu être enregistré. Réessayez.
 The saved copy of %1$s is missing. Choose the file again.	La copie enregistrée de %1$s est introuvable. Choisissez à nouveau le fichier.
 The video wasn't saved. Try again.	La vidéo n'a pas été enregistrée. Réessayez.
-This list needs more room than it has. Shorten it, then save again.	Cette liste a besoin de plus de place qu'elle n'en a. Raccourcissez-la, puis enregistrez à nouveau.
+This list is too long. Shorten it, then save again.	Cette liste est trop longue. Raccourcissez-la.
 Your settings already match that file, so nothing will change.	Vos paramètres correspondent déjà à ce fichier, donc rien ne changera.
 # context: summary of that row; after the restart the settings screen opens again on the same page
 Facebook closes and reopens on this page.	Facebook se ferme et se rouvre sur cette page.
@@ -1820,19 +1838,19 @@ Restart Facebook	Redémarrer Facebook
 Report a problem	Signaler un problème
 Opens a GitHub report with your versions and settings filled in. Add what happened.	Ouvre un signalement GitHub avec vos versions et paramètres déjà remplis. Ajoutez ce qui s'est passé.
 # context: toast and Last save row: a save failed for want of a connection
-The connection failed. Check your internet and try again.	La connexion a échoué. Vérifiez votre connexion Internet et réessayez.
+The connection failed. Check your internet and try again.	Échec de connexion. Vérifiez votre Internet et réessayez.
 # context: toast and Last save row: the server answered a save with an error, not the file
-Facebook's server didn't send the file. Try again in a moment.	Le serveur de Facebook n'a pas envoyé le fichier. Réessayez dans un instant.
+Facebook didn't send the file. Try again in a moment.	Facebook n'a pas envoyé le fichier. Réessayez bientôt.
 # context: toast and Last save row: the file a save fetched came empty or cut short
-The download ended before the whole file arrived. Try again.	Le téléchargement s'est terminé avant l'arrivée du fichier complet. Réessayez.
+The download was cut short. Try again.	Téléchargement interrompu. Réessayez.
 # context: toast and Last save row: a save's work file couldn't be written, for a reason the phone didn't give
-Your phone couldn't write the file. Check your free space and try again.	Votre téléphone n'a pas pu écrire le fichier. Vérifiez votre espace libre et réessayez.
+Couldn't write the file. Free up space and try again.	Fichier non écrit. Libérez de l'espace et réessayez.
 # context: toast and Last save row: the phone was measured and has too little free space for a save
-Not enough free space to save this. Free some up and try again.	Pas assez d'espace libre pour enregistrer ceci. Libérez-en un peu et réessayez.
+Not enough space. Free some up and try again.	Pas assez d'espace. Libérez-en et réessayez.
 # context: toast and Last save row: a video's picture and sound couldn't be converted or joined; Download quality is the setting's name
-Your phone couldn't put this video together. Try another Download quality.	Votre téléphone n'a pas pu assembler cette vidéo. Essayez une autre Qualité de téléchargement.
+Couldn't assemble the video. Try another quality.	Vidéo non assemblée. Essayez une autre qualité.
 # context: toast and Last save row: the gallery refused a finished photo or video
-The file couldn't be copied into your phone's gallery. Try again in a moment.	Le fichier n'a pas pu être copié dans la galerie de votre téléphone. Réessayez dans un instant.
+Couldn't add it to your gallery. Try again soon.	Non copié dans la galerie. Réessayez bientôt.
 # context: title of a switch on the Menu settings page: whether the Hushfacebook settings shortcut shows when you hold Facebook's launcher icon
 Settings shortcut on the app icon	Raccourci des paramètres sur l'icône de l'appli
 # context: title of a switch on the Menu settings page: whether a long press on the Facebook logo opens the Hushfacebook settings
@@ -1992,6 +2010,10 @@ Hides the stacked reaction icons and the reactions count under posts. The space 
 Show reactions on the Like button	Afficher les réactions sur le bouton J'aime
 # context: summary of that switch; the faces are those reaction icons; "Hide the reaction preview on posts" is another switch, match its own row
 Moves a post's reaction faces from the end of its button row onto the Like button, right before the count. The Like button likes and reacts as before. A video showing its views there gets one Like face, or your own reaction once you react. Hide the reaction preview on posts overrules it. A change shows on the posts drawn after it.	Déplace les icônes de réaction d'une publication de la fin de sa rangée de boutons vers le bouton J'aime, juste avant le nombre. Le bouton J'aime aime et réagit comme avant. Une vidéo qui y affiche ses vues reçoit une seule icône J'aime, ou votre propre réaction une fois que vous avez réagi. Masquer l'aperçu des réactions sur les publications a la priorité. Un changement apparaît sur les publications affichées ensuite.
+# context: switch title under Feed, after Show reactions on the Like button; the blue Like face on a Like button that shows no count (#541)
+Blue Like on posts with no count	J'aime bleu sur les publications sans nombre
+# context: summary of the Blue Like on posts with no count switch under Feed; names the Show reactions on the Like button switch (#541)
+With Show reactions on the Like button on, a post nobody reacted to, or one whose count is hidden, gets the blue Like face on its button like the posts with a count, instead of Facebook's plain thumb. Your own reaction shows there once you react. A change shows on the posts drawn after it.	Avec Afficher les réactions sur le bouton J'aime activé, une publication à laquelle personne n'a réagi, ou dont le nombre est masqué, reçoit l'icône J'aime bleue sur son bouton comme les publications avec un nombre, au lieu du pouce simple de Facebook. Votre propre réaction s'y affiche une fois que vous avez réagi. Un changement apparaît sur les publications affichées ensuite.
 # context: switch title under Comments; the reaction preview is the stack of reaction icons in the corner of a comment
 Hide the reaction preview on comments	Masquer l'aperçu des réactions sur les commentaires
 Hide reaction counts on comments	Masquer le nombre de réactions sur les commentaires
@@ -2051,7 +2073,7 @@ Open in another app	Ouvrir dans une autre appli
 # context: title of Android's app chooser, shown over the apps that can play a video
 Open the video with	Ouvrir la vidéo avec
 # context: toast when the video has no single file to hand to another app
-Couldn't find a file for this video. Play it for a moment, then try again.	Impossible de trouver un fichier pour cette vidéo. Lisez-la un instant, puis réessayez.
+No video file yet. Play it a moment and try again.	Pas encore de fichier vidéo. Lisez-la un instant.
 # context: toast when Android has no app that plays a video file
 No app on this phone can open this video	Aucune appli de ce téléphone ne peut ouvrir cette vidéo
 New	Nouveau
@@ -2094,6 +2116,10 @@ Comments will open at half height.	Les commentaires s'ouvriront à mi-hauteur.
 Comments will open where Facebook stops them.	Les commentaires s'ouvriront là où Facebook les arrête.
 # context: switch title under Appearance; on, Android's status bar (clock, battery) is hidden on Facebook's main screen
 Hide the status bar	Masquer la barre d'état
+# context: switch title under Appearance, right under Hide the status bar; on, the Reels tab stops below the phone's camera cutout (notch or punch hole) while the status bar is hidden
+Keep reels below the camera	Garder les reels sous la caméra
+# context: description of the switch Keep reels below the camera; Hide the status bar is the switch above it, the camera is the notch or punch hole at the top of the screen
+With Hide the status bar on, the Reels tab stops below the phone's camera instead of running up under it.	Avec Masquer la barre d'état activé, l'onglet Reels s'arrête sous la caméra du téléphone au lieu de remonter derrière elle.
 # context: summary of that switch; a swipe down from the top edge shows the bar briefly
 Takes the phone's status bar, with the time and battery, off Facebook's main screen, so the app gets the whole screen. Swipe down from the top edge to see it for a moment.	Retire la barre d'état du téléphone, avec l'heure et la batterie, de l'écran principal de Facebook, pour que l'appli ait tout l'écran. Balayez vers le bas depuis le bord supérieur pour la voir un instant.
 Center the feed on big screens	Centrer le fil sur grand écran
@@ -2108,6 +2134,8 @@ Replay feed videos in place	Rejouer les vidéos du fil sur place
 Watch again at the end of a feed video plays it again right there, instead of opening it in Reels.	Revoir à la fin d'une vidéo du fil la relance sur place, au lieu de l'ouvrir dans Reels.
 # context: switch title under Reels and Watch; on, a video tapped in Facebook's Saved list plays in the regular video player instead of the Reels viewer
 Open saved videos in the video player	Ouvrir les vidéos enregistrées dans le lecteur vidéo
+Sort saved collections A to Z	Trier les collections enregistrées de A à Z
+When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	Quand vous enregistrez une publication ou un reel, vos collections apparaissent par ordre alphabétique. Facebook peut toujours en suggérer une en haut de la liste.
 # context: summary of that switch; Saved is Facebook's own list of things you saved, so use Facebook's name for it in your language if you know it
 A video you tap in Saved plays in the video player instead of Reels, where the next swipe is a suggested reel.	Une vidéo touchée dans Enregistrements est lue dans le lecteur vidéo au lieu de Reels, où le balayage suivant mène à un reel suggéré.
 # context: switch title under Reels and Watch; on, a reel opened from Facebook's Saved list goes on to the next saved video when it ends or is swiped past, instead of Facebook's suggested reels
@@ -2140,7 +2168,7 @@ The "new comments" bubble no longer pops up while you read comments. New comment
 # context: the name of a launcher shortcut and a Menu row that open Marketplace's free listings (Facebook's website calls that category Free Stuff)
 Free stuff	Objets gratuits
 Free stuff shortcut	Raccourci Objets gratuits
-Free stuff isn't available in this build.	Objets gratuits n'est pas disponible dans cette version.
+Free stuff isn't available in this build.	Objets gratuits n'existe pas dans cette version.
 Adds Free stuff, Marketplace's free listings, to the menu you get by holding Facebook's icon, if there's room, and a Free stuff row in Settings and privacy. Existing shortcuts stay.	Ajoute Objets gratuits, les annonces gratuites de Marketplace, au menu qui s'ouvre quand vous maintenez l'icône de Facebook, s'il y a de la place, et une ligne Objets gratuits dans Paramètres et confidentialité. Les raccourcis existants restent.
 Adds Free stuff, Marketplace's free listings, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Ajoute Objets gratuits, les annonces gratuites de Marketplace, au menu qui s'ouvre quand vous maintenez l'icône de Facebook, s'il y a de la place. Les raccourcis existants restent.
 # context: row in a video's menu while Skip silent parts is on; the video's silent parts are skipped
@@ -2167,6 +2195,10 @@ Hides the For you searches Facebook suggests when you open search. Your recent s
 Hide "People you may know" in search	Masquer « Vous connaissez peut-être » dans la recherche
 # context: summary of that switch; recent searches are the user's own past searches, and the suggestions as you type are the ones under the search box while typing
 Hides the People you may know row Facebook shows when you open search. Your recent searches and the suggestions as you type stay.	Masque la rangée Vous connaissez peut-être que Facebook affiche quand vous ouvrez la recherche. Vos recherches récentes et les suggestions pendant la saisie restent.
+# context: switch title under Search; suggested reels are the grid of short videos Facebook shows on the search screen before anything is typed
+Hide suggested reels in search	Masquer les reels suggérés dans la recherche
+# context: summary of that switch; recent searches are the user's own past searches, the suggestions as you type are the ones under the search box while typing, and reels in search results are the ones found after typing a search
+Hides the reels Facebook suggests when you open search. Your recent searches, the suggestions as you type and reels in your search results stay.	Masque les reels que Facebook suggère quand vous ouvrez la recherche. Vos recherches récentes, les suggestions pendant la saisie et les reels de vos résultats de recherche restent.
 # context: switch title under News feed; People you may know is the list of friend suggestions Facebook shows in its Friends tab below your friend requests, as in Hide "People you may know"
 Hide "People you may know" in the Friends tab	Masquer « Vous connaissez peut-être » dans l'onglet Amis
 Hides the People you may know list in the Friends tab. Your friend requests stay.	Masque la liste Vous connaissez peut-être dans l'onglet Amis. Vos demandes d'ami restent.
@@ -2258,24 +2290,12 @@ The saved copy of %1$s is missing. Choose the picture again.	La copie enregistr�
 Selected %1$s. It shows at the top of Home in place of your words and Facebook's logo.	%1$s sélectionné. L'image s'affiche en haut de l'Accueil à la place de vos mots et du logo Facebook.
 # context: summary under Home header picture while the picked picture is copied
 Copying the picture	Copie de l'image
-# context: toast after a picture is picked; %1$s is the picked file's name
-Selected %1$s. Restart Facebook to see it at the top of Home.	%1$s sélectionné. Redémarrez Facebook pour voir l'image en haut de l'Accueil.
-# context: toast when the picked file isn't a picture
-That isn't a picture Android can open. The top of Home didn't change.	Ce n'est pas une image qu'Android peut ouvrir. Le haut de l'Accueil n'a pas changé.
-# context: toast when the picked picture is too large; %1$d is the limit in megabytes
-That picture is over %1$d MB. The top of Home didn't change.	Cette image dépasse %1$d Mo. Le haut de l'Accueil n'a pas changé.
 # context: toast when the picture's copy can't be written
-Couldn't save a copy of that picture. Check that the phone has room, then try again.	Impossible d'enregistrer une copie de cette image. Vérifiez que le téléphone a de la place, puis réessayez.
-# context: toast when the picked file can't be read
-Couldn't open that file. The top of Home didn't change.	Impossible d'ouvrir ce fichier. Le haut de l'Accueil n'a pas changé.
+Couldn't copy that picture. Free up space and try again.	Image non copiée. Libérez de l'espace et réessayez.
 # context: toast after Remove the header picture
-Header picture removed. Restart Facebook to see the change.	Image de l'en-tête retirée. Redémarrez Facebook pour voir le changement.
+Header picture removed. Restart Facebook.	Image d'en-tête retirée. Redémarrez Facebook.
 # context: toast when Remove the header picture couldn't save
-Couldn't remove the header picture. Try again.	Impossible de retirer l'image de l'en-tête. Réessayez.
-# context: toast when the app holding the picked picture stalls
-The app holding that picture is taking too long, so Hushfacebook stopped waiting. The top of Home didn't change.	L'appli qui contient cette image met trop de temps, alors Hushfacebook a arrêté d'attendre. Le haut de l'Accueil n'a pas changé.
-# context: toast when a tap on Home header picture comes while the last stalled app still holds a worker
-The app holding the last picture still hasn't answered. Try again later.	L'appli qui contient la dernière image n'a toujours pas répondu. Réessayez plus tard.
+Couldn't remove the header picture. Try again.	Image d'en-tête non retirée. Réessayez.
 Inline feed video controls	Commandes des vidéos dans le fil
 Adds a play/pause button to feed videos. Tap the video itself to open it full screen. Ads keep their own controls. With Tap to play on too, Facebook's own Autoplay setting stays as you set it so the button can show, and videos still wait for your tap.	Ajoute un bouton lecture/pause aux vidéos du fil. Touchez la vidéo elle-même pour l'ouvrir en plein écran. Les pubs gardent leurs propres commandes. Avec Toucher pour lire activé aussi, le paramètre Lecture automatique de Facebook reste tel que vous l'avez réglé pour que le bouton puisse s'afficher, et les vidéos attendent toujours votre toucher.
 Play feed video	Lire la vidéo du fil
@@ -2357,6 +2377,22 @@ Most liked	Les plus aimés
 Of the reels Facebook has loaded, the ones with the most reactions play first.	Parmi les reels que Facebook a chargés, ceux qui ont le plus de réactions sont lus en premier.
 Of the reels Facebook has loaded, the newest posted play first.	Parmi les reels que Facebook a chargés, les plus récemment publiés sont lus en premier.
 Reels order will be set to %1$s.	L'ordre des reels sera réglé sur %1$s.
+# context: switch title; on, groups open in the order picked in the list below it
+Default group order	Ordre des groupes par défaut
+# context: summary of that switch; yours = the order you picked in that group's own sort menu
+Groups open in the order below. A group where you've picked another order keeps yours.	Les groupes s'ouvrent dans l'ordre ci-dessous. Un groupe où tu as choisi un autre ordre garde le tien.
+# context: title of the list below that switch
+Group order	Ordre des groupes
+# context: entry of that list; Facebook's own name for this order in a group's sort menu
+Recent activity	Activité récente
+# context: entry of that list; Facebook's own name for this order in a group's sort menu: newest posts first
+New posts	Nouvelles publications
+# context: summary of the list when no order is picked
+Groups open in the order Facebook picks.	Les groupes s'ouvrent dans l'ordre choisi par Facebook.
+# context: summary of the list; %1$s is one of the order names, as the group's sort menu shows it
+Groups open sorted by %1$s, where the group offers it.	Les groupes s'ouvrent triés par %1$s, quand le groupe le propose.
+# context: settings import preview; %1$s is one of the order names
+Group order will be set to %1$s.	L'ordre des groupes sera réglé sur %1$s.
 Cast button on feed videos	Bouton Caster sur les vidéos du fil
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	Ajoute un bouton Caster aux vidéos du fil. Il transmet la vidéo à une appli de cast que vous avez, comme Web Video Caster, qui l'envoie à votre télé. Facebook n'a plus de fonction de cast intégrée.
 Cast this video	Caster cette vidéo
@@ -2369,9 +2405,12 @@ Ahead 10 seconds	Avancer de 10 secondes
 Playback speed	Vitesse de lecture
 Adds buttons to feed videos that jump back or ahead 10 seconds, like Facebook's own player has. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	Ajoute aux vidéos du fil des boutons pour reculer ou avancer de 10 secondes, comme dans le lecteur de Facebook. Les vidéos en direct et les pubs gardent leurs propres commandes. Avec Toucher pour lire activé, Commandes des vidéos dans le fil doit aussi être activé.
 Adds a button to feed videos that shows their speed. Each tap moves to the next one: 1x, 1.25x, 1.5x, 2x, then 0.5x. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	Ajoute aux vidéos du fil un bouton qui affiche leur vitesse. Chaque toucher passe à la suivante : 1x, 1.25x, 1.5x, 2x, puis 0.5x. Les vidéos en direct et les pubs gardent leurs propres commandes. Avec Toucher pour lire activé, Commandes des vidéos dans le fil doit aussi être activé.
+Facebook's full screen player gets it too, at its top right. With Keep the video speed on, the speed you pick stays for the next videos.	Le lecteur plein écran de Facebook l'a aussi, en haut à droite. Avec Garder la vitesse des vidéos activé, la vitesse que vous choisissez reste pour les vidéos suivantes.
 Shows how far into a feed video you are at the left end of its seek bar, and how much is left at the right end. Needs Seek bar on feed videos on.	Affiche le temps écoulé d'une vidéo du fil à gauche de sa barre de lecture, et le temps restant à droite. Nécessite Barre de lecture sur les vidéos du fil activé.
 Full length on the seek bar	Durée totale sur la barre de lecture
+Times together on the seek bar	Durées ensemble sur la barre de lecture
 Shows a feed video's full length at the right end of its seek bar, in place of the time left. Needs Times on the seek bar on.	Affiche la durée totale d'une vidéo du fil à droite de sa barre de lecture, à la place du temps restant. Nécessite Durées sur la barre de lecture activé.
+Shows a feed video's time so far and its length together at the left end of its seek bar, like 0:03 / 2:27, in place of one at each end. Needs Times on the seek bar on.	Affiche le temps écoulé et la durée d'une vidéo du fil ensemble à gauche de sa barre de lecture, comme 0:03 / 2:27, au lieu d'un à chaque bout. Nécessite Durées sur la barre de lecture activé.
 Adds a button to feed videos that opens the video in Facebook's own full player, with all its controls. Live videos get it too. With Tap to play on, it needs Inline feed video controls on too.	Ajoute aux vidéos du fil un bouton qui ouvre la vidéo dans le lecteur complet de Facebook, avec toutes ses commandes. Les vidéos en direct l'ont aussi. Avec Toucher pour lire activé, Commandes des vidéos dans le fil doit aussi être activé.
 # context: switch title under Playback; on, the full player button sits in a feed video's bottom corner next to Facebook's speaker (mute) button
 Full player button by the speaker	Bouton lecteur complet près du son
@@ -2447,6 +2486,7 @@ The thin line along the top of the comment box goes away.	Le trait fin en haut d
 Show Comment when comments are off	Afficher Commenter quand les commentaires sont désactivés
 Show the post date on reels	Afficher la date de publication sur les reels
 Shows when a reel or a video you open full screen was posted, under the name of who posted it. A change shows from the next reel.	Affiche quand un reel ou une vidéo ouverte en plein écran a été publié, sous le nom de la personne qui l'a publié. Un changement apparaît à partir du reel suivant.
+Shows when a reel or a video you open full screen was posted, at the end of its caption. A change shows from the next reel.	Affiche quand un reel ou une vidéo ouverte en plein écran a été publié, à la fin de sa légende. Un changement apparaît à partir du reel suivant.
 Keeps the Comment button on reels whose comments are turned off, so you can still read the ones already there. A change shows from the next reel.	Garde le bouton Commenter sur les reels dont les commentaires sont désactivés, pour que vous puissiez lire ceux déjà présents. Un changement apparaît à partir du reel suivant.
 # context: switch title under Reels; on, a long video in the Reels viewer (a film or a live replay) gets Facebook's Like, Comment, Share and Save buttons down its right side, which Facebook leaves off
 Side buttons on long videos	Boutons latéraux sur les longues vidéos
@@ -2566,7 +2606,7 @@ Remove %1$s	Retirer %1$s
 # context: line under the Recently watched list, next to its Undo button, after one entry was removed; %1$s is that row's title
 Removed %1$s	Retiré : %1$s
 # context: toast when Undo can't put a removed entry back
-It wasn't put back. It was watched again since, or its time on the list is up.	L'élément n'a pas été restauré. Il a été regardé à nouveau depuis, ou son temps dans la liste est écoulé.
+Couldn't put it back. It was watched again or expired.	Non restauré : regardé à nouveau ou expiré.
 # context: import preview and toast; Recently watched is the list's name
 Recently watched will keep entries until you clear them.	Vus récemment gardera les éléments jusqu'à ce que vous les effaciez.
 # context: import preview and toast; Recently watched is the list's name and %1$s is 7 days or 30 days
@@ -2634,8 +2674,8 @@ Hide titles with	Masquer les titres avec
 Only show listings in	Afficher seulement les annonces dans
 Go	OK
 Clear all	Tout effacer
-Search box not found. Type the search again.	Zone de recherche introuvable. Saisissez à nouveau la recherche.
-The search box didn't open. Type the search again.	La zone de recherche ne s'est pas ouverte. Saisissez à nouveau la recherche.
+Search box not found. Type the search again.	Champ de recherche absent. Retapez la recherche.
+The search box didn't open. Type the search again.	Recherche non ouverte. Retapez la recherche.
 Hide stories from Pages	Masquer les stories des Pages
 Hide seen stories	Masquer les stories déjà vues
 Shows only people's stories in the Stories tray, without the Pages you follow. Applies when Facebook next loads the tray.	Affiche seulement les stories des personnes dans la barre des stories, sans les Pages que vous suivez. S'applique au prochain chargement de la barre par Facebook.
@@ -2717,13 +2757,11 @@ Friends no longer on your list	Amis qui ne sont plus dans votre liste
 # context: summary of that row
 People who were on your friends list one time you scrolled it to the end and weren't the next. Tap one to open their profile.	Les personnes qui étaient dans votre liste d'amis une fois que vous l'avez fait défiler jusqu'au bout et n'y étaient plus la fois suivante. Touchez-en une pour ouvrir son profil.
 # context: toast the first time your friends list is kept; %1$d is how many friends are on it
-Hushfacebook kept a copy of your %1$d friends. Next time you scroll the list to its end, it tells you who's no longer on it.	Hushfacebook a gardé une copie de vos %1$d amis. La prochaine fois que vous ferez défiler la liste jusqu'au bout, il vous dira qui n'y est plus.
+Saved a list of %1$d friends to spot who drops off.	Liste de %1$d amis gardée pour voir qui part.
 # context: toast; %1$s is one person's name
-%1$s is no longer on your friends list.	%1$s n'est plus dans votre liste d'amis.
-# context: toast; %1$s is two or three people's names separated by commas
-No longer on your friends list: %1$s.	Ne sont plus dans votre liste d'amis : %1$s.
+%1$s dropped off your friends list.	%1$s n'est plus dans vos amis.
 # context: toast; %1$s is three people's names separated by commas, %2$d how many other people
-No longer on your friends list: %1$s and %2$d more.	Ne sont plus dans votre liste d'amis : %1$s et %2$d autres.
+%1$s and %2$d more dropped off your list.	%1$s et %2$d autres ne sont plus là.
 # context: toast when tapping a person in that list doesn't open their profile
 Their profile can't open here.	Ce profil ne peut pas s'ouvrir ici.
 # context: shown in place of a person's name when Facebook gave none
@@ -2806,7 +2844,7 @@ Videos in search results don't start by themselves. Tap one to play it. Works wi
 Custom color	Couleur personnalisée
 Preview	Aperçu
 Blue	Bleu
-Type a six-digit color code, like #2ECC71.	Saisissez un code couleur à six caractères, comme #2ECC71.
+Type a six-digit color code, like #2ECC71.	Saisissez une couleur à 6 caractères, comme #2ECC71.
 Pick Custom color again to change it.	Choisissez à nouveau Couleur personnalisée pour la modifier.
 Switches that are on	Options activées
 Every switch you have on, in one list. Turn one off here and it's off everywhere.	Toutes les options que vous avez activées, dans une seule liste. Désactivez-en une ici et elle est désactivée partout.
@@ -2834,15 +2872,18 @@ Like "%1$s". A change shows from the next reel.	Par exemple « %1$s ». Un cha
 Reel post dates will show how long ago they were posted.	Les dates des reels indiqueront depuis combien de temps ils ont été publiés.
 Reel post dates will show the day they were posted.	Les dates des reels indiqueront le jour de leur publication.
 Hide pictures on the Blocked list	Masquer les photos de la liste Bloqués
+Count blocked accounts	Compter les comptes bloqués
+Count people as the Blocking page loads them. Scroll to the bottom for the full count.	Compte les personnes à mesure que la page Blocage les charge. Faites défiler la liste jusqu'en bas pour voir le total.
+Blocked accounts	Comptes bloqués
 People you've blocked show without their profile pictures on the Blocking page in Facebook's settings. Reopen the page if it's already open.	Les personnes que vous avez bloquées s'affichent sans leur photo de profil sur la page Blocage des paramètres de Facebook. Rouvrez la page si elle est déjà ouverte.
 Hide Up next on videos	Masquer À suivre sur les vidéos
 Takes the UP NEXT bar with the next video off the bottom of a video you open from the feed, and the empty space kept for it, so the seek bar stays at the bottom. A change shows from the next video you open.	Retire la barre À SUIVRE et sa vidéo suivante du bas d'une vidéo que vous ouvrez depuis le fil, ainsi que l'espace vide qui lui est réservé, pour que la barre de lecture reste en bas. Un changement s'applique à partir de la prochaine vidéo que vous ouvrez.
-Icons look soft on this screen. Repatch with the 120-480dpi bundle.	Les icônes paraissent floues sur cet écran. Patchez à nouveau avec le bundle 120-480dpi.
+Icons look soft. Repatch with the arm64-v8a bundle.	Icônes floues. Repatchez avec le bundle arm64-v8a.
 Icons look soft on this screen	Les icônes paraissent floues sur cet écran
-The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has images for every screen.	Le Facebook que vous avez patché n'a pas d'images conçues pour cet écran, donc certaines icônes sont agrandies. Patchez à nouveau Facebook à partir du bundle (arm64-v8a) (120-480dpi) sur APKMirror, qui contient des images pour tous les écrans.
+The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the arm64-v8a bundle on APKMirror, which has images for every screen.	Le Facebook que vous avez patché n'a pas d'images conçues pour cet écran, donc certaines icônes sont agrandies. Patchez à nouveau Facebook à partir du bundle arm64-v8a sur APKMirror, qui contient des images pour tous les écrans.
 Let each post come back once	Laisser chaque publication revenir une fois
 A post you scrolled past shows up one more time, and scrolling past it again hides it. Fewer posts go missing after a quick scroll.	Une publication que vous avez fait défiler réapparaît une fois, et la faire défiler à nouveau la masque. Moins de publications disparaissent après un défilement rapide.
-There's no Facebook link in what you shared.	Ce que vous avez partagé ne contient aucun lien Facebook.
+There's no Facebook link in what you shared.	Aucun lien Facebook dans ce que vous avez partagé.
 Open in Facebook from the share menu	Ouvrir dans Facebook depuis le menu de partage
 Share a Facebook link from Messenger's browser or any other app and pick Open in Facebook, and it opens here.	Partagez un lien Facebook depuis le navigateur de Messenger ou toute autre appli et choisissez Ouvrir dans Facebook, il s'ouvre ici.
 GmsCore support	Prise en charge de GmsCore
@@ -2892,6 +2933,10 @@ Shows a bar along the bottom of a video story that you drag to move through it. 
 With Seek bar on stories on, the bar fades a few seconds after the story starts or you last touched it. A touch or a pause brings it back.	Avec Barre de lecture sur les stories activé, la barre s'estompe quelques secondes après le début de la story ou votre dernier toucher. Un toucher ou une pause la fait revenir.
 Clean mode	Mode épuré
 Clean mode button on reels	Bouton Mode épuré sur les reels
+# context: switch title; Not interested is the name of Facebook's own button
+Not interested button on reels	Bouton Pas intéressé(e) sur les reels
+# context: summary of that switch; Not interested and Undo are Facebook's own words
+Adds a Not interested button beside reels. It does what Facebook's own Not interested does when you hold a reel down, Undo included.	Ajoute un bouton Pas intéressé(e) à côté des reels. Il fait la même chose que le Pas intéressé(e) de Facebook lors d'un appui long sur un reel, Annuler compris.
 Faint Clean mode button	Bouton Mode épuré discret
 Facebook's button for leaving Clean mode shows faint, so the text in the video under it stays readable. It still works when you tap it.	Le bouton de Facebook pour quitter le mode épuré s'affiche estompé, pour que le texte de la vidéo en dessous reste lisible. Il fonctionne toujours quand vous le touchez.
 Adds a Clean mode button to the buttons down the side of a reel. Tap it to hide them, and Clean mode stays on as you swipe. Facebook's own Clean mode button brings them back.	Ajoute un bouton Mode épuré aux boutons sur le côté d'un reel. Touchez-le pour les masquer, et le mode épuré reste actif quand vous faites défiler. Le bouton Mode épuré de Facebook les fait revenir.
@@ -2958,6 +3003,10 @@ Percent of its full height the rounded tab bar keeps, from %1$s to %2$s, trimmed
 The rounded tab bar keeps %1$s percent of its height.	La barre d'onglets arrondie garde %1$s pour cent de sa hauteur.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	Barre d'onglets en verre
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	Glisser le long de la barre d'onglets
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	Faites glisser un doigt sur la barre d'onglets pour passer d'un onglet à l'autre. Chaque onglet s'ouvre dès que le doigt l'atteint, et celui sous le doigt reste ouvert quand vous le relâchez. Un appui fonctionne comme avant.
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	Avec Barre d'onglets arrondie activée, la barre prend un bord de verre clair et une ombre douce, et la surbrillance derrière l'onglet où vous êtes glisse jusqu'à celui que vous choisissez.
 # context: title of a row under About that picks how long a dot marks settings an update added
@@ -3008,10 +3057,10 @@ While the search box holds words, comments without them are hidden. Clearing the
 Queue reel saves	Mettre les enregistrements de reels en file
 Each reel you tap Download on joins a queue that saves one reel at a time in the background. Pause or cancel it from its notification or from Downloads here. A reel already in the queue is skipped, and one that fails gets one more try. The queue lasts until Facebook closes. Hold Download to save that reel and the ones after it, 10 to 150 at a time.	Chaque reel sur lequel vous touchez Télécharger rejoint une file qui enregistre un reel à la fois en arrière-plan. Mettez-la en pause ou annulez-la depuis sa notification ou depuis Téléchargements ici. Un reel déjà dans la file est ignoré, et celui qui échoue a droit à un nouvel essai. La file dure jusqu'à la fermeture de Facebook. Maintenez Télécharger pour enregistrer ce reel et les suivants, de 10 à 150 à la fois.
 Added to the reel queue	Ajouté à la file des reels
-Added to the reel queue. To pause or cancel it, open Downloads in Hushfacebook settings.	Ajouté à la file des reels. Pour la mettre en pause ou l'annuler, ouvrez Téléchargements dans les Paramètres Hushfacebook.
+Added to the reel queue. See Hushfacebook Downloads.	Ajouté à la file des reels. Voir Téléchargements.
 Already in the reel queue	Déjà dans la file des reels
 That reel is already saved	Ce reel est déjà enregistré
-The reel queue is full. Try again when it's shorter.	La file des reels est pleine. Réessayez quand elle sera plus courte.
+The reel queue is full. Try again when it's shorter.	File des reels pleine. Réessayez plus tard.
 Saving queued reels	Enregistrement des reels en file
 Reel queue paused	File des reels en pause
 Reel queue done	File des reels terminée
@@ -3020,9 +3069,9 @@ Reel queue canceled	File des reels annulée
 Cancel the reel queue	Annuler la file des reels
 Save this reel and the ones after it	Enregistrer ce reel et les suivants
 %1$d reels	%1$d reels
-Going through %1$d reels for the reel queue. Hold Download again or cancel the queue to stop.	Parcours de %1$d reels pour la file des reels. Maintenez à nouveau Télécharger ou annulez la file pour arrêter.
+Queuing %1$d reels. Hold Download again to stop.	%1$d reels en file. Maintenez Télécharger pour arrêter.
 Put %1$d reels in the reel queue	Mettre %1$d reels dans la file des reels
-No more reels came. %1$d went in the reel queue.	Plus aucun reel n'est arrivé. Ajoutés à la file des reels : %1$d.
+No more reels came. %1$d went in the reel queue.	Plus de reels. %1$d ajoutés à la file.
 Stopped going through reels	Parcours des reels arrêté
 Reel from %1$s	Reel de %1$s
 Reel %1$d	Reel %1$d
@@ -3037,7 +3086,7 @@ A story you scrolled past in the Stories tray leaves it the next time you open F
 # context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
 Gray out watched stories	Griser les stories déjà vues
 # context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
-Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	Les stories que vous avez déjà vues s'affichent pâles et grises dans la rangée des stories de l'Accueil, pour que les nouvelles ressortent. Fonctionne aussi avec Voir les stories anonymement. S'applique la prochaine fois que l'Accueil charge ses stories.
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too, and then the ring on a profile picture or in search also turns gray once you've watched all of that person's or Page's stories. The stories row changes the next time Home loads its stories.	Les stories que vous avez déjà vues s'affichent pâles et grises dans la rangée des stories de l'Accueil, pour que les nouvelles ressortent. Fonctionne aussi avec Voir les stories anonymement, et le cercle autour d'une photo de profil ou dans la recherche devient alors gris lui aussi une fois que vous avez vu toutes les stories de cette personne ou Page. La rangée des stories change la prochaine fois que l'Accueil charge ses stories.
 # context: row under Home header picture that puts Hushfacebook's logo there (#467)
 Use the Hushfacebook logo	Utiliser le logo Hushfacebook
 # context: summary under Use the Hushfacebook logo
@@ -3073,7 +3122,17 @@ Puts Playback speed on the menu's first page, with Save and Report, so it's one 
 # context: row title in News feed settings: the rows of a post's 3-dot menu the user picks to hide
 3-dot menu items to hide	Éléments du menu à 3 points à masquer
 # context: title of that row's list of checkboxes
-Hide from the 3-dot menus of posts and reels	Masquer des menus à 3 points des publications et des reels
+Hide from the 3-dot menus of posts, reels and stories	Masquer des menus à 3 points des publications, des reels et des stories
+Stories: %1$s	Stories : %1$s
+# context: entry of the 3-dot menu items to hide list: a button Facebook shows when a reel is held down; %1$s is the button's name
+Long press: %1$s	Appui long : %1$s
+# context: name of a button Facebook shows when a reel is held down: hides the reel
+Hide	Masquer
+# context: name of a button Facebook shows when a reel is held down: its sound setting
+Reels sound	Son des reels
+Mute	Mettre en sourdine
+Save photo or video	Enregistrer la photo ou la vidéo
+Create a story	Créer une story
 # context: import preview and toast, no 3-dot menu row will be in that list after the import
 Your list of 3-dot menu items to hide will be empty.	La liste Éléments du menu à 3 points à masquer sera vide.
 # context: import preview and toast, one 3-dot menu row will be in that list after the import
@@ -3099,14 +3158,14 @@ Reset settings	Réinitialiser les paramètres
 Turns every switch and choice that Export settings saves back to how a new install has them. Pause, Debug logging and the update check stay as they are.	Remet chaque option et chaque choix enregistrés par Exporter les paramètres comme sur une nouvelle installation. Pause, Journal de débogage et la recherche de mises à jour restent tels quels.
 Undo the reset	Annuler la réinitialisation
 Brings back the switches and choices you had before the last reset.	Rétablit les options et les choix que vous aviez avant la dernière réinitialisation.
-Couldn't reset the settings. Nothing was changed.	Impossible de réinitialiser les paramètres. Rien n'a été modifié.
-Your settings already match a new install.	Vos paramètres correspondent déjà à une nouvelle installation.
+Couldn't reset the settings. Nothing was changed.	Réinitialisation impossible. Rien n'a été modifié.
+Your settings already match a new install.	Vos paramètres sont déjà ceux par défaut.
 Resetting settings	Réinitialisation des paramètres
-Settings reset. Undo the reset puts yours back.	Paramètres réinitialisés. Annuler la réinitialisation rétablit les vôtres.
-Couldn't undo the reset. Nothing was changed.	Impossible d'annuler la réinitialisation. Rien n'a été modifié.
+Settings reset. Undo the reset puts yours back.	Réinitialisé. Annulez pour retrouver les vôtres.
+Couldn't undo the reset. Nothing was changed.	Annulation impossible. Rien n'a été modifié.
 Putting your settings back	Restauration de vos paramètres
-Your settings are back the way they were before the reset.	Vos paramètres sont revenus à leur état d'avant la réinitialisation.
-Couldn't finish, and couldn't put back the settings you had. Check the switches on this screen.	Impossible de terminer, et impossible de rétablir les paramètres que vous aviez. Vérifiez les options sur cet écran.
+Your settings are back as before the reset.	Vos paramètres sont comme avant la réinitialisation.
+Couldn't finish or undo. Check your switches.	Échec, sans pouvoir annuler. Vérifiez les options.
 Show every reaction on comments	Afficher toutes les réactions sur les commentaires
 Where Facebook shows only a comment's top reaction next to its count, keeps Like, Reply and every reaction instead. A change shows on the comments drawn after it.	Là où Facebook n'affiche que la réaction principale d'un commentaire à côté de son nombre, garde à la place J'aime, Répondre et toutes les réactions. Un changement s'applique aux commentaires affichés ensuite.
 Move seen stories to the end	Déplacer les stories vues à la fin
@@ -3122,7 +3181,7 @@ React to this story?	Réagir à cette story ?
 # context: In-app proxy, an HTTP proxy address (host:port) Facebook's connections go through
 In-app proxy	Proxy dans l'appli
 The address and port of an HTTP proxy for Facebook's connections, like %1$s. The local proxy port of a VLESS or V2Ray app such as v2rayNG works here. Leave it blank to connect the way your phone does.	L'adresse et le port d'un proxy HTTP pour les connexions de Facebook, comme %1$s. Le port du proxy local d'une appli VLESS ou V2Ray comme v2rayNG fonctionne ici. Laissez vide pour vous connecter comme le fait votre téléphone.
-Type an HTTP proxy's address and port, like %1$s.	Saisissez l'adresse et le port d'un proxy HTTP, comme %1$s.
+Type a proxy as host:port, like %1$s.	Proxy : saisissez hôte:port, comme %1$s.
 Facebook connects the way your phone does. Type a proxy's address and port to send its connections through it.	Facebook se connecte comme le fait votre téléphone. Saisissez l'adresse et le port d'un proxy pour y faire passer ses connexions.
 Facebook's connections go through the proxy at %1$s.	Les connexions de Facebook passent par le proxy %1$s.
 # context: switch title on the Downloads page; on, a tap on a download button asks first
@@ -3145,27 +3204,23 @@ Selected %1$s. Emoji changes apply after restarting Facebook.	Fichier sélection
 # context: under Emoji font file while the switch is off; %1$s is the file's name
 Selected %1$s. Use the phone's emoji is off. Turn it on and restart Facebook to use this file.	Fichier sélectionné : %1$s. Utiliser les emoji du téléphone est désactivé. Activez-le et redémarrez Facebook pour utiliser ce fichier.
 # context: toast after an emoji font is picked; %1$s is the file's name
-Selected %1$s. Restart Facebook to apply the emoji change.	Fichier sélectionné : %1$s. Redémarrez Facebook pour appliquer le changement d'emoji.
+%1$s selected. Restart Facebook.	%1$s choisi. Redémarrez Facebook.
 # context: toast after an emoji font is picked while the switch is off; %1$s is the file's name
-Selected %1$s. Turn on Use the phone's emoji and restart Facebook to use it.	Fichier sélectionné : %1$s. Activez Utiliser les emoji du téléphone et redémarrez Facebook pour l'utiliser.
+Selected. Turn on Use the phone's emoji, then restart.	Choisi. Activez Utiliser les emoji du téléphone.
 # context: under Emoji font file while the picked file is copied
 Copying the emoji font file	Copie du fichier de police emoji
 # context: toast when the file picked as an emoji font isn't a font
-That isn't a .ttf or .otf font file. Your emoji didn't change.	Ce n'est pas un fichier de police .ttf ou .otf. Vos emoji n'ont pas changé.
+That isn't a .ttf or .otf font. Nothing was changed.	Pas une police .ttf ou .otf. Rien n'a changé.
 # context: toast when the emoji font is too large; %1$d is a number of megabytes
-That font file is over %1$d MB. Your emoji didn't change.	Ce fichier de police dépasse %1$d Mo. Vos emoji n'ont pas changé.
+That font is over %1$d MB. Nothing was changed.	Cette police dépasse %1$d Mo. Rien n'a changé.
 # context: toast when Android can't load the picked emoji font
-Android couldn't use that font file. Your emoji didn't change.	Android n'a pas pu utiliser ce fichier de police. Vos emoji n'ont pas changé.
+Android can't use that font. Nothing was changed.	Police inutilisable par Android. Rien n'a changé.
 # context: toast when the font picked as an emoji font is a text font
-That font has no emoji in it. Your emoji didn't change.	Cette police ne contient aucun emoji. Vos emoji n'ont pas changé.
-# context: toast when the picked emoji font can't be read
-Couldn't open that file. Your emoji didn't change.	Impossible d'ouvrir ce fichier. Vos emoji n'ont pas changé.
+That font has no emoji. Nothing was changed.	Cette police n'a pas d'emoji. Rien n'a changé.
 # context: toast after Remove emoji font file
-Emoji font file cleared. Restart Facebook to apply the emoji change.	Fichier de police emoji effacé. Redémarrez Facebook pour appliquer le changement d'emoji.
+Emoji font cleared. Restart Facebook to apply it.	Police emoji effacée. Redémarrez Facebook.
 # context: toast when Remove emoji font file fails
-Couldn't go back to your phone's emoji. Try again.	Impossible de revenir aux emoji de votre téléphone. Réessayez.
-# context: toast when the app holding the emoji font doesn't answer in time
-The app holding that font file is taking too long, so Hushfacebook stopped waiting. Your emoji didn't change.	L'appli qui contient ce fichier de police met trop de temps, Hushfacebook a donc arrêté d'attendre. Vos emoji n'ont pas changé.
+Couldn't go back to your phone's emoji. Try again.	Emoji du téléphone non rétablis. Réessayez.
 Never	Jamais
 Back to Clean mode	Retour au mode épuré
 When the comments or a menu close	Quand les commentaires ou un menu se ferment
@@ -3191,7 +3246,7 @@ Copy photo	Copier la photo
 Long press to copy feed photos	Appui long pour copier les photos du fil d'actualité
 # context: description of that switch; Save any photo is the title of the Downloads switch it needs, Copy photo is the menu item the long press opens
 With Save any photo on, a long press on a photo in the feed offers Copy photo, which puts the photo on the clipboard to paste into a chat or another app.	Avec Enregistrer n'importe quelle photo activé, un appui long sur une photo du fil d'actualité propose Copier la photo, qui met la photo dans le presse-papiers pour la coller dans une discussion ou une autre appli.
-# context: the eight switches under Hide posts with words you choose and Hide link posts that pick where each hides; Home, the Reels tab, the Groups tab and Pages are Facebook's own names for them
+# context: names of the places ticked in the lists Where your words work and Where link posts are hidden, shown where changed settings are listed; Home, the Reels tab and Pages are Facebook's own names for them
 Your words on Home	Vos mots sur l'Accueil
 Your words on the Reels tab	Vos mots sur l'onglet Reels
 Your words in groups	Vos mots dans les groupes
@@ -3200,14 +3255,29 @@ Link posts on Home	Publications avec lien sur l'Accueil
 Link reels on the Reels tab	Reels avec lien sur l'onglet Reels
 Link posts in groups	Publications avec lien dans les groupes
 Link posts on profiles and Pages	Publications avec lien sur les profils et les Pages
-Posts on Home, the feed Facebook opens on.	Publications sur l'Accueil, le fil sur lequel Facebook s'ouvre.
-Reels on the Reels tab, going by their captions.	Reels de l'onglet Reels, d'après leur légende.
-Posts in a group's feed, on the Groups tab and in a member's posts in a group. Posts waiting for an admin stay.	Publications du fil d'un groupe, de l'onglet Groupes et publications d'un membre dans un groupe. Les publications en attente d'un administrateur restent.
-Posts on people's profiles and on Pages.	Publications sur les profils des personnes et sur les Pages.
-# context: the search results switches under Hide posts with words you choose and Hide link posts, which start off; search results is Facebook's own name for the page a search opens
+# context: the search results place of those two lists, which starts off; search results is Facebook's own name for the page a search opens
 Your words in search results	Vos mots dans les résultats de recherche
 Link posts in search results	Publications avec lien dans les résultats de recherche
-Posts in search results. Off to begin with, so what you search for still shows.	Publications dans les résultats de recherche. Désactivé au départ, pour que ce que vous cherchez s'affiche quand même.
+# context: the same for the list Where AI posts are hidden; AI posts are the ones Facebook marked or their creator labeled as made with AI
+AI posts on Home	Publications IA sur l'Accueil
+AI posts in groups	Publications IA dans les groupes
+AI posts on profiles and Pages	Publications IA sur les profils et les Pages
+AI posts in search results	Publications IA dans les résultats de recherche
+# context: titles of the three rows that open a list of places to tick, for the words, link posts and AI posts filters
+Where your words work	Où vos mots s'appliquent
+Where link posts are hidden	Où masquer les publications avec lien
+Where AI posts are hidden	Où masquer les publications IA
+# context: places in those lists, next to News feed and Groups; the Reels tab, profiles and Pages are Facebook's own
+Reels tab	Onglet Reels
+Profiles and Pages	Profils et Pages
+Search results	Résultats de recherche
+# context: note under those lists and in the row's summary; "stay" means the posts are still shown
+Facebook seldom marks posts in search results, so most of those stay.	Facebook marque rarement les publications des résultats de recherche, donc la plupart restent.
+Reels go by their captions, and posts waiting for a group admin stay.	Les reels sont jugés d'après leur légende, et les publications en attente d'un administrateur de groupe restent.
+# context: summary of such a row with nothing ticked
+No place picked, so nothing is hidden.	Aucun endroit choisi, donc rien n'est masqué.
+# context: summary of such a row; the placeholder is the ticked places joined as a list, such as News feed and Groups
+Hides them in: %s.	Masquées dans : %s.
 # context: title of the list under Video quality that picks how much of a video loads before it starts and while it plays
 Video buffer	Mémoire tampon vidéo
 # context: the three sizes in the Video buffer list, from the least loaded ahead to the most
@@ -3256,9 +3326,9 @@ Something went wrong	Une erreur s'est produite
 Mark all notifications as read	Marquer toutes les notifications comme lues
 Clears every unread dot in the Notifications tab at once, like Mark all as read in the three-dot menu there, which some accounts don't have.	Efface d'un coup tous les points non lus de l'onglet Notifications, comme Tout marquer comme lu dans le menu à trois points de cet onglet, que certains comptes n'ont pas.
 All your notifications are marked as read.	Toutes vos notifications sont marquées comme lues.
-Nothing was marked, since Facebook didn't say who's signed in. Open the Notifications tab once, then try again.	Rien n'a été marqué, car Facebook n'a pas indiqué qui est connecté. Ouvrez une fois l'onglet Notifications, puis réessayez.
-This build can't mark notifications as read.	Cette version ne peut pas marquer les notifications comme lues.
-Facebook couldn't mark your notifications as read. Try again in a moment.	Facebook n'a pas pu marquer vos notifications comme lues. Réessayez dans un instant.
+Nothing marked. Visit Notifications and try again.	Rien de marqué. Ouvrez Notifications et réessayez.
+This build can't mark notifications as read.	Cette version ne peut pas marquer comme lu.
+Couldn't mark them as read. Try again in a moment.	Non marquées comme lues. Réessayez dans un instant.
 # context: Share to Facebook chats, a switch on the Chats page and the share target it adds; the notes are short toasts
 Share to Facebook chats	Partager dans les discussions Facebook
 Adds Facebook chats to Android's share menu. A photo or video you share there is saved to your gallery and text is copied, then your chats open so you can pick one and send it.	Ajoute les discussions Facebook au menu de partage d'Android. Une photo ou une vidéo que vous y partagez est enregistrée dans votre galerie et le texte est copié, puis vos discussions s'ouvrent pour que vous en choisissiez une et l'envoyiez.
@@ -3271,6 +3341,8 @@ Copied. Pick a chat and paste it.	Copié. Choisissez une discussion et collez-le
 Open your chats to pick one.	Ouvrez vos discussions pour en choisir une.
 Post date after the caption	Date de publication après la légende
 With Show the post date on reels on, puts the date at the end of the caption instead of under the name, where the song and other labels crowd it. A change shows from the next reel.	Avec Afficher la date de publication sur les reels activé, place la date à la fin de la légende au lieu de sous le nom, où la chanson et les autres libellés l'encombrent. Un changement s'applique à partir du reel suivant.
+Pinch to hide reel buttons	Masquer les boutons du reel avec deux doigts
+Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. Pinch to zoom reels and Fill the screen with reels take priority.	Écartez deux doigts pour masquer les boutons et la légende de ce reel. Rapprochez-les pour les faire réapparaître. « Pincer pour zoomer sur les reels » et « Remplir l'écran avec les reels » ont la priorité.
 Fill every reel	Remplir avec tous les reels
 With Fill the screen with reels on, every reel fills the screen, even when that cuts a lot off the edges. Made for foldables and tablets, where most reels would keep their bars.	Avec Remplir l'écran avec les reels activé, chaque reel remplit l'écran, même si cela coupe beaucoup sur les bords. Conçu pour les pliables et les tablettes, où la plupart des reels garderaient leurs bandes.
 Chat background	Fond de discussion
@@ -3298,7 +3370,7 @@ A tap on a post's text no longer opens its comments. The Comment button still do
 Settings language	Langue des paramètres
 Same as Facebook	Comme Facebook
 Show feed reels uncropped	Afficher les reels du fil sans recadrage
-Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. Reels drawn after a change pick it up.	Les reels de votre fil montrent toute l'image dans leur propre format, au lieu d'être recadrés au cadre de Facebook. Les reels affichés après un changement l'appliquent.
+Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. A reel you open from the feed sits evenly between the status bar and the comment box. Reels drawn after a change pick it up. A reel or video shared into a story shows whole too, when its shape is far from the story's.	Les reels de votre fil montrent toute l'image dans leur propre format, au lieu d'être recadrés au cadre de Facebook. Un reel ouvert depuis le fil se place au centre, entre la barre d'état et le champ de commentaire. Les reels affichés après un changement l'appliquent. Un reel ou une vidéo partagés dans une story s'affichent aussi en entier quand leur format est loin de celui de la story.
 Remix this reel	Remixer ce reel
 Hold the profile tab for Activity log	Maintenir l'onglet du profil pour l'historique personnel
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	Maintenez l'onglet du profil pour ouvrir votre historique personnel au lieu de changer de compte. Sur les comptes qui ont l'onglet Menu à sa place, c'est cet onglet qui le fait. Vous pouvez toujours changer de compte depuis le Menu.
@@ -3359,7 +3431,7 @@ Plain emoji in comments	Emoji simples dans les commentaires
 The sticker button in the comment box opens plain emoji in place of Facebook's stickers. A tap types the emoji into your comment, and nothing is sent until you tap Send.	Le bouton autocollant de la zone de commentaire ouvre des emoji simples à la place des autocollants de Facebook. Un appui écrit l'emoji dans votre commentaire, et rien n'est envoyé avant que vous touchiez Envoyer.
 Hide stickers in comments	Masquer les autocollants dans les commentaires
 The comment box loses its sticker and avatar buttons, and the panel its GIF button opens has no stickers in it, so a stray tap can't post one. With Plain emoji in comments on, the sticker button stays and opens the emoji.	La zone de commentaire perd ses boutons autocollant et avatar, et le panneau qu'ouvre le bouton GIF n'a plus d'autocollants, pour qu'un appui par erreur ne puisse pas en publier un. Avec Emoji simples dans les commentaires activé, le bouton autocollant reste et ouvre les emoji.
-Facebook was closed. Import the file again.	Facebook a été fermé. Importez à nouveau le fichier.
+Facebook was closed. Import the file again.	Facebook a été fermé. Réimportez le fichier.
 Hide suggested groups in Discover	Masquer les groupes suggérés dans Découvrir
 Leaves the Groups tab's Discover page empty, so there's no suggested group to tap by mistake.	Laisse vide la page Découvrir de l'onglet Groupes, pour qu'aucun groupe suggéré ne soit touché par erreur.
 No dot or count on this tab, or by the arrow next to your name at the top of Menu and your profile. Menu still shows what's new when you open it.	Aucun point ni nombre sur cet onglet, ni à côté de la flèche près de votre nom en haut du Menu et de votre profil. Le Menu affiche toujours les nouveautés quand vous l'ouvrez.
@@ -3463,19 +3535,15 @@ Takes the picture away from behind your Home feed, so Facebook's own background 
 # context: summary under Home feed picture when nothing is picked
 No picture chosen. Choose one to show behind your Home feed.	Aucune image choisie. Choisissez-en une à afficher derrière le fil de l'Accueil.
 # context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
-Selected %1$s. It shows behind your Home feed.	%1$s sélectionné. L'image s'affiche derrière le fil de l'Accueil.
+%1$s now shows behind your feed.	%1$s s'affiche derrière le fil.
 # context: toast when the file picked for Home feed picture can't be read as a picture
-That isn't a picture Android can open. The picture behind your feed didn't change.	Ce n'est pas une image qu'Android peut ouvrir. L'image derrière votre fil n'a pas changé.
+That picture won't open. Nothing was changed.	Cette image ne s'ouvre pas. Rien n'a changé.
 # context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
-That picture is over %1$d MB. The picture behind your feed didn't change.	Cette image dépasse %1$d Mo. L'image derrière votre fil n'a pas changé.
-# context: toast when the file picked for Home feed picture can't be opened
-Couldn't open that file. The picture behind your feed didn't change.	Impossible d'ouvrir ce fichier. L'image derrière votre fil n'a pas changé.
+That picture is over %1$d MB. Nothing was changed.	Cette image dépasse %1$d Mo. Rien n'a changé.
 # context: toast after Remove the feed picture
 Feed picture removed.	Image du fil retirée.
 # context: toast when Remove the feed picture couldn't save
 Couldn't remove the feed picture. Try again.	Impossible de retirer l'image du fil. Réessayez.
-# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
-The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	L'appli qui contient cette image met trop de temps, alors Hushfacebook a arrêté d'attendre. L'image derrière votre fil n'a pas changé.
 # context: settings home: short line under the Chats and Messenger section saying what's in it
 Messenger and a cleaner Chats list	Messenger et une liste de discussions épurée
 # context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
@@ -3514,6 +3582,8 @@ About your account	À propos de votre compte
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook n'autorise pas les versions modifiées de son application. Jusqu'ici, nous n'avons vu aucun signalement de compte Facebook banni pour l'utilisation de ces patchs. Les options marquées d'un ! rouge changent ce que l'application transmet à Meta, donc Meta peut voir quand elles sont activées. Laissez-les désactivées si vous préférez garder cela privé.
 # context: button that closes the notice under the settings header for good
 Got it	Compris
+Show About your account	Afficher « À propos de votre compte »
+Puts the card about what Meta can see back at the top of this page.	Remet en haut de cette page la carte sur ce que Meta peut voir.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	Meta peut voir ceci.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections
@@ -3533,7 +3603,7 @@ This page is already at its defaults.	Cette page est déjà à ses valeurs par d
 # context: toast after Undo put the reset settings back
 Settings restored.	Paramètres restaurés.
 # context: toast after Undo when some settings were changed again since the reset and were kept
-Restored. Your newer changes stay.	Restauré. Vos modifications plus récentes sont conservées.
+Restored. Your newer changes stay.	Restauré. Vos changements récents restent.
 # context: toast when saving the reset failed partway; the screen shows the saved values
 Couldn't finish that change. Showing what's saved.	La modification n'a pas abouti. Voici ce qui est enregistré.
 # context: row near the bottom of the settings main page that shows the sections as tiles
@@ -3572,8 +3642,8 @@ Takes the "Show your support" label off reels and Watch videos, under the captio
 Setting name copied	Nom du réglage copié
 # context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
 View-only comments	Commentaires en lecture seule
-# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
-Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	Les commentaires sont en lecture seule. J'aime, Répondre et le pouce vers le bas quittent la ligne sous chaque commentaire, la zone de commentaire disparaît, et un appui long sur un commentaire ne propose plus les réactions ni Répondre. Copier et Partager restent.
+# context: summary of that switch; Like, Reply and Copy are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy stays.	Les commentaires sont en lecture seule. J'aime, Répondre et le pouce vers le bas quittent la ligne sous chaque commentaire, la zone de commentaire disparaît, et un appui long sur un commentaire ne propose plus les réactions ni Répondre. Copier reste.
 # context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
 App icon in recent apps	Icône de l'app dans les apps récentes
 # context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
@@ -3629,12 +3699,24 @@ Hides listings you can only have shipped, the ones with "Ships for" under the pr
 Hide eBay listings in Marketplace	Masquer les annonces eBay dans Marketplace
 # context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
 Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	Masque du fil et des résultats de recherche de Marketplace les annonces que Facebook importe d'eBay. Les annonces publiées par des personnes sur Facebook restent.
+# context: a switch under Marketplace; made-up prices are numbers like $1 or $1,234 that sellers type when they do not want to say the price
+Hide made-up prices in Marketplace	Masquer les prix fantaisistes dans Marketplace
+# context: summary of Hide made-up prices in Marketplace; the numbers are examples, keep the digits
+Hides listings priced at numbers sellers put in when they won't say the price, like $1, $123, $1,234 or $1,111, from Marketplace's feed and search results. Free listings stay.	Masque du fil et des résultats de recherche de Marketplace les annonces dont le prix est un nombre mis par les vendeurs qui ne veulent pas le donner, comme $1, $123, $1,234 ou $1,111. Les annonces gratuites restent.
+# context: a switch under Marketplace; it hides listings whose price is Free
+Hide free listings in Marketplace	Masquer les annonces gratuites dans Marketplace
+# context: summary of Hide free listings in Marketplace; Free stuff is Facebook's own shortcut in Marketplace, described here in words since Facebook's own wording per language isn't known; the top price is the highest price in the search filter
+Hides listings marked Free from Marketplace's feed and search results. They still show when you open Free stuff, search for something free or set the top price to zero.	Masque du fil et des résultats de recherche de Marketplace les annonces gratuites. Elles s'affichent toujours quand vous ouvrez la page des articles gratuits, cherchez quelque chose de gratuit ou mettez le prix maximum à zéro.
+# context: a switch under Marketplace; your words are the ones in the Words to hide list
+Hide listings with your words	Masquer les annonces avec vos mots
+# context: summary of Hide listings with your words; Words to hide, News feed and Words that keep a post are named as the settings name them
+Hides listings whose title has a word from your Words to hide list in News feed. Words that keep a post keep a listing too.	Masque les annonces dont le titre contient un mot de votre liste Mots à masquer du Fil d'actualité. Les mots qui gardent une publication gardent aussi une annonce.
 # context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
 Hide the Discover button in Groups	Masquer le bouton Découvrir dans Groupes
 # context: summary under the Hide the Discover button in Groups switch
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	Retire Découvrir des boutons en haut de l'onglet Groupes. Si l'onglet s'ouvrait sur Découvrir, il s'ouvre sur le premier bouton restant.
 # context: toast as Save all photos starts on an album Facebook sent only part of
-Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	Enregistrement de %1$d photos. Facebook n'a pas chargé les %2$d autres avec la publication, ouvrez donc l'album pour les enregistrer.
+Saving %1$d photos. Open the album for the other %2$d.	%1$d photos en cours. Ouvrez l'album pour les %2$d autres.
 # context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
 Hold a video story for 2x	Maintenir une story vidéo pour 2x
 # context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
@@ -3665,6 +3747,8 @@ Black, or your Background color, in dark mode. Turn it off for Facebook's own da
 3-dot menu order for reels	Ordre du menu à 3 points des reels
 # context: summary of a 3-dot menu order row with nothing picked (#705)
 As Facebook has it. Tap to pick the rows that go on top, in the order you want.	Comme Facebook l'affiche. Touchez pour choisir les éléments à mettre en haut, dans l'ordre voulu.
+# context: added to the summary of the reel menu's 3-dot menu order row
+The buttons you get when you hold down a reel follow this order too.	Les boutons affichés lors d'un appui long sur un reel suivent aussi cet ordre.
 # context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
 On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	En haut, dans cet ordre : %1$s. Chaque élément se déplace dans sa partie du menu, et les autres gardent l'ordre de Facebook.
 # context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
@@ -3675,3 +3759,196 @@ Download, Save photo, Search photo and Open in another app	Télécharger, Enregi
 Your 3-dot menus will keep Facebook's order.	Vos menus à 3 points garderont l'ordre de Facebook.
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	Vos menus à 3 points mettront en haut les éléments choisis.
+Hide photo posts in Reels	Masquer les publications photo dans Reels
+The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	L'onglet Reels écarte les publications avec des photos fixes que Facebook glisse entre les vidéos, à partir du prochain lot chargé par Facebook. Désactivé par défaut.
+Upload photos in HD	Publier les photos en HD
+Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Les photos que vous publiez dans votre fil passent par l'envoi HD de Facebook lui-même, jusqu'à 6144 pixels sur le grand côté au lieu de 2048. S'applique à la prochaine photo que vous publiez.
+Appear offline	Apparaître hors ligne
+Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Vos amis ne vous voient pas actif pendant que vous utilisez Facebook, et vous voyez toujours qui est actif. Prend effet la prochaine fois que Facebook passe en arrière-plan ou revient.
+Show them	Les afficher
+Turn them all off	Tout désactiver
+None of them are on.	Aucune n'est activée.
+Switches Meta can see are off.	Les options que Meta peut voir sont désactivées.
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	Personnes, Pages et sites dans les groupes
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	Masque aussi les publications dans le fil d'un groupe et dans l'onglet Groupes venant de personnes, Pages ou sites de votre liste, partages compris. Un groupe de la liste disparaît de l'onglet Groupes mais affiche toujours ses publications quand vous l'ouvrez.
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	Masquer dans les groupes les partages de Pages que vous ne suivez pas
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	Dans le fil d'un groupe et l'onglet Groupes, masque une publication qui partage celle d'une Page que vous ne suivez pas. Les partages de Pages que vous suivez restent, tout comme ceux dont la Page est inconnue. Désactivé par défaut, car pas encore testé sur un vrai fil.
+# context: switch title under Hide posts with words you choose: also match words written inside photos (#715)
+Your words in pictures	Vos mots dans les images
+# context: that switch's summary (#715)
+Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	Compare aussi vos mots au texte écrit dans les photos, tel que les descriptions de photos de Facebook le reprennent, pour que le texte d'une pub en image compte aussi. Il ne lit que ce que Facebook a déjà envoyé, et rien ne quitte le téléphone. Désactivé par défaut, car pas encore testé sur un vrai fil.
+# context: switch title under News feed: holding text Facebook does nothing with (a profile's intro) opens it to select and copy (#715)
+Select text Facebook doesn't copy	Sélectionner le texte que Facebook ne copie pas
+# context: that switch's summary; it names the switch Select part of a post's text by its title (#715)
+Holding text that Facebook does nothing with, like a profile's intro, opens it in a box where you can select and copy part of it, the way Select part of a post's text does. A hold Facebook uses for something stays Facebook's. Off by default, since it hasn't been tried on a real phone yet.	Maintenir un texte dont Facebook ne fait rien, comme l'intro d'un profil, l'ouvre dans une boîte où vous pouvez en sélectionner et copier une partie, comme le fait Sélectionner une partie du texte d'une publication. Un appui long que Facebook utilise pour quelque chose reste à Facebook. Désactivé par défaut, car pas encore testé sur un vrai téléphone.
+Hide the Reels title in the feed	Masquer le titre Reels dans le fil
+Takes the word Reels and its icon off the top of a row of reels in your feed. The three-dot menu stays. Hide the Reels title covers the Reels tab. A change shows on the rows drawn after it.	Retire le mot Reels et son icône du haut d'une rangée de reels dans votre fil. Le menu à trois points reste. Masquer le titre Reels s'occupe de l'onglet Reels. Un changement apparaît sur les rangées affichées ensuite.
+# context: switch title under Search; puts the groups with the most members first in search results (#683)
+Biggest groups first	Les plus grands groupes d'abord
+# context: summary of the Biggest groups first switch under Search (#683)
+Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	Les résultats de recherche affichent d'abord les groupes qui ont le plus de membres, en triant les résultats chargés jusqu'ici lot par lot, au fil de leur envoi par Facebook. Un groupe qui n'affiche pas son nombre de membres garde sa place.
+# context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
+Search tab	Onglet Recherche
+# context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
+Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	Ajoute l'onglet Recherche de Facebook à la barre d'onglets, avant le dernier onglet, et retire le bouton de recherche de la barre du haut. Certains comptes ont déjà cet onglet chez Facebook. Redémarrez Facebook pour voir le changement.
+# context: switch title under Tabs and navigation > Tab bar; puts back the older tab bar with Home first and a Menu tab (#724)
+Classic Home and Menu tabs	Onglets Accueil et Menu classiques
+# context: summary of the Classic Home and Menu tabs switch under Tabs and navigation > Tab bar; Home, Reels, Feed and Menu are Facebook's tab names (#724)
+For accounts Facebook moved to Reels first with a Feed tab and the profile where Menu was. Home goes back first with its house, Reels second, and Menu back in the tab bar, with the Facebook logo in the top bar again. Your profile stays a tap away in Menu. Restart Facebook to see the change.	Pour les comptes que Facebook a passés à Reels en premier avec un onglet Fil et le profil à la place de Menu. Accueil revient en premier avec sa maison, Reels en deuxième, et Menu revient dans la barre d'onglets, avec le logo Facebook de nouveau dans la barre du haut. Votre profil reste à un appui dans le Menu. Redémarrez Facebook pour voir le changement.
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	Ouvrir Voir plus dans le Menu
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	Le Menu de Facebook affiche toutes les vignettes, comme si vous aviez touché Voir plus, et la ligne Voir plus disparaît.
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	Vignettes du Menu avant Voir plus
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	Combien de vignettes le Menu de Facebook affiche avant Voir plus, de %1$s à %2$s. Laissez vide pour en avoir autant que Facebook en choisit. Ouvrir Voir plus dans le Menu les affiche toutes.
+# context: summary of that row while it's blank
+As many as Facebook picks.	Autant que Facebook en choisit.
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	Vignettes avant Voir plus : %1$s.
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	Ordre des vignettes du Menu
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	Comme Facebook les range. Touchez pour choisir les vignettes qui passent en premier, dans l'ordre voulu.
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	En premier, dans cet ordre : %1$s. Les autres vignettes gardent l'ordre de Facebook.
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	Touchez une vignette pour la mettre en premier. Touchez-la encore pour la faire monter.
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	Les vignettes du Menu garderont l'ordre de Facebook.
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	Votre Menu mettra en premier les vignettes choisies.
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	Bloquer dans le menu d'une publication
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	Le menu d'une publication reçoit Bloquer et le nom de la personne qui l'a publiée. Un appui ouvre l'écran de blocage de Facebook pour cette personne.
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	Bloquer %1$s
+# context: label of a switch on the Reels and Watch page, under Hold a reel for 2x; pulling down while a reel is held, then lifting, keeps it at double speed
+Pull down to lock a reel at 2x	Tirer vers le bas pour verrouiller un reel en 2x
+# context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
+With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	Avec « Maintenir un reel pour 2x » activé, tirez vers le bas pendant que vous maintenez un reel et relâchez pour le garder en 2x. Touchez le reel pour revenir. Passer à un autre reel remet aussi la vitesse.
+# context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
+Delete your posts in bulk	Supprimer vos publications en masse
+# context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	Garde une liste de vos publications que votre propre profil affiche pendant que vous le faites défiler, pour que vous puissiez en choisir et les supprimer. Rien n'est supprimé tant que vous n'appuyez pas sur Supprimer sous la liste.
+# context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
+Deletes a day	Suppressions par jour
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	La suppression de publications et la vérification des commentaires partagent une limite de %1$s à %2$s par jour. Laissez vide pour %3$s.
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	Jusqu'à %1$s par jour, toutes les 3 secondes. Après un échec, 25 par jour au maximum, toutes les 5 secondes.
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	Vos commentaires
+Review archived stories	Vérifier les stories archivées
+Open each archived story's menu to add it here. Confirm each deletion in Facebook.	Ouvre le menu de chaque story archivée pour l'ajouter ici. Confirme chaque suppression dans Facebook.
+Story archive	Archive stories
+Review next	Vérifier le suivant
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	Appuyez longuement sur votre commentaire. Si Facebook propose Supprimer, il apparaîtra ici. Confirmez chaque suppression dans Facebook.
+Couldn't open the story archive.	Impossible d'ouvrir l'archive des stories.
+Daily limit reached.	Limite quotidienne atteinte.
+# context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
+Your posts to delete	Vos publications à supprimer
+# context: summary of the Your posts to delete row (#635)
+Pick posts of yours by kind and date, read the list, then delete them.	Choisissez vos publications par type et par date, relisez la liste, puis supprimez-les.
+# context: check box over the Your posts to delete list; shows your own posts (#635)
+Posts	Publications
+# context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
+Shared posts	Publications partagées
+# context: kind shown on one row of the Your posts to delete list, before its date (#635)
+Post	Publication
+# context: kind shown on one row of the Your posts to delete list, before its date: a post where you shared someone else's post (#635)
+Shared post	Publication partagée
+# context: label before the start date button over the Your posts to delete list (#635)
+From	Du
+# context: label before the end date button over the Your posts to delete list (#635)
+To	Au
+# context: a date button when no date is picked, and the date picker's button that clears the date (#635)
+Any date	N'importe quelle date
+# context: check box that ticks every post the Your posts to delete list shows (#635)
+Select all	Tout sélectionner
+# context: button under the Your posts to delete list; deletes the %1$d ticked posts (#635)
+Delete %1$d	Supprimer %1$d
+# context: button under the Your posts to delete list that stops a delete part way (#635)
+Stop	Arrêter
+# context: line over the Your posts to delete list; %1$d is how many of your posts it holds (#635)
+%1$d found. Scroll your own profile to find more.	%1$d trouvées. Faites défiler votre propre profil pour en trouver d'autres.
+# context: line over the Your posts to delete list when this patched Facebook has no delete for the list to use (#635)
+This build can't delete posts from here.	Cette version ne peut pas supprimer de publications d'ici.
+# context: line under the Your posts to delete list; how many posts are ticked (#635)
+%1$d selected	%1$d sélectionnées
+# context: line under the Your posts to delete list while posts are being deleted; %1$d deleted so far, %2$d picked, %3$d that Facebook didn't delete (#635)
+Deleted %1$d of %2$d, %3$d failed	%1$d sur %2$d supprimées, %3$d en échec
+# context: toast when a delete run finishes; keep it to two short lines (#635)
+Posts deleted: %1$d	Publications supprimées : %1$d
+# context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
+Stopped. Posts deleted: %1$d	Arrêté. Publications supprimées : %1$d
+# context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
+Daily limit reached. Posts deleted: %1$d	Limite du jour atteinte. Supprimées : %1$d
+# context: shown when the Your posts to delete list is empty; Delete your posts in bulk is the switch above, use its translated name (#635)
+Nothing yet. With Delete your posts in bulk on, scroll your own profile, and each post of yours it shows joins this list.	Rien pour l'instant. Avec « Supprimer vos publications en masse » activé, faites défiler votre propre profil, et chacune de vos publications qu'il affiche rejoint cette liste.
+# context: first line of a row on the Your posts to delete list, for a post that has no text (#635)
+A post with no words	Une publication sans texte
+# context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
+A shared post with no words	Une publication partagée sans texte
+Saving the %1$d photos Facebook sent with the post.	Enregistrement des %1$d photos reçues avec le post.
+# context: toast when Download under a big album's post starts fetching the photos Facebook didn't send with the post and saving them all, with how many it will save (#702)
+Saving %1$d photos...	Enregistrement de %1$d photos...
+# context: toast when an album's saves end, with how many photos were actually saved (#702)
+Photos saved: %1$d.	Photos enregistrées : %1$d.
+Photos saved: %1$d of %2$d.	Photos enregistrées : %1$d sur %2$d.
+# context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
+Picture: %1$s, %2$s, then %3$s	Image : %1$s, %2$s, puis %3$s
+Story priorities	Priorité des stories
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	Choisis des personnes ou des Pages dans la barre des stories. Au prochain chargement, les plus petits numéros apparaîtront en premier.
+Open Home to load some stories, then come back here.	Ouvre l'accueil pour charger des stories, puis reviens ici.
+No priority	Aucune priorité
+If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	Si vous avez reçu un APK déjà modifié, appliquez vous-même les correctifs à Facebook avec Morphe Manager avant de vous connecter.
+Fewest views	Minimum de vues
+Fewest comments	Minimum de commentaires
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	Masque dans l'onglet Reels les reels sous ce seuil. Saisis un nombre de 1 à %1$s ou laisse le champ vide pour désactiver le filtre. Les reels sans chiffre restent visibles.
+Minimum view count of %1$s.	Au moins %1$s vues.
+Minimum comment count of %1$s.	Au moins %1$s commentaires.
+Reel buttons in a row	Boutons des reels en ligne
+Reel buttons in the accent color	Boutons des reels dans la couleur d'accent
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	Place les boutons sur une ligne au-dessus de la description. S'il manque de la place, ils restent sur le côté.
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	Utilise ta couleur d'accent pour les boutons et les compteurs des reels, en ligne comme sur le côté.
+Review sent requests	Vérifier les invitations envoyées
+On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.	Dans Invitations envoyées, sélectionne les invitations à annuler. Facebook reçoit une annulation toutes les 3 secondes, jusqu'à 50 par jour.
+Cancel selected	Annuler la sélection
+Daily cancellation limit reached.	Limite quotidienne d'annulations atteinte.
+The list changed. Review sent requests again.	Liste modifiée. Vérifie tes invitations.
+Keep story order	Garder l'ordre des stories
+New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	Les nouvelles stories s'ajoutent à la fin jusqu'à ce que tu tires vers le bas pour actualiser l'accueil ou que tu redémarres Facebook. Tes priorités restent en vigueur.
+Local profile badge	Badge de profil local
+Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	À la prochaine ouverture de ton profil, tu verras une coche bleue à côté de ton nom. Toi seul la vois sur ce téléphone. Ton compte ne sera pas vérifié pour autant.
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	Raccourci Stories
+Stories isn't available in this build.	Stories n'existe pas dans cette version.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	Ajoute Stories, une page avec uniquement des stories, au menu qui s'ouvre quand vous maintenez l'icône de Facebook, s'il y a de la place, et une ligne Stories dans Paramètres et confidentialité. Les raccourcis existants restent.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	Ajoute Stories, une page avec uniquement des stories, au menu qui s'ouvre quand vous maintenez l'icône de Facebook, s'il y a de la place. Les raccourcis existants restent.
+Facebook opens on a page with only stories. Back goes to Home.	Facebook s'ouvre sur une page avec uniquement des stories. Retour mène à l'Accueil.
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	Garder ma place dans la rangée de stories
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	La rangée de stories de l'Accueil reste là où vous l'avez laissée quand vous fermez une story. Toucher Accueil ou tirer vers le bas pour actualiser ramène toujours au début.
+# context: switch title; Facebook covers some photos and videos with a "Sensitive content" warning and a button, and this shows them without it
+Skip sensitive content covers	Passer les écrans de contenu sensible
+# context: summary of that switch
+Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	Les photos et vidéos que Facebook cache derrière un avertissement s'affichent tout de suite, sans rien toucher. Les vidéos peuvent se lancer toutes seules. Les publications avec une limite d'âge ou une vérification des faits restent masquées.
+# context: title of a row under Marketplace, and of the list it opens; the list holds people and shops whose listings are hidden
+Sellers to hide	Vendeurs à masquer
+# context: summary of Sellers to hide while no seller is picked; them is the seller of that listing
+Open someone's listing in Marketplace, then pick them here to keep their listings out of the feed and search results.	Ouvrez l'annonce de quelqu'un dans Marketplace, puis choisissez cette personne ici pour ne plus voir ses annonces dans le fil et les résultats de recherche.
+# context: short message when Sellers to hide is tapped before any listing was opened; keep it under two short lines
+Open a listing in Marketplace first.	Ouvrez d'abord une annonce dans Marketplace.
+# context: in the check before a settings file is imported; names the list Sellers to hide
+Your list of Marketplace sellers to hide will be empty.	Votre liste de vendeurs Marketplace à masquer sera vide.
+# context: in the check before a settings file is imported; %1$d is always 1
+Your list of Marketplace sellers to hide will hold %1$d seller.	Votre liste de vendeurs Marketplace à masquer contiendra %1$d vendeur.
+# context: in the check before a settings file is imported; %1$d is a number
+Your list of Marketplace sellers to hide will hold %1$d sellers.	Votre liste de vendeurs Marketplace à masquer contiendra %1$d vendeurs.

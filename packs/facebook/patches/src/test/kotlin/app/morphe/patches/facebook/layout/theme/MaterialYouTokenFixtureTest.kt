@@ -8,7 +8,6 @@ import app.morphe.Fixtures
 import app.morphe.PatchContexts
 import app.morphe.RepoFiles
 import app.morphe.patches.facebook.layout.theme.tokenAttributes as patchTokenAttributes
-import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.classDefForEachReferencing
 import com.android.tools.smali.dexlib2.DexFileFactory
 import com.android.tools.smali.dexlib2.Opcode
@@ -121,6 +120,8 @@ class MaterialYouTokenFixtureTest {
         val LIKES_LINE_ATTRIBUTE = mapOf(
             "585.0.0.47.54" to 0x7f040fcf, "586.0.0.52.53" to 0x7f040fc6,
             "589.0.0.103.55" to 0x7f040f9c,
+            // 591 arm64's pill bar reads `LX/01uP;->A2y`, holding 0x1010097, 0x101015d and 0x7f040f2d (read 2026-12-21).
+            "591.1.0.61.56" to 0x7f040f2d,
         )
         /**
          * The seven tokens 584 dropped from 583's 324 (all of them named in MaterialYouTheme's
@@ -297,6 +298,25 @@ class MaterialYouTokenFixtureTest {
         private val SHAPES_589_ANDROID_9 = SHAPES_588_ANDROID_9.map { shape ->
             if (shape.startsWith("L?;->?(L?;)V@")) "L?;->?(L?;)V@${shape.substringAfterLast('@').toInt() + 3}" else shape
         }
+        /**
+         * 591's arm64 build (2026-12-21, from this test's output) lacks 588's (Integer)V read, as 590
+         * did, and keeps the other 16: the constructor's at 114 as on 588, and eight (L?;)V reads one
+         * to four instructions away from 588's. Its 32-bit build is taken to match, as 589's did.
+         */
+        private val SHAPES_591 = SHAPES_588.filter { it != "L?;->?(Ljava/lang/Integer;)V@16" }.map {
+            mapOf("L?;->?(L?;)V@50" to "L?;->?(L?;)V@53", "L?;->?(L?;)V@54" to "L?;->?(L?;)V@53",
+                "L?;->?(L?;)V@63" to "L?;->?(L?;)V@64", "L?;->?(L?;)V@75" to "L?;->?(L?;)V@76",
+                "L?;->?(L?;)V@78" to "L?;->?(L?;)V@79", "L?;->?(L?;)V@111" to "L?;->?(L?;)V@110",
+                "L?;->?(L?;)V@152" to "L?;->?(L?;)V@150", "L?;->?(L?;)V@166" to "L?;->?(L?;)V@162")[it] ?: it
+        }
+        /** Its Android 9 build lacks that read too, against 588's: the other 16 moved by up to four instructions (2026-12-22, from this test's output). */
+        private val SHAPES_591_ANDROID_9 = SHAPES_588_ANDROID_9.filter { it != "L?;->?(Ljava/lang/Integer;)V@16" }.map { shape ->
+            mapOf("L?;->?(L?;I)V@171" to "L?;->?(L?;I)V@168", "L?;->?(L?;I)V@228" to "L?;->?(L?;I)V@225",
+                "L?;->?(L?;I)V@33" to "L?;->?(L?;I)V@32", "L?;->?(L?;L?;)V@11" to "L?;->?(L?;L?;)V@9",
+                "L?;-><init>(Landroid/content/Context;)V@114" to "L?;-><init>(Landroid/content/Context;)V@111",
+                "L?;->?()V@36" to "L?;->?()V@35")[shape]
+                ?: if (shape.startsWith("L?;->?(L?;)V@")) "L?;->?(L?;)V@${shape.substringAfterLast('@').toInt() + 4}" else shape
+        }
         val UNRESOLVED = mapOf(
             "585.0.0.47.54" to mapOf("arm64-v8a" to SHAPES_585, "armeabi-v7a" to SHAPES_585),
             "586.0.0.52.53" to mapOf("arm64-v8a" to SHAPES_586, "armeabi-v7a" to SHAPES_586,
@@ -306,6 +326,8 @@ class MaterialYouTokenFixtureTest {
                 "armeabi-v7a" to SHAPES_589,
                 "arm64-v8a-minapi28-storeless" to SHAPES_589_ANDROID_9,
             ),
+            "591.1.0.61.56" to mapOf("arm64-v8a" to SHAPES_591, "armeabi-v7a" to SHAPES_591,
+                "arm64-v8a-minapi28-storeless" to SHAPES_591_ANDROID_9),
         )
 
         /** A class name Redex made up for one build, or a merged lambda group's. */
@@ -362,7 +384,7 @@ class MaterialYouTokenFixtureTest {
                 builds += fixture.name.substringAfter("-$version-").substringBefore(".apkm")
             }
         }
-        assertEquals("one fixture for each declared build", declaredBuilds(), Fixtures.abisOf(builds).size)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(builds))
     }
 
     private fun checkBuild(build: String, apk: File, listed: Map<String, Set<Int>>, surfaces: Set<Int>) {
@@ -412,7 +434,7 @@ class MaterialYouTokenFixtureTest {
                 builds += fixture.name.substringAfter("-$version-").substringBefore(".apkm")
             }
         }
-        assertEquals("one fixture for each declared build", declaredBuilds(), Fixtures.abisOf(builds).size)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(builds))
     }
 
     private fun checkWindowBackground(build: String, apk: File) {
@@ -500,7 +522,7 @@ class MaterialYouTokenFixtureTest {
                 builds += fixture.name.substringAfter("-$version-").substringBefore(".apkm")
             }
         }
-        assertEquals("one fixture for each declared build", declaredBuilds(), Fixtures.abisOf(builds).size)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(builds))
     }
 
     /**
@@ -544,7 +566,7 @@ class MaterialYouTokenFixtureTest {
                 builds += fixture.name.substringAfter("-$version-").substringBefore(".apkm")
             }
         }
-        assertEquals("one fixture for each declared build", declaredBuilds(), Fixtures.abisOf(builds).size)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(builds))
         assertTrue("the light table lists almost nothing", listed.size > 20)
     }
 
@@ -588,7 +610,7 @@ class MaterialYouTokenFixtureTest {
                 builds += fixture.name.substringAfter("-$version-").substringBefore(".apkm")
             }
         }
-        assertEquals("one fixture for each declared build", declaredBuilds(), Fixtures.abisOf(builds).size)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(builds))
     }
 
     /** AmoledTheme's BACKGROUND_TOKENS, the Mig names in it included. */
@@ -643,7 +665,7 @@ class MaterialYouTokenFixtureTest {
                 builds += fixture.name.substringAfter("-$version-").substringBefore(".apkm")
             }
         }
-        assertEquals("one fixture for each declared build", declaredBuilds(), Fixtures.abisOf(builds).size)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(builds))
     }
 
     /** AmoledTheme's LIGHT_BACKGROUND_TOKENS, the fills only light mode's Light background color moves. */
@@ -714,7 +736,7 @@ class MaterialYouTokenFixtureTest {
                 builds += fixture.name.substringAfter("-$version-").substringBefore(".apkm")
             }
         }
-        assertEquals("one fixture for each declared build", declaredBuilds(), Fixtures.abisOf(builds).size)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(builds))
     }
 
     /** AmoledTheme's Java set [constant], from its declaration to the end of it. */
@@ -770,7 +792,7 @@ class MaterialYouTokenFixtureTest {
                 builds += fixture.name.substringAfter("-$version-").substringBefore(".apkm")
             }
         }
-        assertEquals("one fixture for each declared build", declaredBuilds(), Fixtures.abisOf(builds).size)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(builds))
     }
 
     /**
@@ -837,7 +859,7 @@ class MaterialYouTokenFixtureTest {
                 builds += fixture.name.substringAfter("-$version-").substringBefore(".apkm")
             }
         }
-        assertEquals("one fixture for each declared build", declaredBuilds(), Fixtures.abisOf(builds).size)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(builds))
     }
 
     /** AmoledTheme's TEXT_TOKENS: FDS's names, then Mig's, as its comments mark them. */
@@ -925,7 +947,7 @@ class MaterialYouTokenFixtureTest {
                 builds += fixture.name.substringAfter("-$version-").substringBefore(".apkm")
             }
         }
-        assertEquals("one fixture for each declared build", declaredBuilds(), Fixtures.abisOf(builds).size)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(builds))
     }
 
     /**
@@ -954,7 +976,7 @@ class MaterialYouTokenFixtureTest {
                 builds += fixture.name.substringAfter("-$version-").substringBefore(".apkm")
             }
         }
-        assertEquals("one fixture for each declared build", declaredBuilds(), Fixtures.abisOf(builds).size)
+        assertEquals("an ABI went unchecked", Fixtures.declaredAbis(), Fixtures.abisOf(builds))
     }
 
     private fun checkNightStyles(build: String, version: String, apk: File, listed: Map<String, Set<Int>>) {
@@ -1029,10 +1051,10 @@ class MaterialYouTokenFixtureTest {
         val classes = container.dexEntryNames.flatMap { container.getEntry(it)!!.dexFile.classes }
         val scan = integerReadAttributes({ visit -> classes.forEach(visit) })
         assertTrue("${apk.name}: no styleable array is read as an integer", scan.attributes.isNotEmpty())
-        val context = PatchContexts.of(classes)
+        PatchContexts.of(classes)
         var visited = 0
         val indexed = integerReadAttributes({ visit -> classes.forEach(visit) }) { types, visit ->
-            context.classDefForEachReferencing(types = types) { visited++; visit(it) }
+            classDefForEachReferencing(types = types) { visited++; visit(it) }
         }
         assertTrue("${apk.name}: the indexed walk reached $visited of ${classes.size} classes", visited < classes.size / 5)
         assertEquals("${apk.name}: the indexed walk's attributes", scan.attributes, indexed.attributes)
@@ -1058,7 +1080,21 @@ class MaterialYouTokenFixtureTest {
         }
         var tokenClass: ClassDef? = null
         forEachClass { if (it.type == tokenType && tokenClass == null) tokenClass = it }
-        return dataReadTokens(forEachClass, tokenConstants(initializer, tokenType), tokenAttributeField(checkNotNull(tokenClass)))
+        val constants = tokenConstants(initializer, tokenType)
+        val attributeField = tokenAttributeField(checkNotNull(tokenClass))
+        val scan = dataReadTokens(forEachClass, constants, attributeField)
+        // The patch walks only the classes the reference index hands it, which has to find the same.
+        val classes = mutableListOf<ClassDef>().also { all -> forEachClass { all += it } }
+        PatchContexts.of(classes)
+        var visited = 0
+        val indexed = dataReadTokens(forEachClass, constants, attributeField) { types, names, visit ->
+            classDefForEachReferencing(types = types, names = names) { visited++; visit(it) }
+        }
+        assertTrue("${apk.name}: the indexed walks reached $visited classes of ${classes.size}", visited < classes.size / 5)
+        assertEquals("${apk.name}: the indexed walk's readers", scan.readers, indexed.readers)
+        assertEquals("${apk.name}: the indexed walk's unchecked tokens", scan.unchecked, indexed.unchecked)
+        assertEquals("${apk.name}: the indexed walk's unresolved calls", scan.unresolved, indexed.unresolved)
+        return scan
     }
 
     /**
@@ -1235,7 +1271,4 @@ class MaterialYouTokenFixtureTest {
     }
 
     private fun hex(colours: Set<Int>) = colours.joinToString(",") { "#%08X".format(it) }
-
-    /** Every build the bundle pins, one per ABI of each declared version, each a fixture of its own. */
-    private fun declaredBuilds() = AppCompatibilities.facebook().single().targets.sumOf { it.versionCodes.orEmpty().size }
 }

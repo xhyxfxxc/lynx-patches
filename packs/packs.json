@@ -5,7 +5,7 @@
       "title": "Hushfacebook (Lynx build)",
       "app": "com.facebook.katana",
       "upstream": "https://github.com/SysAdminDoc/HushFacebook",
-      "ref": "v0.28.0",
+      "ref": "v0.29.0",
       "exclude": [
         "patches-bundle.json",
         ".github/**"
@@ -17,7 +17,7 @@
         "output": "patches/build/release/patches-*.mpp",
         "args": ""
       },
-      "commit": "1a38ccba54db7634e15cb7132e17e5ac6e6a3996"
+      "commit": "86bb097cd163d69a2450905a2084b2fabccb16a1"
     },
     "instagram": {
       "title": "HushGram (Lynx build)",

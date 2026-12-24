@@ -82,14 +82,48 @@ public class PhotoMenuItemTest {
             assertTrue("a save never finished", System.nanoTime() < deadline);
             Thread.sleep(10);
         }
+        PhotoFormat.readsAvifForTests = null;
+        PhotoSave.resizerForTests = null;
         MediaDownload.policyForTests = null;
         MediaDownload.detailsForTests = null;
         PauseForTests.resume();
         Settings.DOWNLOAD_PHOTOS.resetToDefault();
         Settings.POST_MENU_PHOTO_SAVE.resetToDefault();
         Settings.POST_MENU_PHOTO_SEARCH.resetToDefault();
+        Settings.COPY_TEXT_LENS.resetToDefault();
         Settings.POST_MENU_DOWNLOAD_FIRST.resetToDefault();
         HookStatus.clear();
+    }
+
+    @Test
+    public void menuAndAlbumSavesUseTheSamePortraitAsTheViewer() {
+        String base = PhotoMenuItemForTests.image(1) + "&cstp=mx1530x2048&ctp=d2_q65_s";
+        GraphQLMedia portrait = PhotoMenuItemForTests.photo(1);
+        portrait.with("imageHigh", new TreeJNI().with("uri", base + "1080x1446").number("width", 1080).number("height", 1446));
+        GraphQLStoryAttachment attachment = new GraphQLStoryAttachment(portrait);
+        GraphQLStory post = new GraphQLStory(null, attachment);
+        int[] calls = {0};
+        PhotoFormat.readsAvifForTests = true;
+        PhotoSave.resizerForTests = (uri, w, h) -> {
+            calls[0]++;
+            return android.net.Uri.parse(base + w + "x" + h);
+        };
+        assertTrue(PhotoMenuItem.holdsPhoto(post, ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS));
+        assertEquals("drawing the row never requests a bigger copy", 0, calls[0]);
+        String best = base + "1530x2048";
+        assertEquals(best, PhotoSave.saveAddress(portrait));
+        Settings.POST_MENU_PHOTO_SEARCH.save(true);
+        PhotoMenuItem.Photo single = PhotoMenuItem.photosOf(post, ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS).get(0);
+        assertEquals(best, single.url);
+        assertEquals(base + "1080x1446", single.searchUrl);
+        GraphQLStory album = new GraphQLStory(null, new GraphQLStoryAttachment(null, attachment,
+                new GraphQLStoryAttachment(PhotoMenuItemForTests.photo(2))));
+        List<PhotoMenuItem.Photo> photos = PhotoMenuItem.photosOf(album, ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS);
+        assertEquals(best, photos.get(0).url);
+        assertEquals(PhotoMenuItemForTests.image(2), photos.get(1).url);
+        assertEquals("a later album page", best, PhotoMenuItem.photoOf(portrait, album).url);
+        PhotoFormat.readsAvifForTests = false;
+        assertEquals(base + "1080x1446", PhotoMenuItem.photoOf(portrait, post).url);
     }
 
     private static String title(Menu menu, int at) {
@@ -101,6 +135,28 @@ public class PhotoMenuItemTest {
         PhotoMenuItem.add(menu, new View(context), item, VideoMenuItemForTests.ICON,
                 ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS);
         return menu;
+    }
+
+    @Test
+    public void copyTextOnlyOffersAnEligiblePhotoAndNeverASecureWindow() {
+        android.app.Activity screen = org.robolectric.Robolectric.buildActivity(android.app.Activity.class).setup().get();
+        context = screen;
+        Settings.POST_MENU_PHOTO_SAVE.save(false);
+        GraphQLMedia photo = PhotoMenuItemForTests.photo(1);
+        GraphQLStoryAttachment post = new GraphQLStoryAttachment(photo);
+        assertEquals(2, filled(post).size());
+        Settings.COPY_TEXT_LENS.save(true);
+        assertEquals("no explicit permission", 2, filled(post).size());
+        photo.holding("can_viewer_download", true);
+        assertEquals(3, filled(post).size());
+        assertNull("opening a menu shouldn't send anything", Shadows.shadowOf(screen).getNextStartedActivity());
+        photo.holding("is_view_once", true);
+        assertEquals("view once", 2, filled(post).size());
+        photo.holding("is_view_once", false).holding("should_show_profile_picture_guard", true);
+        assertEquals("guarded profile photo", 2, filled(post).size());
+        photo.holding("should_show_profile_picture_guard", false);
+        screen.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        assertEquals(2, filled(post).size());
     }
 
     private static String added(Menu menu) {
@@ -243,8 +299,85 @@ public class PhotoMenuItemTest {
         saves.join(20_000);
         Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertTrue("the save didn't say what it couldn't reach", ShadowToast.showedToast(
-                "Saving 12 photos. Facebook didn't load the other 12 with the post, so open the album to save those."));
+                "Saving 12 photos. Open the album for the other 12."));
         assertEquals("each photo went to the downloader", 12, saved.size());
+    }
+
+    /**
+     * An album post as the S22 got the NASA album in pass 30 (#702): no whole list at all, only its
+     * first [listed] photos in its own list, and an album target whose media connection counts
+     * [counted] photos (none when negative) and sent [edges] of them, each as an edge's node.
+     */
+    private static GraphQLStory targetAlbum(int listed, int edges, int counted) {
+        GraphQLStoryAttachment[] each = new GraphQLStoryAttachment[listed];
+        for (int i = 0; i < listed; i++) each[i] = new GraphQLStoryAttachment(PhotoMenuItemForTests.photo(i + 1));
+        GraphQLStoryAttachment attachment = new GraphQLStoryAttachment(null, each);
+        TreeJNI media = new TreeJNI("MediaSetMediaConnection");
+        if (counted >= 0) media.number("count", counted);
+        List<TreeJNI> sent = new ArrayList<>();
+        for (int i = 0; i < edges; i++) sent.add(new TreeJNI("MediaSetMediaEdge").with("node", PhotoMenuItemForTests.photo(i + 1)));
+        if (edges > 0) media.with("edges", sent);
+        attachment.with("target", new TreeJNI("Album").with("media", media));
+        return new GraphQLStory(null, attachment);
+    }
+
+    /**
+     * #702, pass 30: 12 of the NASA post's 24 photos saved and nothing was said, since the count
+     * was looked for only in a whole list the feed never sent. Facebook's collage takes its "+20"
+     * from the album target's media count, so the save reads it there and says what it can't reach.
+     */
+    @Test
+    public void anAlbumWithNoWholeListIsCountedFromItsTargetAsFacebooksCollageIs() throws InterruptedException {
+        List<PhotoMenuItem.Photo> part = PhotoMenuItem.photosOf(targetAlbum(12, 0, 24), ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS);
+        assertEquals(12, part.size());
+        assertEquals("the album's own count says what didn't come", 12, ((PhotoMenuItem.Album) part).notSent);
+
+        List<PhotoMenuItem.Photo> whole = PhotoMenuItem.photosOf(targetAlbum(12, 24, 24), ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS);
+        assertEquals("every photo the album's media sent", 24, whole.size());
+        assertEquals(PhotoMenuItemForTests.image(24), whole.get(23).url);
+        assertEquals(0, ((PhotoMenuItem.Album) whole).notSent);
+
+        GraphQLStoryAttachment single = new GraphQLStoryAttachment(PhotoMenuItemForTests.photo(1));
+        single.with("target", new TreeJNI("Album").with("media", new TreeJNI("MediaSetMediaConnection").number("count", 300)));
+        PhotoMenuItem.Album one = (PhotoMenuItem.Album) PhotoMenuItem.photosOf(new GraphQLStory(null, single),
+                ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS);
+        assertEquals("a one-photo post's album isn't the post's", 0, one.notSent);
+        assertTrue(one.countKnown);
+
+        ShadowToast.reset();
+        Thread saves = PhotoMenuItem.tap(context, part);
+        assertNotNull("the saves didn't start", saves);
+        saves.join(20_000);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue("the save didn't say what it couldn't reach", ShadowToast.showedToast(
+                "Saving 12 photos. Open the album for the other 12."));
+        assertEquals("each photo went to the downloader", 12, saved.size());
+    }
+
+    /** #702: an album that doesn't say how many it holds still says how many photos this save takes. */
+    @Test
+    public void anAlbumWithNoCountSaysHowManyItSaves() throws InterruptedException {
+        PhotoMenuItem.Album unknown = (PhotoMenuItem.Album) PhotoMenuItem.photosOf(album(3), ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS);
+        assertFalse("an album with no count read as counted", unknown.countKnown);
+        PhotoMenuItem.Album known = (PhotoMenuItem.Album) PhotoMenuItem.photosOf(targetAlbum(3, 0, 3), ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS);
+        assertTrue(known.countKnown);
+        assertEquals(0, known.notSent);
+
+        ShadowToast.reset();
+        Thread saves = PhotoMenuItem.tap(context, unknown);
+        assertNotNull("the saves didn't start", saves);
+        saves.join(20_000);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertTrue("the save didn't say how many it takes",
+                ShadowToast.showedToast("Saving the 3 photos Facebook sent with the post."));
+
+        ShadowToast.reset();
+        saves = PhotoMenuItem.tap(context, known);
+        assertNotNull(saves);
+        saves.join(20_000);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertFalse("a fully counted album got the uncounted message",
+                ShadowToast.showedToast("Saving the 3 photos Facebook sent with the post."));
     }
 
     /** A tap while saves hold every slot says so and starts none of the photos. */
@@ -253,7 +386,7 @@ public class PhotoMenuItemTest {
         List<PhotoMenuItem.Photo> photos = PhotoMenuItem.photosOf(album(2), ATTACHMENTS, MEDIA, ATTACHED_STORY, SUBATTACHMENTS);
         try (SaveSlotsForTests ignored = SaveSlotsForTests.holdAll(context)) {
             Shadows.shadowOf(Looper.getMainLooper()).idle();
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
             // The saves holding the slots are counted too.
             int before = saved.size();
 

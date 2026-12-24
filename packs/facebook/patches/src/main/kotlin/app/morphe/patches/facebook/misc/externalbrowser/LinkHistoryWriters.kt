@@ -6,10 +6,11 @@ package app.morphe.patches.facebook.misc.externalbrowser
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.layout.theme.branchTargets
@@ -56,7 +57,7 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * "client_ad_delivery_on_device_value" event, shared with other ad code) and its DARTS signal
  * (583 LX/2CA;->A0E, an on-device signal store) aren't held here.
  *
- * Every other report the browser makes goes through one event logger, read from 586 on 2026-11-11:
+ * The browser callback's event logger, read from 586 on 2026-11-11:
  * BrowserLiteCallbackImpl.IFg(Bundle, IABEvent), "iab_unified", 3,507 instructions behind a switch
  * on the event's type. It logs landing pages and scroll depth, login and payment forms, checkouts,
  * ad pixels, structured data and more, each as an analytics event that's built, asked whether it's
@@ -65,6 +66,11 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * (586 LX/0rwT;->A01), feeds an on-device signal store (586 LX/02Gp;->A0F) and more, none of it
  * behind a sampling answer. So LinkHistory.sendBrowserEvent() goes right after each sampling answer
  * (39 on 586) and turns a yes into a no, and nothing else the logger does changes.
+ *
+ * The signal bus can bypass that callback and both writers. On 589 and 590 BrowserLiteFragment
+ * publishes the initial URL itself, and the link history UI publishes its own events. Their two
+ * listeners check sampling at 26 browser event sites and 2 link history sites. Gate those answers
+ * too, keeping the dispatcher and the listeners' other work intact.
  *
  * Ads open in the browser report through one more callback, read from 586 on 2026-11-11:
  * BrowserLiteCallbackImpl.HWf(Bundle, String, Map), a switch on the event's name. Its ATTENTION_FRAMEWORK
@@ -121,6 +127,14 @@ internal const val SEND_BROWSER_EVENT = "Lapp/morphe/extension/facebook/misc/Lin
 /** What the browser's event logger names its unified event, the string to look it up by. */
 internal const val BROWSER_EVENT_LOGGER_ANCHOR = "iab_unified"
 
+/** Both names also occur in the callback, which takes two parameters instead of one signal. */
+private val SIGNAL_LOGGERS = mapOf(
+    "iab_landing_page_started" to setOf(BROWSER_EVENT_LOGGER_ANCHOR, "iab_performance_navigation"),
+    "iab_link_history_ux" to setOf("history_write_with_ebc_opt_out", "opt_in_nux_ui_skip"),
+)
+
+internal val BROWSER_EVENT_LOGGER_ANCHORS = listOf(BROWSER_EVENT_LOGGER_ANCHOR) + SIGNAL_LOGGERS.keys
+
 /** The kept type of the events the logger is handed. */
 internal const val BROWSER_EVENT = "Lcom/facebook/iabeventlogging/model/IABEvent;"
 
@@ -167,7 +181,7 @@ private fun answersNull(code: List<Instruction>): Boolean {
  * The one factory of each writer in [LINK_HISTORY_WRITERS], found in one walk over the app. None, or
  * two, for either writer stops the patch rather than ship a switch that leaves one writer running.
  */
-internal fun BytecodePatchContext.linkHistoryFactories(): List<Method> {
+internal fun linkHistoryFactories(): List<Method> {
     val found = LINK_HISTORY_WRITERS.associateWith { mutableListOf<Method>() }
     // A factory makes its writer.
     classDefForEachReferencing(types = LINK_HISTORY_WRITERS) { classDef ->
@@ -187,13 +201,13 @@ internal fun BytecodePatchContext.linkHistoryFactories(): List<Method> {
 }
 
 /** The mutable copy of [factory] (or the upload, or an autofill report), to hook. */
-internal fun BytecodePatchContext.mutableFactory(factory: Method): MutableMethod =
+internal fun mutableFactory(factory: Method): MutableMethod =
     mutableClassDefBy(factory.definingClass).findMutableMethodOf(factory)
 
 /** First thing in a writer's factory: ask the extension, and answer null on a yes. Otherwise the factory runs as before. */
 internal fun MutableMethod.holdLinkHistory() {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $HOLD_LINK_HISTORY
@@ -218,7 +232,7 @@ internal fun isLinkHistoryUpload(method: Method): Boolean {
 }
 
 /** The one link history upload, or a refusal. */
-internal fun BytecodePatchContext.linkHistoryUpload(): Method {
+internal fun linkHistoryUpload(): Method {
     val uploads = classDefByStrings(LINK_HISTORY_UPLOAD_ANCHOR, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith("Lapp/morphe/") }.distinctBy { it.type }
         .flatMap { it.methods }.filter(::isLinkHistoryUpload)
@@ -243,7 +257,7 @@ internal fun isAutofillReport(method: Method, strings: List<String>): Boolean {
 }
 
 /** The one method of each of [AUTOFILL_REPORTS], or a refusal naming the report that isn't one. */
-internal fun BytecodePatchContext.autofillReports(): List<Method> = AUTOFILL_REPORTS.map { strings ->
+internal fun autofillReports(): List<Method> = AUTOFILL_REPORTS.map { strings ->
     val reports = classDefByStrings(strings.first(), StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith("Lapp/morphe/") }.distinctBy { it.type }
         .flatMap { it.methods }.filter { isAutofillReport(it, strings) }
@@ -254,25 +268,29 @@ internal fun BytecodePatchContext.autofillReports(): List<Method> = AUTOFILL_REP
 /** First thing in an autofill report: ask the extension, and return on a yes. Otherwise it logs as before. */
 internal fun MutableMethod.holdAutofillReport() = returnFirstOnYes(HOLD_AUTOFILL_REPORT)
 
-/**
- * Whether [method] is the browser's event logger: an instance method returning void that takes the
- * browser's launch bundle and one [BROWSER_EVENT], and names [BROWSER_EVENT_LOGGER_ANCHOR].
- */
-internal fun isBrowserEventLogger(method: Method): Boolean {
+/** The callback takes a bundle and an IABEvent. Each signal listener takes one obfuscated object. */
+internal fun isBrowserEventLogger(method: Method, anchor: String? = null): Boolean {
     if (method.returnType != "V" || AccessFlags.STATIC.isSet(method.accessFlags)) return false
-    if (method.parameterTypes.map(CharSequence::toString) != listOf("Landroid/os/Bundle;", BROWSER_EVENT)) return false
-    return method.implementation?.instructions?.any {
-        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == BROWSER_EVENT_LOGGER_ANCHOR
-    } == true
+    val types = method.parameterTypes.map(CharSequence::toString)
+    val callback = types == listOf("Landroid/os/Bundle;", BROWSER_EVENT)
+    if (!callback && types.singleOrNull()?.startsWith("L") != true) return false
+    val code = method.implementation?.instructions ?: return false
+    val strings = code.mapNotNull { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string }.toSet()
+    val logger = if (callback) {
+        BROWSER_EVENT_LOGGER_ANCHOR.takeIf { it in strings }
+    } else {
+        SIGNAL_LOGGERS.entries.singleOrNull { (key, fields) -> key in strings && strings.containsAll(fields) }?.key
+    } ?: return false
+    return anchor == null || logger == anchor
 }
 
-/** The one browser event logger, or a refusal. */
-internal fun BytecodePatchContext.browserEventLogger(): Method {
-    val loggers = classDefByStrings(BROWSER_EVENT_LOGGER_ANCHOR, StringComparisonType.EQUALS)
+/** One logger per route. A missing or ambiguous listener leaves the others patchable. */
+internal fun browserEventLogger(anchor: String = BROWSER_EVENT_LOGGER_ANCHOR): Method {
+    val loggers = classDefByStrings(anchor, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith("Lapp/morphe/") }.distinctBy { it.type }
-        .flatMap { it.methods }.filter(::isBrowserEventLogger)
+        .flatMap { it.methods }.filter { isBrowserEventLogger(it, anchor) }
     return loggers.singleOrNull()
-        ?: throw PatchException("$PATCH: expected one browser event logger, found ${loggers.size}")
+        ?: throw PatchException("$PATCH: expected one browser event logger for $anchor, found ${loggers.size}")
 }
 
 /** Whether [instruction] asks an analytics event whether it's sampled. */
@@ -309,7 +327,7 @@ internal fun samplingAnswers(code: List<Instruction>, isWrapper: (MethodReferenc
     }.map { it + 1 }
 
 /** The sampling answers in [logger]'s code, a wrapper read from the class that defines it. */
-internal fun BytecodePatchContext.browserEventSamplingAnswers(logger: Method): List<Int> {
+internal fun browserEventSamplingAnswers(logger: Method): List<Int> {
     val wrappers = mutableMapOf<String, Boolean>()
     val code = logger.implementation?.instructions?.toList().orEmpty()
     val answers = samplingAnswers(code) { reference ->
@@ -355,7 +373,7 @@ internal fun MutableMethod.holdBrowserEvents(answers: List<Int>) {
 internal fun isAdEventCallback(method: Method) = isBrowserCallback(method, AD_EVENT_CALLBACK_ANCHOR)
 
 /** The one ad event callback, or a refusal. */
-internal fun BytecodePatchContext.adEventCallback() = browserCallback(AD_EVENT_CALLBACK_ANCHOR, "ad event callback")
+internal fun adEventCallback() = browserCallback(AD_EVENT_CALLBACK_ANCHOR, "ad event callback")
 
 /** First thing in the ad event callback: ask the extension, and return on a yes. Otherwise it logs as before. */
 internal fun MutableMethod.holdAdEvent() = returnFirstOnYes(HOLD_AD_EVENT)
@@ -364,7 +382,7 @@ internal fun MutableMethod.holdAdEvent() = returnFirstOnYes(HOLD_AD_EVENT)
 internal fun isIntegrityCallback(method: Method) = isBrowserCallback(method, INTEGRITY_CALLBACK_ANCHOR)
 
 /** The one integrity callback, or a refusal. */
-internal fun BytecodePatchContext.integrityCallback() = browserCallback(INTEGRITY_CALLBACK_ANCHOR, "integrity callback")
+internal fun integrityCallback() = browserCallback(INTEGRITY_CALLBACK_ANCHOR, "integrity callback")
 
 /**
  * First thing in the integrity callback: hand the extension the event's name, and return on a yes.
@@ -374,7 +392,7 @@ internal fun MutableMethod.holdIntegrityReport() {
     requireLocals(PATCH, 1)
     // The name is the second of three parameters after this, so the last register but one.
     val name = implementation!!.registerCount - 2
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static/range { v$name .. v$name }, $HOLD_INTEGRITY_REPORT
@@ -400,7 +418,7 @@ private fun isBrowserCallback(method: Method, anchor: String): Boolean {
     } == true
 }
 
-private fun BytecodePatchContext.browserCallback(anchor: String, what: String): Method {
+private fun browserCallback(anchor: String, what: String): Method {
     val callbacks = classDefByStrings(anchor, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith("Lapp/morphe/") }.distinctBy { it.type }
         .flatMap { it.methods }.filter { isBrowserCallback(it, anchor) }
@@ -411,7 +429,7 @@ private fun BytecodePatchContext.browserCallback(anchor: String, what: String): 
 /** Asks [hook] before this void method's first instruction and returns on a yes. */
 private fun MutableMethod.returnFirstOnYes(hook: String) {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $hook

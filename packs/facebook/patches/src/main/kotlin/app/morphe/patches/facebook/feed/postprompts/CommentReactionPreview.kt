@@ -6,12 +6,14 @@ package app.morphe.patches.facebook.feed.postprompts
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.facebook.misc.extension.holdsThis
 import app.morphe.util.ControlFlow
 import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.writersReaching
@@ -90,7 +92,7 @@ internal fun isCommentComponent(classDef: ClassDef): Boolean =
         classDef.methods.any { holdsString(it, COMMENT_REACTION_KEY) }
 
 /** The comment component: the one class holding both of its kept strings. */
-internal fun BytecodePatchContext.findCommentComponent(): ClassDef {
+internal fun findCommentComponent(): ClassDef {
     val found = classDefByStrings(COMMENT_REACTION_KEY, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .filter(::isCommentComponent)
@@ -192,7 +194,7 @@ private fun refuse(detail: String): Nothing = throw PatchException("$PATCH: $det
  * row's button build their FDSInlineReactions and where the lambda turns it into the Drawable. [component] is
  * FDSInlineReactions, [facepile] the Drawable its factory builds, [factory] that factory.
  */
-internal fun BytecodePatchContext.tagCommentFaces(component: ClassDef, facepile: ClassDef, factory: MethodReference) {
+internal fun tagCommentFaces(component: ClassDef, facepile: ClassDef, factory: MethodReference) {
     val comment = findCommentComponent()
     val constructions = comment.methods.mapNotNull { method ->
         componentConstructions(method, component.type).takeIf { it.isNotEmpty() }?.let { method to it }
@@ -327,32 +329,9 @@ internal fun BytecodePatchContext.tagCommentFaces(component: ClassDef, facepile:
 internal const val COMMENT_COUNT = "hushCommentCount"
 internal const val COMMENT_REACTION_COUNT = "$POST_PROMPTS->commentReactionCount(IZ)I"
 private const val STRING_TYPE = "Ljava/lang/String;"
-private val objectMoves = setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
 
 /** The count text's length check in the render: the if-lez to hook, the length's register and the component's. */
 internal data class CountCheck(val gate: Int, val length: Int, val self: Int)
-
-/** The register an instance method gets `this` in. */
-private fun thisRegister(method: Method): Int =
-    method.implementation!!.registerCount - 1 - method.parameterTypes.size -
-        method.parameterTypes.count { it.toString() == "J" || it.toString() == "D" }
-
-/**
- * Whether [register] holds [method]'s `this` as the instruction at [index] starts, on every way in:
- * it is the parameter register itself, never written, or every write reaching there copies it from
- * that parameter register while that is still unwritten.
- */
-private fun holdsThis(method: Method, index: Int, register: Int): Boolean {
-    val self = thisRegister(method)
-    val code = method.implementation!!.instructions.toList()
-    val writers = method.writersReaching(index, register)
-    return writers.isNotEmpty() && writers.all { writer ->
-        if (writer == -1) return@all register == self
-        val write = code[writer]
-        write.opcode in objectMoves && (write as TwoRegisterInstruction).registerB == self &&
-            method.writersReaching(writer, self) == listOf(-1)
-    }
-}
 
 /**
  * [method]'s one `String.length()` whose result an if-lez tests right after, on text that a read of a
@@ -381,7 +360,7 @@ internal fun commentCountCheck(method: Method, component: String): CountCheck? {
             } == true
         } ?: return@mapNotNull null
         val self = (read as TwoRegisterInstruction).registerB
-        if (length > 15 || self > 15 || !holdsThis(method, at + 2, self)) return@mapNotNull null
+        if (length > 15 || self > 15 || !method.holdsThis(at + 2, self)) return@mapNotNull null
         CountCheck(at + 2, length, self)
     }
     return found.singleOrNull()
@@ -392,7 +371,7 @@ internal fun commentCountCheck(method: Method, component: String): CountCheck? {
  * that asks the extension with the component's comment flag, and keeps the answer in the length's
  * register before Facebook's if-lez. Needs the flag tagCommentFaces adds.
  */
-internal fun BytecodePatchContext.hideCommentCounts(component: ClassDef) {
+internal fun hideCommentCounts(component: ClassDef) {
     val checks = component.methods.mapNotNull { method -> commentCountCheck(method, component.type)?.let { method to it } }
     val (render, check) = checks.singleOrNull() ?: refuse(
         "expected one method of ${component.type} testing its count text's length right after taking it, found ${checks.size}",

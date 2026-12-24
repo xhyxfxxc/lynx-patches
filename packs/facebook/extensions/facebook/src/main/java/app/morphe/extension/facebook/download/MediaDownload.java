@@ -8,6 +8,7 @@
 package app.morphe.extension.facebook.download;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -225,6 +226,7 @@ public final class MediaDownload {
      * from ({@link StoryPhoto}); Save saves the story's media as above.
      */
     public static boolean saveStory(Context context, Object host, Object tapped) {
+        if (StoryPhoto.lensTapped(context, host, tapped)) return true;
         if (StoryPhoto.isOffered(tapped)) return StoryPhoto.save(context, host);
         return saveStory(context, host);
     }
@@ -281,6 +283,7 @@ public final class MediaDownload {
             String manifest = RenditionPicker.fieldValue(host, manifestField);
             if (manifest != null) return beginDash(context, "the reel", manifest, urls, details);
 
+            noManifest();
             return begin(context, urls, true, details);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel save", t);
@@ -322,6 +325,7 @@ public final class MediaDownload {
                 failure(() -> "nothing to queue: the reel's player held no address on Meta's media servers", null);
                 return null;
             }
+            if (manifest == null) noManifest();
             return new ReelSave(urls, manifest, quality(), details);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.REEL_DOWNLOAD, "reel queue", t);
@@ -355,10 +359,13 @@ public final class MediaDownload {
     /**
      * The save a turn started: its worker, its number for Cancel, and how it ended. A reel queue's
      * turn has no [postCancelled]. A turn of {@link #savePost} has one, which a cancelled save sets
-     * so the rest of that post stays unsaved.
+     * so the rest of that post stays unsaved. A turn of a photo batch ({@link #savePhotos} with more
+     * than one photo) also has [batchFailure], shared by the batch, which the first failure that
+     * toasts sets so the rest stay quiet (#702).
      */
     static final class Turn {
         final AtomicBoolean postCancelled;
+        final AtomicBoolean batchFailure;
         volatile Thread worker;
         volatile int saveId = -1;
         volatile Downloader.Status ended;
@@ -369,7 +376,20 @@ public final class MediaDownload {
         }
 
         Turn(AtomicBoolean postCancelled) {
+            this(postCancelled, null);
+        }
+
+        Turn(AtomicBoolean postCancelled, AtomicBoolean batchFailure) {
             this.postCancelled = postCancelled;
+            this.batchFailure = batchFailure;
+        }
+
+        /**
+         * Whether a failure of this turn's save toasts: always outside a batch, and only the batch's
+         * first in one, so a batch that fails every photo still ends on its count.
+         */
+        boolean saysFailure() {
+            return batchFailure == null || batchFailure.compareAndSet(false, true);
         }
     }
 
@@ -403,7 +423,7 @@ public final class MediaDownload {
                 }
                 if (missed) {
                     Feedback.show(safe,
-                        L10n.t(safe, "Couldn't save this video. Play it for a moment, then try again."), true);
+                        L10n.t(safe, "Couldn't save it. Play it a moment and try again."), true);
                 }
             }, "hushfacebook-post-saves");
             chain.setDaemon(true);
@@ -516,6 +536,59 @@ public final class MediaDownload {
                 fileJob(safe, url, Downloader.Kind.IMAGE)) != null;
     }
 
+    /** How hard a picture copied off a reel is compressed: high, since the copy is the only one. */
+    static final int FRAME_JPEG_QUALITY = 95;
+
+    /**
+     * Saves [frame], a picture copied off a reel's video surface, as a JPEG photo named from
+     * [details], the way a photo's save goes (#715). Answers whether the save started. The save
+     * owns [frame] once it starts and recycles it when done.
+     */
+    static boolean saveFrame(Context context, Bitmap frame, PostDetails details) {
+        if (frame == null) {
+            failure(() -> "nothing to save: no picture was copied off the reel", null);
+            return false;
+        }
+        Context safe = ready(context);
+        if (safe == null) return false;
+        info(() -> "saving the reel's picture, " + frame.getWidth() + "x" + frame.getHeight());
+        return start(safe, false, details == null ? PostDetails.NONE : details, frameJob(safe, frame)) != null;
+    }
+
+    /**
+     * [frame] written as a JPEG to a work file, then published as a photo. The work file goes
+     * whatever happens, and so does the picture.
+     */
+    static Job frameJob(Context application, Bitmap frame) {
+        return (writer, progress) -> {
+            java.io.File file = null;
+            try {
+                java.io.File folder = DashSave.workFolder(application);
+                if (folder == null) {
+                    return Downloader.Result.fail(Downloader.Status.WRITE_ERROR, Downloader.Cause.STORAGE, "no cache folder");
+                }
+                file = DashSave.workFile("frame", ".part", folder);
+                boolean written;
+                try (java.io.OutputStream out = new java.io.FileOutputStream(file)) {
+                    written = frame.compress(Bitmap.CompressFormat.JPEG, FRAME_JPEG_QUALITY, out);
+                }
+                if (!written) {
+                    return Downloader.Result.fail(Downloader.Status.WRITE_ERROR, Downloader.Cause.UNKNOWN,
+                        "the picture would not compress");
+                }
+                return Downloader.publish(file, "image/jpeg", writer, progress);
+            } catch (Throwable t) {
+                // Only a work file that couldn't be made is known to be the storage's doing.
+                return Downloader.Result.fail(Downloader.Status.WRITE_ERROR,
+                    t instanceof Downloader.StorageFailure ? Downloader.Cause.STORAGE : Downloader.Cause.UNKNOWN,
+                    "the cache could not hold the picture");
+            } finally {
+                DashSave.discard(file);
+                frame.recycle();
+            }
+        };
+    }
+
     /**
      * Saves the photos at [urls], each as {@link #savePhoto} saves one and named from the same
      * index of [details], one after another: each save is the usual one, with its notification and
@@ -524,6 +597,20 @@ public final class MediaDownload {
      * thread running them, or null when nothing could start.
      */
     static Thread savePhotos(Context context, List<String> urls, List<PostDetails> details) {
+        return savePhotos(context, urls, details, null);
+    }
+
+    /**
+     * As above, handing [ended], when it isn't null, how many of the photos were saved once the last
+     * save ends (#702). It isn't called when the saves are interrupted.
+     *
+     * <p>More than one photo saves as a batch: no photo toasts as it starts or ends, only the
+     * batch's first failure says why, and the end says how many were saved unless a quiet batch succeeded. The caller says
+     * the batch is starting. A toast per photo's start and end outran the five Android keeps, so
+     * an album's 24 photos never showed their count (#702).
+     */
+    static Thread savePhotos(Context context, List<String> urls, List<PostDetails> details,
+                             java.util.function.IntConsumer ended) {
         List<Integer> usable = new ArrayList<>();
         for (int i = 0; i < urls.size(); i++) {
             String url = urls.get(i);
@@ -536,6 +623,7 @@ public final class MediaDownload {
         Context safe = ready(context);
         if (safe == null) return null;
         int count = usable.size();
+        boolean quiet = quietSaves();
         info(() -> "saving " + count + " photo(s) of a post, one after another");
         Reservation first = reserveNow();
         if (first == null) return null;
@@ -544,17 +632,25 @@ public final class MediaDownload {
             Thread chain = thread(() -> {
                 Reservation pending = first;
                 AtomicBoolean batchCancelled = new AtomicBoolean();
+                AtomicBoolean batchFailure = count > 1 ? new AtomicBoolean() : null;
+                java.util.function.Function<String, Job> forced = photoJobsForTests;
+                int saved = 0;
                 try {
                     for (int i : usable) {
-                        if (batchCancelled.get()) return;
+                        if (batchCancelled.get()) break;
                         try {
                             PostDetails known = i < details.size() ? details.get(i) : PostDetails.NONE;
                             if (pending == null) pending = awaitReservation();
                             if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
-                            Job job = fileJob(safe, urls.get(i), Downloader.Kind.IMAGE);
+                            Job job = forced != null ? forced.apply(urls.get(i))
+                                : fileJob(safe, urls.get(i), Downloader.Kind.IMAGE);
                             Reservation owned = pending;
                             pending = null;
-                            startReserved(safe, false, known, job, owned, batchCancelled).join();
+                            // A turn with the batch's flags records how the save ended; a lone photo
+                            // toasts as before.
+                            Turn turn = new Turn(batchCancelled, batchFailure);
+                            startReserved(safe, false, known, job, owned, batchCancelled, turn).join();
+                            if (turn.ended == Downloader.Status.OK) saved++;
                         } catch (InterruptedException stop) {
                             Thread.currentThread().interrupt();
                             return;
@@ -567,6 +663,8 @@ public final class MediaDownload {
                             failure(() -> "a photo of the post could not start", t);
                         }
                     }
+                    if (count > 1 && (!quiet || saved < count)) photosSaved(safe, saved, count);
+                    if (ended != null) ended.accept(saved);
                 } finally {
                     if (pending != null) pending.close();
                 }
@@ -579,6 +677,21 @@ public final class MediaDownload {
         } finally {
             if (!started) first.close();
         }
+    }
+
+    /** A test's stand-in for each photo's download. Never set on a phone. */
+    static volatile java.util.function.Function<String, Job> photoJobsForTests;
+
+    /**
+     * The end of a photo batch: how many of its [count] photos were saved, none included, since
+     * the photos themselves stay quiet (#702).
+     */
+    static void photosSaved(Context application, int saved, int count) {
+        info(() -> "a batch of photos ended: " + saved + " of " + count + " saved");
+        // Worded so one photo reads as well as many.
+        Feedback.show(application, saved == count
+            ? L10n.f(application, "Photos saved: %1$d.", saved)
+            : L10n.f(application, "Photos saved: %1$d of %2$d.", saved, count), saved < count);
     }
 
     // ---------------------------------------------------------------- internals
@@ -724,6 +837,45 @@ public final class MediaDownload {
      */
     static boolean noticeablyLower(int saved, int best) {
         return saved > 0 && best > saved && (saved < 720 || (long) saved * 3 < (long) best * 2);
+    }
+
+    /**
+     * The report line of a reel whose player held no DASH manifest, so only its single files can be
+     * saved, whatever the quality picked (#747): the one place a save never tries the manifest.
+     */
+    private static void noManifest() {
+        info(() -> "the reel's player held no DASH manifest, so it's saved from its single file");
+    }
+
+    /**
+     * [result], a video file saved for [quality], told it's below the quality picked when its
+     * measured picture is far enough under that quality's ceiling ({@link #noticeablyLower}, with a
+     * 16 pixel margin for a rounded or oddly shaped picture), and nothing else has told it lower
+     * already: a single file can be all a reel offers, which saved 360p for a 1080 pick and said
+     * only "Saved to" (#747). The best and the smallest file name no quality to fall short of, and a
+     * smaller file saved under the cap says so itself. [candidates] and [offered] say whether any
+     * larger file was on offer, for the report.
+     */
+    static Downloader.Result belowPicked(Downloader.Result result, DownloadQuality quality, List<String> candidates,
+            List<DashManifest.Track> offered) {
+        if (!result.ok() || result.lower || result.smaller > 0 || result.picture <= 0
+                || quality == DownloadQuality.BEST || quality == DownloadQuality.SMALLEST) {
+            return result;
+        }
+        int saved = result.picture;
+        int picked = quality.ceiling;
+        if (!noticeablyLower(saved, picked) || picked - saved <= 16) return result;
+        boolean larger = false;
+        for (String url : candidates) {
+            if (RenditionPicker.qualityOf(url) > picked) larger = true;
+        }
+        for (DashManifest.Track track : offered) {
+            if (track.shortSide() > picked) larger = true;
+        }
+        boolean anyLarger = larger;
+        info(() -> "the save measures " + saved + "p, below the " + picked + "p picked, and "
+            + (anyLarger ? "every larger file offered is above it" : "no larger file was offered"));
+        return result.lowerThan(picked);
     }
 
     /**
@@ -906,7 +1058,7 @@ public final class MediaDownload {
             if (result.ok()) result = savedSmaller(result, smaller);
             tried = smaller;
         }
-        return result;
+        return belowPicked(result, quality, candidates, offered);
     }
 
     /**
@@ -967,6 +1119,8 @@ public final class MediaDownload {
             boolean lower = false;
             boolean refused = false;
             int picture = 0;
+            // The picture the save fell short of, for the toast (#747).
+            int below = 0;
             if (published.ok() && kind == Downloader.Kind.VIDEO) {
                 DashSave.ReadBack holds = DashSave.savedFormat(file);
                 refused = holds.refused;
@@ -981,6 +1135,7 @@ public final class MediaDownload {
                         info(() -> "the save measures " + savedShortSide + "p, below the manifest's " + shown
                             + ", the best it offers within the Download quality");
                         lower = noticeablyLower(savedShortSide, better.shortSide());
+                        if (lower) below = better.shortSide();
                     }
                     // A file the phone couldn't read back measures 0, never a shortfall. A track
                     // above the ceiling isn't a real alternative for this setting, whatever its
@@ -992,10 +1147,11 @@ public final class MediaDownload {
                             && writable.quality() <= quality.ceiling
                             && writable.shortSide() - savedShortSide > 16) {
                         lower = true;
+                        below = writable.shortSide();
                     }
                 }
             }
-            Downloader.Result saved = published.ok() && lower ? published.lower() : published;
+            Downloader.Result saved = published.ok() && lower ? published.lowerThan(below) : published;
             return (refused ? saved.refused() : saved).picture(picture);
         } catch (Throwable t) {
             // Only a work file that couldn't be made is known to be the storage's doing.
@@ -1212,7 +1368,8 @@ public final class MediaDownload {
         Downloader.Result result = dashJob(application, video, audio, transcodeVideo, reencodeSound, lengthUs, fallback,
             quality).run(writer, progress);
         boolean lower = better != null && noticeablyLower(picture(video, quality), better.shortSide());
-        return result.ok() && lower ? result.lower() : result;
+        if (!result.ok()) return result;
+        return lower ? result.lowerThan(better.shortSide()) : belowPicked(result, quality, urls, tracks);
     }
 
     /**
@@ -1278,7 +1435,9 @@ public final class MediaDownload {
         return (writer, progress) -> {
             Downloader.Result result = DashSave.save(application, video, audio, transcodeVideo, reencodeSound,
                 lengthUs, writer, policyFor(application), cap(), progress);
-            if (result.ok() || fallback == null || result.status == Downloader.Status.CANCELLED) return result;
+            // The joined file holds [video]'s picture, which the toast can name (#747).
+            if (result.ok()) return result.picture > 0 ? result : result.picture(video.shortSide());
+            if (fallback == null || result.status == Downloader.Status.CANCELLED) return result;
             // A failed gallery publication is terminal. A fallback can repair a fetch or join,
             // but mustn't start another fetch after this save's publication state has failed.
             if (progress instanceof SaveControl.Save
@@ -1286,8 +1445,8 @@ public final class MediaDownload {
 
             DashManifest.Track better = better(java.util.Collections.singletonList(video),
                 RenditionPicker.qualityOf(fallback), quality);
-            failure(() -> "the DASH save ended with " + result + ", saving " + describe(fallback) + belowNote(better),
-                null);
+            failure(() -> "the DASH save ended with " + result + (result.cause == null ? "" : ", cause " + result.cause)
+                + ", saving " + describe(fallback) + belowNote(better), null);
             Downloader.Result saved = saveFile(application, fallback, Downloader.Kind.VIDEO,
                 "the DASH save ended with " + result, java.util.Collections.singletonList(video), video, quality,
                 writer, progress);
@@ -1337,7 +1496,7 @@ public final class MediaDownload {
     /** Tests can fail a real Thread.start without changing the ordinary worker's setup. */
     static volatile java.util.function.BiFunction<Runnable, String, Thread> threadsForTests;
 
-    private static Thread thread(Runnable work, String name) {
+    static Thread thread(Runnable work, String name) {
         java.util.function.BiFunction<Runnable, String, Thread> factory = threadsForTests;
         return factory == null ? new Thread(work, name) : factory.apply(work, name);
     }
@@ -1385,19 +1544,25 @@ public final class MediaDownload {
             // the rest, and a toast per reel would bury the screen for a long queue. A post's saves
             // have no card, so they speak as an album's photos do.
             final boolean queued = turn != null && turn.postCancelled == null;
-            final boolean hushed = quiet || queued;
+            // A photo of a batch speaks only through the batch's start and count, and its first
+            // failure: two toasts per photo outran the five Android keeps, and the count never
+            // showed (#702).
+            final boolean batched = turn != null && turn.batchFailure != null;
+            final boolean hushed = quiet || queued || batched;
             // With no notification to cancel it from, the list of saves in the settings is the only way
             // to stop it, so the start says where that is, for long enough to read. A queue turn's start
             // says nothing: the reel said "Added to the queue" when it was tapped.
             if (queued) {
                 info(() -> "a queued reel's turn: no toast as it starts");
+            } else if (batched) {
+                info(() -> "a photo of a batch: no toast as it starts or ends, unless it's the first to fail");
             } else if (quiet) {
                 info(() -> "quiet saves: no toast as the save starts or ends, unless it fails");
             } else if (save.manager != null) {
                 Feedback.show(application, L10n.t(application, "Saving..."), false);
             } else {
                 Feedback.show(application,
-                    L10n.t(application, "Saving... To cancel, open Downloads in Hushfacebook settings."), true);
+                    L10n.t(application, "Saving... Cancel it in Hushfacebook Downloads."), true);
             }
 
             Thread worker = thread(() -> {
@@ -1416,7 +1581,7 @@ public final class MediaDownload {
                         save.failed(result.cause);
                     }
                     String text = message(application, result.status, result.cause, writer.savedLocation(),
-                        result.lower, result.smaller);
+                        result.lower, result.smaller, result.picture, result.below);
                     boolean refused = result.ok() && result.refused && !compatibleSaves();
                     boolean carded = result.ok() && SaveControl.showCompleted(save, writer, refused ? text : null);
                     boolean failed = !result.ok() && !cancelled;
@@ -1426,14 +1591,16 @@ public final class MediaDownload {
                         if (endToast(hushed, failed, true, carded)) {
                             Feedback.show(application, refusedMessage(application, carded), true);
                         }
-                    } else if (endToast(hushed, failed, false, carded)) {
+                    } else if (endToast(hushed, failed, false, carded) && (!failed || turn == null || turn.saysFailure())) {
                         Feedback.show(application, text, failed);
                     }
                 } catch (Throwable t) {
                     // Nothing can leave this thread. Facebook installs its own handler for uncaught
                     // exceptions and reports them as its own crashes.
                     failure(() -> "the save failed", t);
-                    Feedback.show(application, L10n.t(application, "Download failed. Try again in a moment."), true);
+                    if (turn == null || turn.saysFailure()) {
+                        Feedback.show(application, L10n.t(application, "Download failed. Try again in a moment."), true);
+                    }
                 } finally {
                     try {
                         save.end();
@@ -1484,19 +1651,37 @@ public final class MediaDownload {
      */
     static String message(Context application, Downloader.Status status, Downloader.Cause cause, String location,
             boolean lower, int smaller) {
+        return message(application, status, cause, location, lower, smaller, 0, 0);
+    }
+
+    /**
+     * As above, with [picture] the short side of the saved picture, such as 360, and [below] the
+     * one a [lower] save fell short of, such as 1080, or 0 when either isn't known: a lower save
+     * names both, so a 1080 pick that saved 360p says so (#747).
+     */
+    static String message(Context application, Downloader.Status status, Downloader.Cause cause, String location,
+            boolean lower, int smaller, int picture, int below) {
         switch (status) {
             case OK:
                 if (smaller > 0) {
-                    String picture = smaller + "p";
+                    String quality = smaller + "p";
                     return location == null
-                        ? L10n.f(application, "Saved to the gallery at %1$s, since the bigger file is over 512 MB", picture)
-                        : L10n.f(application, "Saved to %1$s at %2$s, since the bigger file is over 512 MB",
-                            L10n.isolate(location), picture);
+                        ? L10n.f(application, "Saved to the gallery at %1$s, under 512 MB", quality)
+                        : L10n.f(application, "Saved at %2$s, under 512 MB, to %1$s",
+                            L10n.isolate(location), quality);
+                }
+                if (lower && picture > 0 && below > picture) {
+                    String saved = picture + "p";
+                    String wanted = below + "p";
+                    return location == null
+                        ? L10n.f(application, "Saved to the gallery at %1$s, not %2$s", saved, wanted)
+                        : L10n.f(application, "Saved at %2$s, not %3$s, to %1$s", L10n.isolate(location), saved,
+                            wanted);
                 }
                 if (lower) {
                     return location == null
-                        ? L10n.t(application, "Saved to the gallery in lower quality than on Facebook")
-                        : L10n.f(application, "Saved to %1$s in lower quality than on Facebook", L10n.isolate(location));
+                        ? L10n.t(application, "Saved to the gallery in lower quality")
+                        : L10n.f(application, "Saved to %1$s in lower quality", L10n.isolate(location));
                 }
                 return location == null
                     ? L10n.t(application, "Saved to the gallery")
@@ -1522,21 +1707,21 @@ public final class MediaDownload {
             case EXPIRED:
                 return L10n.t(application, "Link expired. Reopen the item and try again.");
             case SERVER:
-                return L10n.t(application, "Facebook's server didn't send the file. Try again in a moment.");
+                return L10n.t(application, "Facebook didn't send the file. Try again in a moment.");
             case NOT_MEDIA:
                 return L10n.t(application, "Not saved: that isn't a Facebook photo or video");
             case TOO_LARGE:
                 return L10n.t(application, "Not saved: the file is over 512 MB");
             case INCOMPLETE:
-                return L10n.t(application, "The download ended before the whole file arrived. Try again.");
+                return L10n.t(application, "The download was cut short. Try again.");
             case STORAGE:
-                return L10n.t(application, "Your phone couldn't write the file. Check your free space and try again.");
+                return L10n.t(application, "Couldn't write the file. Free up space and try again.");
             case NO_SPACE:
-                return L10n.t(application, "Not enough free space to save this. Free some up and try again.");
+                return L10n.t(application, "Not enough space. Free some up and try again.");
             case CONVERSION:
-                return L10n.t(application, "Your phone couldn't put this video together. Try another Download quality.");
+                return L10n.t(application, "Couldn't assemble the video. Try another quality.");
             case GALLERY:
-                return L10n.t(application, "The file couldn't be copied into your phone's gallery. Try again in a moment.");
+                return L10n.t(application, "Couldn't add it to your gallery. Try again soon.");
             default:
                 return null;
         }
@@ -1551,7 +1736,7 @@ public final class MediaDownload {
     static String refusedMessage(Context application, boolean notified) {
         return notified
             ? L10n.t(application, "Saved, but WhatsApp and some editors may not accept it")
-            : L10n.t(application, "Saved, but WhatsApp may not accept it. Open Downloads in Hushfacebook settings to fix that.");
+            : L10n.t(application, "Saved, but WhatsApp may refuse it. Fix in Downloads.");
     }
 
     /**

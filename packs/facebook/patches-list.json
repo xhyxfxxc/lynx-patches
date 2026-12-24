@@ -1,7 +1,8 @@
 {
-  "version": "v0.28.0",
+  "version": "v0.29.0",
   "appNames": {
-    "com.facebook.katana": "Facebook"
+    "com.facebook.katana": "Facebook",
+    "com.facebook.lite": "Facebook Lite"
   },
   "patches": [
     {
@@ -15,6 +16,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -29,6 +31,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -63,6 +73,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -77,6 +88,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -101,6 +120,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -115,6 +135,61 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
+              "version": "589.0.0.103.55",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 707827137,
+                "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Appear offline",
+      "description": "Your friends don't see you as active while you're using Facebook, and you still see who's active. It takes hold the next time Facebook goes to the background or comes back. Starts off. Turn it on in Hushfacebook settings > Privacy.",
+      "category": "Privacy",
+      "use": true,
+      "dependencies": [
+        "Hushfacebook settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.katana": [
+          "591.1.0.61.56",
+          "589.0.0.103.55"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook",
+          "packageName": "com.facebook.katana",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -139,6 +214,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -153,6 +229,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -177,6 +261,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -191,6 +276,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -215,6 +308,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -229,6 +323,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -253,6 +355,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -267,6 +370,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -291,6 +402,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -305,6 +417,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -329,6 +449,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -343,6 +464,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -366,6 +495,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -380,6 +510,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -403,6 +541,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -417,6 +556,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -441,6 +588,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -455,6 +603,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -479,6 +635,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -493,6 +650,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -508,7 +673,7 @@
     },
     {
       "name": "Clean up Facebook's chat list",
-      "description": "Tidies Chats inside Facebook. One switch empties the row of notes and who's active above your chats, and another removes promotional banners like the one asking you to turn on notifications. A third takes the Meta AI button off the search row and the search screen. Your chats stay. Starts off. Turn on the parts you want in Hushfacebook settings > Chats and Messenger.",
+      "description": "Tidies Chats inside Facebook. One switch empties the row of notes and who's active above your chats, and another removes promotional banners like the one asking you to turn on notifications. A third takes the Meta AI button off the search row and the search screen, along with the Muse button and chat. Your other chats stay. Starts off. Turn on the parts you want in Hushfacebook settings > Chats and Messenger.",
       "category": "Chats",
       "use": true,
       "dependencies": [
@@ -516,6 +681,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -531,6 +697,14 @@
           ],
           "targets": [
             {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
               "version": "589.0.0.103.55",
               "experimental": false,
               "versionCodes": {
@@ -545,7 +719,7 @@
     },
     {
       "name": "Clean up Reels",
-      "description": "Hides clutter on reels, such as the Follow button, comment previews, Remix and Use template buttons and Threads cards or Meta promos between reels, so more of the video shows, and can play each reel once instead of over and over, keep its original audio instead of a Meta AI dub, drop the search suggestions under the caption, over the comments and at the top of a profile's reels, or hide the like, comment and share counts, the Like, Comment, Repost, Share, Save or speaker button, the line naming the reel's sound, the \"AI content\" or \"Show your support\" label or the hashtags in its caption. It can also keep the Reels tab to accounts you follow, leave out reels with fewer likes than a number you pick, open a video you tap in the feed on its own, with no reels after it, do the same for a reel you open from a link or a chat, keep the Add friend pop-up off a reel someone who isn't your friend sent you, play a feed video again right there when you tap Watch again instead of opening Reels, play a video you tap in Saved in the video player instead of Reels, go on to the next reel in Saved instead of a suggested one, keep reels playing without stopping to ask \"Are you still watching?\", fill a tall screen with a reel or a full-screen video instead of leaving black bars around it, with a pinch to see one reel whole, take the UP NEXT bar off the bottom of a video you open from the feed, hide the Fullscreen button under a wide video or the full-screen and picture-in-picture buttons on videos in the feed and search results, take the gray circles or the rewind and forward buttons off the buttons over a paused video, or put the speaker right above the play button, stop the \"This is taking a while\" message when a video is slow to load, and play whole reels in the feed's Reels row instead of the same second over and over, or show reels in the feed at their own shape instead of cut down to a wider frame, or keep the Comment button on reels with comments turned off so you can read them, put Like, Comment, Share and Save back beside long videos, and hide the one-tap Subscribe button some authors get instead of Follow, or Search and the button beside it at the top of a video you open and of the Reels tab, and show when a reel or video was posted, or take \"New for you\" off the line under a reel's author, or give text on the Reels tab a size of its own. Its Burn-in guard can fade a reel's buttons, caption and bars when you leave them alone, so they don't burn into the screen. With Turn off HDR brightness patched too, it can show Reels in gray, video and all. Starts off. Turn on the parts you want in Hushfacebook settings > Reels and Watch.",
+      "description": "Hides clutter on reels, such as the Follow button, comment previews, Remix and Use template buttons and Threads cards or Meta promos between reels, so more of the video shows, and can play each reel once instead of over and over, keep its original audio instead of a Meta AI dub, drop the search suggestions under the caption, over the comments and at the top of a profile's reels, or hide the like, comment and share counts, the Like, Comment, Repost, Share, Save or speaker button, the line naming the reel's sound, the \"AI content\" or \"Show your support\" label or the hashtags in its caption. It can also keep the Reels tab to accounts you follow, leave out reels with fewer likes than a number you pick or the photo posts mixed in between them, open a video you tap in the feed on its own, with no reels after it, do the same for a reel you open from a link or a chat, keep the Add friend pop-up off a reel someone who isn't your friend sent you, play a feed video again right there when you tap Watch again instead of opening Reels, play a video you tap in Saved in the video player instead of Reels, go on to the next reel in Saved instead of a suggested one, keep reels playing without stopping to ask \"Are you still watching?\", fill a tall screen with a reel or a full-screen video instead of leaving black bars around it, with a pinch to see one reel whole, take the UP NEXT bar off the bottom of a video you open from the feed, hide the Fullscreen button under a wide video or the full-screen and picture-in-picture buttons on videos in the feed and search results, take the gray circles or the rewind and forward buttons off the buttons over a paused video, or put the speaker right above the play button, stop the \"This is taking a while\" message when a video is slow to load, and play whole reels in the feed's Reels row instead of the same second over and over, or show reels in the feed at their own shape instead of cut down to a wider frame, or keep the Comment button on reels with comments turned off so you can read them, put Like, Comment, Share and Save back beside long videos, and hide the one-tap Subscribe button some authors get instead of Follow, or Search and the button beside it at the top of a video you open and of the Reels tab, and show when a reel or video was posted, or take \"New for you\" off the line under a reel's author, or give text on the Reels tab a size of its own. Its Burn-in guard can fade a reel's buttons, caption and bars when you leave them alone, so they don't burn into the screen. With Turn off HDR brightness patched too, it can show Reels in gray, video and all. Starts off. Turn on the parts you want in Hushfacebook settings > Reels and Watch.",
       "category": "Reels",
       "use": true,
       "dependencies": [
@@ -554,6 +728,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -568,6 +743,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -592,6 +775,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -606,6 +790,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -631,6 +823,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -645,6 +838,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -679,7 +880,7 @@
     },
     {
       "name": "Comment sheet options",
-      "description": "Small fixes for comments. Stop a long press on Like from opening reactions, or only a hold whose finger stopped the scrolling feed, hide the GIF and sticker buttons, have the sticker button open plain emoji, keep stickers out of the comment box, show every reply without tapping View replies, load a whole reply thread as you scroll, load the comments Facebook hides behind View hidden comments, close an open reply thread with a Hide replies button, open more replies with a tap anywhere on their row, hide the comments under feed posts, hide the thumbs-down on comments or turn it into a Block button, put Block on reaction lists, hide Like on comments, hide Reply on comments, make comments read only with Like, Reply and the comment box gone in one switch, hide badges like Top fan on comments, hide Related groups under group posts, hide comments with shop links or your words, show only the comments a search matches, hide who is typing and the new comments pop-up, keep every reaction beside a comment's count, hide the emoji row over the comment box, keep the keyboard closed when comments open, stop a tap on a post's text from opening its comments, hide the reactions, Reply, Copy, Report, Hide comment, Share and View edit history a held comment offers, hide the line over the comment box, hide the comment box under full-screen videos, and hide the comment box and reactions along the bottom of live videos. Starts off. Turn on the parts you want in Hushfacebook settings > Comments and writing.",
+      "description": "Small fixes for comments. Stop a long press on Like from opening reactions, or only a hold whose finger stopped the scrolling feed, hide the GIF and sticker buttons, have the sticker button open plain emoji, keep stickers out of the comment box, show every reply without tapping View replies, open a public post's comment on Facebook's website when View replies comes up empty, load a whole reply thread as you scroll, load the comments Facebook hides behind View hidden comments, close an open reply thread with a Hide replies button, open more replies with a tap anywhere on their row, hide the comments under feed posts, hide the thumbs-down on comments or turn it into a Block button, put Block on reaction lists and in a post's menu, hide Like on comments, hide Reply on comments, make comments read only with Like, Reply and the comment box gone in one switch, hide badges like Top fan on comments, hide Related groups under group posts, hide comments with shop links or your words, show only the comments a search matches, hide who is typing and the new comments pop-up, keep every reaction beside a comment's count, hide the emoji row over the comment box, keep the keyboard closed when comments open, stop a tap on a post's text from opening its comments, hide the reactions, Reply, Copy, Report, Hide comment, Share and View edit history a held comment offers, hide the line over the comment box, hide the comment box under full-screen videos, and hide the comment box and reactions along the bottom of live videos. Starts off. Turn on the parts you want in Hushfacebook settings > Comments and writing.",
       "category": "Comments",
       "use": true,
       "dependencies": [
@@ -688,6 +889,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -702,6 +904,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -725,6 +935,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -739,6 +950,61 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
+              "version": "589.0.0.103.55",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 707827137,
+                "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Default group order",
+      "description": "Opens groups in the order you choose, Most relevant, Recent activity or New posts, instead of the one Facebook picks. A group where you pick another order keeps it. Starts off. Turn it on and pick an order in Hushfacebook settings > News feed.",
+      "category": "Navigation",
+      "use": true,
+      "dependencies": [
+        "Hushfacebook settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.katana": [
+          "591.1.0.61.56",
+          "589.0.0.103.55"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook",
+          "packageName": "com.facebook.katana",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -762,6 +1028,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -776,6 +1043,61 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
+              "version": "589.0.0.103.55",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 707827137,
+                "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Delete your posts",
+      "description": "Keeps a list of the posts and shares of yours that your own profile shows while you scroll it, and deletes the ones you pick through Facebook's own Delete, one every 3 seconds, up to a daily limit you set. Nothing is deleted until you read the list and tap Delete under it. Starts off. Turn it on in Hushfacebook settings > News feed, where the list is.",
+      "category": "Privacy",
+      "use": true,
+      "dependencies": [
+        "Hushfacebook settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.katana": [
+          "591.1.0.61.56",
+          "589.0.0.103.55"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook",
+          "packageName": "com.facebook.katana",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -800,6 +1122,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -814,6 +1137,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -838,6 +1169,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -852,6 +1184,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -876,6 +1216,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -890,6 +1231,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -914,6 +1263,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -928,6 +1278,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -947,10 +1305,12 @@
       "category": "Reels",
       "use": true,
       "dependencies": [
-        "Hushfacebook settings"
+        "Hushfacebook settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -965,6 +1325,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -980,7 +1348,7 @@
     },
     {
       "name": "Download any photo",
-      "description": "Shows Save photo on every photo you open, even where the poster turned saving off, and saves the largest size so you get the best copy. A long press on a comment with a photo or GIF in it offers Save photo or Save GIF. On by default. Turn it off in Hushfacebook settings > Downloads.",
+      "description": "Shows Save photo on every photo you open, even where the poster turned saving off, and saves the largest size so you get the best copy. A long press on a comment with a photo or GIF in it offers Save photo or Save GIF. On by default. Turn it off in Hushfacebook settings > Downloads, where Open photos at full size, off at first, opens photos at the biggest size Facebook has instead of about your screen's size.",
       "category": "Downloads",
       "use": true,
       "dependencies": [
@@ -989,6 +1357,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1004,6 +1373,14 @@
           ],
           "targets": [
             {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
               "version": "589.0.0.103.55",
               "experimental": false,
               "versionCodes": {
@@ -1018,7 +1395,7 @@
     },
     {
       "name": "Download any reel",
-      "description": "Adds a Download button beside every reel and a Download row to its More menu, so you can keep reels on your phone. Videos save at the quality you set, best by default. The More menu also gets Copy caption, which copies the reel's whole caption. On by default. Turn either off in Hushfacebook settings > Reels and Watch.",
+      "description": "Adds a Download button beside every reel and a Download row to its More menu, so you can keep reels on your phone. Videos save at the quality you set, best by default. The More menu also gets Save photo, which saves the picture the reel shows, and Copy caption, which copies the reel's whole caption. On by default. Turn either off in Hushfacebook settings > Reels and Watch.",
       "category": "Downloads",
       "use": true,
       "dependencies": [
@@ -1027,6 +1404,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1041,6 +1419,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1065,6 +1451,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1079,6 +1466,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1103,6 +1498,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1118,11 +1514,56 @@
           ],
           "targets": [
             {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
               "version": "589.0.0.103.55",
               "experimental": false,
               "versionCodes": {
                 "ARM64_V8A": 707827137,
                 "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Download videos in Lite",
+      "description": "Hold the left third of a video in Facebook Lite, then tap Download video to save it in Downloads. Works on videos with a direct MP4 link. Hold elsewhere for Lite's usual action.",
+      "category": "Downloads",
+      "use": true,
+      "dependencies": [
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.lite": [
+          "543.0.0.6.108"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook Lite",
+          "packageName": "com.facebook.lite",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "543.0.0.6.108",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 517902000,
+                "ARMEABI_V7A": 517902008
               }
             }
           ]
@@ -1140,6 +1581,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1154,6 +1596,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1178,6 +1628,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1192,6 +1643,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1216,6 +1675,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1230,6 +1690,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1253,6 +1721,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1267,6 +1736,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1291,6 +1768,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1305,6 +1783,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1329,6 +1815,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1343,6 +1830,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1358,7 +1853,7 @@
     },
     {
       "name": "Hide AI-detected posts",
-      "description": "Removes posts and reels Facebook marked as made with AI, posts creators labeled as AI, posts with Meta's AI characters and Meta AI cards in the feed. Only the Meta AI cards switch starts on. Change them in Hushfacebook settings > News feed and Reels and Watch.",
+      "description": "Removes posts and reels Facebook marked as made with AI, posts creators labeled as AI, posts with Meta's AI characters and Meta AI cards in the feed. You pick whether marked posts also go in groups and on profiles and Pages. Only the Meta AI cards switch starts on. Change them in Hushfacebook settings > News feed and Reels and Watch.",
       "category": "Feed",
       "use": true,
       "dependencies": [
@@ -1367,6 +1862,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1382,6 +1878,14 @@
           ],
           "targets": [
             {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
               "version": "589.0.0.103.55",
               "experimental": false,
               "versionCodes": {
@@ -1396,7 +1900,7 @@
     },
     {
       "name": "Hide Menu promotions",
-      "description": "Hides the Upgrades and Also from Meta sections and the Muse card in Facebook's Menu, so the Menu has fewer ads for Meta's products. Settings, Help and your shortcuts stay. On by default. Turn it off in Hushfacebook settings > Menu. Switches there, off by default, also hide the Meta AI shortcut, the Your shortcuts row, the Create Facebook Page row or the whole Help and support section and keep Settings and privacy open, and a list there hides the Menu tiles and Help, Settings and Subscriptions rows you pick, such as Gaming or Orders and payments.",
+      "description": "Hides the Upgrades and Also from Meta sections and the Muse card in Facebook's Menu, so the Menu has fewer ads for Meta's products. Settings, Help and your shortcuts stay. On by default. Turn it off in Hushfacebook settings > Menu. Switches there, off by default, also hide the Meta AI shortcut, the Your shortcuts row, the Create Facebook Page row or the whole Help and support section and keep Settings and privacy open, and a list there hides the Menu tiles and Help, Settings and Subscriptions rows you pick, such as Gaming or Orders and payments. Others there open See more by itself, set how many tiles show before it, and put the tiles you pick first.",
       "category": "Interface",
       "use": true,
       "dependencies": [
@@ -1405,6 +1909,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1419,6 +1924,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1443,6 +1956,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1457,6 +1971,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1480,6 +2002,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1494,6 +2017,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1517,6 +2048,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1531,6 +2063,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1555,6 +2095,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1570,6 +2111,14 @@
           ],
           "targets": [
             {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
               "version": "589.0.0.103.55",
               "experimental": false,
               "versionCodes": {
@@ -1584,7 +2133,7 @@
     },
     {
       "name": "Hide Reels in the feed",
-      "description": "Removes the rows of reels between posts and the reels Facebook adds where your feed ends, so the feed sticks to posts. A reel a friend posts stays. Starts off. Turn it on in Hushfacebook settings > News feed.",
+      "description": "Removes the rows of reels between posts and the reels Facebook adds where your feed ends, so the feed sticks to posts. A reel a friend posts stays. Another switch keeps the rows and takes the Reels title off them. Both start off. Turn them on in Hushfacebook settings > News feed.",
       "category": "Reels",
       "use": true,
       "dependencies": [
@@ -1593,6 +2142,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1607,6 +2157,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1631,6 +2189,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1645,6 +2204,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1668,6 +2235,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1682,6 +2250,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1706,6 +2282,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1720,6 +2297,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1743,6 +2328,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1757,6 +2343,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1781,6 +2375,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1795,6 +2390,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1819,6 +2422,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1833,6 +2437,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1857,6 +2469,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1871,6 +2484,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1895,6 +2516,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1909,6 +2531,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1933,6 +2563,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1947,6 +2578,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -1971,6 +2610,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -1986,6 +2626,14 @@
           ],
           "targets": [
             {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
               "version": "589.0.0.103.55",
               "experimental": false,
               "versionCodes": {
@@ -2000,7 +2648,7 @@
     },
     {
       "name": "Hide sponsored Marketplace listings",
-      "description": "Removes ads and boosted listings from Marketplace's feed and search results, so you see more of what people are selling. Listings people post stay. It also reads rules typed into Marketplace search: \"word\" keeps titles with the word, -word hides titles with it and in:place keeps listings in that place, and an Adv. Filters button writes them for you. The search rules, the button and the switches that hide the whole feed, listings that only ship or eBay listings are off until you turn them on in Hushfacebook settings > Marketplace.",
+      "description": "Removes ads and boosted listings from Marketplace's feed and search results, so you see more of what people are selling. Listings people post stay. It also reads rules typed into Marketplace search: \"word\" keeps titles with the word, -word hides titles with it and in:place keeps listings in that place, and an Adv. Filters button writes them for you. The search rules, the button and the switches that hide the whole feed, listings that only ship, eBay listings, made-up prices, free listings or titles with your words are off until you turn them on in Hushfacebook settings > Marketplace, where you can also pick sellers whose listings you don't want to see.",
       "category": "Ads",
       "use": true,
       "dependencies": [
@@ -2009,6 +2657,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2023,6 +2672,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2047,6 +2704,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2062,11 +2720,56 @@
           ],
           "targets": [
             {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
               "version": "589.0.0.103.55",
               "experimental": false,
               "versionCodes": {
                 "ARM64_V8A": 707827137,
                 "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide sponsored posts in Lite",
+      "description": "Removes sponsored posts from Facebook Lite's news feed, with no gap left behind. On by default, with no switch, since Lite has no Hushfacebook settings. Unpack Lite with Hush Unpacker before you patch it.",
+      "category": "Ads",
+      "use": true,
+      "dependencies": [
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.lite": [
+          "543.0.0.6.108"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook Lite",
+          "packageName": "com.facebook.lite",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "543.0.0.6.108",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 517902000,
+                "ARMEABI_V7A": 517902008
               }
             }
           ]
@@ -2085,6 +2788,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2099,6 +2803,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2123,6 +2835,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2137,6 +2850,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2161,6 +2882,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2175,6 +2897,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2199,6 +2929,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2213,6 +2944,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2237,6 +2976,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2251,6 +2991,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2275,6 +3023,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2289,6 +3038,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2313,6 +3070,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2327,6 +3085,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2351,6 +3117,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2365,6 +3132,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2389,6 +3164,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2403,6 +3179,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2419,13 +3203,14 @@
     {
       "name": "Hide the Feeds header",
       "description": "Takes the title row and the All, Favorites, Friends, Groups and Pages filters off the top of the Feeds tab, so it opens straight on posts. Starts off. Turn it on in Hushfacebook settings > News feed, then restart Facebook.",
-      "category": "Feed",
+      "category": "Navigation",
       "use": true,
       "dependencies": [
         "Hushfacebook settings"
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2440,6 +3225,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2463,6 +3256,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2477,6 +3271,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2501,6 +3303,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2515,6 +3318,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2539,6 +3350,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2553,6 +3365,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2577,6 +3397,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2591,6 +3412,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2615,6 +3444,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2629,6 +3459,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2653,6 +3491,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2667,6 +3506,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2691,6 +3538,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2706,6 +3554,14 @@
           ],
           "targets": [
             {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
               "version": "589.0.0.103.55",
               "experimental": false,
               "versionCodes": {
@@ -2720,7 +3576,7 @@
     },
     {
       "name": "Hushfacebook in the Menu",
-      "description": "Adds a Hushfacebook settings row to Facebook's Menu, at the end of Settings and privacy, so the settings are easy to find. A Saved row joins it while the Saved shortcut switch is on, a Watch history row while the Watch history shortcut switch is, a Likes and reactions row while the Likes and reactions shortcut switch is, a Recently watched row while Recently watched in the Menu is, and a Free stuff row, Marketplace's free listings, while the Free stuff shortcut switch under Marketplace is. On by default. Turn it off with Settings row in Menu in Hushfacebook settings > Menu, unless it's the last way into the settings still on.",
+      "description": "Adds a Hushfacebook settings row to Facebook's Menu, at the end of Settings and privacy, so the settings are easy to find. A Saved row joins it while the Saved shortcut switch is on, a Watch history row while the Watch history shortcut switch is, a Likes and reactions row while the Likes and reactions shortcut switch is, a Stories row, a page with only stories, while the Stories shortcut switch is, a Recently watched row while Recently watched in the Menu is, and a Free stuff row, Marketplace's free listings, while the Free stuff shortcut switch under Marketplace is. On by default. Turn it off with Settings row in Menu in Hushfacebook settings > Menu, unless it's the last way into the settings still on.",
       "category": "Settings",
       "use": true,
       "dependencies": [
@@ -2728,6 +3584,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2742,6 +3599,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2765,6 +3630,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2779,6 +3645,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2859,6 +3733,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2873,6 +3748,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2897,6 +3780,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2911,6 +3795,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2930,10 +3822,12 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "Hushfacebook settings"
+        "Hushfacebook settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2948,6 +3842,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -2971,6 +3873,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -2985,6 +3888,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3009,6 +3920,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3023,6 +3935,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3047,6 +3967,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3061,6 +3982,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3085,6 +4014,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3099,6 +4029,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3122,6 +4060,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3136,6 +4075,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3163,6 +4110,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3177,6 +4125,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3201,6 +4157,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3215,6 +4172,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3239,6 +4204,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3253,6 +4219,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3276,6 +4250,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3290,6 +4265,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3314,6 +4297,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3328,6 +4312,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3353,6 +4345,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3367,6 +4360,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3391,6 +4392,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3405,6 +4407,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3429,6 +4439,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3443,6 +4454,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3466,6 +4485,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3481,6 +4501,14 @@
           ],
           "targets": [
             {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
               "version": "589.0.0.103.55",
               "experimental": false,
               "versionCodes": {
@@ -3495,7 +4523,7 @@
     },
     {
       "name": "Photo carousel",
-      "description": "Shows a post's photos and videos in a row you swipe through, one at a time with a 4/10 count and dots, instead of a grid. Starts off. Turn it on in Hushfacebook settings > News feed.",
+      "description": "Shows a post's photos and videos in a row you swipe through, one at a time with a 4/10 count and dots, instead of a grid. A second switch, Rounded feed photos and videos, gives the photos and videos in posts rounded corners. Both start off. Turn them on in Hushfacebook settings > News feed.",
       "category": "Feed",
       "use": true,
       "dependencies": [
@@ -3504,6 +4532,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3518,6 +4547,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3542,6 +4579,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3556,6 +4594,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3575,10 +4621,12 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "Hushfacebook settings"
+        "Hushfacebook settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3593,6 +4641,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3612,10 +4668,12 @@
       "category": "Stories",
       "use": true,
       "dependencies": [
-        "Hushfacebook settings"
+        "Hushfacebook settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3630,6 +4688,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3654,6 +4720,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3669,6 +4736,14 @@
           ],
           "targets": [
             {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
               "version": "589.0.0.103.55",
               "experimental": false,
               "versionCodes": {
@@ -3683,7 +4758,7 @@
     },
     {
       "name": "Post menu items",
-      "description": "Lets you hide rows you never use from the three-dot menu of posts and reels, such as Interested, Not interested or Cast, so you can't tap them by accident, and put the rows you use most on top. Nothing changes until you pick. Two switches can also show a post's whole menu on the first tap and turn the menu to frosted glass. They're all in Hushfacebook settings > News feed.",
+      "description": "Lets you hide rows you never use from the three-dot menu of posts, reels and stories, such as Interested, Not interested or Cast, so you can't tap them by accident, and put the rows you use most on top. The buttons you get when you hold down a reel can go or move too. Nothing changes until you pick. Two switches can also show a post's whole menu on the first tap and turn the menu to frosted glass. They're all in Hushfacebook settings > News feed.",
       "category": "Interface",
       "use": true,
       "dependencies": [
@@ -3692,6 +4767,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3706,6 +4782,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3730,6 +4814,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3744,6 +4829,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3768,6 +4861,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3782,6 +4876,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3801,10 +4903,12 @@
       "category": "Playback",
       "use": true,
       "dependencies": [
-        "Hushfacebook settings"
+        "Hushfacebook settings",
+        "Patch"
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3819,6 +4923,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3843,6 +4955,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3857,6 +4970,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3881,6 +5002,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3895,6 +5017,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3919,6 +5049,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3933,6 +5064,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3957,6 +5096,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -3971,6 +5111,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -3995,6 +5143,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4009,6 +5158,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4033,6 +5190,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4047,6 +5205,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4071,6 +5237,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4085,6 +5252,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4109,6 +5284,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4123,6 +5299,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4146,6 +5330,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4160,6 +5345,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4184,6 +5377,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4198,6 +5392,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4222,6 +5424,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4236,6 +5439,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4260,6 +5471,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4274,6 +5486,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4297,6 +5517,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4311,6 +5532,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4335,6 +5564,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4349,6 +5579,61 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
+              "version": "589.0.0.103.55",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 707827137,
+                "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip sensitive content covers",
+      "description": "Shows photos and videos right away where Facebook puts a \"Sensitive content\" cover with a Learn more or See button over them. Age limits and fact checks keep their covers. Starts off. Turn it on in Hushfacebook settings > News feed.",
+      "category": "Feed",
+      "use": true,
+      "dependencies": [
+        "Hushfacebook settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.katana": [
+          "591.1.0.61.56",
+          "589.0.0.103.55"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook",
+          "packageName": "com.facebook.katana",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4373,6 +5658,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4387,6 +5673,61 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
+              "version": "589.0.0.103.55",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 707827137,
+                "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Sort group search results",
+      "description": "Puts the groups with the most members first in the search results loaded so far, going by the member count under each group's name. Starts off. Turn it on in Hushfacebook settings > Search.",
+      "category": "Navigation",
+      "use": true,
+      "dependencies": [
+        "Hushfacebook settings",
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.katana": [
+          "591.1.0.61.56",
+          "589.0.0.103.55"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook",
+          "packageName": "com.facebook.katana",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4411,6 +5752,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4425,6 +5767,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4448,6 +5798,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4463,6 +5814,14 @@
           ],
           "targets": [
             {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
               "version": "589.0.0.103.55",
               "experimental": false,
               "versionCodes": {
@@ -4477,7 +5836,7 @@
     },
     {
       "name": "Stop update prompts",
-      "description": "Stops Facebook asking you to update, since a patched app can't install Meta's updates anyway. Meta App Manager's update prompts and chat prompts aimed at older versions go too. On by default. Turn it off in Hushfacebook settings > Updates.",
+      "description": "Stops Facebook asking you to update, since a patched app can't install Meta's updates anyway. Meta App Manager's update prompts, promotions aimed at older versions and the update notification go too. On by default. Turn it off in Hushfacebook settings > Updates.",
       "category": "Fixes",
       "use": true,
       "dependencies": [
@@ -4485,6 +5844,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4499,6 +5859,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4523,6 +5891,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4538,6 +5907,14 @@
           ],
           "targets": [
             {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
               "version": "589.0.0.103.55",
               "experimental": false,
               "versionCodes": {
@@ -4552,7 +5929,7 @@
     },
     {
       "name": "Tab bar at the bottom",
-      "description": "Moves Facebook's tab bar to the bottom of the screen on accounts that have it at the top, where it's easier to reach. `Tab bar position` can also put it at the top, as older Facebook had it, or leave it where Facebook puts it. `Tab bar while scrolling` lets it slide away as you scroll or keeps it on screen, and another switch keeps the top bar on screen. One gives tablets and unfolded phones the phone layout so the bar can move there too, and another keeps the feed in a column down the middle on those big screens. One makes the top bar and the tab bar see-through. `Top bar color` paints the top bar on Home and the strip behind the status bar a color you type, and `Top bar second color` turns that into a fade from left to right. Blank keeps Facebook's own, and it works with the see-through bars on or off. `Home feed picture` puts a picture of yours behind the Home feed, cut to fit and still while the posts scroll over it. `Feed behind the status bar` lets Home's posts scroll on up behind the clock and battery. Another hides the phone's status bar on the main screen until you swipe down from the top, and another keeps the Reels tab's bars light in light mode, like the other tabs. One hides the tab bar on the Reels tab alone, so the reel gets the whole screen. Another makes a long press on the profile tab open your Activity log, and one makes a long press on Home open Hushfacebook settings. With `Hide posts by words` in your build, another has that long press list the choices of Hide posts older than, so you can change it right from the feed. Three more take the Messenger button, its unread count or the Facebook logo out of the top bar. Starts off. Pick it in Hushfacebook settings > Tabs and navigation, then restart Facebook. The see-through, top bar color, feed picture, status bar, centered feed and Reels tab rows sit under Appearance.",
+      "description": "Moves Facebook's tab bar to the bottom of the screen on accounts that have it at the top, where it's easier to reach. `Tab bar position` can also put it at the top, as older Facebook had it, or leave it where Facebook puts it. `Tab bar while scrolling` lets it slide away as you scroll or keeps it on screen, and another switch keeps the top bar on screen. One gives tablets and unfolded phones the phone layout so the bar can move there too, and another keeps the feed in a column down the middle on those big screens. One makes the top bar and the tab bar see-through. `Top bar color` paints the top bar on Home and the strip behind the status bar a color you type, and `Top bar second color` turns that into a fade from left to right. Blank keeps Facebook's own, and it works with the see-through bars on or off. `Home feed picture` puts a picture of yours behind the Home feed, cut to fit and still while the posts scroll over it. `Feed behind the status bar` lets Home's posts scroll on up behind the clock and battery. Another hides the phone's status bar on the main screen until you swipe down from the top, and another keeps the Reels tab's bars light in light mode, like the other tabs. One hides the tab bar on the Reels tab alone, so the reel gets the whole screen. Another makes a long press on the profile tab open your Activity log, and one makes a long press on Home open Hushfacebook settings. With `Hide posts by words` in your build, another has that long press list the choices of Hide posts older than, so you can change it right from the feed. `Search tab` puts Facebook's own Search tab in the bar and takes the search button out of the top bar. On accounts Facebook moved to Reels first with a Feed tab, `Classic Home and Menu tabs` puts Home back first, Reels second and Menu in the bar. Three more take the Messenger button, its unread count or the Facebook logo out of the top bar. Starts off. Pick it in Hushfacebook settings > Tabs and navigation, then restart Facebook. The see-through, top bar color, feed picture, status bar, centered feed and Reels tab rows sit under Appearance.",
       "category": "Navigation",
       "use": true,
       "dependencies": [
@@ -4561,6 +5938,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4575,6 +5953,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4598,6 +5984,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4612,6 +5999,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4635,6 +6030,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4649,6 +6045,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4673,6 +6077,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4687,6 +6092,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4710,6 +6123,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4724,6 +6138,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4748,6 +6170,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4762,6 +6185,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4785,6 +6216,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4799,6 +6231,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4822,6 +6262,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4836,6 +6277,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4860,6 +6309,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4874,6 +6324,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4898,6 +6356,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4912,6 +6371,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4935,6 +6402,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4949,6 +6417,60 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
+              "version": "589.0.0.103.55",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 707827137,
+                "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Upload photos in HD",
+      "description": "Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Starts off. Turn it on in Hushfacebook settings > Stories.",
+      "category": "Stories",
+      "use": true,
+      "dependencies": [
+        "Hushfacebook settings"
+      ],
+      "compatiblePackages": {
+        "com.facebook.katana": [
+          "591.1.0.61.56",
+          "589.0.0.103.55"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook",
+          "packageName": "com.facebook.katana",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -4972,6 +6494,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -4986,6 +6509,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -5010,6 +6541,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -5024,6 +6556,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,
@@ -5048,6 +6588,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -5063,11 +6604,56 @@
           ],
           "targets": [
             {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
+            {
               "version": "589.0.0.103.55",
               "experimental": false,
               "versionCodes": {
                 "ARM64_V8A": 707827137,
                 "ARMEABI_V7A": 707827136
+              }
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Video controls in Lite",
+      "description": "Double tap the left or right side of a video in Facebook Lite to skip back or ahead. Reels also get Lite's seek bar. Leave this patch out to keep the usual gestures.",
+      "category": "Playback",
+      "use": true,
+      "dependencies": [
+        "Patch"
+      ],
+      "compatiblePackages": {
+        "com.facebook.lite": [
+          "543.0.0.6.108"
+        ]
+      },
+      "compatibility": [
+        {
+          "name": "Facebook Lite",
+          "packageName": "com.facebook.lite",
+          "description": null,
+          "appIconColor": 550655,
+          "signatures": [
+            "911d604446084ca7f4760b775bfc160fa8702441240a7258645d7a72c4312d27",
+            "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
+          ],
+          "targets": [
+            {
+              "version": "543.0.0.6.108",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 517902000,
+                "ARMEABI_V7A": 517902008
               }
             }
           ]
@@ -5086,6 +6672,7 @@
       ],
       "compatiblePackages": {
         "com.facebook.katana": [
+          "591.1.0.61.56",
           "589.0.0.103.55"
         ]
       },
@@ -5100,6 +6687,14 @@
             "e3f9e1e0cf99d0e56a055ba65e241b3399f7cea524326b0cdd6ec1327ed0fdc1"
           ],
           "targets": [
+            {
+              "version": "591.1.0.61.56",
+              "experimental": false,
+              "versionCodes": {
+                "ARM64_V8A": 708120120,
+                "ARMEABI_V7A": 708120119
+              }
+            },
             {
               "version": "589.0.0.103.55",
               "experimental": false,

@@ -25,6 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 import app.morphe.extension.facebook.download.MenuTop;
+import app.morphe.extension.facebook.download.StoryPhoto;
 import app.morphe.extension.facebook.media.PostMenuSpeed;
 import app.morphe.extension.facebook.navigation.GlassSheet;
 import app.morphe.extension.facebook.settings.FamilyNames;
@@ -68,6 +69,26 @@ import app.morphe.extension.shared.settings.BaseSettings;
  * the same list: Interested and Not interested by the post menu's own names, the rest by the id
  * with its fds_control_ wrapping taken off. So Save, Copy link or Report picked once leave both
  * menus, and the reel's own rows join the list the first time a reel's sheet shows them.
+ *
+ * <p>A story's 3-dot menu has neither kinds nor ids. Facebook builds it as one list of items, each
+ * with an icon (a constant of the icon enum, whose names Redex keeps, such as SHARE, LINK or
+ * DOWNLOAD) and a number for what the item does, the same on 589 and 590. Some icons stand for more
+ * than one item (HIDE for Mute and for several others), and some numbers for more than one icon,
+ * so {@link #storyRows} reads each item as a kind of the same list from both: STORY_SHARE_67 for
+ * Share, STORY_MINUS_CIRCLE_104 for Not interested. A story kind never names a post's or a reel's
+ * row, so a row picked there stays in a story's menu, and the other way round. Hushfacebook's own
+ * Save photo item has no kind; its switch is Save any story's.
+ *
+ * <p>The buttons Facebook shows when a reel is held down come as one list of an enum's constants,
+ * whose names Redex keeps, the same eleven on 589 and 591. {@link #longPressRows} reads each as a
+ * kind of its own, HOLD_SAVE for Save, so a Save or Report ticked for the 3-dot menus before this
+ * was here takes nothing from the long press. 3-dot menu order for reels places them by the reel
+ * menu's own kinds, since both are a reel's menu (D#763).
+ *
+ * <p>The reel sheet lays its groups out as cards, each row built from its model by one method. 3-dot
+ * menu order puts each group in order as it's listed ({@link #reelRows}), then moves the models
+ * between the rows built for the whole sheet ({@link #reelSheetEnds}), so a listed row goes above
+ * another card's rows too (#705).
  */
 public final class PostMenuItems {
     /** Counted under the patch's name each time a sheet loses a row. */
@@ -75,6 +96,24 @@ public final class PostMenuItems {
 
     /** Counted under the patch's name each time a reel's More sheet loses a row. */
     static final String REEL_HIDDEN = "Reel menu row kept out";
+
+    /** Counted under the patch's name each time a story's 3-dot menu loses a row (#475). */
+    static final String STORY_HIDDEN = "Story menu row kept out";
+
+    /** Counted under the patch's name each time the buttons under a held reel lose one (D#763). */
+    static final String HOLD_HIDDEN = "Long press button kept out";
+
+    /** Counted under the patch's name each time those buttons go in the reel menu's order (D#763). */
+    static final String HOLD_ORDERED = "Long press buttons put in your order";
+
+    /** What the kind of every button under a held reel starts with, before its constant's name (D#763). */
+    static final String HOLD = "HOLD_";
+
+    /** What every story menu kind starts with, before its icon's name and its number (#475). */
+    static final String STORY = "STORY_";
+
+    /** How each story menu item class reaches its icon and its number: a pair of Fields, or NONE. */
+    private static final Map<Class<?>, Object> storyFields = new ConcurrentHashMap<>();
 
     /** The ids Hushfacebook's own reel rows carry. Each of those has a switch of its own, but one. */
     static final String OWN_ROW = "hushfacebook_";
@@ -146,8 +185,21 @@ public final class PostMenuItems {
     /** Counted for each group of a reel's More sheet 3-dot menu order changed (#705). */
     static final String REEL_ORDERED = "Reel menu group put in your order";
 
-    /** At most this many kinds are written down, so a renamed enum can't grow the setting forever. */
-    static final int SEEN_LIMIT = 100;
+    /** Counted for each reel More sheet whose rows 3-dot menu order moved between its cards (#705). */
+    static final String REEL_SHEET_ORDERED = "Reel menu put in your order across its cards";
+
+    /** The most rows noted for one reel More sheet; a sheet has a dozen or two. */
+    static final int MAX_SHEET_ROWS = 64;
+
+    /** The rows built for the reel More sheet being laid out now on this thread, oldest first. */
+    private static final ThreadLocal<SheetRows> sheetRows = new ThreadLocal<>();
+
+    /**
+     * At most this many kinds are written down, so a renamed enum can't grow the setting forever.
+     * Room for a post's fifty-odd kinds, a reel's twenty-odd, a story's twenty-odd (#475) and the
+     * eleven a held reel has (D#763).
+     */
+    static final int SEEN_LIMIT = 150;
 
     /**
      * The longest the list of kinds to keep out gets, in chars, each one byte in a settings file.
@@ -321,6 +373,111 @@ public final class PostMenuItems {
         }
     }
 
+    /** The rows built while one reel More sheet is laid out, with the names its models are read by. */
+    private static final class SheetRows {
+        final String model;
+        final String idMethod;
+        final List<Object> rows = new ArrayList<>();
+
+        SheetRows(String model, String idMethod) {
+            this.model = model;
+            this.idMethod = idMethod;
+        }
+    }
+
+    /**
+     * Injection point, first thing in the method that lays a reel More sheet out in its cards (589
+     * LX/0J7L;->A0p), handed the row model's class (Java's name for it) and its id method. With a
+     * 3-dot menu order for reels, the rows built from here on are noted. Never throws.
+     */
+    public static void reelSheetStarts(@Nullable String model, @Nullable String idMethod) {
+        sheetRows.remove();
+        // PatchFamily names Settings, which mustn't load before the extension has its context.
+        if (model == null || idMethod == null || !Utils.settingsReady()) return;
+        try {
+            if (!PatchFamily.POST_MENU_ITEMS.inBuild() || MenuOrder.reelOrder().isEmpty()) return;
+            sheetRows.set(new SheetRows(model, idMethod));
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "reel menu order", failure);
+        }
+    }
+
+    /**
+     * Injection point, in front of each return of the method that turns one row model into a row of
+     * a reel More sheet (589 LX/0JeZ;->A00), handed the row it answers. Notes it while a sheet is
+     * being laid out. Never throws.
+     */
+    public static void reelRowBuilt(@Nullable Object row) {
+        SheetRows sheet = sheetRows.get();
+        if (sheet != null && row != null && sheet.rows.size() < MAX_SHEET_ROWS) sheet.rows.add(row);
+    }
+
+    /**
+     * Injection point, in front of each return of the method {@link #reelSheetStarts} opens. Facebook
+     * builds each card of the sheet from a group of rows of its own, so a group's order alone can't
+     * move a row above another card's (#705, 12-13). Here every row the sheet built has its model
+     * handed on, so the rows the list names come first across the whole sheet, in its order, and the
+     * rest follow in Facebook's order. Each card keeps as many rows as it had. Never throws.
+     */
+    public static void reelSheetEnds() {
+        SheetRows sheet = sheetRows.get();
+        if (sheet == null) return;
+        sheetRows.remove();
+        try {
+            if (!orderAcross(sheet.rows, reelModel(sheet.model, sheet.idMethod), sheet.idMethod, MenuOrder.reelOrder())) {
+                return;
+            }
+            HookStatus.bound(FAMILY, "reel menu order");
+            HookStatus.counted(FAMILY, REEL_SHEET_ORDERED);
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "reel menu order", failure);
+        }
+    }
+
+    /**
+     * Hands the models of [rows], the rows one sheet built in the order it built them, on between them
+     * so the kinds [order] lists come first, in its order, and every other row keeps its turn after
+     * them. A row holds its [model] in a field. The top card's rows (Interested, Not interested and
+     * Your algorithm) keep theirs, and no model moves into them. Answers whether a row changed.
+     */
+    static boolean orderAcross(List<Object> rows, Class<?> model, String idMethod, List<String> order)
+            throws ReflectiveOperationException {
+        if (order.isEmpty() || rows.size() < 2) return false;
+        List<Object> holders = new ArrayList<>();
+        List<Field> slots = new ArrayList<>();
+        List<Object> models = new ArrayList<>();
+        List<String> places = new ArrayList<>();
+        for (Object row : rows) {
+            Field slot = modelSlot(row.getClass(), model);
+            Object meta = slot == null ? null : slot.get(row);
+            if (meta == null) continue;
+            String id = idOf(meta, idMethod);
+            String kind = reelKind(id, iconTells(id) ? reelIcon(meta) : null);
+            if (kind != null && MenuOrder.CARD.contains(kind)) continue;
+            holders.add(row);
+            slots.add(slot);
+            models.add(meta);
+            places.add(kind != null ? kind : MenuOrder.reelOwnKind(id));
+        }
+        List<Object> sorted = MenuOrder.sorted(models, places, order);
+        if (sorted == null) return false;
+        for (int i = 0; i < sorted.size(); i++) {
+            if (sorted.get(i) != models.get(i)) slots.get(i).set(holders.get(i), sorted.get(i));
+        }
+        return true;
+    }
+
+    /** The field a row of class [type] holds its [model] in, or null when it holds none in a field. */
+    @Nullable
+    private static Field modelSlot(Class<?> type, Class<?> model) {
+        Object way = reelModels.get(type);
+        if (way == null) {
+            way = wayToModel(type, model);
+            reelModels.put(type, way);
+        }
+        return way instanceof Field ? (Field) way : null;
+    }
+
     /**
      * Injection point, first thing in the render of a reel More sheet's Interested and Not interested
      * rows: true when both are picked, and the render draws nothing. Never throws.
@@ -411,6 +568,162 @@ public final class PostMenuItems {
             HookStatus.threw(FAMILY, "post menu items", failure);
             return false;
         }
+    }
+
+    /**
+     * The hook where a story's 3-dot menu has its items, every way the menu builder makes them,
+     * before Facebook draws them (#475). Answers [items] itself, or a copy without the items of a
+     * picked story kind; the patch copies the answer back into an ImmutableList. Hushfacebook's own
+     * Save photo item and an item of another shape have no kind and stay. Never throws.
+     */
+    public static List<?> storyRows(@Nullable List<?> items) {
+        // PatchFamily names Settings, which mustn't load before the extension has its context.
+        if (items == null || items.isEmpty() || !Utils.settingsReady()) return items;
+        try {
+            if (!PatchFamily.POST_MENU_ITEMS.inBuild()) return items;
+            HookStatus.invoked(FAMILY);
+            Set<String> hidden = parse(Settings.HIDDEN_POST_MENU_ITEMS.get());
+            List<String> kinds = new ArrayList<>();
+            List<Object> kept = null;
+            for (int i = 0; i < items.size(); i++) {
+                Object item = items.get(i);
+                String kind = StoryPhoto.isOffered(item) ? null : storyKind(item);
+                if (kind != null) kinds.add(kind);
+                if (kind != null && hidden.contains(kind)) {
+                    if (kept == null) kept = new ArrayList<>(items.subList(0, i));
+                    continue;
+                }
+                if (kept != null) kept.add(item);
+            }
+            remember(kinds);
+            if (kept == null) return items;
+            HookStatus.bound(FAMILY, "story menu items");
+            for (int i = kept.size(); i < items.size(); i++) HookStatus.counted(FAMILY, STORY_HIDDEN);
+            if (!logged) {
+                logged = true;
+                Logger.printDebug(() -> "Post menu items: kept a row out of a story's menu");
+            }
+            return kept;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "story menu items", failure);
+            return items;
+        }
+    }
+
+    /**
+     * The story kind of [item]: {@link #STORY}, its icon's name, an underscore and its number, as
+     * STORY_SHARE_67. Null for an item whose class hasn't exactly one enum field and one int field,
+     * or whose icon is unset.
+     */
+    @Nullable
+    static String storyKind(@Nullable Object item) throws IllegalAccessException {
+        if (item == null) return null;
+        Object way = storyFields.get(item.getClass());
+        if (way == null) {
+            way = wayToStoryKind(item.getClass());
+            storyFields.put(item.getClass(), way);
+        }
+        if (!(way instanceof Field[])) return null;
+        Field[] fields = (Field[]) way;
+        Object icon = fields[0].get(item);
+        if (!(icon instanceof Enum)) return null;
+        String kind = STORY + ((Enum<?>) icon).name() + "_" + fields[1].getInt(item);
+        return KIND.matcher(kind).matches() ? kind : null;
+    }
+
+    /** [type]'s one enum field and one int field, an item's icon and number, or NONE without exactly one of each. */
+    private static Object wayToStoryKind(Class<?> type) {
+        Field icon = null;
+        Field number = null;
+        int icons = 0;
+        int numbers = 0;
+        for (Field field : type.getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers())) continue;
+            if (Enum.class.isAssignableFrom(field.getType())) {
+                icon = field;
+                icons++;
+            } else if (field.getType() == int.class) {
+                number = field;
+                numbers++;
+            }
+        }
+        if (icons != 1 || numbers != 1) return NONE;
+        icon.setAccessible(true);
+        number.setAccessible(true);
+        return new Field[]{icon, number};
+    }
+
+    /**
+     * The hook in front of each return of the method that lists the buttons Facebook shows when a reel
+     * is held down, each a constant of one enum (D#763). Answers [rows] itself, or a copy without the
+     * picked ones and in the order 3-dot menu order for reels lists; the patch copies the answer back
+     * into an ImmutableList. Never throws.
+     */
+    public static List<?> longPressRows(@Nullable List<?> rows) {
+        // PatchFamily names Settings, which mustn't load before the extension has its context.
+        if (rows == null || rows.isEmpty() || !Utils.settingsReady()) return rows;
+        try {
+            if (!PatchFamily.POST_MENU_ITEMS.inBuild()) return rows;
+            HookStatus.invoked(FAMILY);
+            Set<String> hidden = parse(Settings.HIDDEN_POST_MENU_ITEMS.get());
+            List<String> order = MenuOrder.reelOrder();
+            List<String> kinds = new ArrayList<>();
+            List<Object> kept = new ArrayList<>();
+            List<String> places = new ArrayList<>();
+            for (Object row : rows) {
+                String name = row instanceof Enum ? ((Enum<?>) row).name() : null;
+                String kind = name != null && KIND.matcher(name).matches() ? HOLD + name : null;
+                if (kind != null) kinds.add(kind);
+                if (kind != null && hidden.contains(kind)) continue;
+                kept.add(row);
+                // Only a listed kind has a place. An unlisted Interested would lead the rest, as in the sheet's card.
+                String place = holdPlace(name);
+                places.add(place != null && order.contains(place) ? place : null);
+            }
+            remember(kinds);
+            int gone = rows.size() - kept.size();
+            List<Object> sorted = MenuOrder.sorted(kept, places, order);
+            if (gone == 0 && sorted == null) return rows;
+            HookStatus.bound(FAMILY, "long press buttons");
+            for (int i = 0; i < gone; i++) HookStatus.counted(FAMILY, HOLD_HIDDEN);
+            if (sorted != null) HookStatus.counted(FAMILY, HOLD_ORDERED);
+            return sorted != null ? sorted : kept;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "long press buttons", failure);
+            return rows;
+        }
+    }
+
+    /**
+     * The reel menu's kind for the row the long press button [name] is the same as, which is what 3-dot
+     * menu order for reels lists. Null for one the reel menu has no row for.
+     */
+    @Nullable
+    static String holdPlace(@Nullable String name) {
+        if (name == null) return null;
+        switch (name) {
+            case "SHOW_MORE": return SEE_MORE;
+            case "SHOW_LESS": return SEE_LESS;
+            case "PLAYBACK": return MenuOrder.PLAYBACK_SPEED;
+            case "QUALITY": return QUALITY;
+            case "CAPTIONS": return "CAPTIONS_AND_TRANSLATIONS";
+            case "COPY_TEXT": return MenuOrder.COPY_CAPTION;
+            case "SAVE":
+            case "HIDE":
+            case "REPORT":
+            case "CLEAR_MODE": return name;
+            default: return null;
+        }
+    }
+
+    /** Whether [kind] is a button under a held reel, which only that sheet has. */
+    static boolean isHoldKind(String kind) {
+        return kind.startsWith(HOLD);
+    }
+
+    /** Whether [kind] is a row of a story's menu, which only that menu has. */
+    public static boolean isStoryKind(String kind) {
+        return kind.startsWith(STORY);
     }
 
     /** Whether Debug logging is on, false when that can't be read. */
@@ -950,6 +1263,8 @@ public final class PostMenuItems {
 
     /** What the list calls [kind]: the row's words where they're known, else the kind read out in words. */
     public static String label(String kind) {
+        if (isStoryKind(kind)) return storyLabel(kind);
+        if (isHoldKind(kind)) return holdLabel(kind);
         switch (kind) {
             case "SEE_MORE": return L10n.t("Interested");
             case "SEE_LESS": return L10n.t("Not interested");
@@ -979,6 +1294,48 @@ public final class PostMenuItems {
             case REMIX: return L10n.t("Remix this reel");
             default: return readable(kind);
         }
+    }
+
+    /**
+     * What the list calls a story menu [kind], marked as a story's: the row's words for the rows #475
+     * named, read off 589's and 590's menu builders, else its icon and number in words, as "Hide 98".
+     */
+    static String storyLabel(String kind) {
+        String row;
+        switch (kind) {
+            case "STORY_MINUS_CIRCLE_104": row = L10n.t("Not interested"); break;
+            case "STORY_SHARE_67": row = L10n.t("Share"); break;
+            case "STORY_HIDE_7": row = L10n.t("Mute"); break;
+            case "STORY_UNFOLLOW_55": row = L10n.t("Unfollow"); break;
+            case "STORY_DOWNLOAD_2": row = L10n.t("Save photo or video"); break;
+            case "STORY_REPORT_1": row = L10n.t("Report"); break;
+            case "STORY_LINK_35": row = L10n.t("Copy link"); break;
+            case "STORY_BUG_31": row = L10n.t("Something went wrong"); break;
+            case "STORY_PLUS_CIRCLE_54": row = L10n.t("Create a story"); break;
+            default: row = readable(kind.substring(STORY.length())); break;
+        }
+        return L10n.f("Stories: %1$s", row);
+    }
+
+    /** What the list calls a button under a held reel, marked as one (D#763). */
+    static String holdLabel(String kind) {
+        String name = kind.substring(HOLD.length());
+        String row;
+        switch (name) {
+            case "SAVE": row = L10n.t("Save"); break;
+            case "HIDE": row = L10n.t("Hide"); break;
+            case "REPORT": row = L10n.t("Report"); break;
+            case "SHOW_MORE": row = L10n.t("Interested"); break;
+            case "SHOW_LESS": row = L10n.t("Not interested"); break;
+            case "CLEAR_MODE": row = L10n.t("Clear mode"); break;
+            case "PLAYBACK": row = L10n.t("Playback speed"); break;
+            case "QUALITY": row = L10n.t("Quality settings"); break;
+            case "CAPTIONS": row = L10n.t("Captions"); break;
+            case "REELS_SOUND_SETTING": row = L10n.t("Reels sound"); break;
+            case "COPY_TEXT": row = L10n.t("Copy caption"); break;
+            default: row = readable(name); break;
+        }
+        return L10n.f("Long press: %1$s", row);
     }
 
     /**
@@ -1027,6 +1384,8 @@ public final class PostMenuItems {
         reelIcons.clear();
         reelModelClass = null;
         reelIdName = null;
+        storyFields.clear();
+        sheetRows.remove();
     }
 
     /**

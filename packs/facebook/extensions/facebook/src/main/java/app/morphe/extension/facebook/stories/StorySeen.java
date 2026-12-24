@@ -199,6 +199,17 @@ public final class StorySeen {
         default boolean isLoading(Object bucket) {
             return false;
         }
+
+        /** The id of whoever posted the bucket's stories, a person or a Page, or null when it can't be read. */
+        @Nullable
+        default String ownerId(Object bucket) {
+            return null;
+        }
+
+        @Nullable
+        default String ownerPicture(Object bucket) {
+            return null;
+        }
     }
 
     private static final Stories PATCHED = new Stories() {
@@ -218,6 +229,10 @@ public final class StorySeen {
         @Override public boolean hasMedia(Object card) { return mediaOf(card) != null; }
         @Override public boolean seenFlag(Object card) { return seenFlagOf(card); }
         @Override public boolean isLoading(Object bucket) { return is(bucket, LOADING_BUCKET); }
+        @Override public String ownerId(Object bucket) { return isRegular(bucket) ? text(ownerIdOf(bucket, 0)) : null; }
+        @Override public String ownerPicture(Object bucket) {
+            return isRegular(bucket) ? text(ownerPictureOf(bucket, 0)) : null;
+        }
     };
 
     /**
@@ -254,6 +269,8 @@ public final class StorySeen {
     private static volatile SeenBuckets cardStore;
     /** Every tray bucket Facebook sent as watched with the switch on, by its expiration_time (#340). */
     private static volatile SeenBuckets trayStore;
+    /** Whose stories were watched to the end with the switch on, by the owner's id, for a day (#666). */
+    private static volatile SeenBuckets ownerStore;
     /** The buckets watched to the end since the last send, until it's held back. */
     private static final List<WeakReference<Object>> finished = new ArrayList<>();
     /** Each bucket's window: when it opened, by SystemClock.elapsedRealtime, and the marks in it. */
@@ -417,6 +434,17 @@ public final class StorySeen {
                 });
             }
             if (!story.equals(newestStory(bucket, access))) return;
+            String owner = access.ownerId(bucket);
+            Logger.printDebug(() -> owner == null ? "Story views: watched a bucket's newest story here, but the bucket has no owner id"
+                    : "Story views: watched the newest story of the id of " + idShape(owner) + " here");
+            // The bucket's id goes in beside its owner's: a search result's ring knows only the
+            // bucket a tap opens (#666).
+            SeenBuckets owners = ownerStore();
+            if (owners != null) {
+                if (owner != null) owners.watched(owner, story, now);
+                owners.watched(bucketId, story, now);
+                rememberPicture(owners, access, bucket, story, now, now);
+            }
             SeenBuckets seen = store();
             if (seen == null) return;
             seen.watched(bucketId, story, now);
@@ -425,6 +453,18 @@ public final class StorySeen {
             }
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_SEEN, "story card viewed", failure);
+        }
+    }
+
+    private static void rememberPicture(SeenBuckets owners, Stories access, Object bucket, String story, long time, long now) {
+        try {
+            if (time < 0 || !SuggestedStories.grayWatched()) return;
+            String picture = StoryRings.pictureKey(access.ownerPicture(bucket));
+            if (picture == null || owners.watchedAt(picture, now) == time) return;
+            owners.watched(picture, story, time);
+            HookStatus.counted(FamilyNames.STORY_RINGS, "Search picture watched here");
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_RINGS, "story picture", failure);
         }
     }
 
@@ -459,7 +499,8 @@ public final class StorySeen {
             if (seen == null) return;
             long now = System.currentTimeMillis();
             if (!Settings.VIEW_STORIES_ANONYMOUSLY.savedValue()) {
-                int forgotten = forget(seen, now) + forget(cardStore(), now) + forget(trayStore(), now);
+                int forgotten = forget(seen, now) + forget(cardStore(), now) + forget(trayStore(), now)
+                        + forget(ownerStore(), now);
                 if (forgotten > 0) {
                     Logger.printDebug(() -> "Story views: the switch is off, so " + forgotten + " watched buckets and stories were forgotten");
                 }
@@ -470,12 +511,73 @@ public final class StorySeen {
             // ahead of the start check that opens the viewer (#218).
             SeenBuckets cards = cardStore();
             if (cards != null) cards.isEmpty(now);
+            forgetOwnerOfNewer(bucket, cards, now);
             if (seen.isEmpty(now)) return;
             String bucketId = stories.bucketId(bucket);
             if (bucketId == null || seen.newestWatched(bucketId, now) == null) return;
             Utils.runOnMainThread(() -> publishIfStillWatched(bucket, bucketId));
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.STORY_SEEN, "story bucket made", failure);
+        }
+    }
+
+    /**
+     * Forgets that [bucket]'s owner's stories were all watched here, by the owner's id and the
+     * bucket's own, once Facebook builds it with a newest card that wasn't watched here: they posted
+     * a newer story, so their ring goes back to Facebook's (#666). A bucket with fewer cards, such as
+     * a Page's opened from its picture, whose newest was watched, changes nothing.
+     */
+    private static void forgetOwnerOfNewer(Object bucket, @Nullable SeenBuckets cards, long now) {
+        SeenBuckets owners = ownerStore();
+        if (owners == null || owners.isEmpty(now)) return;
+        Stories access = stories;
+        String owner = access.ownerId(bucket);
+        String bucketId = access.bucketId(bucket);
+        boolean byOwner = owner != null && owners.newestWatched(owner, now) != null;
+        boolean byBucket = bucketId != null && owners.newestWatched(bucketId, now) != null;
+        if (!byOwner && !byBucket) return;
+        String newest = newestStory(bucket, access);
+        if (newest == null) return;
+        String source = byOwner ? owner : bucketId;
+        String previous = owners.newestWatched(source, now);
+        if (cards != null && cards.newestWatched(newest, now) != null) {
+            // A cold start can supply the picture missing from an earlier view. Don't renew the watch.
+            if (newest.equals(previous)) {
+                rememberPicture(owners, access, bucket, newest, owners.watchedAt(source, now), now);
+            }
+            return;
+        }
+        owners.forgetPicturesFor(previous, now);
+        if (byOwner) owners.forget(owner, now);
+        if (byBucket) owners.forget(bucketId, now);
+        String whose = owner != null ? owner : bucketId;
+        Logger.printDebug(() -> "Story views: a newer story from the id of " + idShape(whose) + ", so its ring is Facebook's again");
+    }
+
+    /**
+     * How [id] looks, for a debug line that never holds a whole id (#666): its length, whether it's
+     * all digits, and its first four characters once it has eight or more.
+     */
+    static String idShape(@Nullable String id) {
+        if (id == null) return "no id";
+        boolean digits = !id.isEmpty();
+        for (int at = 0; at < id.length() && digits; at++) digits = Character.isDigit(id.charAt(at));
+        String shape = id.length() + (digits ? " digits" : " characters");
+        return id.length() >= 8 ? shape + " starting " + id.substring(0, 4) : shape;
+    }
+
+    /**
+     * Whether every story [owner] has up was watched here with the switch on, the newest within the
+     * day a story lasts (#666). False with the switch off or paused. Never throws.
+     */
+    static boolean ownerWatched(@Nullable String owner) {
+        try {
+            if (owner == null || !holdsViewsBack()) return false;
+            SeenBuckets owners = ownerStore();
+            return owners != null && owners.newestWatched(owner, System.currentTimeMillis()) != null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.STORY_SEEN, "story owner watched", failure);
+            return false;
         }
     }
 
@@ -968,6 +1070,21 @@ public final class StorySeen {
     }
 
     @Nullable
+    private static SeenBuckets ownerStore() {
+        SeenBuckets owners = ownerStore;
+        if (owners != null) return owners;
+        Context context = Utils.getContext();
+        if (context == null) return null;
+        synchronized (StorySeen.class) {
+            if (ownerStore == null) {
+                ownerStore = new SeenBuckets(context.getSharedPreferences(SeenBuckets.OWNERS_FILE, Context.MODE_PRIVATE),
+                        SeenBuckets.MAX_BUCKETS, STORY_LIFE_MS);
+            }
+            return ownerStore;
+        }
+    }
+
+    @Nullable
     private static String text(Object value) {
         return value instanceof String ? (String) value : null;
     }
@@ -977,6 +1094,7 @@ public final class StorySeen {
         store = null;
         cardStore = null;
         trayStore = null;
+        ownerStore = null;
         synchronized (finished) {
             finished.clear();
         }
@@ -1036,6 +1154,20 @@ public final class StorySeen {
 
     /** Filled in by the patch: the GraphQL type of a RegularStoryBucket's tree, its getTypeName(). */
     public static Object bucketTypeOf(Object bucket) {
+        return UNPATCHED;
+    }
+
+    /**
+     * Filled in by the patch: the id of a RegularStoryBucket's story_bucket_owner, a person or a Page,
+     * or null when it has none, read off the bucket's tree (#666). The owner tree's key and then the
+     * id's go in {@code spare}.
+     */
+    public static Object ownerIdOf(Object bucket, int spare) {
+        return UNPATCHED;
+    }
+
+    /** Filled by the patch with story_bucket_owner.profile_picture.uri for Search results (#666). */
+    public static Object ownerPictureOf(Object bucket, int spare) {
         return UNPATCHED;
     }
 

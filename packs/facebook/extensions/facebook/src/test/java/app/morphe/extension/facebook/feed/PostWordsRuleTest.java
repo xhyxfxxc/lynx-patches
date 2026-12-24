@@ -91,6 +91,7 @@ public class PostWordsRuleTest {
         Settings.POST_WORDS_ON_FEED.resetToDefault();
         Settings.HIDDEN_WORDS.resetToDefault();
         Settings.KEPT_WORDS.resetToDefault();
+        Settings.POST_WORDS_IN_PICTURES.resetToDefault();
         Settings.HIDE_SPONSORED_POSTS.resetToDefault();
         BaseSettings.DEBUG.resetToDefault();
         PostText.cachedMembers = null;
@@ -468,6 +469,18 @@ public class PostWordsRuleTest {
         return "{\"style_infos\":[{\"bundle\":{\"bloks_bundle_tree\":" + JSONObject.quote(layout) + "}}],\"title\":null}";
     }
 
+    @Test
+    public void blankCardTitlesLeaveTheDisplayedHeadlineSearchable() {
+        listen("classic izakaya dishes", "");
+        for (String title : new String[]{"", "   "}) {
+            GraphQLStory story = new GraphQLStory();
+            GraphQLStoryAttachment link = card(title, null);
+            link.debugString(bloksCard("5 Classic Izakaya Dishes to Try in Japan"));
+            Answers links = new Answers(null).with(story, Arrays.asList(link));
+            assertEquals(FeedFilter.WORDS_REASON, words(story, new Answers(null), new Answers(null), links));
+        }
+    }
+
     /**
      * #255 on 584: a card drawn from a Bloks layout with every field above null, as Zone9Garden.com's
      * sagesacre.com card in a Florida gardening group read on the S22 2026-10-27.
@@ -489,13 +502,6 @@ public class PostWordsRuleTest {
         assertNull("a keep phrase in the layout keeps the post", words(story, noMessage, noShare, links));
 
         listen("fall & winter garden", "");
-        GraphQLStory titled = new GraphQLStory();
-        GraphQLStoryAttachment plain = card("Tonight's results", null);
-        plain.debugString(bloksCard("Fall & Winter Garden"));
-        assertNull("a card with a title isn't read through its layout",
-                words(titled, noMessage, noShare, new Answers(null).with(titled, Arrays.asList(plain))));
-        assertEquals(0, plain.debugReads);
-
         GraphQLStory gone = new GraphQLStory();
         GraphQLStoryAttachment released = card(null, null);
         released.debugString(bloksCard("Fall & Winter Garden"));
@@ -504,8 +510,98 @@ public class PostWordsRuleTest {
                 words(gone, noMessage, noShare, new Answers(null).with(gone, Arrays.asList(released))));
         assertEquals(0, released.debugReads);
         assertFalse(released.readAfterRelease);
-        assertEquals(FeedFilter.WORDS_ROUTE + ": 5 lists, 5 items, 1 removed. Last reason: hide word. "
-                + "Removed: hide word 1. Kinds: no match 2, hide word 1, keep word 1, no text 1", wordsLine());
+        assertEquals(FeedFilter.WORDS_ROUTE + ": 4 lists, 4 items, 1 removed. Last reason: hide word. "
+                + "Removed: hide word 1. Kinds: hide word 1, keep word 1, no match 1, no text 1", wordsLine());
+    }
+
+    /**
+     * Facebook draws a card from its Bloks layout whenever the attachment has that style, whatever
+     * its title holds, so a card titled with its site's name still shows the headline in the layout.
+     */
+    @Test
+    public void aTitledCardsDrawnHeadlineCounts() {
+        listen("classic izakaya dishes", "");
+        Answers nothing = new Answers(null);
+        GraphQLStory story = new GraphQLStory();
+        GraphQLStoryAttachment link = card("nationalgeographic.com", null);
+        link.debugString(bloksCard("5 Classic Izakaya Dishes to Try in Japan"));
+        Answers links = new Answers(null).with(story, Arrays.asList(link));
+        assertEquals(FeedFilter.WORDS_REASON, words(story, nothing, nothing, links));
+        assertEquals(PostWords.Verdict.HIDE.reason, PostWords.storyKind(story, nothing, nothing, links, new Answers(null)));
+
+        listen("classic izakaya dishes", "sagesacre");
+        assertNull("a keep phrase in the layout keeps the post", words(story, nothing, nothing, links));
+        assertEquals("the other rules read a titled card as before",
+                Collections.singletonList("nationalgeographic.com"),
+                PostText.read(story, nothing, nothing, links, new Answers(null)).texts);
+    }
+
+    /**
+     * A post with several links holds one attachment with a card per link under it, and each card's
+     * headline and line sit on that card alone.
+     */
+    @Test
+    public void everyCardOfAPostWithSeveralLinksCounts() {
+        listen("izakaya", "");
+        Answers nothing = new Answers(null);
+        GraphQLStory headline = new GraphQLStory();
+        GraphQLStory description = new GraphQLStory();
+        GraphQLStory actionLink = new GraphQLStory();
+        GraphQLStory plain = new GraphQLStory();
+        GraphQLStoryAttachment linked = card(null, null);
+        Answers actionLinks = new Answers(null)
+                .with(linked, Arrays.asList(actionLink("Izakaya nights in Osaka")));
+        Answers links = new Answers(null)
+                .with(headline, Arrays.asList(cards(card("Ramen", null), card("5 classic izakaya dishes", null))))
+                .with(description, Arrays.asList(cards(card("Ramen", "Where locals go for izakaya"))))
+                .with(actionLink, Arrays.asList(cards(linked)))
+                .with(plain, Arrays.asList(cards(card("Ramen", "Where locals go"), card("Sushi", null))));
+
+        assertEquals(FeedFilter.WORDS_REASON, FeedFilter.wordsReason(headline, nothing, nothing, links, actionLinks));
+        assertEquals(FeedFilter.WORDS_REASON, FeedFilter.wordsReason(description, nothing, nothing, links, actionLinks));
+        assertEquals(FeedFilter.WORDS_REASON, FeedFilter.wordsReason(actionLink, nothing, nothing, links, actionLinks));
+        assertNull(FeedFilter.wordsReason(plain, nothing, nothing, links, actionLinks));
+
+        listen("izakaya", "ramen");
+        assertNull("a keep phrase on another card keeps the post",
+                FeedFilter.wordsReason(headline, nothing, nothing, links, actionLinks));
+        assertEquals("the other rules read the post's own card alone", PostText.Outcome.NO_TEXT,
+                PostText.read(headline, nothing, nothing, links, actionLinks).outcome);
+    }
+
+    /**
+     * The post's own attachment spells out every card's layout, so it's asked once. A copy with no
+     * tree of its own can't be asked, and each of its cards is.
+     */
+    @Test
+    public void theCardsLayoutsAreReadOnce() {
+        listen("izakaya", "");
+        Answers nothing = new Answers(null);
+        GraphQLStory story = new GraphQLStory();
+        GraphQLStoryAttachment first = card(null, null);
+        GraphQLStoryAttachment second = card(null, null);
+        first.debugString(bloksCard("Ramen"));
+        second.debugString(bloksCard("5 classic izakaya dishes"));
+        GraphQLStoryAttachment whole = cards(first, second);
+        whole.debugString(bloksCard("Ramen") + bloksCard("5 classic izakaya dishes"));
+        Answers links = new Answers(null).with(story, Arrays.asList(whole));
+
+        assertEquals(FeedFilter.WORDS_REASON, words(story, nothing, nothing, links));
+        assertEquals(1, whole.debugReads);
+        assertEquals(0, first.debugReads + second.debugReads);
+
+        whole.released();
+        assertEquals(FeedFilter.WORDS_REASON, words(story, nothing, nothing, links));
+        assertEquals(1, whole.debugReads);
+        assertEquals(2, first.debugReads + second.debugReads);
+        assertFalse(whole.readAfterRelease);
+    }
+
+    /** The list's key and tag are the ones GraphQLStoryAttachment's own getter passes on 589 and 591. */
+    @Test
+    public void theCardsKeysAreTheOnesFacebookAsksFor() {
+        assertEquals(0x3e78a570, PostText.CARDS_KEY);
+        assertEquals(0x1658856, PostText.CARD_TYPE_TAG);
     }
 
     /** Only Text components count, every layout in the string is read, and one that won't parse adds nothing. */
@@ -578,11 +674,84 @@ public class PostWordsRuleTest {
         FeedFilterCounters.clear();
         PostText.Members complete = PostText.Members.lookUp(PostText.class.getClassLoader());
         PostText.cachedMembers = new PostText.Members(complete.story, complete.treeModel, null, complete.typeTag,
-                complete.text, complete.cachedModel, complete.debugString);
+                complete.text, complete.cachedModel, complete.debugString, complete.media, complete.card,
+                complete.cachedModelList);
         assertFalse(guard("spoiler"));
         String report = String.join("\n", HookStatus.report());
         assertTrue(report, report.contains(FamilyNames.POST_WORDS + ": invoked 1, 2 found, 1 missing. "
                 + "First missing: method com.facebook.graphql.modelutil.BaseModelWithTree#getCachedString(int)"));
         assertEquals(FeedFilter.WORDS_ROUTE + ": 1 lists, 1 items, 0 removed. Kinds: reader missing 1", wordsLine());
+    }
+
+    /** The one attachment of a post with several links, holding a card for each. */
+    private static GraphQLStoryAttachment cards(GraphQLStoryAttachment... cards) {
+        return new GraphQLStoryAttachment(null, cards);
+    }
+
+    /** A photo attachment whose media carries Facebook's own description [description]. */
+    private static GraphQLStoryAttachment photo(String description) {
+        GraphQLMedia media = new GraphQLMedia(PostText.MEDIA_TYPE_TAG);
+        if (description != null) media.with("accessibility_caption", description);
+        GraphQLStoryAttachment photo = new GraphQLStoryAttachment(media);
+        photo.withModel("media", media);
+        return photo;
+    }
+
+    /** The keys and tag the kept getters pass on 589 and 590, read off their dex (#715). */
+    @Test
+    public void thePictureDescriptionKeysAreTheOnesFacebookAsksFor() {
+        assertEquals(0x62f6fe4, PostText.MEDIA_KEY);
+        assertEquals(0x3b563524, PostText.MEDIA_TYPE_TAG);
+        assertEquals(0xea53d3f5, PostText.PICTURE_DESCRIPTION_KEY);
+    }
+
+    /** Only the words a description quotes from the picture count, never what it says the photo shows. */
+    @Test
+    public void aPictureDescriptionGivesOnlyItsQuotedWords() {
+        assertEquals("BIG SALE 50% OFF", PostText.pictureWords("May be an image of text that says 'BIG SALE 50% OFF'"));
+        assertEquals("it's free", PostText.pictureWords("May be an image of 2 people and text that says 'it's free'."));
+        assertEquals("Gratis", PostText.pictureWords("Kann ein Bild von Text sein " + (char) 0x201E + "Gratis"
+                + (char) 0x201C));
+        assertEquals("Gratuit", PostText.pictureWords("Peut-" + "être une image de texte qui dit " + (char) 0x00AB
+                + " Gratuit " + (char) 0x00BB));
+        assertEquals("Win now", PostText.pictureWords("May be an image of text that says " + (char) 0x201C + "Win now"
+                + (char) 0x201D));
+        assertNull(PostText.pictureWords("May be an image of 2 people and a dog"));
+        assertNull("a closing quote with no opening one", PostText.pictureWords("May be an image of the dogs'"));
+        assertNull(PostText.pictureWords("''"));
+        assertNull(PostText.pictureWords(null));
+    }
+
+    /**
+     * #715: with the switch on, a photo post whose only mention of the word is the writing in the
+     * picture, as Facebook's own description quotes it, goes. Off, as it ships, nothing of the
+     * picture is read.
+     */
+    @Test
+    public void wordsInAPictureCountOnlyWithTheSwitchOn() {
+        listen("crypto giveaway", "");
+        assertFalse(Settings.POST_WORDS_IN_PICTURES.defaultValue);
+        Answers noMessage = new Answers(null);
+        Answers noShare = new Answers(null);
+        GraphQLStory ad = new GraphQLStory();
+        GraphQLStory dog = new GraphQLStory();
+        GraphQLStory blank = new GraphQLStory();
+        Answers links = new Answers(null)
+                .with(ad, Arrays.asList(photo("May be an image of text that says 'FREE CRYPTO GIVEAWAY today only'")))
+                .with(dog, Arrays.asList(photo("May be an image of a dog and crypto giveaway")))
+                .with(blank, Arrays.asList(photo(null)));
+
+        assertNull("off, the picture isn't read", words(ad, noMessage, noShare, links));
+        Settings.POST_WORDS_IN_PICTURES.save(true);
+        assertEquals(FeedFilter.WORDS_REASON, words(ad, noMessage, noShare, links));
+        assertNull("what a photo shows never counts", words(dog, noMessage, noShare, links));
+        assertNull(words(blank, noMessage, noShare, links));
+        GraphQLStory share = new GraphQLStory(ad);
+        assertEquals("a share of the picture", FeedFilter.WORDS_REASON, words(share, noMessage,
+                new Answers(null).with(share, ad), links));
+
+        listen("crypto giveaway", "today only");
+        assertNull("a keep phrase in the picture keeps it", words(ad, noMessage, noShare, links));
+        assertTrue(wordsLine(), wordsLine().startsWith(FeedFilter.WORDS_ROUTE + ": 6 lists, 6 items, 2 removed."));
     }
 }

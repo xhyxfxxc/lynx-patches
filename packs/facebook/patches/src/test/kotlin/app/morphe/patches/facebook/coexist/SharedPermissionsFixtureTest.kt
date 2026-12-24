@@ -142,8 +142,8 @@ class SharedPermissionsFixtureTest {
                 val moved = document.renameSharedPermissions()
 
                 // FB_APP_COMMUNICATION guards 47 components on 583, one more than 582 and 580 had (27
-                // activities, 14 receivers, 4 services and a provider on 580), and 48 on 589. The other
-                // guards only the device id receiver.
+                // activities, 14 receivers, 4 services and a provider on 580), 48 on 589 and 50 on 591. The
+                // other guards only the device id receiver.
                 assertEquals("${bundle.name}: FB_APP_COMMUNICATION", Mentions(1, 1, APP_COMMUNICATION_GUARDS[version] ?: 47),
                     moved[APP_COMMUNICATION])
                 assertEquals("${bundle.name}: receiver.permission.ACCESS", Mentions(1, 1, 1), moved[RECEIVER_ACCESS])
@@ -207,7 +207,7 @@ class SharedPermissionsFixtureTest {
                 }
 
                 val context = PatchContexts.of(callers)
-                assertEquals("${bundle.name}: loads routed", literalLoaders.values.sum(), context.routeSharedLiterals())
+                assertEquals("${bundle.name}: loads routed", literalLoaders.values.sum(), routeSharedLiterals())
                 for (before in callers) {
                     val after = context.mutableClassDefBy(before.type).methods
                     for (original in before.methods) {
@@ -331,7 +331,7 @@ class SharedPermissionsFixtureTest {
                 assertEquals("${bundle.name}: other strings naming an authority", emptySet<String>(), elsewhere)
                 val context = PatchContexts.of(callers)
                 assertEquals("${bundle.name}: loads routed", AUTHORITY_LOADS.getValue(version),
-                    context.routeOwnAuthorities(FACEBOOK, authorities))
+                    routeOwnAuthorities(FACEBOOK, authorities))
                 for (before in callers) {
                     val after = context.mutableClassDefBy(before.type).methods
                     for (original in before.methods) {
@@ -401,7 +401,7 @@ class SharedPermissionsFixtureTest {
                 assertEquals("${bundle.name}: suffixes put after BuildConstants' name", BUILT_AUTHORITIES.getValue(version), routed)
                 assertEquals("${bundle.name}: suffixes put after anything else", OTHER_PREFIX_AUTHORITIES.getValue(version), left)
                 val context = PatchContexts.of(callers)
-                assertEquals("${bundle.name}: built names routed", results, context.routeBuiltAuthorities(FACEBOOK, authorities))
+                assertEquals("${bundle.name}: built names routed", results, routeBuiltAuthorities(FACEBOOK, authorities))
                 for (before in callers) {
                     val after = context.mutableClassDefBy(before.type).methods
                     for (original in before.methods) {
@@ -485,12 +485,15 @@ class SharedPermissionsFixtureTest {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val holders = FixtureDex.classesHolding(bundle, FACEBOOK)
                 val context = PatchContexts.of(holders)
-                // Read before routing: the helper is found by the load the patch is about to route.
+                // Read before routing: the helper is found by the load the patch is about to route, and
+                // told from a template that spells the package out itself (591 has six) by taking the
+                // layout id alone.
                 val helpers = holders.flatMap { it.methods }.filter {
-                    it.returnType == REMOTE_VIEWS && it.remoteViewsPackageLoads(FACEBOOK).isNotEmpty()
+                    it.returnType == REMOTE_VIEWS && it.parameterTypes.map { type -> type.toString() } == listOf("I") &&
+                        it.remoteViewsPackageLoads(FACEBOOK).isNotEmpty()
                 }
                 assertEquals("${bundle.name}: RemoteViews package loads routed", REMOTE_VIEWS_LOADS.getValue(version).forBundle(bundle.name),
-                    context.routeRemoteViewsPackage(FACEBOOK))
+                    routeRemoteViewsPackage(FACEBOOK))
 
                 // 587's phone builds outline the templates' load into one helper that answers a
                 // RemoteViews of Facebook's package for a layout id, so routing its one load covers
@@ -498,11 +501,9 @@ class SharedPermissionsFixtureTest {
                 val helperCallers = REMOTE_VIEWS_HELPER_CALLERS.getValue(version).entries
                     .singleOrNull { "-${it.key}." in bundle.name }?.value
                     ?: throw AssertionError("${bundle.name} has no pin for the RemoteViews helper's callers")
-                assertEquals("${bundle.name}: methods answering a RemoteViews built from a routed load: ${helpers.map { it.signature() }}",
+                assertEquals("${bundle.name}: methods answering a RemoteViews of a layout id from a routed load: ${helpers.map { it.signature() }}",
                     1, helpers.size)
                 val helper = helpers.single()
-                assertEquals("${bundle.name}: ${helper.signature()} takes the layout id alone", listOf("I"),
-                    helper.parameterTypes.map { it.toString() })
                 assertEquals("${bundle.name}: methods calling the RemoteViews helper ${helper.signature()}", helperCallers,
                     callersOf(bundle, helper))
 
@@ -552,7 +553,7 @@ class SharedPermissionsFixtureTest {
                 val holders = FixtureDex.classesHolding(bundle, FACEBOOK)
                 val context = PatchContexts.of(holders)
                 assertEquals("${bundle.name}: own package calls routed", OWN_PACKAGE_CALL_LOADS.getValue(version).forBundle(bundle.name),
-                    context.routeOwnPackageCalls(FACEBOOK))
+                    routeOwnPackageCalls(FACEBOOK))
 
                 var inFirebase = 0
                 val stillFacebook = mutableListOf<String>()
@@ -602,7 +603,7 @@ class SharedPermissionsFixtureTest {
             for (bundle in Fixtures.files { it.extension == "apkm" && it.name.contains("-$version-") }) {
                 val holders = FixtureDex.classesHolding(bundle, MESSENGER_DEBUG)
                 val context = PatchContexts.of(holders)
-                assertEquals("${bundle.name}: Meta app lookups routed", 1, context.routeMetaAppLookups())
+                assertEquals("${bundle.name}: Meta app lookups routed", 1, routeMetaAppLookups())
 
                 val routed = holders.flatMap { context.mutableClassDefBy(it.type).methods }
                     .map { it.instructions() }
@@ -638,7 +639,7 @@ class SharedPermissionsFixtureTest {
                 val holders = FixtureDex.classesHolding(bundle, FACEBOOK)
                 val context = PatchContexts.of(holders)
                 assertEquals("${bundle.name}: getPackageName answers routed", OWN_PACKAGE_NAME_ANSWERS.getValue(version),
-                    context.routeOwnPackageNameAnswers(FACEBOOK))
+                    routeOwnPackageNameAnswers(FACEBOOK))
 
                 val routed = holders.map { context.mutableClassDefBy(it.type) }.filter { owner ->
                     owner.methods.any { method ->
@@ -744,10 +745,10 @@ class SharedPermissionsFixtureTest {
         const val APP_MANAGER = "com.facebook.appmanager"
 
         /** Components FB_APP_COMMUNICATION guards, where a build differs from 583's 47. */
-        val APP_COMMUNICATION_GUARDS = mapOf("589.0.0.103.55" to 48)
+        val APP_COMMUNICATION_GUARDS = mapOf("589.0.0.103.55" to 48, "591.1.0.61.56" to 50)
 
         /** Loads of an own authority per build, counted off the fixtures with a separate dex scan. */
-        val AUTHORITY_LOADS = mapOf("589.0.0.103.55" to 13)
+        val AUTHORITY_LOADS = mapOf("589.0.0.103.55" to 13, "591.1.0.61.56" to 13)
 
         /**
          * Own authority suffixes Facebook puts after BuildConstants' name, per build, from a dex probe
@@ -757,6 +758,12 @@ class SharedPermissionsFixtureTest {
          */
         val BUILT_AUTHORITIES = mapOf(
             "589.0.0.103.55" to sortedSetOf(
+                ".liteprovider.FirstPartyUserValuesLiteProvider", ".provider.CacheProvider",
+                ".provider.ContactsConnectionsProvider", ".provider.DeferredDeeplinkProvider",
+                ".provider.FirstPartyUserValuesProvider", ".provider.ThreadsTixuDeferredDeeplinkProvider",
+                ".provider.UserValuesProvider", "content://%s.provider.AttributionIdProvider",
+            ),
+            "591.1.0.61.56" to sortedSetOf(
                 ".liteprovider.FirstPartyUserValuesLiteProvider", ".provider.CacheProvider",
                 ".provider.ContactsConnectionsProvider", ".provider.DeferredDeeplinkProvider",
                 ".provider.FirstPartyUserValuesProvider", ".provider.ThreadsTixuDeferredDeeplinkProvider",
@@ -779,6 +786,11 @@ class SharedPermissionsFixtureTest {
                 ".provider.AccessLibraryContentProvider", ".provider.PhotosProvider", ".provider.PlatformProvider",
                 ".provider.phoneid", ".securefileprovider", ".tam-attachment", ".threads_properties",
             ),
+            "591.1.0.61.56" to sortedSetOf(
+                ".contacts", ".experiments", ".hatch.chat.files", ".hatch.files", ".identity.feo2.api", ".messages",
+                ".provider.AccessLibraryContentProvider", ".provider.PhotosProvider", ".provider.PlatformProvider",
+                ".provider.phoneid", ".securefileprovider", ".tam-attachment", ".threads_properties",
+            ),
         )
 
         /**
@@ -791,12 +803,18 @@ class SharedPermissionsFixtureTest {
          * other, armv7 one more template that still spells the package out (2026-11-13). 588's two
          * both keep the helper and one more template, the image flipper a notification fills
          * (`LX/0Usu;->A03` on both, 2026-11-18). 588's Android 9 build keeps the helper alone
-         * (`LX/0zCl;->A0G`, 2026-11-20).
+         * (`LX/0zCl;->A0G`, 2026-11-20). 591's phone builds keep the helper (`LX/0eOv;->A07`) and
+         * spell the package out in 13 more loads across six templates (2026-12-21).
          */
         val REMOTE_VIEWS_LOADS = mapOf(
             "589.0.0.103.55" to mapOf(
                 "arm64-v8a" to 1,
                 "armeabi-v7a" to 1,
+                "arm64-v8a-minapi28-storeless" to 1,
+            ),
+            "591.1.0.61.56" to mapOf(
+                "arm64-v8a" to 14,
+                "armeabi-v7a" to 14,
                 "arm64-v8a-minapi28-storeless" to 1,
             ),
         )
@@ -812,6 +830,11 @@ class SharedPermissionsFixtureTest {
                 "arm64-v8a" to 26,
                 "armeabi-v7a" to 26,
                 "arm64-v8a-minapi28-storeless" to 19,
+            ),
+            "591.1.0.61.56" to mapOf(
+                "arm64-v8a" to 13,
+                "armeabi-v7a" to 13,
+                "arm64-v8a-minapi28-storeless" to 27,
             ),
         )
 
@@ -830,11 +853,21 @@ class SharedPermissionsFixtureTest {
                 "armeabi-v7a" to mapOf(APP_COMMUNICATION to 2, APP_COMMUNICATION_FORMAT to 1),
                 "arm64-v8a-minapi28-storeless" to mapOf(APP_COMMUNICATION to 2, APP_COMMUNICATION_FORMAT to 1),
             ),
+            "591.1.0.61.56" to mapOf(
+                "arm64-v8a" to mapOf(APP_COMMUNICATION to 2, APP_COMMUNICATION_FORMAT to 1),
+                "armeabi-v7a" to mapOf(APP_COMMUNICATION to 2, APP_COMMUNICATION_FORMAT to 1),
+                "arm64-v8a-minapi28-storeless" to mapOf(APP_COMMUNICATION to 2, APP_COMMUNICATION_FORMAT to 1),
+            ),
         )
 
         /** Methods calling the format's helper, per build and fixture bundle (587, read 2026-11-13; 588 Android 9, 2026-11-20). */
         val FORMAT_HELPER_CALLERS = mapOf(
             "589.0.0.103.55" to mapOf(
+                "arm64-v8a" to 4,
+                "armeabi-v7a" to 4,
+                "arm64-v8a-minapi28-storeless" to 4,
+            ),
+            "591.1.0.61.56" to mapOf(
                 "arm64-v8a" to 4,
                 "armeabi-v7a" to 4,
                 "arm64-v8a-minapi28-storeless" to 4,
@@ -859,17 +892,23 @@ class SharedPermissionsFixtureTest {
                 "armeabi-v7a" to 19,
                 "arm64-v8a-minapi28-storeless" to 18,
             ),
+            // 590's phone builds route one fewer here and one more RemoteViews load (arm64, read 2026-12-13).
+            "591.1.0.61.56" to mapOf(
+                "arm64-v8a" to 18,
+                "armeabi-v7a" to 18,
+                "arm64-v8a-minapi28-storeless" to 18,
+            ),
         )
 
         /** Of those, the ones in Firebase's notification code. */
-        val FIREBASE_LOADS = mapOf("589.0.0.103.55" to 9)
+        val FIREBASE_LOADS = mapOf("589.0.0.103.55" to 9, "591.1.0.61.56" to 9)
 
         /**
          * getPackageName() overrides answering Facebook's package for the running app, per build: the
          * in-app browser's renderer connection (arm64 585 LX/0BpS, 2026-11-02). Meta's app table, the
          * other override loading it, answers from a switch and keeps it.
          */
-        val OWN_PACKAGE_NAME_ANSWERS = mapOf("589.0.0.103.55" to 1)
+        val OWN_PACKAGE_NAME_ANSWERS = mapOf("589.0.0.103.55" to 1, "591.1.0.61.56" to 1)
 
         /** The in-app browser's renderer service, named next to the package it runs in. */
         const val SANDBOXED_PROCESS_SERVICE = "com.facebook.browser.helium.content.SandboxedProcessService"
@@ -927,6 +966,22 @@ class SharedPermissionsFixtureTest {
                     "LX/0hF7;->A00@573:", "LX/0PaT;->A00@42:", "LX/0Q9H;->A00@26:", "LX/0kuY;->openForumShareLink\$${FORUM_LINK}@58:",
                 ),
             ),
+            // 590's phone builds left four of 589's five (2026-12-13), without the Meta app picker. 591's have
+            // all five again, the picker's load going into its setPackage through a move (2026-12-21).
+            "591.1.0.61.56" to mapOf(
+                "arm64-v8a" to listOf(
+                    "Lcom/facebook/messaging/threadsettings2/activity/ThreadSettingsActivity;->onActivityCreate@139:",
+                    "LX/0Xu7;->A00@590:", "LX/11Ud;->A00@42:", "LX/10r0;->A00@40:", "LX/10xR;->openForumShareLink\$${FORUM_LINK}@22:",
+                ),
+                "armeabi-v7a" to listOf(
+                    "Lcom/facebook/messaging/threadsettings2/activity/ThreadSettingsActivity;->onActivityCreate@139:",
+                    "LX/0Xu7;->A00@590:", "LX/11Ud;->A00@42:", "LX/10r0;->A00@40:", "LX/10xR;->openForumShareLink\$${FORUM_LINK}@22:",
+                ),
+                "arm64-v8a-minapi28-storeless" to listOf(
+                    "Lcom/facebook/messaging/threadsettings2/activity/ThreadSettingsActivity;->onActivityCreate@131:",
+                    "LX/0Tem;->A00@591:", "LX/0H1T;->A01@22:", "LX/0h0d;->A00@40:", "LX/0JNd;->openForumShareLink\$${FORUM_LINK}@21:",
+                ),
+            ),
         )
 
         const val FORUM_LINK = "fbandroid_java_com_facebook_messaging_linkhandling_linkhandling"
@@ -943,6 +998,11 @@ class SharedPermissionsFixtureTest {
          */
         val SETS_REAL_FACEBOOK = mapOf(
             "589.0.0.103.55" to mapOf(
+                "arm64-v8a" to 1,
+                "armeabi-v7a" to 1,
+                "arm64-v8a-minapi28-storeless" to 1,
+            ),
+            "591.1.0.61.56" to mapOf(
                 "arm64-v8a" to 1,
                 "armeabi-v7a" to 1,
                 "arm64-v8a-minapi28-storeless" to 1,

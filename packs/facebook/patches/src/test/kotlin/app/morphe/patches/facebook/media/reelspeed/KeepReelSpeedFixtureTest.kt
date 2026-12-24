@@ -73,7 +73,7 @@ class KeepReelSpeedFixtureTest {
      * The builds whose speed selector is an instance method asking a method of its class for the
      * list (589: LX/10mQ;->A00 calls speedsFor$...(ZZ)List). Up to 588 it's static and fills its own.
      */
-    private val listingSelectorBuilds = setOf("589.0.0.103.55")
+    private val listingSelectorBuilds = setOf("589.0.0.103.55", "591.1.0.61.56")
 
     /**
      * The builds whose gear sheet's meet, the labels' length on the flag-on path, jumps past the
@@ -361,7 +361,7 @@ class KeepReelSpeedFixtureTest {
                 // As the patcher runs it, after the release guard it brings: the guard's answer stays
                 // first in the setter, and the hook after it reads the speed the player gets.
                 val guarded = PatchContexts.of(classes())
-                guarded.hookSpeedSetter(setter)
+                hookSpeedSetter(setter)
                 keepReelSpeedPatch.execute(guarded)
                 val chain = guarded.mutableClassDefBy(owner.type).methods.single {
                     it.name == setter.name && it.parameterTypes.map(CharSequence::toString) == listOf("F")

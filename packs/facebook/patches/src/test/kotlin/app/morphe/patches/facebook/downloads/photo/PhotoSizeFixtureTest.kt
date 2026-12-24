@@ -43,7 +43,7 @@ class PhotoSizeFixtureTest {
     private val versions = Fixtures.versions()
 
     /** Builds whose save hands the options one scale type, with no MobileConfig choice among the crops. */
-    private val fixedScale = setOf("589.0.0.103.55")
+    private val fixedScale = setOf("589.0.0.103.55", "591.1.0.61.56")
 
     private fun Method.code(): List<Instruction> = implementation!!.instructions.toList()
 
@@ -98,9 +98,9 @@ class PhotoSizeFixtureTest {
                     found.resize.parameterTypes[1].toString() == found.options.definingClass)
 
                 val context = PatchContexts.of(listOf(owner, ExtensionDex.classDef(PHOTO_SAVE)))
-                context.fillCdnResize()
+                fillCdnResize()
                 // Download any story fills it too (#38): the second of the two leaves it as it is.
-                context.fillCdnResize()
+                fillCdnResize()
 
                 val helper = context.mutableClassDefBy(owner.type).methods.single { it.name == CDN_RESIZE_HELPER }
                 assertTrue("$name: the helper is public and static",

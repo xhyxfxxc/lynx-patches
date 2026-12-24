@@ -6,10 +6,12 @@ package app.morphe.patches.facebook.feed.refresh
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -22,13 +24,13 @@ import app.morphe.patches.facebook.misc.extension.parameterRegisterNumber
 import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.misc.settings.settingsPatch
+import app.morphe.patches.facebook.reels.inlineLambdaCase
 import app.morphe.patches.facebook.reels.lambdaCase
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import app.morphe.util.argumentRegister
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import app.morphe.util.literalReads
 import app.morphe.util.writersReaching
@@ -180,7 +182,7 @@ val blockReturnRefreshPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         val callbacks = classDefByStrings(CONTROLLER, StringComparisonType.EQUALS)
             .flatMap { it.methods.filter(::isReturnRefreshCallback) }
         val callbackFound = callbacks.singleOrNull() ?: throw PatchException(
@@ -398,7 +400,7 @@ internal fun emptyFeedAnswer(method: Method): Int {
 
 private fun MutableMethod.skipBriefReturnRefresh() {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $SKIP
@@ -420,7 +422,7 @@ private fun MutableMethod.skipBriefReturnRefresh() {
 internal fun MutableMethod.holdWarmStartOfAFeedWithStories() {
     val answer = emptyFeedAnswer(this)
     val empty = getInstruction<OneRegisterInstruction>(answer).registerA
-    addInstructionsWithLabels(
+    addInstructions(
         answer + 1,
         """
             if-nez v$empty, :facebook
@@ -488,7 +490,7 @@ internal fun noAutoScrollAnswer(decision: Method, enum: ClassDef): String {
  */
 internal fun MutableMethod.keepFeedWhileAwayFirst() {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $KEEP_FEED_WHILE_AWAY
@@ -511,7 +513,7 @@ internal fun MutableMethod.holdAutoScrollFirst(enum: ClassDef) {
     val at = implementation!!.instructions.indexOfFirst {
         it.opcode == Opcode.SGET_OBJECT && (it as ReferenceInstruction).reference.toString() == none
     }
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $HOLD_AUTO_SCROLL
@@ -588,7 +590,7 @@ internal fun MutableMethod.noteHotStartFirst() {
 internal fun MutableMethod.holdFirst(extension: String) {
     requireLocals(PATCH, 1)
     val nothing = if (returnType == "Z") "const/4 v0, 0x0\nreturn v0" else "return-void"
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             invoke-static { }, $extension
@@ -656,7 +658,7 @@ internal fun tabAutoRefresh(method: Method): TabAutoRefresh {
  */
 internal fun MutableMethod.holdTabAutoRefreshBeforeIt() {
     val found = tabAutoRefresh(this)
-    addInstructionsWithLabels(
+    addInstructions(
         found.refresh,
         """
             invoke-static { }, $HOLD_TAB_AUTO_REFRESH
@@ -724,7 +726,7 @@ internal fun tabEntryHotLoad(method: Method, friendlyLoaders: Set<String>, class
 internal fun MutableMethod.holdTabEntryHotLoadBeforeIt(friendlyLoaders: Set<String>, classDefOf: (String) -> ClassDef?) {
     val load = tabEntryHotLoad(this, friendlyLoaders, classDefOf)
     val register = getInstruction<OneRegisterInstruction>(load).registerA
-    addInstructionsWithLabels(
+    addInstructions(
         load,
         """
             invoke-static { }, $HOLD_TAB_ENTRY_HOT_LOAD
@@ -746,7 +748,8 @@ private fun isBackPress(method: Method): Boolean =
  * Whether [method] is NewsFeedFragment's onBackPressed on 589, which moved the refresh at the top
  * into a Redex-merged lambda (arm64 `LX/038j;->A05`, made with key 0x18): onBackPressed's shape,
  * and it makes a [lambda] with a constant key whose case is [holder], the lambda's static method
- * that logs [BACK_AT_TOP].
+ * that logs [BACK_AT_TOP]. On 590 (`LX/0Nnx`, key 8) the case is written into the lambda's switch
+ * itself, so [holder] is the switch's method and the case has to reach the log.
  */
 internal fun handsBackAtTopOn(method: Method, lambda: ClassDef, holder: Method): Boolean {
     if (!isBackPress(method)) return false
@@ -761,10 +764,32 @@ internal fun handsBackAtTopOn(method: Method, lambda: ClassDef, holder: Method):
         val writer = method.writersReaching(at, keyRegister).singleOrNull()?.takeIf { it >= 0 } ?: return@any false
         val key = (code[writer] as? NarrowLiteralInstruction)?.takeIf { code[writer].opcode in KEY_CONSTANTS }?.narrowLiteral
             ?: return@any false
-        val case = lambdaCase(lambda, key) ?: return@any false
-        case.definingClass == holder.definingClass && case.name == holder.name &&
-            case.parameterTypes.map { it.toString() } == holder.parameterTypes.map { it.toString() }
+        val case: MethodReference? = lambdaCase(lambda, key)
+        if (case != null) {
+            return@any case.definingClass == holder.definingClass && case.name == holder.name &&
+                case.parameterTypes.map { it.toString() } == holder.parameterTypes.map { it.toString() }
+        }
+        val (switch, start) = inlineLambdaCase(lambda, key) ?: return@any false
+        switch.definingClass == holder.definingClass && switch.name == holder.name &&
+            switch.parameterTypes.map { it.toString() } == holder.parameterTypes.map { it.toString() } &&
+            caseLoads(switch, start, BACK_AT_TOP)
     }
+}
+
+/** Whether the code [method] runs from [start] onward, without throwing, loads [literal]. */
+private fun caseLoads(method: Method, start: Int, literal: String): Boolean {
+    val flow = ControlFlow.of(method)
+    val seen = BooleanArray(flow.instructions.size)
+    val queue = ArrayDeque(listOf(start))
+    while (queue.isNotEmpty()) {
+        val at = queue.removeFirst()
+        if (at !in flow.instructions.indices || seen[at]) continue
+        seen[at] = true
+        val loaded = ((flow.instructions[at] as? ReferenceInstruction)?.reference as? StringReference)?.string
+        if (loaded == literal) return true
+        queue.addAll(flow.normal[at])
+    }
+    return false
 }
 
 private val KEY_CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
@@ -774,7 +799,7 @@ private val KEY_CONSTANTS = setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST)
  * onBackPressed itself, as up to 588, or else, as on 589, the onBackPressed that makes the lambda
  * whose case holds it.
  */
-private fun BytecodePatchContext.homeBacks(): List<Method> {
+private fun homeBacks(): List<Method> {
     val holders = classDefByStrings(BACK_AT_TOP, StringComparisonType.EQUALS)
         .flatMap { owner -> owner.methods.filter { holdsString(it, BACK_AT_TOP) }.map { owner to it } }
     holders.map { it.second }.filter(::isHomeBack).takeIf { it.isNotEmpty() }?.let { return it }
@@ -838,7 +863,7 @@ internal fun homeBackToTop(method: Method): Int {
 internal fun MutableMethod.askBackOnHomeAtItsTest() {
     val test = homeBackToTop(this)
     val answer = getInstruction<OneRegisterInstruction>(test).registerA
-    addInstructionsWithLabels(
+    addInstructions(
         test,
         """
             if-nez v$answer, :top

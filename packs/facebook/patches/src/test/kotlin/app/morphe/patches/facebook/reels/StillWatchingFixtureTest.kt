@@ -116,15 +116,21 @@ class StillWatchingFixtureTest {
 
                 // Positive control: the countdown to the next video asks the check and, on a yes,
                 // marks the advance held back, the mark the idle runnable reads before it prompts.
-                val countdowns = holders.filter { "Ljava/lang/Runnable;" in it.interfaces }.flatMap { it.methods }
-                    .filter { it.name == "run" }.filter { run ->
-                        val code = run.body()
-                        code.indices.any { at ->
-                            code[at].called()?.isMethod(check) == true && code.drop(at + 1).take(4).any {
-                                it.opcode == Opcode.IPUT_BOOLEAN && it.field()?.isField(runnable.pending) == true
-                            }
+                // 591 counts down in a Kotlin lambda's invoke that keeps neither class, so the whole
+                // app is searched.
+                val countdowns = FixtureDex.methodsWhere(
+                    bundle,
+                    dexFilter = { dex -> dex.methodSection.any { it.definingClass == check.definingClass && it.name == check.name } },
+                ) { method ->
+                    val code = method.body()
+                    code.indices.any { at ->
+                        code[at].called()?.isMethod(check) == true && code.drop(at + 1).take(4).any {
+                            it.opcode == Opcode.IPUT_BOOLEAN && it.field()?.isField(runnable.pending) == true
                         }
                     }
+                }
+                assertEquals("$name: the countdown is a Runnable's run", !name.contains("-591."),
+                    countdowns.singleOrNull()?.let { it.name == "run" && it.definingClass in holders.map { holder -> holder.type } })
                 assertEquals("$name: countdowns holding the advance back on ${check.name}'s yes", 1, countdowns.size)
                 // And the end of a video asks it before it reads the mark.
                 assertTrue("$name: no method of ${controller.type} asks ${check.name} and reads ${runnable.pending.name}",
@@ -139,7 +145,7 @@ class StillWatchingFixtureTest {
                 assertTrue("$name: ${check.name} never returns", returns > 0)
                 val pool = (listOf(controller, ExtensionDex.classDef(STILL_WATCHING)) + found + marks).distinctBy { it.type }
                 val context = PatchContexts.of(pool)
-                context.skipStillWatching()
+                skipStillWatching()
                 val patched = context.mutableClassDefBy(controller.type).methods
                     .single { check.isMethod(it) }.body()
                 assertEquals("$name: two instructions before each return", original.size + 2 * returns, patched.size)

@@ -137,7 +137,7 @@ class ReplaySpeedShapesTest {
         val original = builder()
         val before = original.body()
         val context = PatchContexts.of(listOf(classOf(builderType, original), speedRow()))
-        context.offerReplaySpeed(sponsored)
+        offerReplaySpeed(sponsored)
         val patched = context.mutableClassDefBy(builderType).methods.single()
         val after = patched.body()
 
@@ -159,6 +159,83 @@ class ReplaySpeedShapesTest {
         assertEquals("Facebook's goto still goes to the row", listOf(row), flow.normal[14])
         assertEquals("the row is the supplier's call", Opcode.INVOKE_INTERFACE, after[row].opcode)
         assertEquals(before.map { it.opcode }, after.filterIndexed { index, _ -> index !in 9..12 }.map { it.opcode })
+    }
+
+    /**
+     * 591's shape, cut down: the live check's if-nez and the engagement test both jump past the speed
+     * row, which the test falls into. With [liveReadAgain] the live check is read past the row too, and
+     * [check] sits between the call's result and its cast, where 591 null-checks it.
+     */
+    private fun fallingIntoRow(liveReadAgain: Boolean = true, check: String = "") = method(
+        """
+            const/4 v0, 0x0
+            iget-boolean v1, p0, $params->A1w:Z
+            move v2, v1
+            const-string v3, "$ENGAGEMENT_STATE"
+            invoke-virtual { v3, v3 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+            move-result v4
+            invoke-static { }, Lfixture/Live;->A09()Z
+            move-result v5
+            if-nez v5, :none
+            if-eqz v4, :none
+            invoke-interface { p1 }, Lfixture/Supplier;->get()Ljava/lang/Object;
+            move-result-object v0
+            $check
+            check-cast v0, $rowType
+            if-nez v2, :done
+            const/4 v1, 0x0
+            :none
+            ${if (liveReadAgain) "invoke-static { v5 }, Lfixture/Live;->A0X(Z)V" else "nop"}
+            :done
+            return-object v0
+        """,
+    )
+
+    @Test
+    fun `a test falling into the row takes the answer in a free register when the live check is read again`() {
+        val site = replaySpeedSite(fallingIntoRow(), rowType, sponsored)
+        assertEquals("the test", 9, site.test)
+        assertEquals("the speed row, right after it", 10, site.speedRow)
+        assertEquals("isSponsored", 2, site.sponsored)
+        assertEquals("the engagement state", 4, site.engaged)
+        assertEquals("the live check", 5, site.flag)
+        assertEquals("the lowest register nothing reads after the test", 1, site.scratch)
+        assertEquals("the live check's own register when nothing reads it again", 5,
+            replaySpeedSite(fallingIntoRow(liveReadAgain = false), rowType, sponsored).scratch)
+
+        val original = fallingIntoRow()
+        val before = original.body()
+        val context = PatchContexts.of(listOf(classOf(builderType, original), speedRow()))
+        offerReplaySpeed(sponsored)
+        val patched = context.mutableClassDefBy(builderType).methods.single()
+        val after = patched.body()
+        assertEquals(listOf(Opcode.IF_NEZ, Opcode.IF_NEZ, Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.IF_EQZ),
+            after.subList(8, 14).map { it.opcode })
+        assertEquals("the registers the hook reads and writes", listOf(4, 1, 1),
+            listOf(9, 11, 12).map { (after[it] as OneRegisterInstruction).registerA })
+        val flow = ControlFlow.of(patched)
+        val row = 14
+        assertEquals("the row is the supplier's call", Opcode.INVOKE_INTERFACE, after[row].opcode)
+        assertEquals("an engaged player goes to the row", setOf(row, 10), flow.normal[9].toSet())
+        assertEquals("a yes goes to the row and a no to Facebook's test", setOf(row, 13), flow.normal[12].toSet())
+        assertEquals("Facebook's test still falls into the row", setOf(19, row), flow.normal[13].toSet())
+        assertEquals("a live video still skips the row", setOf(19, 9), flow.normal[8].toSet())
+        assertEquals(before.map { it.opcode }, after.filterIndexed { index, _ -> index !in 9..12 }.map { it.opcode })
+    }
+
+    @Test
+    fun `the row may null-check its click handler before the cast, and nothing else may sit there`() {
+        assertEquals("the row's isSponsored test", 13, replaySpeedSite(fallingIntoRow(), rowType, sponsored).sponsoredTest)
+        val checked = replaySpeedSite(
+            fallingIntoRow(check = "invoke-static/range { v0 .. v0 }, Lfixture/Checks;->A09(Ljava/lang/Object;)V"), rowType, sponsored)
+        assertEquals("the speed row", 10, checked.speedRow)
+        assertEquals("the row's isSponsored test after the null check", 14, checked.sponsoredTest)
+        assertEquals("isSponsored", 2, checked.sponsored)
+        for (other in listOf(
+            "invoke-static { v2 }, Lfixture/Checks;->A09(Ljava/lang/Object;)V",
+            "invoke-static { v0 }, Lfixture/Checks;->A09(Ljava/lang/Object;)Z",
+            "const/4 v3, 0x0",
+        )) assertThrows(other, PatchException::class.java) { replaySpeedSite(fallingIntoRow(check = other), rowType, sponsored) }
     }
 
     private val tableType = "Lfixture/Strings;"
@@ -191,7 +268,7 @@ class ReplaySpeedShapesTest {
         val original = builder(state = askingTable("0x156"))
         val before = original.body()
         val context = PatchContexts.of(listOf(classOf(builderType, original), speedRow(), stringTable()))
-        context.offerReplaySpeed(sponsored)
+        offerReplaySpeed(sponsored)
         val after = context.mutableClassDefBy(builderType).methods.single().body()
         assertEquals(listOf(Opcode.IF_NEZ, Opcode.IF_NEZ, Opcode.INVOKE_STATIC_RANGE, Opcode.MOVE_RESULT, Opcode.IF_NEZ, Opcode.IF_EQZ),
             after.subList(10, 16).map { it.opcode })
@@ -201,7 +278,7 @@ class ReplaySpeedShapesTest {
         // Another entry of the table names something else, so there's no builder.
         val other = builder(state = askingTable("0x157"))
         val elsewhere = PatchContexts.of(listOf(classOf(builderType, other), speedRow(), stringTable()))
-        assertThrows(PatchException::class.java) { elsewhere.offerReplaySpeed(sponsored) }
+        assertThrows(PatchException::class.java) { offerReplaySpeed(sponsored) }
         assertEquals("a builder naming nothing changed", other.body().size,
             elsewhere.mutableClassDefBy(builderType).methods.single().body().size)
     }
@@ -224,17 +301,17 @@ class ReplaySpeedShapesTest {
             val count = original.body().size
             assertThrows(shape, PatchException::class.java) { replaySpeedSite(original, rowType, sponsored) }
             val context = PatchContexts.of(listOf(classOf(builderType, original), speedRow()))
-            assertThrows(shape, PatchException::class.java) { context.offerReplaySpeed(sponsored) }
+            assertThrows(shape, PatchException::class.java) { offerReplaySpeed(sponsored) }
             assertEquals("$shape changed", count, context.mutableClassDefBy(builderType).methods.single().body().size)
         }
 
         // No speed row class, or two builders.
-        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(classOf(builderType, builder()))).offerReplaySpeed(sponsored) }
+        assertThrows(PatchException::class.java) { PatchContexts.of(listOf(classOf(builderType, builder()))).run { offerReplaySpeed(sponsored) } }
         val twice = PatchContexts.of(listOf(
             classOf(builderType, builder()),
             classOf("Lfixture/OtherMenu;", builder(owner = "Lfixture/OtherMenu;")),
             speedRow(),
         ))
-        assertThrows(PatchException::class.java) { twice.offerReplaySpeed(sponsored) }
+        assertThrows(PatchException::class.java) { offerReplaySpeed(sponsored) }
     }
 }

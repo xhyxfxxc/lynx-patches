@@ -8,16 +8,29 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
+import android.app.Activity;
 import android.content.res.Resources;
+import android.os.Looper;
 import android.util.DisplayMetrics;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+
+import androidx.recyclerview.widget.RecyclerView;
 
 import org.junit.After;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
+
+import java.time.Duration;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -26,6 +39,7 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 import app.morphe.extension.shared.settings.SettingReadsForTests;
+import app.morphe.extension.shared.settings.BaseSettings;
 
 /**
  * Show feed reels uncropped (#581): right before Facebook's feed reel frame helper returns, the hook
@@ -43,12 +57,18 @@ public class FeedReelShapeTest {
     /** The 4:5 frame the reporter's feed cut reels down to. */
     private static final float FOUR_BY_FIVE = 0.8f;
 
+    /** The pill controller's kinds: the UP NEXT pill, the same over a card that isn't a video, and the 2x speed pill. */
+    private static final int PEEK_PILL = 1;
+    private static final int NEXT_PILL = 2;
+    private static final int SPEED_PILL = 3;
+
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
     @After
     public void restore() {
         PauseForTests.resume();
         Settings.UNCROPPED_FEED_REELS.resetToDefault();
+        FeedReelShape.forgetForTests();
         HookStatus.clear();
     }
 
@@ -129,6 +149,51 @@ public class FeedReelShapeTest {
         assertEquals("a frame that fits the video changed", 1920, FeedReelShape.frameHeight(1920, 1920));
         Settings.UNCROPPED_FEED_REELS.save(false);
         assertEquals("turning the switch off kept reshaping", FOUR_BY_FIVE, FeedReelShape.videoShape(FOUR_BY_FIVE, REEL), 0d);
+    }
+
+    /** #581's slow motion clip shows a square cover before the 9:16 player replaces it. */
+    @Test
+    public void thePreviewAndPlayerReserveTheSameHeightBeforePlayback() {
+        assertEquals(1f, FeedReelShape.previewShape(1f, REEL), 0f);
+        Settings.UNCROPPED_FEED_REELS.save(true);
+        int preview = Math.round(720f / FeedReelShape.previewShape(1f, REEL));
+        assertEquals(1280, preview);
+        assertEquals(FeedReelShape.frameHeight(899, 1280), preview);
+        assertEquals(preview, Math.round(720d / FeedReelShape.videoShape(FOUR_BY_FIVE, REEL)));
+        assertEquals("a tall clip that won't fit", FeedReelShape.videoShape(FOUR_BY_FIVE, 0.25),
+                FeedReelShape.previewShape(1f, 0.25), 1e-6d);
+        assertEquals("unknown media", 1f, FeedReelShape.previewShape(1f, 0d), 0f);
+        assertEquals("landscape", 1f, FeedReelShape.previewShape(1f, 1.7), 0f);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertEquals(1f, FeedReelShape.previewShape(1f, REEL), 0f);
+    }
+
+    /**
+     * The debug lines give each shape to four places (#581): the exported report blanks a long run
+     * of digits as an id, so a reporter's first layout read "video 0.[id omitted]" and its shape was
+     * lost, while the 9:16 one a few seconds later read 0.5625.
+     */
+    @Test
+    public void theDebugLinesGiveShapesAReportKeeps() {
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.clear();
+        try {
+            Settings.UNCROPPED_FEED_REELS.save(true);
+            FeedReelShape.videoShape(FOUR_BY_FIVE, 11d / 14d - 0.2d);
+            FeedReelShape.shape(FOUR_BY_FIVE, 11f / 21f);
+            boolean video = false;
+            boolean reel = false;
+            for (ShadowLog.LogItem line : ShadowLog.getLogs()) {
+                if (line.msg == null || !line.msg.contains("Feed ")) continue;
+                assertFalse("a shape went out as a long run of digits: " + line.msg, line.msg.matches(".*\\d{6,}.*"));
+                video |= line.msg.contains("Feed video: Facebook 0.8000, video 0.5857, shown 0.5857");
+                reel |= line.msg.contains("Feed reel frame: Facebook 0.8000, video 0.5238, shown ");
+            }
+            assertTrue("the feed video's line is missing its shapes", video);
+            assertTrue("the feed reel's line is missing its shapes", reel);
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
     }
 
     @Test
@@ -260,5 +325,194 @@ public class FeedReelShapeTest {
         String missing = HookStatus.missing(FamilyNames.REEL_DECLUTTER).toString();
         assertTrue(missing, missing.contains("a working '" + FeedReelShape.HOOK + "' hook (it threw "
                 + NullPointerException.class.getName() + ")"));
+    }
+
+    /**
+     * A reel opened from the feed (#688): on the S22 Facebook fits a 1920-pixel video in the middle of
+     * a 2147-pixel page, 113 pixels down, and the status bar covers 75 of those. The video moves down
+     * by half of that, so the black above and below it come out even. A video Facebook didn't center,
+     * one nothing covers and a size that's unknown stay where Facebook put them, and a video with
+     * little black around it goes no lower than the page's bottom.
+     */
+    @Test
+    public void aCenteredVideoMovesDownByHalfOfWhatTheStatusBarCovers() {
+        assertEquals("the S22's opened reel", 150.5f, FeedReelShape.evened(113f, 1920, 2147, 75), 0f);
+        assertEquals("a video nothing covers moved", 113f, FeedReelShape.evened(113f, 1920, 2147, 0), 0f);
+        assertEquals("a video that fills its page moved", 0f, FeedReelShape.evened(0f, 2147, 2147, 75), 0f);
+        assertEquals("a video Facebook didn't center moved", 40f, FeedReelShape.evened(40f, 1920, 2147, 75), 0f);
+        assertEquals("a video moved past its page's bottom", 47f, FeedReelShape.evened(23.5f, 2100, 2147, 75), 0f);
+        assertEquals("a video of unknown height moved", 113f, FeedReelShape.evened(113f, 0, 2147, 75), 0f);
+        assertEquals("a video in a page of unknown height moved", 113f, FeedReelShape.evened(113f, 1920, 0, 75), 0f);
+    }
+
+    /**
+     * What the status bar covers is read from the viewer's pager, not from where a page sits right
+     * now: a page laid out ahead or halfway through a swipe counts as the page at rest does. A pager
+     * that starts below the status bar, the way the Reels tab's does, has nothing covered, and so do a
+     * feed row shorter than its list, a small player and a player in no list.
+     */
+    @Test
+    public void theStatusBarCoversTheTopOfAViewersPage() {
+        int height = Resources.getSystem().getDisplayMetrics().heightPixels - 100;
+        View video = viewer(0, 0, height, 0);
+        int pagerTop = topInWindow((View) video.getParent().getParent().getParent());
+        assertEquals("the page on screen", 75, FeedReelShape.coveredAbove(video, pagerTop + 75));
+        assertEquals("no status bar", 0, FeedReelShape.coveredAbove(video, 0));
+        assertEquals("a page laid out ahead", 75, coveredAbove(viewer(0, height, height, 0), 75));
+        assertEquals("a page halfway through a swipe", 75, coveredAbove(viewer(0, -500, height, 0), 75));
+        assertEquals("a player 30 down its page", 45, coveredAbove(viewer(0, 0, height + 30, 30), 75));
+        assertEquals("a pager below the status bar", 0, coveredAbove(viewer(75, 0, height, 0), 75));
+        assertEquals("a feed row shorter than its list", 0, coveredAbove(viewer(0, 0, height - 400, 0), 75));
+
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout root = new FrameLayout(activity);
+        FrameLayout small = new FrameLayout(activity);
+        put(root, small, 0, 1080, 1350);
+        View inSmall = new View(activity);
+        put(small, inSmall, 0, 1080, 600);
+        FrameLayout loose = new FrameLayout(activity);
+        put(root, loose, 0, Resources.getSystem().getDisplayMetrics().widthPixels, height);
+        View inLoose = new View(activity);
+        put(loose, inLoose, 0, 1080, 1920);
+        activity.setContentView(root);
+        layOut(activity);
+        assertEquals("a small player", 0, coveredAbove(inSmall, 75));
+        assertEquals("a player in no list", 0, coveredAbove(inLoose, 75));
+    }
+
+    /** The viewer hook keeps Facebook's distance with the switch off and for a player it can't place. */
+    @Test
+    public void theViewerHookKeepsFacebooksDistanceWhenItCantPlaceThePlayer() {
+        View video = viewer(0, 0, Resources.getSystem().getDisplayMetrics().heightPixels - 100, 0);
+        assertEquals("moved with the switch off", 113f, FeedReelShape.viewerTop(video, 113f, 1920), 0f);
+        Settings.UNCROPPED_FEED_REELS.save(true);
+        assertEquals("moved with no player", 113f, FeedReelShape.viewerTop(null, 113f, 1920), 0f);
+        assertEquals("moved a player in no window", 113f,
+                FeedReelShape.viewerTop(new View(video.getContext()), 113f, 1920), 0f);
+        assertEquals("moved a video of unknown height", 113f, FeedReelShape.viewerTop(video, 113f, 0), 0f);
+    }
+
+    /**
+     * #688, S22 pass 30: a reel 1937 pixels high opened from the feed showed 43 black pixels under
+     * the status bar (rows 75 to 117) and 67 above Facebook's UP NEXT pill (2055 to 2121). In the
+     * middle of that room it starts at row 130, 55 under the status bar and 55 above the pill, whether
+     * Facebook's page ends above the pill or runs under it. No pill, a pill too high for the reel to
+     * fit above, a viewer the status bar doesn't cover and a reel Facebook didn't center keep what
+     * they had, and the reel never goes past the page's bottom.
+     */
+    @Test
+    public void anOpenedReelSitsInTheMiddleOfTheRoomAboveUpNext() {
+        assertEquals("the S22's reel, its page ending above the pill", 130f,
+                FeedReelShape.evenedAbove(80.5f, 1937, 2098, 75, 2122), 0.01f);
+        assertEquals("the S22's reel, its page running under the pill", 130f,
+                FeedReelShape.evenedAbove(118f, 1937, 2173, 75, 2122), 0.01f);
+        assertEquals("no pill", 155.5f, FeedReelShape.evenedAbove(118f, 1937, 2173, 75, 0), 0.01f);
+        assertEquals("a pill too high for the reel", 155.5f, FeedReelShape.evenedAbove(118f, 1937, 2173, 75, 1900), 0.01f);
+        assertEquals("nothing covered, as in the Reels tab", 118f, FeedReelShape.evenedAbove(118f, 1937, 2173, 0, 2122), 0f);
+        assertEquals("a reel Facebook didn't center", 40f, FeedReelShape.evenedAbove(40f, 1937, 2173, 75, 2122), 0f);
+        assertEquals("a pill far under the page", 161f, FeedReelShape.evenedAbove(80.5f, 1937, 2098, 75, 2400), 0.01f);
+    }
+
+    /**
+     * #688: the viewer hook puts an opened reel in the middle of the room between the status bar and
+     * an UP NEXT pill Clean up Reels saw shown in its window, and a pill that shows after the reel was
+     * placed moves it there once the pill is laid out. Another pill in the same container (the 2x
+     * speed one), a pill that's hidden and a reel moved since it was placed are left alone.
+     */
+    @Test
+    public void theViewerHookCentersAReelAboveAnUpNextPillShownBeforeOrAfterIt() {
+        Settings.UNCROPPED_FEED_REELS.save(true);
+        int page = Resources.getSystem().getDisplayMetrics().heightPixels - 100;
+        View video = viewer(0, 0, page, 0, 0, 1937);
+        View pager = (View) video.getParent().getParent().getParent();
+        FeedReelShape.statusBarForTests = topInWindow(pager) + 75;
+        int card = page - 242;
+        FrameLayout pill = new FrameLayout(video.getContext());
+        put((ViewGroup) pager.getParent(), pill, card, 600, 150);
+        layOut((Activity) video.getContext());
+        float facebooks = (page - 1937) / 2f;
+        float underStatusBar = facebooks + 37.5f;
+        float aboveCard = 75 + (card - 75 - 1937) / 2f;
+
+        float placed = FeedReelShape.viewerTop(video, facebooks, 1937);
+        assertEquals("placed with no UP NEXT pill shown", underStatusBar, placed, 0.01f);
+        video.setTranslationY(placed);
+        assertFalse(ReelDeclutter.hideUpNextPill(pill, PEEK_PILL, PEEK_PILL, NEXT_PILL));
+        laidOut(pill);
+        assertEquals("a pill shown after the reel left it where it was", aboveCard, video.getTranslationY(), 0.01f);
+        assertEquals("placed again with the pill showing", aboveCard, FeedReelShape.viewerTop(video, facebooks, 1937), 0.01f);
+        assertTrue("the report doesn't count it", String.join("\n", HookStatus.report()).contains(FeedReelShape.VIEWER_ABOVE_UP_NEXT));
+
+        assertFalse(ReelDeclutter.hideUpNextPill(pill, SPEED_PILL, PEEK_PILL, NEXT_PILL));
+        assertEquals("the 2x pill in Up next's container counted as Up next", underStatusBar,
+                FeedReelShape.viewerTop(video, facebooks, 1937), 0.01f);
+
+        assertFalse(ReelDeclutter.hideUpNextPill(pill, NEXT_PILL, PEEK_PILL, NEXT_PILL));
+        pill.setVisibility(View.GONE);
+        laidOut(pill);
+        assertEquals("a hidden pill counted", underStatusBar, FeedReelShape.viewerTop(video, facebooks, 1937), 0.01f);
+
+        pill.setVisibility(View.VISIBLE);
+        video.setTranslationY(underStatusBar + 50);
+        assertFalse(ReelDeclutter.hideUpNextPill(pill, PEEK_PILL, PEEK_PILL, NEXT_PILL));
+        laidOut(pill);
+        assertEquals("a reel moved since it was placed was moved again", underStatusBar + 50, video.getTranslationY(), 0.01f);
+    }
+
+    /** Lays the screen [pill] is in out and draws it once more. */
+    private static void laidOut(View pill) {
+        layOut((Activity) pill.getContext());
+        pill.getViewTreeObserver().dispatchOnPreDraw();
+    }
+
+    /** {@link FeedReelShape#coveredAbove} with the status bar {@code shown} pixels below the window's top. */
+    private static int coveredAbove(View video, int shown) {
+        View pager = (View) video.getParent().getParent().getParent();
+        return FeedReelShape.coveredAbove(video, topInWindow(pager) - pager.getTop() + shown);
+    }
+
+    /**
+     * A viewer whose pager sits {@code pagerTop} down the window and as tall as the screen less 100
+     * pixels, with a page {@code pageTop} down the pager and {@code pageHeight} high, holding a player
+     * {@code playerTop} down the page that fills the rest of it, with a 1920-pixel video in it.
+     */
+    private static View viewer(int pagerTop, int pageTop, int pageHeight, int playerTop) {
+        return viewer(pagerTop, pageTop, pageHeight, playerTop, 113, 1920);
+    }
+
+    /** {@link #viewer(int, int, int, int)} with a video {@code videoHeight} high laid out {@code videoTop} down its player. */
+    private static View viewer(int pagerTop, int pageTop, int pageHeight, int playerTop, int videoTop, int videoHeight) {
+        DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
+        int width = screen.widthPixels;
+        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        FrameLayout root = new FrameLayout(activity);
+        RecyclerView pager = new RecyclerView(activity, true);
+        put(root, pager, pagerTop, width, screen.heightPixels - 100);
+        FrameLayout page = new FrameLayout(activity);
+        put(pager, page, pageTop, width, pageHeight);
+        FrameLayout player = new FrameLayout(activity);
+        put(page, player, playerTop, width, pageHeight - playerTop);
+        View video = new View(activity);
+        put(player, video, videoTop, width, videoHeight);
+        activity.setContentView(root);
+        layOut(activity);
+        return video;
+    }
+
+    private static void put(ViewGroup parent, View child, int top, int width, int height) {
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(width, height, Gravity.LEFT | Gravity.TOP);
+        params.topMargin = top;
+        parent.addView(child, params);
+    }
+
+    private static void layOut(Activity activity) {
+        activity.getWindow().getDecorView().requestLayout();
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100));
+    }
+
+    private static int topInWindow(View view) {
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        return at[1];
     }
 }

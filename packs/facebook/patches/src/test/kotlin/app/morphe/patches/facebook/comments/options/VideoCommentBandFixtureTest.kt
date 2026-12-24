@@ -11,6 +11,9 @@ import app.morphe.patches.facebook.comments.summaries.descriptor
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
+import app.morphe.patches.facebook.reels.hold.isReelPillConstructor
+import app.morphe.patches.facebook.reels.hold.isReelPillStates
+import app.morphe.patches.facebook.reels.hold.pillRender
 import app.morphe.util.ControlFlow
 import app.morphe.util.RegisterLiveness
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -81,13 +84,19 @@ class VideoCommentBandFixtureTest {
      * 2026-11-18: once on both 588 roots (arm64 LX/0Alc;->render 1387, armv7 LX/0Alf;->render 1386,
      * `move-object v13, v0` for a builder argument on the way to a return), and once on the Android 9+
      * build's (LX/0AtF;->render 1085, `move-object v13, v1`, read 2026-11-19). 589 writes it three
-     * more times on both phone roots and none on its Android 9 build's (read 2026-12-05 from this test).
+     * more times on both phone roots and none on its Android 9 build's (read 2026-12-05 from this test);
+     * 590 once on its arm64 root (read 2026-12-13 from this test).
      */
     private val configOverwrites = mapOf(
         "589.0.0.103.55" to mapOf(
             "arm64-v8a" to 3,
             "armeabi-v7a" to 3,
             "arm64-v8a-minapi28-storeless" to 0,
+        ),
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to 1,
+            "armeabi-v7a" to 1,
+            "arm64-v8a-minapi28-storeless" to 1,
         ),
     )
 
@@ -101,13 +110,14 @@ class VideoCommentBandFixtureTest {
     }
 
     /** The indices of [method] reachable from [from], [from] included. */
-    private fun reachable(method: Method, from: Int): Set<Int> {
+    private fun reachable(method: Method, from: Int, through: Int? = null): Set<Int> {
         val flow = ControlFlow.of(method)
         val seen = mutableSetOf<Int>()
         val next = ArrayDeque(listOf(from))
         while (next.isNotEmpty()) {
             val at = next.removeFirst()
-            if (seen.add(at)) next += flow.normal[at] + flow.exceptional[at]
+            // A write at [through] ends what came before it, unless it throws first.
+            if (seen.add(at)) next += (if (at == through) emptyList() else flow.normal[at]) + flow.exceptional[at]
         }
         return seen
     }
@@ -163,18 +173,49 @@ class VideoCommentBandFixtureTest {
         val code = before.body()
         val patched = after.body()
         val flow = ControlFlow.of(after)
-        val inserted = others + reads.associate { it + 2 to 2 }
+        val inserted = others + reads.associate { it + 2 to if (withConfig) 8 else 2 }
         for (read in reads) {
             val moved = moved(read, inserted)
             assertEquals("$name: $what's band read at $read stays", code[read].called(), patched[moved].called())
             val dp = (patched[moved + 1] as OneRegisterInstruction).registerA
             val config = code[read].handed()
             assertNotEquals("$name: $what's read at $read keeps its dp over its config", config, dp)
-            assertEquals("$name: $what's read at $read hands its dp to the extension", hook, patched[moved + 2].called())
-            assertEquals("$name: $what's read at $read hands over v$dp" + if (withConfig) " and its config v$config" else " alone",
-                if (withConfig) listOf(dp, config) else listOf(dp), patched[moved + 2].handedAll())
+            val pass = moved + if (withConfig) 8 else 2
+            var viewer = -1
+            if (withConfig) {
+                val fromList = patched[moved + 2]
+                assertEquals("$name: the list reads the entry before any config is marked", Opcode.IGET_OBJECT, fromList.opcode)
+                val metadata = (fromList as ReferenceInstruction).reference as FieldReference
+                val entry = (patched[moved + 4] as ReferenceInstruction).reference as FieldReference
+                assertEquals(before.definingClass, metadata.definingClass)
+                assertEquals(metadata.type, entry.definingClass)
+                assertEquals("Lcom/facebook/privatesharing/receiver/replybar/fbreels/model/ReplyBarEntryParams;", entry.type)
+                assertEquals(Opcode.IF_EQZ, patched[moved + 3].opcode)
+                assertEquals(setOf(moved + 4, pass - 2), flow.normal[moved + 3].toSet())
+                assertEquals(Opcode.IF_NEZ, patched[moved + 5].opcode)
+                assertEquals("$name: a reply entry keeps its first frame before a bar is picked",
+                    setOf(pass - 2, pass + 2), flow.normal[moved + 5].toSet())
+                assertEquals(Opcode.IF_EQZ, patched[pass - 2].opcode)
+                assertEquals(config, (patched[pass - 2] as OneRegisterInstruction).registerA)
+                assertEquals("$name: a missing config keeps Facebook's height",
+                    setOf(pass - 1, pass + 2), flow.normal[pass - 2].toSet())
+                val load = patched[pass - 1]
+                assertEquals(Opcode.IGET_OBJECT, load.opcode)
+                val source = code.first { it.opcode == Opcode.IGET_OBJECT }
+                assertEquals("$name: two viewers can share a cached config, so key the list on its owner",
+                    (source as ReferenceInstruction).reference, (load as ReferenceInstruction).reference)
+                viewer = (load as TwoRegisterInstruction).registerA
+                assertEquals((fromList as TwoRegisterInstruction).registerB, load.registerB)
+                assertEquals(fromList.registerA, viewer)
+                val scratch = fromList.registerA
+                assertFalse("$name: reply check clobbers a live value", scratch in RegisterLiveness.of(before).liveInto(read + 2))
+                assertNotEquals(config, scratch)
+            }
+            assertEquals("$name: $what's read at $read hands its dp to the extension", hook, patched[pass].called())
+            assertEquals("$name: $what hands over the height and, for the list, the viewer",
+                if (withConfig) listOf(dp, viewer) else listOf(dp), patched[pass].handedAll())
             assertEquals("$name: the answer takes the dp's place", listOf(Opcode.MOVE_RESULT, dp),
-                (patched[moved + 3] as OneRegisterInstruction).let { listOf(it.opcode, it.registerA) })
+                (patched[pass + 1] as OneRegisterInstruction).let { listOf(it.opcode, it.registerA) })
             assertEquals("$name: only $what's read reaches the hook at $read", listOf(moved + 1),
                 patched.indices.filter { moved + 2 in flow.normal[it] || moved + 2 in flow.exceptional[it] })
         }
@@ -298,8 +339,10 @@ class VideoCommentBandFixtureTest {
                     AccessFlags.PRIVATE.isSet(method.accessFlags) && method.descriptor() != root.descriptor() &&
                         method.descriptor() != picker.descriptor() && rootCode.any { it.called() == called(method) }
                 }
+                val listFields = held.filter { owner -> owner.methods.any { videoSlotCalls(it).isNotEmpty() } }
+                    .flatMap { it.instanceFields }.map { it.type }.filter { it.startsWith("LX/") }
                 val bandClasses = FixtureDex.classes(bundle,
-                    (staticCallees(root) + helpers.flatMap(::staticCallees)) - held.map { it.type }.toSet())
+                    (staticCallees(root) + helpers.flatMap(::staticCallees) + listFields) - held.map { it.type }.toSet())
                 val classes = held + bandClasses.values
                 val bandHeights = classes.flatMap { classDef -> classDef.methods.filter(::isVideoBandHeight) }
                 fun isBand(call: MethodReference) = bandHeights.any {
@@ -365,11 +408,12 @@ class VideoCommentBandFixtureTest {
                     ((rootCode[load] as ReferenceInstruction).reference as FieldReference).type)
                 assertTrue("$name: the config is loaded before the pick", load < merge)
                 // 587's armv7 root reuses the config's register for a builder argument on its way to a
-                // return; nothing from there gets back to the pick.
+                // return; nothing from there gets back to the pick. 590's arm64 root writes it where the
+                // load runs again on every way to the pick, as the patch's own check allows.
                 val overwrites = writes - load
                 assertEquals("$name: the root's other writes of v$config", configOverwrites(version, name), overwrites.size)
                 for (overwrite in overwrites) {
-                    assertTrue("$name: v$config written at $overwrite reaches the pick", kept !in reachable(root, overwrite))
+                    assertTrue("$name: v$config written at $overwrite reaches the pick", kept !in reachable(root, overwrite, load))
                     // Negative control: a pick right after that write doesn't get the config.
                     assertNull("$name: the write at $overwrite passed for the config",
                         videoConfigLoad(root, config, configType, overwrite + 1))
@@ -417,7 +461,15 @@ class VideoCommentBandFixtureTest {
                 // Negative control: the root reads no height function, so it isn't the list.
                 assertTrue("$name: the root passed for the list", videoSlotCalls(root).isEmpty())
 
-                val context = PatchContexts.of(classes)
+                val state = FixtureDex.classesHolding(bundle, "INITIATING_LOCK").single(::isReelPillStates)
+                val speed = FixtureDex.methodsWhere(bundle, { dex -> dex.typeSection.any { it == state.type } }) {
+                    isReelPillConstructor(it, state.type)
+                }.single()
+                val pill = FixtureDex.classes(bundle, setOf(speed.definingClass)).values.single()
+                val speedRender = pillRender(pill)!!
+                val pillReads = videoBandReads(speedRender, ::isBand)
+                assertEquals("$name: a backdrop and a speed pill inset", 2, pillReads.size)
+                val context = PatchContexts.of((classes + state + pill).distinctBy { it.type })
                 val band = with(context) { videoCommentBand() }
                 assertEquals("$name: the patch found another bar picker", builder.descriptor(), band.builder.descriptor())
                 assertEquals("$name: the patch found another bar hand-off", at, band.at)
@@ -456,7 +508,9 @@ class VideoCommentBandFixtureTest {
                     assertFalse("$where: it reads v$free after the goto", free in RegisterLiveness.of(found.render).liveInto(hook))
                     assertEquals("$where: tests the answer", listOf(Opcode.IF_EQZ, free),
                         (patched[hook + 2] as OneRegisterInstruction).let { listOf(it.opcode, it.registerA) })
-                    assertEquals("$where: a yes leaves null in the bar's register", listOf(Opcode.CONST_4, barThere, 0),
+                    // A const/4 can't name a register past v15 (591's Android 9 build keeps the bar in v36).
+                    val none = if (barThere > 15) Opcode.CONST_16 else Opcode.CONST_4
+                    assertEquals("$where: a yes leaves null in the bar's register", listOf(none, barThere, 0),
                         patched[hook + 3].let { listOf(it.opcode, (it as OneRegisterInstruction).registerA, (it as NarrowLiteralInstruction).narrowLiteral) })
                     assertEquals("$where: a no goes straight to Facebook's goto", setOf(hook + 3, hook + 4), flow.normal[hook + 2].toSet())
                     assertEquals("$where: the goto still lands where it did", setOf(if (merge > hook) merge + 4 else merge), flow.normal[hook + 4].toSet())
@@ -465,7 +519,7 @@ class VideoCommentBandFixtureTest {
                     // Facebook's own no-bar path brings null to the same spot in the same register.
                     val before = ControlFlow.of(found.render)
                     assertTrue("$where: no path of its own brings null to $merge in v$barThere", original.indices.any { nulled ->
-                        nulled != hook && merge in before.normal[nulled] && original[nulled].opcode == Opcode.CONST_4 &&
+                        nulled != hook && merge in before.normal[nulled] && original[nulled].opcode == none &&
                             (original[nulled] as OneRegisterInstruction).registerA == barThere &&
                             (original[nulled] as NarrowLiteralInstruction).narrowLiteral == 0
                     })
@@ -504,13 +558,30 @@ class VideoCommentBandFixtureTest {
                 val rootPatched = hookedRoot.body()
                 val rootFlow = ControlFlow.of(hookedRoot)
                 assertEquals("$name: the root tells the extension a render starts", PICKING_SHORTS_BAR, rootPatched[0].called())
-                val others = mutableMapOf(0 to 1, kept to 1)
+                val gate = reads.first() - 3
+                val seekAfter = context.mutableClassDefBy(seekBar.definingClass).methods.single {
+                    it.descriptor() == seekBar.descriptor()
+                }
+                val choice = "$COMMENT_SHEET_OPTIONS->useShortsBand(Z)Z"
+                val picked = seekAfter.body()
+                val choose = picked.indexOfFirst { it.called() == choice }
+                assertTrue("$name: the native no-bar choice was bypassed", choose >= 0)
+                assertEquals(Opcode.IF_NE, picked[choose + 2].opcode)
+                val condition = (picked[choose + 2] as TwoRegisterInstruction).registerA
+                assertEquals(listOf(condition), picked[choose].handedAll())
+                assertEquals(condition, (picked[choose + 1] as OneRegisterInstruction).registerA)
+                val noBar = ControlFlow.of(seekAfter).normal[choose + 2].single { it != choose + 3 }
+                val insets = picked.drop(noBar).take(32).mapNotNull { (it as? NarrowLiteralInstruction)?.narrowLiteral }
+                assertTrue("$name: Facebook's original and V2 scrubbers keep separate insets",
+                    3 in insets && 12f.toRawBits() in insets)
+                val others = mutableMapOf(0 to 1, kept to 2)
                 if (inline) others[at] = 4
+                if (seekBarCall == null) others[gate] = 2
                 val inserted = assertBandHooked(name, "the root", root, hookedRoot,
                     if (seekBarCall == null) reads else emptyList(), SHORTS_SEEK_BAR_BAND, false, others)
                 if (seekBarCall != null) {
                     val hookedHelper = context.mutableClassDefBy(builderOwner.type).methods.single { it.descriptor() == seekBar.descriptor() }
-                    assertBandHooked(name, "the root's helper", seekBar, hookedHelper, reads, SHORTS_SEEK_BAR_BAND, false, emptyMap())
+                    assertBandHooked(name, "the root's helper", seekBar, hookedHelper, reads, SHORTS_SEEK_BAR_BAND, false, mapOf(gate to 2))
                 }
                 if (picker.descriptor() != builder.descriptor()) {
                     val hookedPasser = context.mutableClassDefBy(builderOwner.type).methods.single { it.descriptor() == picker.descriptor() }
@@ -518,8 +589,20 @@ class VideoCommentBandFixtureTest {
                 }
                 val met = moved(merge, inserted)
                 assertEquals("$name: where the root keeps its pick stays", rootCode[merge].opcode, rootPatched[met].opcode)
-                assertEquals("$name: the root hands over the bar it got back and its config", KEPT_SHORTS_BAR, rootPatched[met + 1].called())
-                assertEquals("$name: the bar v$bar and the config v$config", listOf(bar, config), rootPatched[met + 1].handedAll())
+                val viewerRead = rootPatched[met + 1]
+                assertEquals("$name: the root must mark the viewer even when its config changes",
+                    Opcode.IGET_OBJECT, viewerRead.opcode)
+                val rootField = (viewerRead as ReferenceInstruction).reference as FieldReference
+                val listField = (list.body().first { it.opcode == Opcode.IGET_OBJECT } as ReferenceInstruction).reference as FieldReference
+                assertEquals(root.definingClass, rootField.definingClass)
+                assertEquals("$name: the root and list have the same viewer type", listField.type, rootField.type)
+                assertNotEquals(configType, rootField.type)
+                val viewer = (viewerRead as TwoRegisterInstruction).registerA
+                assertEquals((rootCode[load] as TwoRegisterInstruction).registerB, viewerRead.registerB)
+                assertFalse("$name: the viewer read clobbers a live value", viewer in RegisterLiveness.of(root).liveInto(kept))
+                assertEquals(KEPT_SHORTS_BAR, rootPatched[met + 2].called())
+                assertEquals("$name: keep the config for the speed pill and the owner for the list",
+                    listOf(bar, config, viewer), rootPatched[met + 2].handedAll())
                 assertEquals("$name: only the kept bar reaches that hook", listOf(met),
                     rootPatched.indices.filter { met + 1 in rootFlow.normal[it] || met + 1 in rootFlow.exceptional[it] })
                 assertEquals("$name: the root hands over its pick once", 1, rootPatched.count { it.called() == KEPT_SHORTS_BAR })
@@ -560,6 +643,22 @@ class VideoCommentBandFixtureTest {
                 val hookedList = context.mutableClassDefBy(list.definingClass).methods
                     .single { it.name == list.name && it.params() == list.params() && it.returnType == list.returnType }
                 assertBandHooked(name, "the list", list, hookedList, listOf(listRead), SHORTS_VIDEO_BAND, true, emptyMap())
+
+                val pillAfter = pillRender(context.mutableClassDefBy(pill.type))!!.body()
+                val backdrop = pillReads.first()
+                val padding = pillReads.last()
+                assertEquals("$name: the separate backdrop keeps its height", -6,
+                    (pillAfter[backdrop + 2] as NarrowLiteralInstruction).narrowLiteral)
+                assertEquals("$name: 2x should follow this video's band", SHORTS_VIDEO_BAND, pillAfter[padding + 2].called())
+                val room = (pillAfter[padding + 1] as OneRegisterInstruction).registerA
+                assertEquals(listOf(room, pillAfter[padding].handed()), pillAfter[padding + 2].handedAll())
+                assertEquals(Opcode.MOVE_RESULT, pillAfter[padding + 3].opcode)
+                assertEquals(room, (pillAfter[padding + 3] as OneRegisterInstruction).registerA)
+                assertTrue("$name: Facebook retains its 16 dp margin", pillAfter.drop(padding + 4).any {
+                    it.opcode == Opcode.ADD_INT_LIT8 && (it as TwoRegisterInstruction).registerB == room &&
+                        (it as NarrowLiteralInstruction).narrowLiteral == 16
+                })
+                assertEquals("$name: only the pill reads the lower inset", 1, pillAfter.count { it.called() == SHORTS_VIDEO_BAND })
 
                 val hookedSlot = context.mutableClassDefBy(slotOwner.type).methods
                     .single { it.name == slot.name && it.params() == slot.params() }

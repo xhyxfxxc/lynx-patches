@@ -6,16 +6,20 @@ package app.morphe.patches.facebook.feed.suggested
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.methodsHolding
 import app.morphe.patches.facebook.feed.methodsNaming
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
+import app.morphe.patches.facebook.misc.extension.freeLocalsAt
 import app.morphe.patches.facebook.misc.extension.requireLocals
+import app.morphe.util.classDefForEachReferencing
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -51,6 +55,14 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
  * show, so each gets the same guard, asking hideDiscoverRow so a diagnostic tells the two paths apart.
  * The block's scroll section only ever picks the row on that surface, so the list variant
  * (GroupsTabDiscoverSuggestionListSection) is left alone.
+ *
+ * A joined group's feed (GroupsFeedCsrSection, LX/0FBj; on 591, read 2026-12-21) turns each edge into
+ * a feed unit and asks one picker what draws it (LX/0F5W;->A00(FeedUnit, Z), 589 LX/0EWA;->A00). The
+ * picker knows a GroupsYouShouldJoinFeedUnit, which ends in the component above, a post, and the
+ * server-drawn CustomizedStory and GraphQLQuickPromotionNativeTemplateFeedUnit, the form Home's groups
+ * row has come in since 580, which nothing here judged. It answers null for a unit it has no drawing
+ * for and all of its callers skip a null, so the hook hands the unit to the extension first and gives
+ * that same null on a yes.
  *
  * The Groups tab's Discover page (#625, read from 588 on 2026-11-28) is one server-built native
  * template under GroupsTabDiscoverLandingSection (LX/0RPQ; in smali13). Its children method (A0l)
@@ -110,7 +122,7 @@ internal const val GROUPS_CARD_SPEC = "GroupsYouShouldJoinComponentSpec"
  * [GROUPS_CARD_SPEC]: instance methods taking one argument and answering an object, with a null
  * answer of their own.
  */
-internal fun BytecodePatchContext.groupsCardLayouts(): List<Method> {
+internal fun groupsCardLayouts(): List<Method> {
     fun layout(method: Method) = !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size == 1 &&
         method.returnType.startsWith("L") && groupsCardNullAnswer(method) != null
     val casting = classDefByStrings(GROUPS_CARD_CAST, StringComparisonType.EQUALS)
@@ -128,7 +140,7 @@ internal fun BytecodePatchContext.groupsCardLayouts(): List<Method> {
  * First thing in the suggested groups card's layout: a yes from [HIDES_GROUPS_CARD] answers null,
  * the layout Facebook gives a card with nothing to show. Refuses unless one layout fits.
  */
-internal fun BytecodePatchContext.hookSuggestedGroupsCard() {
+internal fun hookSuggestedGroupsCard() {
     val layouts = groupsCardLayouts()
     val layout = layouts.singleOrNull()
         ?: throw PatchException("expected one layout casting to GroupsYouShouldJoinFeedUnit with a null answer, found ${layouts.size}")
@@ -171,7 +183,7 @@ internal fun nullAnswerRegister(method: Method): Int? {
  * it (587 moved "GroupsTabDiscoverSuggestionHScroll" into one, arm64 LX/0Zqi;->A00): instance methods
  * taking one argument and answering an object, with a null answer of their own.
  */
-internal fun BytecodePatchContext.groupsTabSuggestionLayouts(name: String): List<Method> =
+internal fun groupsTabSuggestionLayouts(name: String): List<Method> =
     methodsNaming(name) { method ->
         !AccessFlags.STATIC.isSet(method.accessFlags) && method.parameterTypes.size == 1 &&
             method.returnType.startsWith("L") && nullAnswerRegister(method) != null
@@ -182,7 +194,7 @@ internal fun BytecodePatchContext.groupsTabSuggestionLayouts(name: String): List
  * [HIDES_GROUPS_TAB_SUGGESTIONS] answers null. Hooks every one it finds once, then refuses naming
  * any it couldn't.
  */
-internal fun BytecodePatchContext.hookGroupsTabSuggestions() {
+internal fun hookGroupsTabSuggestions() {
     val missing = GROUPS_TAB_SUGGESTIONS.filter { name ->
         val layout = groupsTabSuggestionLayouts(name).singleOrNull() ?: return@filter true
         answerNullOnYes(layout, HIDES_GROUPS_TAB_SUGGESTIONS)
@@ -193,10 +205,10 @@ internal fun BytecodePatchContext.hookGroupsTabSuggestions() {
     }
 }
 
-private fun BytecodePatchContext.answerNullOnYes(layout: Method, hook: String) {
+private fun answerNullOnYes(layout: Method, hook: String) {
     mutableClassDefBy(layout.definingClass).findMutableMethodOf(layout).apply {
         requireLocals(PATCH, 1)
-        addInstructionsWithLabels(
+        addInstructions(
             0,
             """
                 invoke-static { }, $hook
@@ -206,6 +218,62 @@ private fun BytecodePatchContext.answerNullOnYes(layout: Method, hook: String) {
                 return-object v0
             """,
             ExternalLabel("lay_out", getInstruction(0)),
+        )
+    }
+}
+
+private const val STORY = "Lcom/facebook/graphql/model/GraphQLStory;"
+private const val SERVER_CARD = "Lcom/facebook/graphql/model/GraphQLCustomizedStory;"
+private const val PROMOTION_CARD = "Lcom/facebook/graphql/model/GraphQLQuickPromotionNativeTemplateFeedUnit;"
+
+internal const val HIDES_IN_GROUP_FEED =
+    "$EXTENSION_PACKAGE/feed/SuggestedGroupsCard;->hideInGroupFeed(Ljava/lang/Object;)Z"
+
+/**
+ * Where a joined group's feed picks what draws a unit: an instance method taking the unit and a
+ * boolean and answering an object, that tests its unit for a post, a server-drawn card and a
+ * server-drawn promotion, and answers null of its own for a unit it doesn't know.
+ */
+internal fun picksGroupFeedRow(method: Method): Boolean {
+    if (AccessFlags.STATIC.isSet(method.accessFlags) || !method.returnType.startsWith("L")) return false
+    val parameters = method.parameterTypes.map(CharSequence::toString)
+    if (parameters.size != 2 || !parameters[0].startsWith("L") || parameters[1] != "Z") return false
+    val code = method.implementation?.instructions?.toList() ?: return false
+    val tested = code.filter { it.opcode == Opcode.INSTANCE_OF }
+        .mapNotNull { ((it as ReferenceInstruction).reference as? TypeReference)?.type }.toSet()
+    return tested.containsAll(listOf(STORY, SERVER_CARD, PROMOTION_CARD)) && nullAnswerRegister(method) != null
+}
+
+/** Every method outside the extension [picksGroupFeedRow] knows. */
+internal fun groupFeedRowPickers(): List<Method> {
+    val pickers = mutableListOf<Method>()
+    classDefForEachReferencing(types = listOf(PROMOTION_CARD)) { classDef ->
+        if (!classDef.type.startsWith(EXTENSION_CLASSES)) pickers += classDef.methods.filter(::picksGroupFeedRow)
+    }
+    return pickers
+}
+
+/**
+ * First thing where a joined group's feed picks what draws a unit: a yes from [HIDES_IN_GROUP_FEED]
+ * answers null, the picker's own answer for a unit nothing draws. Refuses unless one picker fits.
+ */
+internal fun hookGroupFeedSuggestions() {
+    val pickers = groupFeedRowPickers()
+    val picker = pickers.singleOrNull()
+        ?: throw PatchException("expected one method picking what draws a group feed's unit, found ${pickers.size}")
+    mutableClassDefBy(picker.definingClass).findMutableMethodOf(picker).apply {
+        // The picker has no local of its own and writes over `this` before it reads anything else.
+        val free = freeLocalsAt(PATCH, 0, 1, parameters = true).single()
+        addInstructions(
+            0,
+            """
+                invoke-static/range { p1 .. p1 }, $HIDES_IN_GROUP_FEED
+                move-result v$free
+                if-eqz v$free, :pick
+                const/4 v$free, 0x0
+                return-object v$free
+            """,
+            ExternalLabel("pick", getInstruction(0)),
         )
     }
 }
@@ -221,9 +289,10 @@ internal const val HIDES_DISCOVER_SUBTAB = "$EXTENSION_PACKAGE/feed/SuggestedGro
 /**
  * The Discover subtab's renders: `render` on a class outside the extension whose constructor names
  * [DISCOVER_SUBTAB_QUERY], an instance method taking its scope and answering a component. The subtab's
- * fragment and data fetch load the query too but have no render.
+ * fragment and data fetch load the query too but have no render. 590's Android 9 build's constructor
+ * (`LX/0fc0;`) asks a string table for the name, which [methodsNaming] follows.
  */
-internal fun BytecodePatchContext.discoverSubtabRenders(): List<Method> {
+internal fun discoverSubtabRenders(): List<Method> {
     val owners = methodsNaming(DISCOVER_SUBTAB_QUERY) { it.name == "<init>" }.map { it.definingClass }.toSet()
     return owners.flatMap { owner ->
         classDefBy(owner).methods.filter { method ->
@@ -237,7 +306,7 @@ internal fun BytecodePatchContext.discoverSubtabRenders(): List<Method> {
  * First thing in the Discover subtab's render: a yes from [HIDES_DISCOVER_SUBTAB] answers null, which
  * lays out nothing. Refuses unless one render fits.
  */
-internal fun BytecodePatchContext.hookGroupsDiscoverSubtab() {
+internal fun hookGroupsDiscoverSubtab() {
     val renders = discoverSubtabRenders()
     val render = renders.singleOrNull()
         ?: throw PatchException("expected one render on a component loading $DISCOVER_SUBTAB_QUERY, found ${renders.size}")
@@ -255,9 +324,14 @@ internal const val FILTERS_DISCOVER_PAGE =
 
 private fun Instruction.literal(): String? = ((this as? ReferenceInstruction)?.reference as? StringReference)?.string
 
+/** How the Discover page's section tests the page it read for null. */
+internal val DISCOVER_PAGE_TESTS = setOf(Opcode.IF_EQZ, Opcode.IF_NEZ)
+
 /**
  * Where [method] reads the page it lays out: the index of an `iget-object` off `this` whose register
- * an `if-eqz` tests, unchanged, before [DISCOVER_LANDING_KEY] is loaded. Null when there's none.
+ * an `if-eqz` tests, unchanged, before [DISCOVER_LANDING_KEY] is loaded. 590's Android 9 build tests
+ * it the other way round, `if-nez` past the empty answer to the layout (`LX/0Qek;->A0d`, read
+ * 2026-12-13). Null when there's none.
  */
 internal fun discoverPageRead(method: Method): Int? {
     val implementation = method.implementation ?: return null
@@ -274,7 +348,7 @@ internal fun discoverPageRead(method: Method): Int? {
         if (read.registerB != self) continue
         val page = read.registerA
         val tested = (index + 1 until key).firstOrNull {
-            code[it].opcode == Opcode.IF_EQZ && (code[it] as OneRegisterInstruction).registerA == page
+            code[it].opcode in DISCOVER_PAGE_TESTS && (code[it] as OneRegisterInstruction).registerA == page
         } ?: continue
         if ((index + 1 until tested).any { code[it].writes(page) }) continue
         return index
@@ -286,7 +360,7 @@ internal fun discoverPageRead(method: Method): Int? {
  * The Discover page's children methods: on a class naming itself [DISCOVER_LANDING], holding
  * [DISCOVER_LANDING_KEY], with a page read [discoverPageRead] finds.
  */
-internal fun BytecodePatchContext.discoverPageSections(): List<Method> {
+internal fun discoverPageSections(): List<Method> {
     val named = methodsNaming(DISCOVER_LANDING) { true }.map { it.definingClass }.toSet()
     return methodsNaming(DISCOVER_LANDING_KEY) { method -> method.definingClass in named && discoverPageRead(method) != null }
         .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes.map(CharSequence::toString)}${it.returnType}" }
@@ -296,7 +370,7 @@ internal fun BytecodePatchContext.discoverPageSections(): List<Method> {
  * Right after the Discover page's section reads its page, hands it to [FILTERS_DISCOVER_PAGE] and
  * keeps what that answers, cast back to the prop's type. Refuses unless one section fits.
  */
-internal fun BytecodePatchContext.hookGroupsDiscoverPage() {
+internal fun hookGroupsDiscoverPage() {
     val sections = discoverPageSections()
     val section = sections.singleOrNull()
         ?: throw PatchException("expected one $DISCOVER_LANDING laying out $DISCOVER_LANDING_KEY off a prop, found ${sections.size}")
@@ -366,7 +440,7 @@ private fun Method.code(): List<Instruction> = implementation?.instructions?.toL
  * The Groups tab's sub-tab configs: the constructor taking an identifier and a list, of each class
  * a method naming [SUBTAB_CONFIG_LOAD] builds.
  */
-internal fun BytecodePatchContext.subtabConfigConstructors(): List<Method> {
+internal fun subtabConfigConstructors(): List<Method> {
     val built = methodsNaming(SUBTAB_CONFIG_LOAD) { true }.flatMap { loader ->
         loader.code().mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }.filter { call ->
             call.name == "<init>" && call.returnType == "V" &&
@@ -408,7 +482,7 @@ internal fun subtabIdentifierField(toString: Method): String? {
 }
 
 /** The identifier fields of the sub-tab infos naming [SUBTAB_IDENTIFIER_LABEL] in their toString. */
-internal fun BytecodePatchContext.subtabIdentifierFields(): List<String> =
+internal fun subtabIdentifierFields(): List<String> =
     methodsNaming(SUBTAB_IDENTIFIER_LABEL) { method ->
         method.name == "toString" && method.parameterTypes.isEmpty() && method.returnType == "Ljava/lang/String;"
     }.mapNotNull(::subtabIdentifierField).distinct()
@@ -418,7 +492,7 @@ internal fun BytecodePatchContext.subtabIdentifierFields(): List<String> =
  * sub-tabs to the extension, which can leave Discover out (#701). Refuses unless one config and one
  * identifier field fit.
  */
-internal fun BytecodePatchContext.hookGroupsSubtabConfig() {
+internal fun hookGroupsSubtabConfig() {
     val configs = subtabConfigConstructors()
     val config = configs.singleOrNull()
         ?: throw PatchException("expected one Groups tab sub-tab config built where $SUBTAB_CONFIG_LOAD is reported, found ${configs.size}")
@@ -479,11 +553,11 @@ internal fun clientSubtabSource(method: Method): MethodReference? {
 private fun Method.key() = "$definingClass->$name${parameterTypes.map(CharSequence::toString)}"
 
 /** The plink helper's constructors: naming [CLIENT_SUBTABS_FALLBACK], with a list [clientSubtabSource] traces. */
-internal fun BytecodePatchContext.clientSubtabHelpers(): List<Method> =
+internal fun clientSubtabHelpers(): List<Method> =
     methodsNaming(CLIENT_SUBTABS_FALLBACK) { it.name == "<init>" && clientSubtabSource(it) != null }.distinctBy { it.key() }
 
 /** The Groups tab's states: methods naming [DISCOVER_SUBTAB_NAME] that read their sub-tab names from [source] too. */
-internal fun BytecodePatchContext.clientSubtabStates(source: MethodReference): List<Method> =
+internal fun clientSubtabStates(source: MethodReference): List<Method> =
     methodsNaming(DISCOVER_SUBTAB_NAME) { clientSubtabSource(it)?.toString() == source.toString() }.distinctBy { it.key() }
 
 /**
@@ -491,7 +565,7 @@ internal fun BytecodePatchContext.clientSubtabStates(source: MethodReference): L
  * the list to [FILTERS_GROUPS_SUBTABS] and keeps what that answers (#701). Refuses unless one of each
  * fits.
  */
-internal fun BytecodePatchContext.hookClientGroupsSubtabs() {
+internal fun hookClientGroupsSubtabs() {
     val helpers = clientSubtabHelpers()
     val helper = helpers.singleOrNull()
         ?: throw PatchException("expected one Groups tab row reporting $CLIENT_SUBTABS_FALLBACK with a list of sub-tab names, found ${helpers.size}")
@@ -507,6 +581,55 @@ internal fun BytecodePatchContext.hookClientGroupsSubtabs() {
     }
     for ((row, at, names) in rows) {
         mutableClassDefBy(row.definingClass).findMutableMethodOf(row).addInstructions(
+            at + 1,
+            """
+                invoke-static { v$names }, $FILTERS_GROUPS_SUBTABS
+                move-result-object v$names
+            """,
+        )
+    }
+}
+
+/**
+ * Where [code] reads the client's built-in list of sub-tab names (For you, Your groups, Posts and
+ * Discover) straight from a static List field of [source]'s class, which the plink helper and the
+ * tab's state fall back to when none of the names they were handed builds a button (#701's second
+ * report, 589 and 590).
+ */
+internal fun defaultSubtabReads(code: List<Instruction>, source: MethodReference): List<Int> =
+    code.indices.filter { index ->
+        val read = code[index]
+        read.opcode == Opcode.SGET_OBJECT && ((read as ReferenceInstruction).reference as FieldReference).let {
+            it.definingClass == source.definingClass && it.type == "Ljava/util/List;"
+        }
+    }
+
+/**
+ * Right after the plink helper and the tab's state read the client's built-in list of sub-tab names,
+ * hands it to [FILTERS_GROUPS_SUBTABS] and keeps what that answers, so a row built from the fallback
+ * has no Discover either (#701). Refuses unless each reads the list once.
+ */
+internal fun hookDefaultGroupsSubtabs() {
+    val helper = clientSubtabHelpers().singleOrNull()
+        ?: throw PatchException("expected one Groups tab row reporting $CLIENT_SUBTABS_FALLBACK with a list of sub-tab names")
+    val source = clientSubtabSource(helper)!!
+    val state = clientSubtabStates(source).singleOrNull()
+        ?: throw PatchException("expected one Groups tab state naming $DISCOVER_SUBTAB_NAME with sub-tab names from $source")
+    val rows = listOf(helper, state).map { row ->
+        val method = mutableClassDefBy(row.definingClass).findMutableMethodOf(row)
+        val code = method.implementation!!.instructions.toList()
+        val reads = defaultSubtabReads(code, source)
+        val at = reads.singleOrNull()
+            ?: throw PatchException("${row.definingClass}->${row.name} reads the built-in sub-tab names ${reads.size} times, not once")
+        val names = (code[at] as OneRegisterInstruction).registerA
+        if (names > 15) throw PatchException("${row.definingClass} holds the built-in sub-tab names in v$names, past what a call can pass")
+        if (method.implementation!!.instructions[at + 1].location.labels.isNotEmpty()) {
+            throw PatchException("${row.definingClass}->${row.name} jumps past its read of the built-in sub-tab names")
+        }
+        Triple(method, at, names)
+    }
+    for ((method, at, names) in rows) {
+        method.addInstructions(
             at + 1,
             """
                 invoke-static { v$names }, $FILTERS_GROUPS_SUBTABS

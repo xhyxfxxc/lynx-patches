@@ -191,6 +191,20 @@ class GenAiReelShapesTest {
             """,
         )
         assertEquals(listOf(finder), finderCalls(looped).map { it.toString() })
+
+        // Neither does one that takes the name alone, the way 591 makes a new attribution of the type.
+        val makes = holder(
+            """
+                const-string v1, "$TRANSPARENCY_ATTRIBUTION"
+                invoke-static { v1 }, Lfixture/Trees;->builder(Ljava/lang/String;)Lfixture/Builder;
+                move-result-object v0
+                invoke-static { p0, v1 }, $finder
+                move-result-object v0
+                return-void
+            """,
+        )
+        assertEquals(listOf(finder), finderCalls(makes).map { it.toString() })
+        assertEquals(finder, attributionFinder(listOf(makes, handsTo(finder))).call.toString())
     }
 
     @Test
@@ -372,7 +386,7 @@ class GenAiReelShapesTest {
     /** The filled stub's body, and the registers its range call hands the finder. */
     private fun filled(classes: List<ClassDef>): Pair<List<Instruction>, IntRange> {
         val context = PatchContexts.of(classes)
-        context.fillFinderStub(GEN_AI_REEL_FILTER, ATTRIBUTION_STUB, attributionFinder(listOf(handsTo(finder))).call!!)
+        fillFinderStub(GEN_AI_REEL_FILTER, ATTRIBUTION_STUB, attributionFinder(listOf(handsTo(finder))).call!!)
         val method = context.mutableClassDefBy(GEN_AI_REEL_FILTER).methods.single { it.name == ATTRIBUTION_STUB }
         val body = method.implementation!!.instructions.toList()
         val range = body[1] as RegisterRangeInstruction
@@ -424,7 +438,7 @@ class GenAiReelShapesTest {
     fun `a stub without the name parameter stops the patch`() {
         val context = PatchContexts.of(listOf(stub(registers = 2, parameters = listOf("Ljava/lang/Object;"))))
         val refused = assertThrows(PatchException::class.java) {
-            context.fillFinderStub(GEN_AI_REEL_FILTER, ATTRIBUTION_STUB, attributionFinder(listOf(handsTo(finder))).call!!)
+            fillFinderStub(GEN_AI_REEL_FILTER, ATTRIBUTION_STUB, attributionFinder(listOf(handsTo(finder))).call!!)
         }
         assertTrue(refused.message, refused.message.orEmpty().contains("(Object, String)"))
     }

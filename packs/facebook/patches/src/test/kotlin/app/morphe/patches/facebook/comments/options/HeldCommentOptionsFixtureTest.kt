@@ -39,7 +39,7 @@ class HeldCommentOptionsFixtureTest {
     private val versions = Fixtures.versions()
 
     /** What follows the older sheet's call in each build's handler, where the empty hook jumps on a yes. */
-    private val afterSheet = mapOf("589.0.0.103.55" to Opcode.RETURN)
+    private val afterSheet = mapOf("589.0.0.103.55" to Opcode.RETURN, "591.1.0.61.56" to Opcode.RETURN)
 
     private fun MethodReference.smali() = "$definingClass->$name(${parameterTypes.joinToString("")})$returnType"
 
@@ -93,14 +93,14 @@ class HeldCommentOptionsFixtureTest {
 
                 // Negative control: without the enum nothing is found, and neither method changes.
                 val bare = PatchContexts.of((holders + helperClass).distinctBy { it.type })
-                bare.holdHeldCommentParts("test")
+                holdHeldCommentParts("test")
                 assertEquals("$name: the patch changed the handler without the option kinds", stockHandler.map { it.opcode },
                     bare.mutableClassDefBy(handlerClass.type).method(handler).implementation!!.instructions.map { it.opcode })
                 assertEquals("$name: the patch changed the helper without the option kinds", stockHelper.map { it.opcode },
                     bare.mutableClassDefBy(helperClass.type).method(helper).implementation!!.instructions.map { it.opcode })
 
                 val context = PatchContexts.of(classes)
-                context.holdHeldCommentParts("test")
+                holdHeldCommentParts("test")
 
                 val row = context.mutableClassDefBy(helperClass.type).method(helper).implementation!!.instructions.toList()
                 assertEquals("$name: the option hook's instructions",

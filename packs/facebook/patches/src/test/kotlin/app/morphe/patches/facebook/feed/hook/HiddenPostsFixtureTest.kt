@@ -48,7 +48,7 @@ class HiddenPostsFixtureTest {
                 val byStory = publishes.single { it.at > 0 }
                 // Negative control: the by story publish is only found through the string table.
                 assertEquals("$name: publishes found with no string table", listOf(0),
-                    owners.flatMap { owner -> owner.methods.mapNotNull { hidePublish(it) { null } } }.map { it.at })
+                    owners.flatMap { owner -> owner.methods.mapNotNull { hidePublish(it) { null } } }.map { it.at }.sorted())
                 assertEquals("$name: the id's read", Opcode.MOVE_RESULT_OBJECT, byStory.method.body()[byStory.at - 1].opcode)
                 assertTrue("$name: registers a plain call reaches", publishes.all { it.id <= 15 && it.visibility <= 15 })
 

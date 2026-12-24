@@ -26,7 +26,8 @@
 
     Last, verify-injected-registers.ps1 holds the patched dex to the stock dex: register counts,
     branch targets, invoke registers, parameter kinds, try ranges and the one feed guard. Its
-    report goes beside the result file too.
+    report goes beside the result file too. A forced -storeless.apkm, the bundle Hush Unpacker makes
+    of Facebook's build for Android 9 and 10, has no signature to hold to Meta's.
 
     The merge, the CLI and the checks on its output wait for a slot of the machine's build queue
     when BUILD_QUEUE_SCRIPT names one (Invoke-HeavyJob in common.ps1), and run straight away when
@@ -138,12 +139,9 @@ try {
 } catch {
     throw "Could not read patch list ${PatchList}: $($_.Exception.Message)"
 }
-$expectedTarget = Get-PatchTarget -PatchList $catalog
 if ($names.Count -eq 0 -or @($names | Where-Object { [string]::IsNullOrWhiteSpace($_) }).Count -ne 0) {
     throw "No valid patches listed in $PatchList."
 }
-$dependencyNames = @(Get-PatchDependencyNames -PatchList $catalog -RequestedNames $names)
-Write-Host "[verify] $($names.Count) patches from $(Split-Path -Leaf $Bundle)"
 
 New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null
 $workRoot = (Resolve-Path -LiteralPath $WorkDir).Path
@@ -163,9 +161,12 @@ $stockApk = Get-BaseApk -Apk $Apk -Destination (Resolve-WithinRoot -Path (Join-P
 . (Join-Path $PSScriptRoot 'release-receipt.ps1')
 $Aapt2 = Resolve-Aapt2 -Explicit $Aapt2 -Root $root
 $stock = Get-ApkManifestFacts -Apk $stockApk -Aapt2 $Aapt2
-if ($stock.package -ne $expectedTarget.PackageName) {
-    throw "$(Split-Path -Leaf $Apk) is $($stock.package), not the catalog's target $($expectedTarget.PackageName)."
-}
+# The app the APK is picks the target and the patches. Facebook Lite's share the catalog (#92), and
+# a patch for the other app would be asked for, never applied, and fail the run.
+$expectedTarget = Get-PatchTarget -PatchList $catalog -PackageName ([string]$stock.package)
+$names = @(Get-AppPatchNames -PatchList $catalog -PackageName $expectedTarget.PackageName)
+$dependencyNames = @(Get-PatchDependencyNames -PatchList $catalog -RequestedNames $names)
+Write-Host "[verify] $($names.Count) patches from $(Split-Path -Leaf $Bundle) for $($expectedTarget.PackageName)"
 if ([string]::IsNullOrWhiteSpace($stock.versionName)) {
     throw "$(Split-Path -Leaf $Apk) carries no versionName, so there is nothing to hold the result to."
 }
@@ -316,6 +317,7 @@ try {
                 $registerReport = Resolve-WithinRoot -Path (Join-Path $workRoot "verify-all-registers-$runId.txt") -Root $workRoot
                 $global:LASTEXITCODE = 0
                 & (Join-Path $PSScriptRoot 'verify-injected-registers.ps1') -CleanApk $stockApk -CleanMerged $patchInput `
+                    -UnpackedClean:($forced -and $Apk -like '*-storeless.apkm') `
                     -PatchedApk $out -ReportPath $registerReport -Java $Java -DesktopJar $DesktopJar -Aapt2 $Aapt2
                 $registerExitCode = $LASTEXITCODE
                 Write-Host "[verify] register report: $registerReport"

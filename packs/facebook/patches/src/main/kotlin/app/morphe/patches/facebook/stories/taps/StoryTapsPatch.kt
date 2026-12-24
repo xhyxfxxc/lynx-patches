@@ -5,10 +5,10 @@
 package app.morphe.patches.facebook.stories.taps
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -25,8 +25,8 @@ import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.extension.requireThisIntact
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
+import app.morphe.util.ControlFlow
 import app.morphe.util.classDefForEachReferencing
-import app.morphe.util.executeBytecode
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
@@ -38,6 +38,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
@@ -97,7 +98,7 @@ val storyTapsPatch = patch(
     dependsOn(settingsPatch, facebookExtensionPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("storyTaps")
         val tap = storyTapMethod()
         val route = storyTapRoute(tap)
@@ -117,7 +118,7 @@ internal fun isStoryTap(method: Method): Boolean =
     !AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "Z" &&
         method.parameterTypes.map(CharSequence::toString) == listOf(MOTION_EVENT, VIEW) && holdsString(method, TAP_TRACE)
 
-internal fun BytecodePatchContext.storyTapMethod(): Method {
+internal fun storyTapMethod(): Method {
     val found = mutableListOf<Method>()
     classDefForEachReferencing(strings = listOf(TAP_TRACE)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -145,6 +146,27 @@ internal fun enumCalls(method: Method): List<EnumCall> {
     }
 }
 
+/**
+ * The instructions of [tap] that can run once it has written [TAP_TRACE]. 591 merged the single taps
+ * of several tap controllers into one method (arm64 `LX/0D9Q;->Km7`), each in an arm behind a check of
+ * what `this` is. The story viewer's arm writes the trace. The other one navigating with the same enum
+ * is the reels viewer's, for a story shown between reels, and belongs to a controller of its own.
+ */
+internal fun afterTrace(tap: Method): Set<Int> {
+    val flow = ControlFlow.of(tap)
+    val trace = flow.instructions.indexOfFirst {
+        ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == TAP_TRACE
+    }
+    if (trace < 0) return emptySet()
+    val after = mutableSetOf<Int>()
+    val pending = ArrayDeque(listOf(trace))
+    while (pending.isNotEmpty()) {
+        val at = pending.removeLast()
+        if (after.add(at)) pending += flow.normal[at]
+    }
+    return after
+}
+
 /** What the hooks and stubs need from the tap controller. */
 internal class StoryTapRoute(
     /** Where the back and forward navigations are called, in order. */
@@ -159,11 +181,13 @@ internal class StoryTapRoute(
 )
 
 /**
- * The navigations, pauser and pause reason of [tap], found by Facebook's own enum constant names.
- * Throws naming what's missing, or what the extension couldn't reach.
+ * The navigations, pauser and pause reason of [tap], found by Facebook's own enum constant names in
+ * the story viewer's own arm ([afterTrace]). Throws naming what's missing, or what the extension
+ * couldn't reach.
  */
-internal fun BytecodePatchContext.storyTapRoute(tap: Method): StoryTapRoute {
-    val calls = enumCalls(tap)
+internal fun storyTapRoute(tap: Method): StoryTapRoute {
+    val viewers = afterTrace(tap)
+    val calls = enumCalls(tap).filter { it.index in viewers }
     val enums = calls.map { it.enum }.distinct().associateWith { classDefByOrNull(it) }
     val navigation = enums.filter { (_, def) -> def != null && enumConstant(def, TAP_FORWARD) != null }.keys.singleOrNull()
         ?: refuse("expected one navigation enum with $TAP_FORWARD among ${tap.definingClass}->${tap.name}'s calls")
@@ -184,7 +208,7 @@ internal fun BytecodePatchContext.storyTapRoute(tap: Method): StoryTapRoute {
             it.parameterTypes.map(CharSequence::toString) == listOf(reasonDef.type)
     }
     val pause = pauses.singleOrNull() ?: refuse("expected one pause beside ${resume.call.name} on $pauserType, found ${pauses.size}")
-    val fields = tap.implementation!!.instructions.filter { it.opcode == Opcode.IGET_OBJECT }
+    val fields = tap.implementation!!.instructions.filterIndexed { at, it -> at in viewers && it.opcode == Opcode.IGET_OBJECT }
         .map { (it as ReferenceInstruction).reference as FieldReference }.filter { it.type == pauserType }
         .distinctBy(FieldReference::toString)
     val field = fields.singleOrNull() ?: refuse("expected one $pauserType field read by the tap, found ${fields.size}")
@@ -261,7 +285,7 @@ internal fun handsTapTo(method: Method, tapName: String): Boolean =
  * name. It has to extend Android's simple gesture listener, which the detector also asks about
  * double taps, and nothing between them may answer [DOUBLE_TAP_EVENT] already.
  */
-internal fun BytecodePatchContext.tapListener(tap: Method): ClassDef {
+internal fun tapListener(tap: Method): ClassDef {
     val found = mutableListOf<ClassDef>()
     classDefForEachReferencing(names = listOf(tap.name)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -291,7 +315,7 @@ internal fun MutableMethod.holdTaps(navigations: List<Int>) {
     val registers = navigations.associateWith { freeLocalsAt(STORY_TAPS_PATCH, it, 1, targets = listOf(it + 1), highest = 255).single() }
     for (index in navigations.sortedDescending()) {
         val held = registers.getValue(index)
-        addInstructionsWithLabels(
+        addInstructions(
             index,
             """
                 invoke-static/range { p0 .. p1 }, $ON_TAP
@@ -335,7 +359,7 @@ internal fun secondTapCallback(listener: String): MutableMethod = ImmutableMetho
 }
 
 /** Fills the extension's stubs with the pauser field, its pause and resume and the pause reason of [route]. */
-internal fun BytecodePatchContext.fillStoryTapStubs(route: StoryTapRoute) {
+internal fun fillStoryTapStubs(route: StoryTapRoute) {
     val extension = mutableClassDefBy(STORY_TAPS)
     fun stub(name: String) = extension.methods.singleOrNull { it.name == name && AccessFlags.STATIC.isSet(it.accessFlags) }
         ?: refuse("$STORY_TAPS has no static $name")
@@ -351,7 +375,7 @@ internal fun BytecodePatchContext.fillStoryTapStubs(route: StoryTapRoute) {
     ).toMutable()
     if (!extension.methods.remove(stubbed)) refuse("$STORY_TAPS->$PAUSER_OF couldn't be replaced")
     extension.methods.add(pauserOf)
-    pauserOf.addInstructionsWithLabels(
+    pauserOf.addInstructions(
         0,
         """
             instance-of v0, p0, $controller

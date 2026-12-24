@@ -25,6 +25,7 @@ import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.Collections;
 
+import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.FeedFilterCounters;
@@ -233,6 +234,40 @@ public class FeedFilterTest {
     }
 
     /**
+     * A rule that throws past its own guard is reported against its family alone: the suggested
+     * rules failing say nothing about the sponsored rule, which ran fine before them. The broken
+     * class list stands in for any rule that throws; the first edge reports the classes, so the
+     * second reaches the rules without reading the list again.
+     */
+    @Test
+    public void aRuleThatThrowsMarksOnlyItsOwnFamily() throws Exception {
+        Field cache = FeedFilter.class.getDeclaredField("suggestedClasses");
+        cache.setAccessible(true);
+        Settings.HIDE_SUGGESTED_POSTS.save(true);
+        LogBufferManager.clearLogBuffer();
+        try {
+            assertFalse(FeedFilter.hideEdge(Category.ORGANIC, new Object(), true, true));
+            cache.set(null, new Class<?>[] {null});
+
+            assertFalse("a rule that throws keeps the edge", FeedFilter.hideEdge(Category.ORGANIC, new Object(), true, true));
+
+            String report = String.join("\n", HookStatus.report());
+            assertTrue(report, statusLine(FamilyNames.SUGGESTED_POSTS).contains("feed guard"));
+            assertFalse(report, statusLine(FamilyNames.SPONSORED_POSTS).contains("feed guard"));
+        } finally {
+            cache.set(null, null);
+            LogBufferManager.clearLogBuffer();
+        }
+    }
+
+    private static String statusLine(String family) {
+        for (String line : HookStatus.report()) {
+            if (line.startsWith(family + ":")) return line;
+        }
+        throw new AssertionError("no status line for " + family + " in " + HookStatus.report());
+    }
+
+    /**
      * On a signed-in feed, posts from accounts nobody there followed arrived as ENGAGEMENT stories,
      * like posts from friends, and no INJECTED_STORY edge ever came, so the "Suggested for you"
      * switch reads Facebook's own recommendation flag (RecommendationRuleTest). The two categories
@@ -261,6 +296,36 @@ public class FeedFilterTest {
         assertFalse(FeedFilter.hideEdge(Category.TRENDING, new Object(), false, true));
         assertNull(FeedFilter.suggestedCategory(null));
         assertNull(FeedFilter.suggestedCategory("ENGAGEMENT"));
+    }
+
+    /**
+     * #765: with only the four suggestion switches off and every other one as it starts, whatever
+     * Facebook recommends stays, however it's filed, while sponsored and promoted posts still go.
+     */
+    @Test
+    public void withTheFourSuggestionSwitchesOffEverythingFacebookRecommendsStays() {
+        Settings.HIDE_FEED_REELS.resetToDefault();
+        Settings.HIDE_STORIES_BETWEEN_POSTS.resetToDefault();
+        Settings.HIDE_SUGGESTED_POSTS.save(false);
+        Settings.HIDE_SUGGESTED_FOR_YOU.save(false);
+        Settings.HIDE_PEOPLE_YOU_MAY_KNOW.save(false);
+        Settings.HIDE_SUGGESTED_GROUPS.save(false);
+        StoryFlag.Accessor recommended = story -> FeedGuardForTests.recommendationContext(true);
+        for (Category category : Category.values()) {
+            if (category == Category.SPONSORED || category == Category.PROMOTION) {
+                assertTrue(category.name(), FeedFilter.hideEdge(category, new GraphQLStory(), true, true, recommended, false,
+                        GenAiLabel.PATCHED));
+                continue;
+            }
+            assertFalse("a recommended " + category + " post went", FeedFilter.hideEdge(category, new GraphQLStory(), true, true,
+                    recommended, false, GenAiLabel.PATCHED));
+            assertFalse(category + " people you may know went", FeedFilter.hideEdge(category, TypedFeedUnit.peopleYouMayKnow(), true, true));
+            assertFalse(category + " suggested pages went", FeedFilter.hideEdge(category, new GraphQLPagesYouMayLikeFeedUnit(), true, true));
+        }
+
+        Settings.HIDE_SUGGESTED_FOR_YOU.save(true);
+        assertTrue("the switch back on", FeedFilter.hideEdge(Category.ENGAGEMENT, new GraphQLStory(), true, true, recommended, false,
+                GenAiLabel.PATCHED));
     }
 
     /**

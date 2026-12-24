@@ -9,6 +9,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLa
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.facebook.layout.theme.REACT_IMAGE_MANAGERS
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.ClassDef
@@ -36,6 +37,7 @@ import org.junit.Test
  * first instruction.
  */
 class ListingPhotoShapesTest {
+    private val imageManager = REACT_IMAGE_MANAGERS.first()
     private val view = "Lfixture/ImageView;"
     private val array = "Lcom/facebook/react/bridge/ReadableArray;"
     private val dispatcher = "Lfixture/TouchDispatcher;"
@@ -97,7 +99,7 @@ class ListingPhotoShapesTest {
 
     /** A setter as the manager writes it: check the view, hand it the sources. */
     private fun typedSetter(name: String, locals: Int = 1, loopToStart: Boolean = false, viewType: String = view) = method(
-        VITO_IMAGE_MANAGER, name, listOf(viewType, array), "V", locals,
+        imageManager, name, listOf(viewType, array), "V", locals,
         if (loopToStart) {
             """
                 :top
@@ -117,21 +119,21 @@ class ListingPhotoShapesTest {
     )
 
     private fun bridgeSetSource() = method(
-        VITO_IMAGE_MANAGER, "setSource", listOf("Landroid/view/View;", array), "V", 0,
+        imageManager, "setSource", listOf("Landroid/view/View;", array), "V", 0,
         """
             check-cast p1, $view
-            invoke-virtual { p0, p1, p2 }, $VITO_IMAGE_MANAGER->setSource($view$array)V
+            invoke-virtual { p0, p1, p2 }, $imageManager->setSource($view$array)V
             return-void
         """,
     )
 
     private fun manager(vararg methods: Method) =
-        classOf(VITO_IMAGE_MANAGER, "Lcom/facebook/react/uimanager/SimpleViewManager;", *methods)
+        classOf(imageManager, "Lcom/facebook/react/uimanager/SimpleViewManager;", *methods)
 
     private fun imageView(type: String = view, superclass: String = "Landroid/widget/ImageView;") = classOf(type, superclass)
 
     private fun code(context: BytecodePatchContext, name: String, firstParameter: String) =
-        context.mutableClassDefBy(VITO_IMAGE_MANAGER).methods.single {
+        context.mutableClassDefBy(imageManager).methods.single {
             it.name == name && it.parameterTypes.first().toString() == firstParameter
         }.implementation!!.instructions.toList()
 
@@ -147,7 +149,7 @@ class ListingPhotoShapesTest {
     @Test
     fun `setSource and setSrc each hand their view and sources over first`() {
         val context = PatchContexts.of(listOf(manager(typedSetter("setSource"), typedSetter("setSrc", locals = 3), bridgeSetSource()), imageView()))
-        context.listingPhotoSave()()
+        listingPhotoSave()()
 
         // One local, then p0 = v1, so the view and the sources are v2 and v3.
         handsOver(context, "setSource", 2)
@@ -162,27 +164,27 @@ class ListingPhotoShapesTest {
     @Test
     fun `one typed setter is enough`() {
         val context = PatchContexts.of(listOf(manager(typedSetter("setSrc")), imageView()))
-        context.listingPhotoSave()()
+        listingPhotoSave()()
         handsOver(context, "setSrc", 2)
     }
 
     @Test
     fun `nothing changes before the step runs`() {
         val context = PatchContexts.of(listOf(manager(typedSetter("setSource")), imageView()))
-        context.listingPhotoSave()
+        listingPhotoSave()
         assertEquals(Opcode.CONST_4, code(context, "setSource", view).first().opcode)
     }
 
     @Test
     fun `a missing manager or typed setter is refused`() {
         assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(imageView())).listingPhotoSave()
+            PatchContexts.of(listOf(imageView())).run { listingPhotoSave() }
         }
         assertThrows("only the bridge", PatchException::class.java) {
-            PatchContexts.of(listOf(manager(bridgeSetSource()), imageView())).listingPhotoSave()
+            PatchContexts.of(listOf(manager(bridgeSetSource()), imageView())).run { listingPhotoSave() }
         }
         assertThrows("no view class", PatchException::class.java) {
-            PatchContexts.of(listOf(manager(typedSetter("setSource")))).listingPhotoSave()
+            PatchContexts.of(listOf(manager(typedSetter("setSource")))).run { listingPhotoSave() }
         }
     }
 
@@ -191,21 +193,21 @@ class ListingPhotoShapesTest {
         val other = "Lfixture/OtherImageView;"
         assertThrows(PatchException::class.java) {
             PatchContexts.of(listOf(manager(typedSetter("setSource"), typedSetter("setSource", viewType = other)), imageView(), imageView(other)))
-                .listingPhotoSave()
+                .run { listingPhotoSave() }
         }
     }
 
     @Test
     fun `a view that isn't an ImageView is refused`() {
         assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(manager(typedSetter("setSource")), imageView(superclass = "Landroid/view/View;"))).listingPhotoSave()
+            PatchContexts.of(listOf(manager(typedSetter("setSource")), imageView(superclass = "Landroid/view/View;"))).run { listingPhotoSave() }
         }
     }
 
     @Test
     fun `a jump back to the first instruction is refused`() {
         assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(manager(typedSetter("setSource"), typedSetter("setSrc", loopToStart = true)), imageView())).listingPhotoSave()
+            PatchContexts.of(listOf(manager(typedSetter("setSource"), typedSetter("setSrc", loopToStart = true)), imageView())).run { listingPhotoSave() }
         }
     }
 
@@ -215,7 +217,7 @@ class ListingPhotoShapesTest {
     fun `the touch dispatcher hands every touch over first`() {
         val context = PatchContexts.of(listOf(dispatcherClass(handleTouchEvent()), stringTable()))
         val before = dispatcherCode(context).map { it.opcode }
-        val step = context.listingPhotoTouches()
+        val step = listingPhotoTouches()
         assertEquals("nothing changes before the step runs", before, dispatcherCode(context).map { it.opcode })
         step()
 
@@ -233,7 +235,7 @@ class ListingPhotoShapesTest {
     @Test
     fun `the touch is read from the dispatcher's own registers`() {
         val context = PatchContexts.of(listOf(dispatcherClass(handleTouchEvent(locals = 20))))
-        context.listingPhotoTouches()()
+        listingPhotoTouches()()
         val call = dispatcherCode(context).first()
         assertEquals(Opcode.INVOKE_STATIC_RANGE, call.opcode)
         // Past v15, so only a range call can hand it over.
@@ -243,25 +245,25 @@ class ListingPhotoShapesTest {
     @Test
     fun `no touch dispatcher or two are refused`() {
         assertThrows("none", PatchException::class.java) {
-            PatchContexts.of(listOf(stringTable())).listingPhotoTouches()
+            PatchContexts.of(listOf(stringTable())).run { listingPhotoTouches() }
         }
         assertThrows("two", PatchException::class.java) {
             PatchContexts.of(listOf(dispatcherClass(handleTouchEvent()), classOf("Lfixture/Other;", "Ljava/lang/Object;", handleTouchEvent("Lfixture/Other;"))))
-                .listingPhotoTouches()
+                .run { listingPhotoTouches() }
         }
     }
 
     @Test
     fun `a dispatcher that doesn't take the touch first is refused`() {
         assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(dispatcherClass(handleTouchEvent(first = "Landroid/view/KeyEvent;")))).listingPhotoTouches()
+            PatchContexts.of(listOf(dispatcherClass(handleTouchEvent(first = "Landroid/view/KeyEvent;")))).run { listingPhotoTouches() }
         }
     }
 
     @Test
     fun `a jump back to the dispatcher's first instruction is refused`() {
         assertThrows(PatchException::class.java) {
-            PatchContexts.of(listOf(dispatcherClass(handleTouchEvent(loopToStart = true)))).listingPhotoTouches()
+            PatchContexts.of(listOf(dispatcherClass(handleTouchEvent(loopToStart = true)))).run { listingPhotoTouches() }
         }
     }
 }

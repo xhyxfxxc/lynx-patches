@@ -12,6 +12,7 @@ import app.morphe.patches.facebook.misc.extension.localRegisterCount
 import app.morphe.util.ControlFlow
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -49,6 +50,26 @@ class TapToSeekFixtureTest {
         parameterTypes.map(CharSequence::toString) == other.parameterTypes.map(CharSequence::toString)
 
     private fun Instruction.reference() = (this as? ReferenceInstruction)?.reference?.toString()
+
+    @Test
+    fun `each player takes the tap decision only in its exact seek flag`() = bundles { bundle ->
+        val holders = FixtureDex.classesHolding(bundle, PLAYER_SEEK)
+        val seek = playerSeek(holders)
+        val original = seek.code()
+        val context = PatchContexts.of(holders)
+        val method = context.mutableClassDefBy(seek.definingClass).methods.single { it.sameAs(seek) }
+        method.requestsExactTap()
+        val code = method.code()
+        val base = method.implementation!!.registerCount - 9
+        assertEquals(Opcode.INVOKE_STATIC, code[0].opcode)
+        assertEquals(EXACT_SEEK, code[0].reference())
+        val call = code[0] as FiveRegisterInstruction
+        assertEquals(listOf(4, base + 1, base + 2, base + 3, base + 7),
+            listOf(call.registerCount, call.registerC, call.registerD, call.registerE, call.registerF))
+        assertEquals(Opcode.MOVE_RESULT, code[1].opcode)
+        assertEquals(base + 7, (code[1] as OneRegisterInstruction).registerA)
+        assertEquals(original.map { it.opcode }, code.drop(2).map { it.opcode })
+    }
 
     @Test
     fun `each declared build asks the extension first in the bar's touch handler`() = bundles { bundle ->
@@ -93,5 +114,22 @@ class TapToSeekFixtureTest {
         assertEquals("$where: a yes answers true", register, (patched[4] as OneRegisterInstruction).registerA)
         assertEquals("$where: a no runs Facebook's code from its start", setOf(3, 5), ControlFlow.of(method).normal[2].toSet())
         assertEquals("$where: Facebook's code stays", original.map { it.opcode }, patched.drop(5).map { it.opcode })
+
+        // TalkBack's seek: the bar inherits Android's handling, so the patch gives it an override that asks first.
+        val owner = context.mutableClassDefBy(barType)
+        val before = owner.methods.size
+        owner.takesActionsToSeek()
+        assertEquals("$name: $barType gains one method", before + 1, owner.methods.size)
+        val action = owner.methods.single {
+            "${it.name}(${it.parameterTypes.joinToString("")})${it.returnType}" == ON_ACTION
+        }
+        val asked = action.code()
+        assertEquals("$name: the extension is asked first", TAKES_ACTION, asked[0].reference())
+        assertEquals("$name: with the bar, the action and its arguments", listOf(3, 1, 2, 3),
+            (asked[0] as FiveRegisterInstruction).run { listOf(registerCount, registerC, registerD, registerE) })
+        assertEquals("$name: a no asks what the bar inherits", Opcode.INVOKE_SUPER, asked[3].opcode)
+        assertEquals("$name: a no asks what the bar inherits", "$SEEK_BAR->$ON_ACTION", asked[3].reference())
+        assertEquals("$name: a yes skips it", setOf(3, 5), ControlFlow.of(action).normal[2].toSet())
+        assertEquals("$name: either answer is returned", Opcode.RETURN, asked[5].opcode)
     }
 }

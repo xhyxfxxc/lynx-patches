@@ -38,8 +38,21 @@ credited and Hushfacebook's changes marked in its header.
 The settings screen's header, its group chips, its section tiles, the "i"
 its descriptions can sit behind, the red mark on switches Meta can see and
 its search words are HushGram's, with their changes marked the same way.
+The help sheet a "?" opens and its framework for pictures of what a setting
+changes are ported from HushGram's (commits 0de4af51e to 79e89025b), with their changes
+marked the same way; the Facebook sketches drawn in them are Hushfacebook's.
+That sheet and the grouped settings screen it sits in follow the design
+StarDust-rs made for HushGram in PR #970:
+https://github.com/SysAdminDoc/HushGram/pull/970
+https://github.com/StarDust-rs
 Feed behind the status bar is ported from HushGram's feed glass reaching up
 behind the status bar, with its changes marked in its header.
+The split of a long message into several toasts, each short enough for
+Android to show whole, is HushThreads's.
+Hide sponsored posts in Lite gives a Facebook Lite ad no height, so it leaves
+no gap, which is how the README of BlazeFTL's FaceBook-Lite-Morphe
+(https://github.com/BlazeFTL/FaceBook-Lite-Morphe, GPL-3.0) says it hides
+them. No code was taken from it: the anchors and the hook are Hushfacebook's.
 The notices below are reproduced from those projects. Morphe requires its text to be
 carried in derivative works and shown to the person using the software, so it
 is also reachable in the app itself: long-press Facebook's launcher icon, open
@@ -50,6 +63,7 @@ Hushfacebook, then More settings, About and Licenses.
   HushGram                    https://github.com/SysAdminDoc/HushGram
   HushMessenger               https://github.com/SysAdminDoc/HushMessenger
   HushPinterest               https://github.com/SysAdminDoc/HushPinterest
+  HushThreads                 https://github.com/SysAdminDoc/HushThreads
   hamedhani1998's translation https://github.com/hamedhani1998/HushFacebook
   JhouHank's translation      https://github.com/JhouHank/HushFacebook
   MangaThatsFine's translation https://github.com/MangaThatsFine/HushFacebook
@@ -79,6 +93,13 @@ d1c82fe65fe6cd4e59968ad474adcd9076634343 of the repository above. The
 contributed translations are preserved. Rows whose English changed after
 the pull request were brought up to the current wording, and rows for
 strings added since were translated to match.
+
+The profile Message button's handling of Open chats in Messenger follows
+Majed-allababedi's pull request 732, from commit
+e7befe7f58cba67217f370733e02982ee32bd3f6 of the repository above: the tap
+goes back to Facebook when Messenger can't open the chat's link, and
+Messenger's fb-messenger://user/ link is tried as well. It was written anew,
+with the user-thread link still tried first.
 
 The tablet layout of Center the feed on big screens follows Arnab11's pull
 request 680, from commit 6ffe3057a0a929c1a15647bddda2a6e979bcbef3 of the

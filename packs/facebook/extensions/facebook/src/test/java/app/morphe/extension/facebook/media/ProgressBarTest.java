@@ -84,6 +84,7 @@ public class ProgressBarTest {
         ProgressBar.forgetHandOversForTests();
         ProgressBar.forgetLiveSeeksForTests();
         ProgressBar.forgetSheetsForTests();
+        ReelBarRedraw.forgetForTests();
         OpenSheets.reset();
         HookStatus.clear();
     }
@@ -283,12 +284,13 @@ public class ProgressBarTest {
             ProgressBar.footerStatus(FooterStatus.VISIBLE);
             assertEquals("a paused reel's footer that Facebook doesn't lift was lifted", 0f, ProgressBar.playingRoom(45f), 0f);
             ProgressBar.footerStatus(FooterStatus.DRAGGING);
-            assertEquals("a dragged bar's footer was lifted", 0f, ProgressBar.playingRoom(45f), 0f);
+            assertEquals("a dragged bar's footer, which shows the time, sat under it", 45f, ProgressBar.playingRoom(45f), 0f);
             ProgressBar.footerStatus(FooterStatus.HIDDEN);
             ProgressBar.footerStatus(null);
             assertEquals("a status after a playing one that isn't playing was lifted", 0f, ProgressBar.playingRoom(45f), 0f);
             String line = statusLine();
-            assertTrue(line, line.contains("1 found") && line.endsWith(ProgressBar.FOOTER_BAR_ROOM + " 3"));
+            assertTrue(line, line.contains("1 found") && line.contains(ProgressBar.FOOTER_BAR_ROOM + " 3")
+                    && line.contains(ProgressBar.FOOTER_TIME_ROOM + " 1"));
         } finally {
             Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
         }
@@ -310,7 +312,7 @@ public class ProgressBarTest {
         } finally {
             Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
         }
-        assertTrue(statusLine(), statusLine().endsWith(ProgressBar.FOOTER_BAR_ROOM + " 3"));
+        assertTrue(statusLine(), statusLine().contains(ProgressBar.FOOTER_BAR_ROOM + " 3,"));
     }
 
     /**
@@ -334,11 +336,11 @@ public class ProgressBarTest {
             assertEquals("a footer with no status yet sat under the time", 45f, ProgressBar.playingRoom(45f), 0f);
             assertEquals("a zero the status hook didn't see first is Facebook's", 0f, ProgressBar.playingRoom(45f), 0f);
             ProgressBar.footerStatus(FooterStatus.DRAGGING);
-            assertEquals("a dragged bar's footer was lifted", 0f, ProgressBar.playingRoom(45f), 0f);
+            assertEquals("a dragged bar's footer sat under its time", 45f, ProgressBar.playingRoom(45f), 0f);
             ProgressBar.footerStatus(FooterStatus.VISIBLE);
             assertEquals("a footer Facebook lifts itself was lifted again", 0f, ProgressBar.playingRoom(45f), 0f);
             String line = statusLine();
-            assertTrue(line, line.endsWith(ProgressBar.FOOTER_TIME_ROOM + " 3"));
+            assertTrue(line, line.endsWith(ProgressBar.FOOTER_TIME_ROOM + " 4"));
 
             Settings.KEEP_PROGRESS_BAR.save(false);
             ProgressBar.footerStatus(FooterStatus.HIDDEN);
@@ -352,10 +354,35 @@ public class ProgressBarTest {
                 ProgressBar.footerStatus(FooterStatus.HIDDEN);
                 assertEquals("before the settings were ready, Facebook's", 0f, ProgressBar.playingRoom(45f), 0f);
             });
-            assertTrue(statusLine(), statusLine().endsWith(ProgressBar.FOOTER_TIME_ROOM + " 3"));
+            assertTrue(statusLine(), statusLine().endsWith(ProgressBar.FOOTER_TIME_ROOM + " 4"));
         } finally {
             Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
         }
+    }
+
+    /**
+     * #690: let go of a dragged bar and the footer comes back in its DRAGGING layout for a frame or two
+     * before it settles HIDDEN, and with no lift there the time drew over the caption's last line (S22
+     * pass 27, 1080 by 2316: log "footer DRAGGING, gets 0.0 dp" of the paused lift of 45 dp, "0:00 /
+     * 1:06" over the caption, then the HIDDEN layout's 45 dp a frame later). A drag shows the time
+     * with Show a reel's time on or off, so the dragged footer gets the whole paused lift either way.
+     */
+    @Test
+    public void aFooterBackFromADragKeepsItsCaptionAboveTheTime() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        for (boolean time : new boolean[] {true, false}) {
+            Settings.KEEP_PROGRESS_BAR_TIME.save(time);
+            try {
+                ProgressBar.footerStatus(FooterStatus.DRAGGING);
+                assertEquals("time " + time + ": the dragged footer's caption sat under the time", 45f,
+                        ProgressBar.playingRoom(45f), 0f);
+                ProgressBar.footerStatus(FooterStatus.DRAGGING);
+                assertEquals("time " + time + ": a taller paused lift is the one", 55f, ProgressBar.playingRoom(55f), 0f);
+            } finally {
+                Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
+            }
+        }
+        assertTrue(statusLine(), statusLine().endsWith(ProgressBar.FOOTER_TIME_ROOM + " 4"));
     }
 
     /**
@@ -405,6 +432,19 @@ public class ProgressBarTest {
         assertTrue("kept, the scrubber waited for the viewer's own player", ProgressBar.borrowsVideo("1"));
         String line = statusLine();
         assertTrue("the kept answer wasn't counted once: " + line, line != null && line.contains(ProgressBar.BORROWED_VIDEO + " 1"));
+    }
+
+    @Test
+    public void onlyTheKeptBarOnAnOrdinaryReelWaitsForReleaseToSeek() {
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        assertFalse(ProgressBar.seekOnRelease(false));
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        assertTrue(ProgressBar.seekOnRelease(false));
+        assertFalse("live offset and rewind still belong to the player", ProgressBar.seekOnRelease(true));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(ProgressBar.seekOnRelease(false));
+        PauseForTests.resume();
+        assertTrue(ProgressBar.seekOnRelease(false));
     }
 
     /**
@@ -715,6 +755,27 @@ public class ProgressBarTest {
         assertFalse("with nothing parked the skip was passed", ProgressBar.replacesParkedLook(0, null));
         assertFalse(ProgressBar.replacesParkedLook(null, ProgressBar.INVISIBLE));
         String line = statusLine();
+        assertFalse("a request was counted before the selector accepted it: " + line,
+                line != null && line.contains(ProgressBar.PARKED_HIDE_REPLACED));
+    }
+
+    @Test
+    public void onlyAnAcceptedSameLookCountsAsReplacingAParkedHide() {
+        ProgressBar.parkedLookWritten(0, 0, ProgressBar.INVISIBLE);
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        ProgressBar.parkedLookWritten(0, 0, ProgressBar.INVISIBLE);
+        PauseForTests.resume();
+        SettingsContextRule.withoutContext(() -> ProgressBar.parkedLookWritten(0, 0, ProgressBar.INVISIBLE));
+        ProgressBar.parkedLookWritten(0, 1, ProgressBar.INVISIBLE);
+        ProgressBar.parkedLookWritten(0, 0, null);
+        ProgressBar.parkedLookWritten(0, 0, 3);
+        ProgressBar.parkedLookWritten(ProgressBar.FADED, ProgressBar.FADED, ProgressBar.INVISIBLE);
+        for (Integer look : new Integer[]{0, 1, 3}) {
+            ProgressBar.parkedLookWritten(look, look, ProgressBar.INVISIBLE);
+            ProgressBar.parkedLookWritten(look, look, ProgressBar.FADED);
+        }
+        String line = statusLine();
         assertTrue("the six replaced hides weren't counted: " + line, line.contains(ProgressBar.PARKED_HIDE_REPLACED + " 6"));
     }
 
@@ -979,6 +1040,41 @@ public class ProgressBarTest {
     }
 
     @Test
+    public void openingAPageReelDoesNotHideTheReelsTabsBarOnReturn() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Object tab = new Object();
+        Object page = new Object();
+        LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
+        SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+        scrubberViews(label, bar);
+        ProgressBar.asksHandOver(tab, null, null, null, null, null, null, 1, 0);
+        ProgressBar.handsOver(label, bar, "a", "a");
+        ProgressBar.leftOnLastReel();
+
+        // The Page viewer asks before its scrubber loads. Back resumes the tab with just a passive look.
+        ProgressBar.asksHandOver(page, null, null, null, null, null, null, 2, 0);
+        ProgressBar.noScrubber();
+        LinearLayout pageLabel = new LinearLayout(RuntimeEnvironment.getApplication());
+        SeekBar pageBar = new SeekBar(RuntimeEnvironment.getApplication());
+        scrubberViews(pageLabel, pageBar);
+        ProgressBar.asksHandOver(page, null, null, null, null, null, null, 2, 0);
+        ProgressBar.handsOver(pageLabel, pageBar, null, "b");
+        ProgressBar.mounts(pageLabel, null);
+        ProgressBar.leftOnLastReel();
+        assertEquals("the tab's passive look was suppressed", Integer.valueOf(0), ProgressBar.lookFor(label, 0));
+        assertEquals(View.VISIBLE, bar.getVisibility());
+        assertEquals(View.VISIBLE, label.getVisibility());
+
+        // A card with no scrubber in the tab must still hide the tab's bar, never the Page's.
+        ProgressBar.asksHandOver(tab, null, null, null, null, null, null, 3, 1);
+        ProgressBar.noScrubber();
+        assertEquals(View.INVISIBLE, bar.getVisibility());
+        assertEquals(View.INVISIBLE, label.getVisibility());
+        assertEquals(View.VISIBLE, pageBar.getVisibility());
+        assertEquals(View.VISIBLE, pageLabel.getVisibility());
+    }
+
+    @Test
     public void aScrubberLoadingAReelEndsTheHoldOnItsBar() {
         Settings.KEEP_PROGRESS_BAR.save(true);
         LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
@@ -1036,6 +1132,70 @@ public class ProgressBarTest {
     }
 
     @Test
+    public void anUploadKeepsItsBarOnlyForTheSameAttachmentIncludingTheLoadRetry() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Object model = new Object();
+        Object other = new Object();
+        Object owner = new Object();
+        Object scrubber = new Object();
+        LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
+        SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+        scrubberViews(label, bar);
+        Object[] info = {"local video"};
+        ProgressBar.handOverAgainForTests = new ProgressBar.HandOverAgain() {
+            public Object swapBarInfo(Object target, Object next) {
+                assertSame(scrubber, target);
+                Object old = info[0];
+                info[0] = next;
+                return old;
+            }
+
+            public String uploadVideoId(Object requested) {
+                return requested == model ? "local video" : requested == other ? "other" : null;
+            }
+
+            public void handOver(Object registry, Object context, Object session, Object reel, Object host,
+                                 Object surface, Object origin, Integer key, int index) {
+                assertNull(info[0]);
+                ProgressBar.asksHandOver(registry, context, session, reel, host, surface, origin, key, index);
+                ProgressBar.handsOver(label, bar, null, null);
+                ProgressBar.registryNoId();
+                ProgressBar.leftOnLastReel();
+            }
+        };
+        for (boolean retry : new boolean[] {false, true}) {
+            for (Object request : new Object[] {model, other, new Object(), null}) {
+                if (retry) ProgressBar.missesHandOver(owner, this, this, request, this, this, this, 1, 0);
+                ProgressBar.loads(label, scrubber, "local video");
+                if (retry) {
+                    idle(0);
+                } else {
+                    ProgressBar.asksHandOver(owner, this, this, request, this, this, this, 1, 0);
+                    ProgressBar.handsOver(label, bar, "local video", null);
+                    ProgressBar.registryNoId();
+                    ProgressBar.leftOnLastReel();
+                }
+                assertEquals("local video", info[0]);
+                boolean same = request == model;
+                assertEquals("same=" + same + ", retry=" + retry, same ? View.VISIBLE : View.INVISIBLE, bar.getVisibility());
+                assertEquals(same ? Integer.valueOf(0) : null, ProgressBar.lookFor(label, 0));
+            }
+        }
+    }
+
+    @Test
+    public void emptyIdsAloneNeverIdentifyAnUpload() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
+        SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+        scrubberViews(label, bar);
+        ProgressBar.handsOver(label, bar, "", "");
+        ProgressBar.registryNoId();
+        ProgressBar.leftOnLastReel();
+        assertEquals(View.INVISIBLE, bar.getVisibility());
+    }
+
+    @Test
     public void aHandOverWithNoScrubberRunsAgainOnceOneLoads() {
         Settings.KEEP_PROGRESS_BAR.save(true);
         FakeRegistry registry = new FakeRegistry();
@@ -1089,6 +1249,43 @@ public class ProgressBarTest {
     }
 
     @Test
+    public void aQueuedRetryCannotBorrowAnotherLoadsBarInfo() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        FakeRegistry registry = new FakeRegistry();
+        registry.builds = "stale";
+        ProgressBar.handOverAgainForTests = registry;
+        Object scrubber = new Object();
+        LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
+        LinearLayout other = new LinearLayout(RuntimeEnvironment.getApplication());
+
+        for (int change = 0; change < 5; change++) {
+            missesHandOver();
+            ProgressBar.loads(label, scrubber, "first");
+            registry.info = "second";
+            if (change == 0) ProgressBar.loads(label, scrubber, "second");
+            if (change == 1) ProgressBar.loads(other, scrubber, "second");
+            if (change == 2) ProgressBar.loads(label, new Object(), "second");
+            if (change == 3) ProgressBar.mounts(label, scrubber);
+            if (change == 4) ProgressBar.mounts(label, null);
+            idle(0);
+            assertTrue("the old request ran after change " + change, registry.handOvers.isEmpty());
+            assertEquals("second", registry.info);
+        }
+
+        missesHandOver();
+        ProgressBar.loads(label, scrubber, "first");
+        ProgressBar.loads(other, new Object(), "second");
+        idle(0);
+        assertEquals("an independent player cancelled the retry", 1, registry.handOvers.size());
+
+        missesHandOver();
+        ProgressBar.loads(label, new String("player"), "first");
+        ProgressBar.loads(other, new String("player"), "second");
+        idle(0);
+        assertEquals("equal players still own separate views", 2, registry.handOvers.size());
+    }
+
+    @Test
     public void aMissedHandOverWaitsOnlySoLongAndEndsWithARealOne() {
         Settings.KEEP_PROGRESS_BAR.save(true);
         FakeRegistry registry = new FakeRegistry();
@@ -1117,6 +1314,24 @@ public class ProgressBarTest {
         ProgressBar.loads(label, new Object(), "b");
         idle(0);
         assertEquals("the newer miss was dropped with the older", 1, registry.handOvers.size());
+    }
+
+    @Test
+    public void theFirstReelDoesNotDeferItsBarWhileKept() {
+        assertTrue("off, Facebook defers the first reel", ProgressBar.deferFirstReelBar(true));
+        assertFalse("later reels never defer", ProgressBar.deferFirstReelBar(false));
+
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        assertFalse("kept, the first reel renders its bar right away", ProgressBar.deferFirstReelBar(true));
+        assertFalse("later reels stay false and are not counted", ProgressBar.deferFirstReelBar(false));
+        assertTrue(statusLine(), statusLine().contains(ProgressBar.FIRST_REEL_SHOWN + " 1"));
+
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertTrue("paused, Facebook defers again", ProgressBar.deferFirstReelBar(true));
+        PauseForTests.resume();
+
+        SettingsContextRule.withoutContext(() ->
+                assertTrue("cold before settings, Facebook defers", ProgressBar.deferFirstReelBar(true)));
     }
 
     private static void asksHandOver() {
@@ -1400,6 +1615,96 @@ public class ProgressBarTest {
         idle(ProgressBar.BAR_RELEASE_MS);
     }
 
+    /**
+     * #575: a press stops the bar's update, and the one run after the release can come while the seek
+     * is still landing or the scrubber is still marked as scrolling. It draws nothing, the update stops
+     * for good, and the time sat at 0:00 with the bar still. A release on a scrubber seen loading with a
+     * time label is watched like a load until its update draws, the stuck scroll ended from the second run.
+     */
+    @Test
+    public void aReleaseWhoseUpdateDrawsNothingRunsItAgainUntilItDraws() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
+        SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
+        scrubberViews(label, bar);
+        Object scrubber = new Object();
+        List<Object> runs = new ArrayList<>();
+        List<Object> ended = new ArrayList<>();
+        boolean[] draws = {true};
+        ProgressBar.updateAgainForTests = ran -> {
+            runs.add(ran);
+            if (draws[0]) ProgressBar.refreshesTime(label, bar);
+        };
+        ProgressBar.endScrollForTests = ran -> {
+            ended.add(ran);
+            return false;
+        };
+        ProgressBar.loads(label, scrubber, "a");
+        idle(ProgressBar.UPDATE_CHECK_MS + 10);
+        assertEquals("the load's update didn't draw at its first run", 1, runs.size());
+
+        draws[0] = false;
+        ProgressBar.barReleased(scrubber, bar);
+        idle(ProgressBar.BAR_RELEASE_MS + 10);
+        assertEquals(2, runs.size());
+        idle(2 * ProgressBar.UPDATE_CHECK_MS + 10);
+        assertEquals("an update that drew nothing after the release didn't run again", 4, runs.size());
+        assertEquals("the scroll wasn't ended for the release's second run", Collections.singletonList(scrubber), ended);
+
+        draws[0] = true;
+        idle(ProgressBar.UPDATE_CHECK_MS + 10);
+        int drew = runs.size();
+        idle(10 * ProgressBar.UPDATE_CHECK_MS);
+        assertEquals("the update ran on after it drew", drew, runs.size());
+        for (Object ran : runs) assertSame(scrubber, ran);
+    }
+
+    @Test
+    public void anAlreadyPlayingReelCanKeepMovingWhenThePlayerFlagStaysOffAfterASeek() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        LinearLayout label = new LinearLayout(RuntimeEnvironment.getApplication());
+        SeekBar bar = barAt(182);
+        scrubberViews(label, bar);
+        Object scrubber = new Object();
+        ProgressBar.updateAgainForTests = ignored -> { };
+        ProgressBar.loads(label, scrubber, "a");
+        assertFalse(ProgressBar.checkReleasedBar(scrubber));
+
+        ProgressBar.barReleased(scrubber, bar);
+        assertFalse("the seek is still landing", ProgressBar.checkReleasedBar(scrubber));
+        idle(ProgressBar.BAR_RELEASE_MS + 10);
+        assertTrue(ProgressBar.checkReleasedBar(scrubber));
+        assertFalse("no player", ProgressBar.movingAfterRelease(-1));
+        assertFalse("a single position may be paused", ProgressBar.movingAfterRelease(4633));
+        idle(ProgressBar.UPDATE_CHECK_MS);
+        assertTrue(ProgressBar.checkReleasedBar(scrubber));
+        assertTrue(ProgressBar.movingAfterRelease(5055));
+        ProgressBar.refreshesTime(label, bar);
+        assertFalse(ProgressBar.checkReleasedBar(new Object()));
+        assertTrue(ProgressBar.checkReleasedBar(scrubber));
+        assertTrue("two ticks can read the same frame", ProgressBar.movingAfterRelease(5055));
+        idle(1100);
+        assertFalse("a paused video stops scheduling", ProgressBar.movingAfterRelease(5055));
+        assertFalse("a backward jump alone is no evidence of playback", ProgressBar.movingAfterRelease(2200));
+        bar.setPressed(true);
+        assertFalse(ProgressBar.checkReleasedBar(scrubber));
+        bar.setPressed(false);
+        ProgressBar.barPressed(bar);
+        assertFalse(ProgressBar.checkReleasedBar(scrubber));
+        ProgressBar.barReleased(scrubber, bar);
+        idle(ProgressBar.BAR_RELEASE_MS + 10);
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        assertFalse(ProgressBar.checkReleasedBar(scrubber));
+        PauseForTests.resume();
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        assertFalse(ProgressBar.checkReleasedBar(scrubber));
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        ProgressBar.barReleased(scrubber, bar);
+        ProgressBar.loads(label, scrubber, "b");
+        idle(ProgressBar.BAR_RELEASE_MS + 10);
+        assertFalse("a new reel took the same bar", ProgressBar.checkReleasedBar(scrubber));
+    }
+
     private static SeekBar barAt(int progress) {
         SeekBar bar = new SeekBar(RuntimeEnvironment.getApplication());
         bar.setMax(1000);
@@ -1411,7 +1716,7 @@ public class ProgressBarTest {
     private static Object releasedAt(int progress) {
         ProgressBar.barReleased(new Object(), barAt(progress));
         Object request = new Object();
-        ProgressBar.scrubberSeek(request);
+        ProgressBar.scrubberSeek(request, progress);
         return request;
     }
 
@@ -1454,7 +1759,7 @@ public class ProgressBarTest {
         List<String> calls = recordLiveRewinds();
         releasedAt(1000);
         Object next = new Object();
-        ProgressBar.scrubberSeek(next);
+        ProgressBar.scrubberSeek(next, 100);
         assertFalse(ProgressBar.liveSeekRefused(1, next, "player"));
         assertEquals(Collections.singletonList("player true"), calls);
     }

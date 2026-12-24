@@ -15,6 +15,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.morphe.extension.facebook.profile.BloksFacts;
+import app.morphe.extension.facebook.profile.BloksNode;
 import app.morphe.extension.facebook.profile.ProfileNotes;
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
@@ -41,7 +43,9 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * section in the Menu's top column. A list higher up holds the profile row and the hidden part in one
  * child and stays whole, and a list lower down has no profile row in it, so the profile card and the
  * rest of the Menu draw as before. A node's answer is kept by the node, since the getters and the walk
- * run on every layout pass.
+ * run on every layout pass, about 600 times a second while the Menu scrolls (S22 pass 30), and so is
+ * whether it was counted, so a part left out on every pass is counted and logged once. With every
+ * switch off a list only goes past {@link MenuName#read}, and the hook isn't counted as run.
  *
  * <p>The number by your name at the top of the Menu, which counts what's new on your other profiles
  * (#605), is a native template node in the same view, with no text naming it either. Beside it sit
@@ -106,11 +110,18 @@ public final class MenuBloks {
     static final int HOLDS_CREATE_PAGE = 2;
     static final int HOLDS_SHORTCUTS = 4;
 
-    /** Each node's bits. Bloks nodes keep Object's identity equality, so this is by node. */
+    /** Each node's bits, for a node the patch didn't give {@link BloksNode}. Bloks nodes keep Object's identity equality, so this is by node. */
     private static final Map<Object, Integer> HOLDS = Collections.synchronizedMap(new WeakHashMap<>());
 
     /** Whether each node is the badge by your name, by node the same way. */
     private static final Map<Object, Boolean> BADGES = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** The nodes counted as left out, for a node the patch didn't give {@link BloksNode}. */
+    private static final Map<Object, Boolean> COUNTED = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /** Whether any switch this hook hides something for is on: the badge by your name, Create Facebook Page, Your shortcuts. */
+    public static final BloksFacts.Switches SWITCHES = new BloksFacts.Switches(() ->
+            Settings.HIDE_MENU_TAB_BADGE.get() || Settings.HIDE_MENU_CREATE_PAGE.get() || Settings.HIDE_MENU_SHORTCUTS.get());
 
     private MenuBloks() {
     }
@@ -130,9 +141,10 @@ public final class MenuBloks {
      */
     public static List<?> children(@Nullable List<?> list) {
         try {
-            HookStatus.invoked(FamilyNames.MENU_PROMOTIONS);
             if (list == null || list.isEmpty() || !Utils.settingsReady()) return list;
             MenuName.read(list);
+            if (!SWITCHES.on()) return list;
+            HookStatus.invoked(FamilyNames.MENU_PROMOTIONS);
             List<?> shown = Settings.HIDE_MENU_TAB_BADGE.get() ? withoutProfileBadge(list) : list;
             if (shown.size() < 2) return shown;
             int hidden = (Settings.HIDE_MENU_CREATE_PAGE.get() ? HOLDS_CREATE_PAGE : 0)
@@ -151,10 +163,12 @@ public final class MenuBloks {
                 int part = (holds[index] & HOLDS_PROFILE_ROW) == 0 ? holds[index] & hidden : 0;
                 if (part != 0) {
                     if (kept == null) kept = new ArrayList<>(shown.subList(0, index));
-                    String reason = (part & HOLDS_CREATE_PAGE) != 0 ? CREATE_PAGE_HIDDEN : MenuSections.SHORTCUTS_HIDDEN;
                     HookStatus.bound(FamilyNames.MENU_PROMOTIONS, HOOK);
-                    FeedFilterCounters.removed(ROUTE, 1, reason);
-                    Logger.printDebug(() -> "Menu Bloks: left out " + reason);
+                    if (BloksFacts.firstLeftOut(shown.get(index), BloksFacts.MENU_COUNTED, COUNTED)) {
+                        String reason = (part & HOLDS_CREATE_PAGE) != 0 ? CREATE_PAGE_HIDDEN : MenuSections.SHORTCUTS_HIDDEN;
+                        FeedFilterCounters.removed(ROUTE, 1, reason);
+                        Logger.printDebug(() -> "Menu Bloks: left out " + reason);
+                    }
                 } else if (kept != null) {
                     kept.add(shown.get(index));
                 }
@@ -167,15 +181,31 @@ public final class MenuBloks {
         }
     }
 
-    /** The bits [value] holds: a string by what it names, a Bloks node by everything below it. */
+    /**
+     * The bits [value] holds: a string by what it names, a Bloks node by everything below it. A node
+     * the patch reached keeps its bits itself; another node's go in a map.
+     */
     static int holds(@Nullable Object value, int depth) throws IllegalAccessException {
         if (value instanceof String) return names((String) value);
-        if (value == null || depth > DEPTH) return 0;
+        if (value == null || depth > DEPTH || value instanceof Number || value instanceof Boolean) return 0;
+        if (value instanceof BloksNode) {
+            int facts = ((BloksNode) value).hushfacebookFacts();
+            if ((facts & BloksFacts.HOLDS_KNOWN) != 0) return (facts >>> BloksFacts.HOLDS_SHIFT) & BloksFacts.HOLDS_MASK;
+            int holds = holdsBelow(((BloksNode) value).hushfacebookAttributes(), depth);
+            BloksFacts.add(value, BloksFacts.HOLDS_KNOWN | (holds << BloksFacts.HOLDS_SHIFT));
+            return holds;
+        }
         Field field = ProfileNotes.attributes(value.getClass());
         if (field == null) return 0;
         Integer known = HOLDS.get(value);
         if (known != null) return known;
-        SparseArray<?> attributes = (SparseArray<?>) field.get(value);
+        int holds = holdsBelow((SparseArray<?>) field.get(value), depth);
+        HOLDS.put(value, holds);
+        return holds;
+    }
+
+    /** The bits a node at [depth] holds through its [attributes]. */
+    private static int holdsBelow(@Nullable SparseArray<?> attributes, int depth) throws IllegalAccessException {
         int holds = 0;
         if (attributes != null) {
             for (int index = 0, size = attributes.size(); index < size; index++) {
@@ -190,7 +220,6 @@ public final class MenuBloks {
                 }
             }
         }
-        HOLDS.put(value, holds);
         return holds;
     }
 
@@ -220,8 +249,10 @@ public final class MenuBloks {
             if (isProfileBadge(child)) {
                 if (kept == null) kept = new ArrayList<>(list.subList(0, index));
                 HookStatus.bound(FamilyNames.MENU_PROMOTIONS, HOOK);
-                FeedFilterCounters.removed(ROUTE, 1, PROFILE_BADGE_HIDDEN);
-                Logger.printDebug(() -> "Menu Bloks: left out the " + PROFILE_BADGE_HIDDEN);
+                if (BloksFacts.firstLeftOut(child, BloksFacts.MENU_COUNTED, COUNTED)) {
+                    FeedFilterCounters.removed(ROUTE, 1, PROFILE_BADGE_HIDDEN);
+                    Logger.printDebug(() -> "Menu Bloks: left out the " + PROFILE_BADGE_HIDDEN);
+                }
             } else if (kept != null) {
                 kept.add(child);
             }
@@ -236,10 +267,25 @@ public final class MenuBloks {
      * those stays.
      */
     static boolean isProfileBadge(@Nullable Object node) throws IllegalAccessException {
-        SparseArray<?> attributes = attributesOf(node);
+        if (node instanceof BloksNode) {
+            int facts = ((BloksNode) node).hushfacebookFacts();
+            if ((facts & BloksFacts.BADGE_KNOWN) != 0) return (facts & BloksFacts.BADGE) != 0;
+            boolean badge = holdsTheProfileBadge(((BloksNode) node).hushfacebookAttributes());
+            BloksFacts.add(node, BloksFacts.BADGE_KNOWN | (badge ? BloksFacts.BADGE : 0));
+            return badge;
+        }
+        SparseArray<?> attributes = BloksFacts.attributesOf(node);
         if (attributes == null) return false;
         Boolean known = BADGES.get(node);
         if (known != null) return known;
+        boolean badge = holdsTheProfileBadge(attributes);
+        BADGES.put(node, badge);
+        return badge;
+    }
+
+    /** Whether one of the nodes in a node's own lists, its [attributes], logs the badge by your name. */
+    private static boolean holdsTheProfileBadge(@Nullable SparseArray<?> attributes) throws IllegalAccessException {
+        if (attributes == null) return false;
         boolean badge = false;
         for (int index = 0, size = attributes.size(); index < size && !badge; index++) {
             Object attribute = attributes.valueAt(index);
@@ -249,12 +295,11 @@ public final class MenuBloks {
                 badge = logsTheProfileBadge(items.get(at));
             }
         }
-        BADGES.put(node, badge);
         return badge;
     }
 
     private static boolean logsTheProfileBadge(@Nullable Object node) throws IllegalAccessException {
-        SparseArray<?> attributes = attributesOf(node);
+        SparseArray<?> attributes = BloksFacts.attributesOf(node);
         if (attributes == null) return false;
         boolean event = false;
         boolean position = false;
@@ -278,17 +323,12 @@ public final class MenuBloks {
         return end > start && fields.substring(start, end).contains(PROFILE_SPOT);
     }
 
-    @Nullable
-    private static SparseArray<?> attributesOf(@Nullable Object node) throws IllegalAccessException {
-        if (node == null || node instanceof String || node instanceof Number || node instanceof Boolean) return null;
-        Field field = ProfileNotes.attributes(node.getClass());
-        return field == null ? null : (SparseArray<?>) field.get(node);
-    }
-
     /** Forgets every node's answer, for tests. */
     static void forgetForTests() {
         HOLDS.clear();
         BADGES.clear();
+        COUNTED.clear();
+        SWITCHES.changed();
         MenuName.forgetForTests();
     }
 }

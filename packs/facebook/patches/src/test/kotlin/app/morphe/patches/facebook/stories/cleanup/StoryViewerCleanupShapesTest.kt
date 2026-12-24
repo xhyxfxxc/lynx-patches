@@ -40,8 +40,11 @@ import org.junit.Test
 class StoryViewerCleanupShapesTest {
     private val type = "Lfixture/PillType;"
 
-    /** A render walking the links in p1, with [gate] between the type's null check and its ordinal. */
-    private fun render(gate: String) = MutableMethod(
+    /**
+     * A render walking the links in p1, with [gate] between the type's null check and its ordinal,
+     * and [nullCheck] right after the type is read into v2.
+     */
+    private fun render(gate: String, nullCheck: String = "if-eqz v2, :loop") = MutableMethod(
         ImmutableMethod(
             "Lfixture/Column;", "render", listOf(ImmutableMethodParameter("Ljava/util/Iterator;", null, null)), "V",
             AccessFlags.PUBLIC.value, null, null, ImmutableMethodImplementation(8, emptyList(), null, null),
@@ -59,7 +62,7 @@ class StoryViewerCleanupShapesTest {
                 check-cast v1, Lfixture/Link;
                 invoke-interface { v1 }, Lfixture/Link;->type()$type
                 move-result-object v2
-                if-eqz v2, :loop
+                $nullCheck
                 $gate
                 invoke-virtual { v2 }, Ljava/lang/Enum;->ordinal()I
                 move-result v0
@@ -95,6 +98,26 @@ class StoryViewerCleanupShapesTest {
     fun `586's column tests a flag between the null check and the ordinal`() {
         val site = pillSwitch(render("iget-boolean v0, p0, Lfixture/Column;->shown:Z\nif-eqz v0, :loop"))
         assertEquals(PillSwitch(read = 6, type = 2, ordinal = 11, scratch = 0, next = 14, typeClass = type), site)
+    }
+
+    /**
+     * 590 (arm64 LX/0XtT;) puts one of the type's own constants in for a null type instead of
+     * skipping the link, then tests the link's flag. The read is the call six instructions up.
+     */
+    @Test
+    fun `590's column puts a default type in for a null one`() {
+        val defaulted = "if-nez v2, :typed\nsget-object v2, $type->UNKNOWN:$type\n:typed"
+        val site = pillSwitch(render("iget-boolean v0, v1, Lfixture/Link;->shown:Z\nif-eqz v0, :loop", defaulted))
+        assertEquals(PillSwitch(read = 6, type = 2, ordinal = 12, scratch = 0, next = 15, typeClass = type), site)
+        assertEquals(PillSwitch(read = 6, type = 2, ordinal = 10, scratch = 0, next = 13, typeClass = type), pillSwitch(render("", defaulted)))
+    }
+
+    /** A default read from some other class, or into another register, isn't the type's null check. */
+    @Test
+    fun `a default that isn't one of the type's own constants isn't the column's`() {
+        val gate = "iget-boolean v0, v1, Lfixture/Link;->shown:Z\nif-eqz v0, :loop"
+        assertNull(pillSwitch(render(gate, "if-nez v2, :typed\nsget-object v2, Lfixture/Other;->UNKNOWN:$type\n:typed")))
+        assertNull(pillSwitch(render(gate, "if-nez v2, :typed\nsget-object v4, $type->UNKNOWN:$type\n:typed")))
     }
 
     /** A flag that skips forward isn't the loop's step, so the shape isn't taken for the column. */
@@ -152,6 +175,22 @@ class StoryViewerCleanupShapesTest {
     @Test
     fun `the runner is done with its sources right after the step back`() {
         assertEquals(SourcesDone(at = 13, register = 7), sourcesDone(runner()))
+    }
+
+    /** 591 looks at the source it just asked before it goes on, with two ways back up before the goto. */
+    @Test
+    fun `the runner is done with its sources where what follows the answer steps back`() {
+        val looked = """
+            instance-of v0, v1, Lfixture/Paged;
+            if-eqz v0, :loop
+            iget-boolean v0, v1, Lfixture/Paged;->more:Z
+            if-eqz v0, :loop
+            sput-boolean v0, Lfixture/Controller;->more:Z
+            goto :loop
+        """
+        assertEquals(SourcesDone(at = 18, register = 7), sourcesDone(runner(step = looked)))
+        assertNull("one way out of what follows returns", sourcesDone(runner(step = looked.replace("sput-boolean v0, Lfixture/Controller;->more:Z", "return-object p2"))))
+        assertNull("the list changes after the answer", sourcesDone(runner(step = looked.replace("sput-boolean v0, Lfixture/Controller;->more:Z", "const/4 p2, 0x0"))))
     }
 
     /** An answer kept in another register isn't the runner's list going round. */

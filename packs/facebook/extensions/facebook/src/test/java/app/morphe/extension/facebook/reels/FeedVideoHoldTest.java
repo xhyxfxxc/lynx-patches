@@ -32,6 +32,7 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLog;
 import org.robolectric.shadows.ShadowToast;
 
 import java.time.Duration;
@@ -44,6 +45,7 @@ import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
+import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.shared.settings.HushfacebookPause;
 import app.morphe.extension.shared.settings.PauseForTests;
 
@@ -238,6 +240,27 @@ public class FeedVideoHoldTest {
         assertEquals("a tap sets nothing", 2, sets.size());
     }
 
+    @Test
+    public void theLiftSaysTheFeedVideosSpeedWentBack() {
+        BaseSettings.DEBUG.save(true);
+        ShadowLog.clear();
+        try {
+            speeds.put(player, 1.5f);
+            int[] at = middleOf(container);
+            send(event(MotionEvent.ACTION_DOWN, at));
+            holdLongEnough();
+            send(event(MotionEvent.ACTION_UP, at));
+            List<String> lines = new ArrayList<>();
+            for (ShadowLog.LogItem line : ShadowLog.getLogs()) {
+                if (line.msg != null && line.msg.contains("hold:")) lines.add(line.msg);
+            }
+            assertTrue(lines.toString(), lines.stream().anyMatch(line -> line.contains("Feed video hold: back to 1.5x")));
+            assertTrue(lines.toString(), lines.stream().noneMatch(line -> line.contains("Story hold:")));
+        } finally {
+            BaseSettings.DEBUG.resetToDefault();
+        }
+    }
+
     /** A hold on the video at [at], a pull past the line and the lift. */
     private void holdPullAndLift(int[] at) {
         send(event(MotionEvent.ACTION_DOWN, at));
@@ -430,6 +453,23 @@ public class FeedVideoHoldTest {
         assertEquals(List.of(2f), sets);
         assertEquals("the lift went on as a cancel", MotionEvent.ACTION_CANCEL,
                 deliver(event(MotionEvent.ACTION_UP, at)).getActionMasked());
+        assertTrue("the video ran nothing: " + facebook, facebook.isEmpty());
+    }
+
+    /** What the still finger pressed lets go once the hold has it, so no press highlight sits over the fast video (D#712). */
+    @Test
+    public void theHoldLetsGoOfWhatTheStillFingerPressed() {
+        speeds.put(player, 1f);
+        int[] at = middleOf(container);
+        deliver(event(MotionEvent.ACTION_DOWN, at));
+        waitFor(ViewConfiguration.getTapTimeout() + 50L);
+        assertTrue("the press shows before the hold", container.isPressed());
+        holdLongEnough();
+        assertEquals(List.of(2f), sets);
+        assertFalse("the held video still shows as pressed", container.isPressed());
+        assertEquals("the lift went on as a cancel", MotionEvent.ACTION_CANCEL,
+                deliver(event(MotionEvent.ACTION_UP, at)).getActionMasked());
+        assertEquals("the lift put back the speed it had", List.of(2f, 1f), sets);
         assertTrue("the video ran nothing: " + facebook, facebook.isEmpty());
     }
 

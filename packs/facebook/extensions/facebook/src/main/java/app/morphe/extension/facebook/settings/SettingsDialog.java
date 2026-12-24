@@ -199,7 +199,7 @@ public final class SettingsDialog extends DialogFragment {
         column = root;
         root.setBackgroundColor(background());
         // The picked Settings language's way, so English on an Arabic phone reads left to right (#582).
-        root.setLayoutDirection(rightToLeft() ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+        L10n.setDirection(root);
 
         LinearLayout bar = new LinearLayout(getContext());
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -257,16 +257,25 @@ public final class SettingsDialog extends DialogFragment {
                 ViewGroup.LayoutParams.WRAP_CONTENT, largeText ? 0 : 1));
         // Back alone (HushGram's SettingsDialog.java): Pause stays on the status card and its page.
         root.addView(bar);
-        View divider = new View(getContext());
-        divider.setBackgroundColor(palette.outline);
-        root.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
-        // The bar and its line stay put while the header, the search and the list scroll under them.
-        root.pin(2);
+        // The bar stays put while the header, the search and the list scroll under it. Like
+        // HushGram's, it has no line under it: the page's color runs on to the rows.
+        root.pin(1);
 
         headerName = SettingsHeader.addTo(root, palette);
         headerRow = root.findViewWithTag(SettingsHeader.ROW);
         // Facebook doesn't allow changed versions of its app: said once, under the header, until Got it.
-        notice = RiskNotice.create(getContext(), palette, this::showBarTitle);
+        notice = RiskNotice.create(getContext(), palette, () -> {
+            showBarTitle();
+            // The row that brings the card back joins the end of the main page (#691).
+            HushfacebookPreferenceFragment page = page();
+            if (page != null && page.navigation != null) page.navigation.accountCardChanged();
+        }, () -> {
+            HushfacebookPreferenceFragment page = page();
+            if (page != null) MetaSeesScreen.show(page, getContext());
+        }, () -> {
+            HushfacebookPreferenceFragment page = page();
+            if (page != null && page.navigation != null) page.navigation.turnOffMetaSees();
+        });
         root.addView(notice, RiskNotice.space(getContext()));
 
         buildSearch(root);
@@ -291,7 +300,7 @@ public final class SettingsDialog extends DialogFragment {
 
     /** Pads [view] off the bars and the keyboard. Before Android 11 the system window insets hold both. */
     @SuppressWarnings("deprecation")
-    private static void padForBars(View view, WindowInsets insets) {
+    static void padForBars(View view, WindowInsets insets) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
@@ -343,7 +352,9 @@ public final class SettingsDialog extends DialogFragment {
         android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
         surface.setColor(palette.card);
         surface.setCornerRadius(dp(10));
-        surface.setStroke(dp(1), ScreenColors.focusStroke(palette.heading, palette.outline));
+        // Filled like the cards with no edge of its own, and the heading's 2 dp ring while it has
+        // focus, as HushGram's search is.
+        surface.setStroke(dp(2), ScreenColors.focusStroke(palette.heading, palette.card));
         searchBox.setBackground(surface);
         searchBox.setAddStatesFromChildren(true);
         searchBox.setPaddingRelative(dp(14), 0, dp(4), 0);
@@ -365,6 +376,7 @@ public final class SettingsDialog extends DialogFragment {
         search.setHintTextColor(palette.hint);
         search.setPaddingRelative(dp(12), dp(10), 0, dp(10));
         search.setMinimumHeight(dp(48));
+        L10n.setBoxSide(search);
         searchBox.addView(search, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         android.widget.ImageButton clear = new android.widget.ImageButton(getContext());
         clear.setImageDrawable(SettingsIcons.icon(getContext(), SettingsIcons.CLOSE, palette.summary));
@@ -527,6 +539,13 @@ public final class SettingsDialog extends DialogFragment {
             search.clearFocus();
             hideKeyboard();
         }
+    }
+
+    /** The About your account card back under the header, once its row forgot Got it (#691). */
+    void showNotice() {
+        if (notice != null) notice.setVisibility(onPage ? View.GONE : View.VISIBLE);
+        if (!onPage && column != null) column.expand();
+        showBarTitle();
     }
 
     /**
@@ -750,8 +769,12 @@ public final class SettingsDialog extends DialogFragment {
         super.onStart();
         PictureInPicture.settingsShown(getActivity());
         Dialog dialog = getDialog();
-        Window window = dialog == null ? null : dialog.getWindow();
-        if (colors == null || !colors.light || window == null) return;
+        if (dialog != null && colors != null) darkIcons(dialog.getWindow(), colors);
+    }
+
+    /** Dark icons in [window]'s bars when the page under them is a light one. */
+    static void darkIcons(@Nullable Window window, ScreenColors colors) {
+        if (!colors.light || window == null) return;
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             lightBarsBefore11(window.getDecorView());
             return;

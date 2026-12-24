@@ -3,35 +3,35 @@
 "%1$s" isn't a color. Type a six-digit color code (#RRGGBB), like #0D1117, or leave it blank for the color Hushfacebook was patched with.	"%1$s" ليس لونًا. اكتب رمز لون من ست خانات (#RRGGBB) مثل #0D1117، أو اتركه فارغًا للون الذي عُدّل به Hushfacebook.
 "%1$s" isn't a color. Type a six-digit color code (#RRGGBB), like #2ECC71, or leave it blank for Facebook's own.	"%1$s" ليس لونًا. اكتب رمز لون من ست خانات (#RRGGBB) مثل #2ECC71، أو اتركه فارغًا للون فيسبوك الخاص.
 "%1$s" isn't a color. Type a six-digit color code (#RRGGBB), like #FFF8E7, or leave it blank for Facebook's own white.	"%1$s" ليس لونًا. اكتب رمز لون من ست خانات (#RRGGBB) مثل #FFF8E7، أو اتركه فارغًا للون الأبيض الخاص بفيسبوك.
-%1$d default patch isn't in this build	التعديل الافتراضي %1$d غير موجود في هذا الإصدار
-%1$d default patches aren't in this build	التعديلات الافتراضية %1$d غير موجودة في هذا الإصدار
-%1$d item in that file isn't a setting this version of Hushfacebook knows, so it'll be left out.	العنصر %1$d في ذلك الملف ليس إعدادًا تعرفه هذه النسخة من Hushfacebook، لذلك سيُترك خارجًا.
-%1$d items in that file aren't settings this version of Hushfacebook knows, so they'll be left out.	العناصر %1$d في ذلك الملف ليست إعدادات تعرفها هذه النسخة من Hushfacebook، لذلك ستُترك خارجًا.
-%1$d line	سطر %1$d
-%1$d line was left out. A phrase needs %2$d to %3$d characters, but a single emoji or Chinese, Japanese or Korean character is enough. One given twice counts once.	السطر %1$d تُرك خارجًا. العبارة يحتاج من %2$d إلى %3$d أحرف، لكن رمزًا تعبيريًا واحدًا أو حرفًا صينيًا أو يابانيًا أو كوريًا واحدًا يكفي. ما يُعطى مرتين يُحسب مرة واحدة.
-%1$d lines	أسطر %1$d
-%1$d lines were left out. A phrase needs %2$d to %3$d characters, but a single emoji or Chinese, Japanese or Korean character is enough. One given twice counts once.	الأسطر %1$d تُركت خارجًا. العبارة تحتاج من %2$d إلى %3$d أحرف، لكن رمزًا تعبيريًا واحدًا أو حرفًا صينيًا أو يابانيًا أو كوريًا واحدًا يكفي. ما يُعطى مرتين يُحسب مرة واحدة.
+%1$d default patch isn't in this build	تعديل افتراضي واحد (%1$d) غير موجود في هذا الإصدار
+%1$d default patches aren't in this build	%1$d تعديل افتراضي غير موجود في هذا الإصدار
+%1$d item in that file isn't a setting this version of Hushfacebook knows, so it'll be left out.	عنصر واحد (%1$d) في ذلك الملف ليس من الإعدادات التي تعرفها هذه النسخة من Hushfacebook، لذلك سيُترك خارجًا.
+%1$d items in that file aren't settings this version of Hushfacebook knows, so they'll be left out.	%1$d عنصر في ذلك الملف ليست من الإعدادات التي تعرفها هذه النسخة من Hushfacebook، لذلك ستُترك خارجًا.
+%1$d line	سطر واحد (%1$d)
+%1$d line was left out. A phrase needs %2$d to %3$d characters, but a single emoji or Chinese, Japanese or Korean character is enough. One given twice counts once.	سطر واحد (%1$d) تُرك خارجًا. العبارة تحتاج من %2$d إلى %3$d أحرف، لكن رمزًا تعبيريًا واحدًا أو حرفًا صينيًا أو يابانيًا أو كوريًا واحدًا يكفي. ما يُعطى مرتين يُحسب مرة واحدة.
+%1$d lines	%1$d سطر
+%1$d lines were left out. A phrase needs %2$d to %3$d characters, but a single emoji or Chinese, Japanese or Korean character is enough. One given twice counts once.	%1$d سطر تُركت خارجًا. العبارة تحتاج من %2$d إلى %3$d أحرف، لكن رمزًا تعبيريًا واحدًا أو حرفًا صينيًا أو يابانيًا أو كوريًا واحدًا يكفي. ما يُعطى مرتين يُحسب مرة واحدة.
 %1$d min	%1$d دقيقة
 %1$d more	%1$d إضافية
 %1$d of %2$d people, Pages or sites. The list fills %3$d%% of its room.	%1$d من %2$d من الأشخاص أو الصفحات أو المواقع. تمتلئ القائمة بنسبة %3$d%% من سعتها.
-%1$d other	%1$d غيرها
-%1$d others	%1$d غيرها
-%1$d people, Pages or sites.	%1$d من الأشخاص أو الصفحات أو المواقع.
+%1$d other	واحد آخر (%1$d)
+%1$d others	%1$d أخرى
+%1$d people, Pages or sites.	%1$d شخص أو صفحة أو موقع.
 %1$d person, Page or site.	%1$d شخص أو صفحة أو موقع.
 %1$d post or card: %2$s	%1$d منشور أو بطاقة: %2$s
-%1$d posts and cards: %2$s	%1$d منشورات وبطاقات: %2$s
+%1$d posts and cards: %2$s	%1$d منشور وبطاقة: %2$s
 %1$d reels	%1$d ريل
 %1$d saved, %2$d waiting, %3$d failed	%1$d محفوظ، %2$d قيد الانتظار، %3$d فشل
-%1$d setting found	تم العثور على إعداد %1$d
-%1$d settings found	تم العثور على %1$d إعدادات
-%1$d switch starts off now	المفتاح %1$d يبدأ متوقفًا الآن
-%1$d switch will change.	سيتغيّر المفتاح %1$d.
-%1$d switches start off now	المفاتيح %1$d تبدأ متوقفة الآن
-%1$d switches will change.	ستتغيّر المفاتيح %1$d.
+%1$d setting found	تم العثور على إعداد واحد (%1$d)
+%1$d settings found	تم العثور على %1$d إعداد
+%1$d switch starts off now	مفتاح واحد (%1$d) يبدأ متوقفًا الآن
+%1$d switch will change.	سيتغيّر مفتاح واحد (%1$d).
+%1$d switches start off now	%1$d مفتاح يبدأ متوقفًا الآن
+%1$d switches will change.	سيتغيّر %1$d مفتاح.
 %1$d was already in the list.	كان %1$d موجودًا في القائمة بالفعل.
 %1$d were already in the list.	كانت %1$d موجودة في القائمة بالفعل.
 %1$d word or phrase.	%1$d كلمة أو عبارة.
-%1$d words or phrases.	%1$d كلمات أو عبارات.
+%1$d words or phrases.	%1$d كلمة أو عبارة.
 %1$s (%2$d)	%1$s (%2$d)
 %1$s a second	%1$s في الثانية
 %1$s becomes the date and time of the save, %2$s the photo's number on Facebook, %3$s who posted it, %4$s their profile's number on Facebook and %5$s the day it was posted. What a save doesn't know is left out, and a name with none of these gets the date added. When the name is already in the folder, the time of the save goes on the end. Invalid characters become underscores. Leave it blank to use the default, %6$s.	%1$s يصبح تاريخ ووقت الحفظ، و%2$s رقم الصورة على فيسبوك، و%3$s من نشرها، و%4$s رقم ملفه الشخصي على فيسبوك، و%5$s اليوم الذي نُشرت فيه. ما لا يعرفه الحفظ يُترك، والاسم الذي لا يضم أيًّا من هذه يُضاف إليه التاريخ. عندما يكون الاسم موجودًا في المجلد، يُضاف وقت الحفظ إلى النهاية. الأحرف غير الصالحة تصبح شرطة سفلية. اتركه فارغًا لاستخدام الافتراضي، %6$s.
@@ -39,13 +39,19 @@
 %1$s elapsed	مضى %1$s
 %1$s for reels, whatever Default quality is set to.	%1$s للريلز، أيًّا كانت قيمة الجودة الافتراضية.
 %1$s for video stories, whatever Default quality is set to.	%1$s لقصص الفيديو، أيًّا كانت قيمة الجودة الافتراضية.
-%1$s is already in your notification sounds.	%1$s موجود بالفعل في أصوات الإشعارات لديك.
+AI posts in groups	منشورات الذكاء الاصطناعي في المجموعات
+AI posts in search results	منشورات الذكاء الاصطناعي في نتائج البحث
+AI posts on Home	منشورات الذكاء الاصطناعي في الرئيسية
+AI posts on profiles and Pages	منشورات الذكاء الاصطناعي على الملفات الشخصية والصفحات
+Facebook seldom marks posts in search results, so most of those stay.	نادرًا ما يضع فيسبوك علامة على المنشورات في نتائج البحث، لذلك يبقى معظمها.
+Hides them in: %s.	تُخفى في: %s.
+It's already in your notification sounds.	موجود بالفعل في أصوات الإشعارات.
 %1$s is see-through. Type a solid six-digit color code (#RRGGBB), like #0D1117.	%1$s شفاف. اكتب رمز لون صلب من ست خانات (#RRGGBB) مثل #0D1117.
 %1$s is see-through. Type a solid six-digit color code (#RRGGBB), like #2ECC71.	%1$s شفاف. اكتب رمز لون صلب من ست خانات (#RRGGBB) مثل #2ECC71.
 %1$s is see-through. Type a solid six-digit color code (#RRGGBB), like #FFF8E7.	%1$s شفاف. اكتب رمز لون صلب من ست خانات (#RRGGBB) مثل #FFF8E7.
 %1$s is too dark for Facebook's light mode text to stay readable. Pick a lighter color. Grays down to about %2$s work.	%1$s داكن جدًا بحيث لا يبقى نص الوضع الفاتح في فيسبوك مقروءًا. اختر لونًا أفتح. تعمل درجات الرمادي حتى نحو %2$s.
 %1$s is too light for Facebook's text to stay readable. Pick a darker color. Grays up to about %2$s work.	%1$s فاتح جدًا بحيث لا يبقى نص فيسبوك مقروءًا. اختر لونًا أغمق. تعمل درجات الرمادي حتى نحو %2$s.
-%1$s isn't a valid app ID, so the app stays as it was.	%1$s ليس معرّف تطبيق صالحًا، لذلك يبقى التطبيق كما كان.
+%1$s isn't a valid app ID.	%1$s ليس معرّف تطبيق صالحًا.
 %1$s of %2$s	%1$s من %2$s
 %1$s reactions	%1$s تفاعل
 %1$s so far	%1$s حتى الآن
@@ -97,6 +103,11 @@ A listing's page says how long ago it was listed and the date, under its price a
 A live video that has ended gets Playback speed in its gear menu, like other videos. Videos that are still live, and ads, keep Facebook's menu.	فيديو مباشر انتهى يحصل على سرعة التشغيل في قائمة الترس الخاصة به، كغيره من الفيديوهات. الفيديوهات التي ما زالت مباشرة، والإعلانات، تُبقي قائمة فيسبوك.
 A long comment shows %1$s before See more.	التعليق الطويل يعرض %1$s قبل عرض المزيد.
 A long name at the top of a post wraps onto the next line instead of ending in "...". A name that fits still takes one line.	اسم طويل في أعلى منشور يلتف إلى السطر التالي بدلًا من أن ينتهي بـ "...". الاسم الذي يتّسع يبقى في سطر واحد.
+No place picked, so nothing is hidden.	لم يُحدَّد أي مكان، لذلك لا يُخفى شيء.
+Profiles and Pages	الملفات الشخصية والصفحات
+Reels go by their captions, and posts waiting for a group admin stay.	تُقيَّم الريلز حسب أوصافها، وتبقى المنشورات المنتظرة من مشرف المجموعة.
+Reels tab	تبويب الريلز
+Search results	نتائج البحث
 Show full reel names	إظهار أسماء الريل كاملة
 A long name at the bottom of a reel wraps onto the next line instead of ending in "...". A change shows from the next reel.	اسم طويل في أسفل الريل يلتف إلى السطر التالي بدلًا من أن ينتهي بـ "...". يظهر التغيير من الريل التالي.
 A long post shows %1$s before See more.	المنشور الطويل يعرض %1$s قبل عرض المزيد.
@@ -107,6 +118,8 @@ A playback speed you pick in a reel's menu stays for the next reels, after a res
 A playing reel or full-screen video keeps going in a small window when you leave Facebook. Android 12 or later.	ريل قيد التشغيل أو فيديو بملء الشاشة يستمر في نافذة صغيرة عندما تغادر فيسبوك. أندرويد 12 أو أحدث.
 A post with any of these stays, even when it also has a word to hide. One per line, up to %1$d lines, each %2$d to %3$d characters long. A single emoji or Chinese, Japanese or Korean character is enough on its own.	منشور فيه أي من هذه يبقى، حتى لو كان فيه أيضًا كلمة مطلوب إخفاؤها. واحد في كل سطر، حتى %1$d أسطر، كل سطر من %2$d إلى %3$d أحرف. يكفي رمز تعبيري واحد أو حرف صيني أو ياباني أو كوري واحد وحده.
 A post with several photos or videos shows them in a row you swipe through, one at a time, instead of a grid.	منشور فيه عدة صور أو فيديوهات يعرضها في صف تسحبه، واحدًا تلو الآخر، بدلًا من شبكة.
+Rounded feed photos and videos	صور وفيديوهات الخلاصة بزوايا مستديرة
+Gives the photos and videos in posts rounded corners. A change shows on the posts drawn after it.	يعطي الصور والفيديوهات في المنشورات زوايا مستديرة. يظهر التغيير على المنشورات المرسومة بعده.
 A post with this text would be hidden.	منشور بهذا النص سيُخفى.
 A post with this text would stay, because the keep list matches it.	منشور بهذا النص سيبقى، لأن قائمة الاحتفاظ تطابقه.
 A post with this text would stay, because the patterns took too long on it.	منشور بهذا النص سيبقى، لأن الأنماط استغرقت وقتًا طويلًا عليه.
@@ -143,7 +156,7 @@ A story you scrolled past in the Stories tray leaves it the next time you open F
 # context: switch title under Stories, after Hide stories you scrolled past; the tiles of stories you've watched in Home's stories row show faded and without color
 Gray out watched stories	جعل القصص التي شاهدتها رمادية
 # context: description of that switch; View stories anonymously is the Hushfacebook switch of that name, use its translation
-Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too. Applies the next time Home loads its stories.	تظهر القصص التي شاهدتها باهتة ورمادية في صف القصص في الرئيسية، فتبرز القصص الجديدة. يعمل مع عرض القصص المجهول أيضًا. يُطبَّق في المرة التالية التي تحمّل فيها الرئيسية قصصها.
+Stories you've already watched show faded and gray in the stories row on Home, so the new ones stand out. Works with View stories anonymously too, and then the ring on a profile picture or in search also turns gray once you've watched all of that person's or Page's stories. The stories row changes the next time Home loads its stories.	تظهر القصص التي شاهدتها باهتة ورمادية في صف القصص في الرئيسية، فتبرز القصص الجديدة. يعمل مع عرض القصص المجهول أيضًا، وعندها تصبح الحلقة حول صورة الملف الشخصي أو في البحث رمادية أيضًا بعد أن تشاهد كل قصص ذلك الشخص أو تلك الصفحة. يتغيّر صف القصص في المرة التالية التي تحمّل فيها الرئيسية قصصها.
 A tablet or an unfolded phone gets the layout Facebook uses on a phone, so the tab bar choices above work on the big screen too. Facebook's wider big screen layout goes away. Off by default, since it hasn't been tried on a big screen yet. Restart Facebook to see the change.	جهاز لوحي أو هاتف مطوي يحصل على تخطيط فيسبوك المستخدم على الهاتف، حتى تعمل خيارات شريط التبويبات أعلاه على الشاشة الكبيرة أيضًا. يزول تخطيط فيسبوك الأوسع للشاشة الكبيرة. متوقف افتراضيًا، لأنه لم يُجرَّب على شاشة كبيرة بعد. أعد تشغيل فيسبوك لترى التغيير.
 A tap in the middle of a story shows a play and pause button, like Reels. Taps on the sides still change stories.	نقرة في وسط قصة تُظهر زر تشغيل وإيقاف مؤقت، كما في ريلز. النقر على الجانبين ما زال يغيّر القصص.
 A tap on a playing reel shows its controls while it keeps playing, and a second tap hides them. The button in the middle still pauses.	نقرة على ريل قيد التشغيل تُظهر أدواته مع استمراره في التشغيل، ونقرة ثانية تُخفيها. الزر في الوسط ما زال يوقفه مؤقتًا.
@@ -174,14 +187,15 @@ Add a Translate link to posts	أضف رابط ترجمة إلى المنشورا
 Add Download to phone to feed and Watch video menus. Uses the quality below. Off or paused, Facebook's menu returns.	يضيف Download إلى الهاتف إلى قائمتي الخلاصة وفيديو Watch. يستخدم الجودة أدناه. عند الإيقاف أو الإيقاف المؤقت، تعود قائمة فيسبوك.
 Add Save to every story menu, using your download quality. Off or paused, Facebook only saves your own stories.	يضيف حفظًا إلى كل قائمة قصة، باستخدام جودة التنزيل لديك. عند الإيقاف أو الإيقاف المؤقت، يحفظ فيسبوك قصصك الخاصة فقط.
 Add to Favorites	أضف إلى المفضلة
-Added %1$d word from %2$s.	أُضيفت كلمة %1$d من %2$s.
-Added %1$d words from %2$s.	أُضيفت كلمات %1$d من %2$s.
+Added %1$d word from %2$s.	تمت إضافة كلمة واحدة (%1$d) من %2$s.
+Added %1$d words from %2$s.	تمت إضافة %1$d كلمة من %2$s.
 Added to the reel queue	أُضيف إلى قائمة انتظار الريل
-Added to the reel queue. To pause or cancel it, open Downloads in Hushfacebook settings.	أُضيف إلى قائمة انتظار الريل. لإيقافه مؤقتًا أو إلغائه، افتح التنزيلات في إعدادات Hushfacebook.
+Added to the reel queue. See Hushfacebook Downloads.	أُضيف إلى قائمة انتظار الريل. راجع التنزيلات.
 Adds 0.1x and 0.25x to the speed menu of reels and of feed and Watch videos, for slowing down a fast moment.	يضيف 0.1x و0.25x إلى قائمة السرعة في ريلز وفي فيديوهات الخلاصة وWatch، لإبطاء لحظة سريعة.
 Adds 2.5x and 3x to the speed menu of reels and of feed and Watch videos, for watching faster.	يضيف 2.5x و3x إلى قائمة السرعة في ريلز وفي فيديوهات الخلاصة وWatch، للمشاهدة أسرع.
 Adds a button to feed videos that opens the video in Facebook's own full player, with all its controls. Live videos get it too. With Tap to play on, it needs Inline feed video controls on too.	يضيف زرًا إلى فيديوهات الخلاصة يفتح الفيديو في مشغل فيسبوك الكامل الخاص، بكل أدواته. الفيديوهات المباشرة تحصل عليه أيضًا. مع تشغيل النقر للتشغيل، يلزم أيضًا تشغيل أدوات فيديو الخلاصة المضمنة.
 Adds a button to feed videos that shows their speed. Each tap moves to the next one: 1x, 1.25x, 1.5x, 2x, then 0.5x. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	يضيف زرًا إلى فيديوهات الخلاصة يعرض سرعتها. كل نقرة تنتقل إلى التالية: 1x، 1.25x، 1.5x، 2x، ثم 0.5x. الفيديوهات المباشرة والإعلانات تُبقي أدواتها. مع تشغيل النقر للتشغيل، يلزم أيضًا تشغيل أدوات فيديو الخلاصة المضمنة.
+Facebook's full screen player gets it too, at its top right. With Keep the video speed on, the speed you pick stays for the next videos.	يحصل مشغل فيسبوك بملء الشاشة عليه أيضًا، في أعلاه على اليمين. مع تشغيل الاحتفاظ بسرعة الفيديو، تبقى السرعة التي تختارها للفيديوهات التالية.
 Adds a cast button to feed videos. It hands the video to a casting app you have, such as Web Video Caster, which sends it to your TV. Facebook has no casting of its own anymore.	يضيف زر بث إلى فيديوهات الخلاصة. يسلّم الفيديو إلى تطبيق بث لديك، مثل Web Video Caster، الذي يرسله إلى تلفازك. لم يعد لفيسبوك بث خاص به.
 Adds a cast button to reels, under Download. It hands the reel to a casting app you have, such as Web Video Caster, which sends it to your TV.	يضيف زر بث إلى ريلز، تحت Download. يسلّم الريل إلى تطبيق بث لديك، مثل Web Video Caster، الذي يرسله إلى تلفازك.
 Adds a Clean mode button to the buttons down the side of a reel. Tap it to hide them, and Clean mode stays on as you swipe. Facebook's own Clean mode button brings them back.	يضيف زر الوضع النظيف إلى الأزرار على جانب الريل. اضغط عليه لإخفائها، ويبقى الوضع النظيف يعمل أثناء التمرير. زر الوضع النظيف الخاص بفيسبوك يعيدها.
@@ -211,6 +225,9 @@ Likes and reactions shortcut	اختصار تسجيلات الإعجاب والت
 Likes and reactions isn't available in this build.	تسجيلات الإعجاب والتفاعلات غير متاحة في هذا الإصدار.
 Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room, and a Likes and reactions row in Settings and privacy. Existing shortcuts stay.	يضيف تسجيلات الإعجاب والتفاعلات، أي المنشورات والتعليقات التي أعجبتك أو تفاعلت معها، إلى القائمة التي تحصل عليها بالضغط المطوّل على أيقونة فيسبوك، إذا كان هناك متسع، وصف تسجيلات الإعجاب والتفاعلات في الإعدادات والخصوصية. الاختصارات الموجودة تبقى.
 Adds Likes and reactions, the posts and comments you've liked or reacted to, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	يضيف تسجيلات الإعجاب والتفاعلات، أي المنشورات والتعليقات التي أعجبتك أو تفاعلت معها، إلى القائمة التي تحصل عليها بالضغط المطوّل على أيقونة فيسبوك، إذا كان هناك متسع. الاختصارات الموجودة تبقى.
+Where AI posts are hidden	أين تُخفى منشورات الذكاء الاصطناعي
+Where link posts are hidden	أين تُخفى منشورات الروابط
+Where your words work	أين تعمل كلماتك
 ads	إعلانات
 Ads and suggestions	الإعلانات والاقتراحات
 Ads downloaded in advance	إعلانات تُنزَّل مسبقًا
@@ -239,7 +256,7 @@ All comments	كل التعليقات
 Allow screenshots	السماح بلقطات الشاشة
 Already in the reel queue	موجود بالفعل في قائمة انتظار الريل
 Also hide posts labeled as AI	إخفاء المنشورات الموسومة بالذكاء الاصطناعي أيضًا
-Also hides posts their creator labeled as made with AI, not just the ones Facebook detects itself. Off by default, since it hasn't been tried on a real feed yet.	يخفي أيضًا المنشورات التي وسمها ناشرها بأنها مصنوعة بالذكاء الاصطناعي، لا فقط التي يكتشفها فيسبوك بنفسه. متوقف افتراضيًا، لأنه لم يُجرَّب على خلاصة حقيقية بعد.
+Also hides posts marked as AI by Facebook or their creator. It also hides posts from Pages Facebook labels as AI-generated, including shares. Off by default.	يخفي المنشورات التي صنّفها فيسبوك أو صاحبها على أنها من إنشاء الذكاء الاصطناعي. ويخفي أيضًا منشورات الصفحات التي يصنّفها فيسبوك على هذا النحو، حتى عند مشاركتها. متوقف افتراضيًا.
 Always use Clean mode	استخدم الوضع النظيف دائمًا
 Amber	عنبري
 AMOLED black theme	سمة أسود AMOLED
@@ -254,12 +271,11 @@ Comments Facebook tucks away behind View hidden comments load by themselves when
 Android 11 doesn't say which links open here. Tap to open this app's settings, then Open by default.	أندرويد 11 لا يقول أي الروابط تفتح هنا. اضغط لفتح إعدادات هذا التطبيق، ثم الفتح افتراضيًا.
 Android asks which app each time.	أندرويد يسأل عن التطبيق في كل مرة.
 Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself sends those links here. Your other link settings stay.	لا يستطيع أندرويد التحقق من فيسبوك معدّل لروابط فيسبوك. تحديد العناوين بنفسك يرسل تلك الروابط هنا. إعدادات الروابط الأخرى تبقى.
-Android couldn't use that font file. Your emoji didn't change.	لم يستطع أندرويد استخدام ملف الخط ذلك. رمزك التعبيري لم يتغيّر.
-Android couldn't use that font file. Your font didn't change.	لم يستطع أندرويد استخدام ملف الخط ذلك. خطك لم يتغيّر.
+Android can't use that font. Nothing was changed.	أندرويد لا يستطيع استخدام الخط. لم يتغيّر شيء.
 Android didn't say which links open here. Tap to check in Android's settings.	لم يقل أندرويد أي الروابط تفتح هنا. اضغط للتحقق في إعدادات أندرويد.
 Android verified this app for Facebook's web addresses, so their links open here.	تحقق أندرويد من هذا التطبيق لعناوين فيسبوك على الويب، لذلك تفتح روابطها هنا.
 Android will ask which app gets the links each time.	سيسأل أندرويد عن التطبيق الذي يأخذ الروابط في كل مرة.
-Android's settings for this app didn't open. Open App info from Facebook's icon, then Open by default.	لم تُفتح إعدادات أندرويد لهذا التطبيق. افتح معلومات التطبيق من أيقونة فيسبوك، ثم الفتح افتراضيًا.
+Settings didn't open. Try Facebook's App info.	لم تُفتح. جرّب معلومات التطبيق لفيسبوك.
 Angry	غاضب
 Answer rewarded game ads as watched	أجب إعلانات الألعاب التي تكافئ المشاهدة
 answered	تمت الإجابة
@@ -376,6 +392,10 @@ The app Android picks	التطبيق الذي يختاره أندرويد
 %1$s (not installed)	%1$s (غير مثبّت)
 Clean mode	الوضع النظيف
 Clean mode button on reels	زر الوضع النظيف على ريلز
+# context: switch title; Not interested is the name of Facebook's own button
+Not interested button on reels	زر غير مهتم على ريلز
+# context: summary of that switch; Not interested and Undo are Facebook's own words
+Adds a Not interested button beside reels. It does what Facebook's own Not interested does when you hold a reel down, Undo included.	يضيف زر غير مهتم بجانب مقاطع ريلز. يفعل ما يفعله خيار غير مهتم الخاص بفيسبوك عند الضغط المطوّل على ريل، بما في ذلك التراجع.
 Faint Clean mode button	زر الوضع النظيف باهت
 Facebook's button for leaving Clean mode shows faint, so the text in the video under it stays readable. It still works when you tap it.	يظهر زر فيسبوك للخروج من الوضع النظيف باهتًا، فيبقى النص الموجود في الفيديو تحته مقروءًا. ما زال يعمل عند النقر عليه.
 Cleaner reels and video controls	أدوات أنظف للريلز والفيديو
@@ -425,44 +445,42 @@ Copying the font file	جارٍ نسخ ملف الخط
 Copying the picture	جارٍ نسخ الصورة
 Copying to the gallery	جارٍ النسخ إلى المعرض
 Couldn't check the tab bar. Your normal tabs stay available. Restart Facebook to try again.	تعذّر التحقق من شريط التبويبات. تبقى تبويباتك العادية متاحة. أعد تشغيل فيسبوك للمحاولة مجددًا.
-Couldn't find a file for this video. Play it for a moment, then try again.	تعذّر العثور على ملف لهذا الفيديو. شغّله لحظة ثم حاول مجددًا.
-Couldn't find the video in that link, so it opened in Facebook instead.	تعذّر العثور على الفيديو في ذلك الرابط، لذلك فُتح في فيسبوك بدلًا منه.
+No video file yet. Play it a moment and try again.	لا ملف فيديو بعد. شغّله لحظة وحاول مجددًا.
+No video found in that link, so it opened in Facebook.	لا فيديو في الرابط، لذا فُتح في فيسبوك.
 Couldn't find this reel's link	تعذّر العثور على رابط هذا الريل
 Couldn't find this video's link	تعذّر العثور على رابط هذا الفيديو
-Couldn't finish, and couldn't put back the settings you had. Check the switches on this screen.	تعذّر الإكمال، وتعذّر إعادة الإعدادات التي كانت لديك. تحقق من المفاتيح في هذه الشاشة.
+Couldn't finish or undo. Check your switches.	تعذّر الإكمال والتراجع. تحقق من المفاتيح.
 Couldn't get this photo. Try again in a moment.	تعذّر جلب هذه الصورة. حاول مجددًا بعد لحظة.
 Couldn't go back to your phone's emoji. Try again.	تعذّر الرجوع إلى رموز هاتفك التعبيرية. حاول مجددًا.
 Couldn't go back to your phone's font. Try again.	تعذّر الرجوع إلى خط هاتفك. حاول مجددًا.
-Couldn't import the settings, and couldn't put back the ones you had. Check the switches on this screen.	تعذّر استيراد الإعدادات، وتعذّر إعادة الإعدادات التي كانت لديك. تحقق من المفاتيح في هذه الشاشة.
-Couldn't import the settings. Nothing was changed.	تعذّر استيراد الإعدادات. لم يتغيّر شيء.
+Import failed and couldn't undo. Check your switches.	فشل الاستيراد والتراجع. تحقق من المفاتيح.
+Import failed. Nothing was changed.	فشل الاستيراد. لم يتغيّر شيء.
 Couldn't open an app for this link	تعذّر فتح تطبيق لهذا الرابط
 Couldn't open Block for this comment.	تعذّر فتح الحجب لهذا التعليق.
 Couldn't open Block for this person.	تعذّر فتح الحجب لهذا الشخص.
 Couldn't open or share that saved file. Try again.	تعذّر فتح أو مشاركة ذلك الملف المحفوظ. حاول مجددًا.
 Couldn't open that file. Nothing was changed.	تعذّر فتح ذلك الملف. لم يتغيّر شيء.
-Couldn't open that file. The top of Home didn't change.	تعذّر فتح ذلك الملف. لم يتغيّر أعلى الرئيسية.
-Couldn't open that file. Your emoji didn't change.	تعذّر فتح ذلك الملف. رمزك التعبيري لم يتغيّر.
-Couldn't open that file. Your font didn't change.	تعذّر فتح ذلك الملف. خطك لم يتغيّر.
 Couldn't open the file picker. Try again.	تعذّر فتح منتقي الملفات. حاول مجددًا.
 Couldn't open the list of shares.	تعذّر فتح قائمة المشاركات.
 Couldn't put back the diagnostic data. Try again.	تعذّر إعادة بيانات التشخيص. حاول مجددًا.
 Couldn't reach GitHub. Try again later.	تعذّر الوصول إلى GitHub. حاول لاحقًا.
 Couldn't remove the header picture. Try again.	تعذّر إزالة صورة الترويسة. حاول مجددًا.
 Couldn't reset the settings. Nothing was changed.	تعذّر إعادة ضبط الإعدادات. لم يتغيّر شيء.
-Couldn't save a copy of that font. Check that the phone has room, then try again.	تعذّر حفظ نسخة من ذلك الخط. تحقق من وجود مساحة في الهاتف، ثم حاول مجددًا.
-Couldn't save a copy of that picture. Check that the phone has room, then try again.	تعذّر حفظ نسخة من تلك الصورة. تحقق من وجود مساحة في الهاتف، ثم حاول مجددًا.
+Couldn't copy that font. Free up space and try again.	تعذّر نسخ الخط. أفرغ مساحة وحاول مجددًا.
+Couldn't copy that picture. Free up space and try again.	تعذّر نسخ الصورة. أفرغ مساحة وحاول مجددًا.
 Couldn't save the change. Try again.	تعذّر حفظ التغيير. حاول مجددًا.
 Couldn't save the settings file. Try again.	تعذّر حفظ ملف الإعدادات. حاول مجددًا.
 Couldn't save the sound. Try again.	تعذّر حفظ الصوت. حاول مجددًا.
 Couldn't save this GIF. Try again in a moment.	تعذّر حفظ هذا الـ GIF. حاول مجددًا بعد لحظة.
 Couldn't save this photo. Try again in a moment.	تعذّر حفظ هذه الصورة. حاول مجددًا بعد لحظة.
-Couldn't save this post's photos. Try again in a moment.	تعذّر حفظ صور هذا المنشور. حاول مجددًا بعد لحظة.
-Couldn't save this story's photo. Try again in a moment.	تعذّر حفظ صورة هذه القصة. حاول مجددًا بعد لحظة.
-Couldn't save this video. Play it for a moment, then try again.	تعذّر حفظ هذا الفيديو. شغّله لحظة ثم حاول مجددًا.
+Couldn't save the photos. Try again in a moment.	تعذّر حفظ الصور. حاول مجددًا بعد لحظة.
+Couldn't save it. Play it a moment and try again.	تعذّر الحفظ. شغّله لحظة ثم حاول مجددًا.
 Couldn't start that. Try again in a moment.	تعذّر بدء ذلك. حاول مجددًا بعد لحظة.
 Couldn't start the report export. Try again shortly.	تعذّر بدء تصدير التقرير. حاول مجددًا بعد قليل.
 Couldn't translate this. Check your connection and try again.	تعذّرت الترجمة. تحقق من اتصالك وحاول مجددًا.
 Couldn't turn Hushfacebook back on. Try again.	تعذّر إعادة تشغيل Hushfacebook. حاول مجددًا.
+# context: toast when Resume can't delete the safe mode file; the status card names the file and its folder
+The safe mode file is still there. Delete it first.	ملف الوضع الآمن ما زال موجودًا. احذفه أولًا.
 Couldn't undo the reset. Nothing was changed.	تعذّر التراجع عن إعادة الضبط. لم يتغيّر شيء.
 Count badges on the tabs are %1$s. Restart Facebook to see the change.	شارات العدّ على التبويبات هي %1$s. أعد تشغيل فيسبوك لترى التغيير.
 Create	إنشاء
@@ -527,7 +545,7 @@ Each video saves at the best quality the player streams.	كل فيديو يُح�
 Elections	الانتخابات
 Emoji after the logo	رمز تعبيري بعد الشعار
 Emoji font file	ملف خط الرموز التعبيرية
-Emoji font file cleared. Restart Facebook to apply the emoji change.	مُسح ملف خط الرموز التعبيرية. أعد تشغيل فيسبوك لتطبيق تغيير الرموز.
+Emoji font cleared. Restart Facebook to apply it.	مُسح خط الرموز التعبيرية. أعد تشغيل فيسبوك.
 Empties the list of posts you've seen, so they can show up again.	يُفرّغ قائمة المنشورات التي رأيتها، حتى تظهر مجددًا.
 Erases the activity log and the counts of hidden items that a report would include.	يمسح سجل النشاط وعدّادات العناصر المخفية التي يتضمنها التقرير.
 Events	الأحداث
@@ -562,7 +580,7 @@ Facebook decides whether the bottom tab bar slides away as you scroll. Restart F
 Facebook doesn't show its ads inside other apps on this phone.	فيسبوك لا يعرض إعلاناته داخل التطبيقات الأخرى على هذا الهاتف.
 Facebook doesn't watch for screenshots to target ads, and doesn't report which apps you install.	فيسبوك لا يراقب لقطات الشاشة لاستهداف الإعلانات، ولا يبلّغ عن التطبيقات التي تثبّتها.
 Facebook has its own setting for this. Open Facebook's settings, then Preferences and Reaction preferences.	لفيسبوك إعداد خاص بهذا. افتح إعدادات فيسبوك، ثم التفضيلات وتفضيلات التفاعل.
-Facebook has no more reels your filters would keep, so these reels aren't filtered for now.	لم يعد لفيسبوك ريلات أخرى تُبقيها فلاترك، لذلك لا تُفلتر هذه الريل الآن.
+Filters ran out of reels, so these aren't filtered.	نفدت الريلات من فلاترك، لذا هذه غير مفلترة.
 Facebook hasn't downloaded this screen to this phone, so a tap opens the Whitehat page on the web instead.	لم ينزّل فيسبوك هذه الشاشة إلى هذا الهاتف، لذلك تفتح النقرة صفحة Whitehat على الويب بدلًا منها.
 Facebook is locked	فيسبوك مقفل
 Facebook isn't told which stories you watch, so you stay off their viewer lists. Replying or reacting still shows you. Stories you watch to the end show as watched on this phone only, until that person posts a new one.	لا يُبلَّغ فيسبوك بأي القصص تشاهد، لذلك تبقى خارج قوائم مشاهديها. الرد أو التفاعل ما زال يُظهر. القصص التي تشاهدها حتى النهاية تظهر كمشاهدة على هذا الهاتف فقط، حتى ينشر ذلك الشخص واحدة جديدة.
@@ -591,7 +609,7 @@ facebook.com links open here now.	تُفتح روابط facebook.com هنا ال
 # context: that row's description once the addresses that app (%1$s) held open in this app
 The addresses %1$s held open here now.	العناوين التي كان %1$s يحتفظ بها تُفتح هنا الآن.
 # context: message when Android's page for that app (%1$s) doesn't open; "App info" and "Open by default" are Android's page names
-%1$s's settings didn't open. Open App info from its icon, then Open by default.	إعدادات %1$s لم تُفتح. افتح معلومات التطبيق من أيقونته، ثم الفتح افتراضيًا.
+Settings didn't open. Try its App info.	لم تُفتح. جرّب معلومات التطبيق.
 Facebook's "On this day" memories stop showing up in your notifications.	ذكريات فيسبوك في هذا اليوم تتوقف عن الظهور في إشعاراتك.
 Facebook's choice	اختيار فيسبوك
 Facebook's connections go through the proxy at %1$s.	اتصالات فيسبوك تمر عبر الوسيط على %1$s.
@@ -602,8 +620,8 @@ Facebook's own screen for security testing. It can make Facebook trust security 
 Facebook's own setting blocks it. Open Settings, Tab bar, Customize the bar and choose Hide next to Reels, which some accounts call Video. If neither is listed, choose the %1$s patch in Morphe Manager and patch again.	إعداد فيسبوك الخاص يمنعه. افتح الإعدادات، شريط التبويبات، تخصيص الشريط واختر إخفاء بجانب ريلز، الذي تسميه بعض الحسابات فيديو. إذا لم يُذكر أي منهما، اختر تعديل %1$s في Morphe Manager وعدّل مرة أخرى.
 Facebook's page asking you to allow Location Services, the one with Skip and Continue, doesn't show. Location you turn on yourself still works.	صفحة فيسبوك التي تطلب منك السماح بخدمات الموقع، تلك التي فيها تخطّ ومتابعة، لا تظهر. الموقع الذي تشغّله بنفسك ما زال يعمل.
 Facebook's real number shows. Type digits to show your own.	يظهر رقم فيسبوك الحقيقي. اكتب أرقامًا لإظهار رقمك.
-Facebook's server didn't send the file. Try again in a moment.	خادم فيسبوك لم يرسل الملف. حاول مجددًا بعد لحظة.
-Facebook's settings didn't open. You'll find Reaction preferences in its Settings, under Preferences.	إعدادات فيسبوك لم تُفتح. ستجد تفضيلات التفاعل في إعداداته، ضمن التفضيلات.
+Facebook didn't send the file. Try again in a moment.	فيسبوك لم يرسل الملف. حاول بعد لحظة.
+Didn't open. See Preferences in Facebook's settings.	لم تُفتح. راجع التفضيلات في فيسبوك.
 Facebook's text is %1$s of the size your phone's font size setting gives it. Restart Facebook to see the change.	نص فيسبوك هو %1$s من الحجم الذي يعطيه إياه إعداد حجم الخط في هاتفك. أعد تشغيل فيسبوك لترى التغيير.
 Facebook's text is the size your phone's font size setting gives it.	نص فيسبوك هو الحجم الذي يعطيه إياه إعداد حجم الخط في هاتفك.
 Facebook's text will be %1$s of the size your phone's font size setting gives it.	سيكون نص فيسبوك %1$s من الحجم الذي يعطيه إياه إعداد حجم الخط في هاتفك.
@@ -646,7 +664,7 @@ Followers shown	المتابعون المعروضون
 Following feed on Home	خلاصة المتابَعين في الرئيسية
 Following shown	المتابَعون المعروضون
 Font file	ملف الخط
-Font file cleared. Restart Facebook to apply the font change.	مُسح ملف الخط. أعد تشغيل فيسبوك لتطبيق تغيير الخط.
+Font cleared. Restart Facebook to apply it.	مُسح الخط. أعد تشغيل فيسبوك.
 For when Marketplace only or Events only is on. Neither is on now.	لعندما يكون Marketplace فقط أو الأحداث فقط مُشغّلًا. لا أحدهما مُشغّل الآن.
 Force dark mode	فرض الوضع الداكن
 Forget seen posts	نسيان المنشورات المرئية
@@ -660,6 +678,7 @@ Friends shown	الأصدقاء المعروضون
 From day	من يوم
 Full height	ارتفاع كامل
 Full length on the seek bar	كامل الطول على شريط التقدم
+Times together on the seek bar	الأوقات معًا على شريط التقدم
 Full player button by the speaker	زر المشغل الكامل بجانب مكبر الصوت
 Full player button on feed videos	زر المشغل الكامل على فيديوهات الخلاصة
 Full report saved to %1$s	حُفظ التقرير الكامل في %1$s
@@ -673,18 +692,18 @@ GmsCore support	دعم GmsCore
 Go	اذهب
 Go straight to one group of settings. Back returns to where you were.	اذهب مباشرة إلى مجموعة واحدة من الإعدادات. الرجوع يعيدك إلى حيث كنت.
 Go to the Menu	الانتقال إلى القائمة
-Going through %1$d reels for the reel queue. Hold Download again or cancel the queue to stop.	يمر على %1$d ريل لقائمة انتظار الريل. اضغط مطوّلًا على التنزيل مرة أخرى أو ألغِ قائمة الانتظار للتوقف.
+Queuing %1$d reels. Hold Download again to stop.	جارٍ إضافة %1$d ريل. اضغط مطوّلًا على التنزيل للإيقاف.
 Green	أخضر
 Groups	المجموعات
 Haha	هاها
 Half height	نصف الارتفاع
 HDR videos and photos stay at your screen's usual brightness instead of turning it up to full. They keep their resolution.	فيديوهات وصور HDR تبقى عند سطوع شاشة هاتفك المعتاد بدلًا من رفعه إلى الحد الأقصى. تحتفظ بدقتها.
-Header picture removed. Restart Facebook to see the change.	أُزيلت صورة الترويسة. أعد تشغيل فيسبوك لترى التغيير.
+Header picture removed. Restart Facebook.	أُزيلت صورة الترويسة. أعد تشغيل فيسبوك.
 Header text font	خط نص الترويسة
 Header text font will be set to %1$s.	سيُضبط خط نص الترويسة على %1$s.
 Help and support: %s	المساعدة والدعم: %s
-Hid %1$d post since Facebook started.	أخفيت %1$d منشور منذ أن بدأ فيسبوك.
-Hid %1$d posts since Facebook started.	أخفيت %1$d منشورات منذ أن بدأ فيسبوك.
+Hid %1$d post since Facebook started.	تم إخفاء منشور واحد (%1$d) منذ بدء تشغيل فيسبوك.
+Hid %1$d posts since Facebook started.	تم إخفاء %1$d منشور منذ بدء تشغيل فيسبوك.
 Hidden since Facebook started	مخفي منذ أن بدأ فيسبوك
 Hidden: %s	مخفي: %s
 Hide "Find friends from contacts"	إخفاء العثور على الأصدقاء من جهات الاتصال
@@ -720,7 +739,17 @@ Hide For you in search	إخفاء لك في البحث
 Hide friend requests in the feed	إخفاء طلبات الصداقة في الخلاصة
 Hide friends' locations	إخفاء مواقع الأصدقاء
 Hide friends' reactions on photos and videos	إخفاء تفاعلات الأصدقاء على الصور والفيديوهات
-Hide from the 3-dot menus of posts and reels	إخفاء من قوائم النقاط الثلاث في المنشورات والريلز
+Hide from the 3-dot menus of posts, reels and stories	إخفاء من قوائم النقاط الثلاث في المنشورات والريلز والقصص
+Stories: %1$s	القصص: %1$s
+# context: entry of the 3-dot menu items to hide list: a button Facebook shows when a reel is held down; %1$s is the button's name
+Long press: %1$s	ضغط مطوّل: %1$s
+# context: name of a button Facebook shows when a reel is held down: hides the reel
+Hide	إخفاء
+# context: name of a button Facebook shows when a reel is held down: its sound setting
+Reels sound	صوت ريلز
+Mute	كتم
+Save photo or video	حفظ الصورة أو الفيديو
+Create a story	إنشاء قصة
 Hide from the Menu	إخفاء من القائمة
 Hide from the share sheet	إخفاء من ورقة المشاركة
 Hide GIF and sticker buttons	إخفاء أزرار GIF والملصقات
@@ -742,10 +771,15 @@ Hide Muse in the share sheet	إخفاء Muse في ورقة المشاركة
 Hide New for you on reels	إخفاء جديد لك على ريلز
 Hide other Meta AI buttons under posts	إخفاء أزرار Meta AI الأخرى تحت المنشورات
 Hide other tabs' badges	إخفاء شارات التبويبات الأخرى
+Hide tab sparkles	إخفاء ومضات علامات التبويب
+Hides the blue sparkles around Marketplace and other tabs. Dots and counts stay as you set them.	يخفي الومضات الزرقاء حول Marketplace وعلامات التبويب الأخرى. تبقى النقاط والأعداد كما ضبطتها.
 Hide page suggestions and Facebook's own promos	إخفاء اقتراحات الصفحات وعروض فيسبوك الخاصة
 Hide people to send to in the share sheet	إخفاء الأشخاص المرسَل إليهم في ورقة المشاركة
 Hide photo posts	إخفاء منشورات الصور
 Hide pictures on the Blocked list	إخفاء الصور على القائمة المحظورة
+Count blocked accounts	حساب عدد الحسابات المحظورة
+Count people as the Blocking page loads them. Scroll to the bottom for the full count.	يُحصي الأشخاص عند تحميلهم في صفحة الحظر. مرّر إلى الأسفل لرؤية العدد الإجمالي.
+Blocked accounts	الحسابات المحظورة
 Hide post	إخفاء المنشور
 Hide post cards between reels	إخفاء بطاقات المنشورات بين الريلز
 Hide post prompts	إخفاء مطالبات المنشور
@@ -863,6 +897,10 @@ Hide the skip seconds	إخفاء ثواني التخطّي
 Hide the slow connection message	إخفاء رسالة الاتصال البطيء
 Hide the speaker button on reels	إخفاء زر مكبر الصوت على ريلز
 Hide the status bar	إخفاء شريط الحالة
+# context: switch title under Appearance, right under Hide the status bar; on, the Reels tab stops below the phone's camera cutout (notch or punch hole) while the status bar is hidden
+Keep reels below the camera	إبقاء الريلز أسفل الكاميرا
+# context: description of the switch Keep reels below the camera; Hide the status bar is the switch above it, the camera is the notch or punch hole at the top of the screen
+With Hide the status bar on, the Reels tab stops below the phone's camera instead of running up under it.	مع تشغيل إخفاء شريط الحالة، يتوقف تبويب الريلز أسفل كاميرا الهاتف بدل أن يمتد تحتها.
 Hide the Stories tray	إخفاء درج القصص
 Hide the Subscribe button	إخفاء زر الاشتراك
 Hide the Subscribe button on videos	إخفاء زر الاشتراك على الفيديوهات
@@ -945,6 +983,10 @@ Hide the gift button on profiles	إخفاء زر الهدية في الملفا�
 Takes the Send a gift button off other people's profiles. Applies the next time you open a profile.	يزيل زر إرسال هدية من الملفات الشخصية للآخرين. يُطبَّق في المرة التالية التي تفتح فيها ملفًا شخصيًا.
 Hides the other Meta AI buttons Facebook puts under posts. The post's next button shows instead, if it has one.	يخفي أزرار Meta AI الأخرى التي يضعها فيسبوك تحت المنشورات. يظهر زر المنشور التالي بدلًا منها، إن وُجد.
 Hides the People you may know row Facebook shows when you open search. Your recent searches and the suggestions as you type stay.	يخفي صف الأشخاص الذين قد تعرفهم الذي يعرضه فيسبوك عندما تفتح البحث. عمليات بحثك الأخيرة والاقتراحات أثناء الكتابة تبقى.
+# context: switch title under Search; suggested reels are the grid of short videos Facebook shows on the search screen before anything is typed
+Hide suggested reels in search	إخفاء ريلز المقترحة في البحث
+# context: summary of that switch; recent searches are the user's own past searches, the suggestions as you type are the ones under the search box while typing, and reels in search results are the ones found after typing a search
+Hides the reels Facebook suggests when you open search. Your recent searches, the suggestions as you type and reels in your search results stay.	يخفي ريلز التي يقترحها فيسبوك عندما تفتح البحث. عمليات بحثك الأخيرة والاقتراحات أثناء الكتابة وريلز في نتائج البحث تبقى.
 # context: switch title under News feed; People you may know is the list of friend suggestions Facebook shows in its Friends tab below your friend requests, as in Hide "People you may know"
 Hide "People you may know" in the Friends tab	إخفاء الأشخاص الذين قد تعرفهم في تبويب الأصدقاء
 Hides the People you may know list in the Friends tab. Your friend requests stay.	يخفي قائمة الأشخاص الذين قد تعرفهم في تبويب الأصدقاء. طلبات الصداقة تبقى.
@@ -985,10 +1027,10 @@ Home asks Facebook for the posts %1$s shows in the Feeds tab. When there's nothi
 Home header picture	صورة ترويسة الرئيسية
 Home header text	نص ترويسة الرئيسية
 Home shows	الرئيسية تعرض
-Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change.	تعرض الرئيسية أحدث المنشورات من الأصدقاء والمجموعات والصفحات التي تتابعها، مثل الكل في تبويب الخلاصات، أو الفلتر الذي تختاره أدناه. فلاتر تبويب الخلاصات لا تتغير.
+Home shows the newest posts from friends, groups and Pages you follow, like All in the Feeds tab, or the filter you pick below. The Feeds tab's filters don't change. Facebook may leave the Reels row out of this feed.	تعرض الرئيسية أحدث المنشورات من الأصدقاء والمجموعات والصفحات التي تتابعها، مثل الكل في تبويب الخلاصات، أو الفلتر الذي تختاره أدناه. فلاتر تبويب الخلاصات لا تتغير. قد لا يعرض فيسبوك صف الريلز في هذا الموجز.
 Home shows the same posts as All in the Feeds tab.	تعرض الرئيسية المنشورات نفسها مثل الكل في تبويب الخلاصات.
 Home, Feeds, Video and Reels open again in %1$d minute.	الرئيسية والخلاصات والفيديو والريلز تُفتح مجددًا بعد %1$d دقيقة.
-Home, Feeds, Video and Reels open again in %1$d minutes.	الرئيسية والخلاصات والفيديو والريلز تُفتح مجددًا بعد %1$d دقائق.
+Home, Feeds, Video and Reels open again in %1$d minutes.	الرئيسية والخلاصات والفيديو والريلز تُفتح مجددًا بعد %1$d دقيقة.
 Home, Feeds, Video and Reels open again in under a minute.	الرئيسية والخلاصات والفيديو والريلز تُفتح مجددًا بعد أقل من دقيقة.
 Home, Feeds, Video and Reels stay covered for %1$s.	الرئيسية والخلاصات والفيديو والريلز تبقى مغطاة لمدة %1$s.
 How Adv. Filters works	كيف يعمل الفلاتر المتقدمة
@@ -998,7 +1040,7 @@ How long ago	منذ متى
 How much of the buttons, caption and bars still shows once they dim, in percent, from %1$s to %2$s. Leave it blank for %3$s.	ما تزال نسبة ظهوره من الأزرار والوصف والأشرطة بعد تعتيمها، بالنسبة المئوية، من %1$s إلى %2$s. اتركه فارغًا لِـ %3$s.
 How much of their color the see-through bars keep, in percent, from %1$s to %2$s. Lower lets more of the feed and its blur show. Leave it blank for %3$s, or %4$s over the blur.	ما يحتفظ به الشريط الشفاف من لونه، بالنسبة المئوية، من %1$s إلى %2$s. الأقل يُظهر أكثر من الخلاصة وضبابها. اتركه فارغًا لِـ %3$s، أو %4$s فوق الضباب.
 How to block Reels	كيف تحجب الريلز
-Hush hid the suggested posts after this, so Home ends here.	أخفى Hush المنشورات المقترحة بعد هذا، لذلك تنتهي الرئيسية هنا.
+Home ends here. Suggested posts past it are hidden.	الرئيسية تنتهي هنا. المقترحات مخفية.
 Hushfacebook %1$s is out. Update it in Morphe Manager.	صدر Hushfacebook %1$s. حدّثه في Morphe Manager.
 Hushfacebook %1$s on Facebook %2$s	Hushfacebook %1$s على فيسبوك %2$s
 Hushfacebook %1$s targets Facebook %2$s.	Hushfacebook %1$s يستهدف فيسبوك %2$s.
@@ -1009,11 +1051,11 @@ Hushfacebook logo	شعار Hushfacebook
 Hushfacebook pauses when Facebook restarts.	Hushfacebook يتوقف مؤقتًا عندما يُعاد تشغيل فيسبوك.
 Hushfacebook saves	Hushfacebook يحفظ
 Hushfacebook settings	إعدادات Hushfacebook
-Hushfacebook settings can't open here. Long-press the Facebook logo instead.	إعدادات Hushfacebook لا يمكن فتحها هنا. اضغط مطوّلًا على شعار فيسبوك بدلًا من ذلك.
+Can't open here. Long-press the Facebook logo instead.	لا يُفتح هنا. اضغط مطوّلًا على شعار فيسبوك.
 Hushfacebook settings couldn't open	تعذّر فتح إعدادات Hushfacebook
 Hushfacebook turns back on when Facebook restarts.	Hushfacebook يعمل مجددًا عندما يُعاد تشغيل فيسبوك.
 Icons look soft on this screen	الأيقونات تبدو ناعمة على هذه الشاشة
-Icons look soft on this screen. Repatch with the 120-480dpi bundle.	الأيقونات تبدو ناعمة على هذه الشاشة. أعد التعديل بحزمة 120-480dpi.
+Icons look soft. Repatch with the arm64-v8a bundle.	الأيقونات ضبابية. أعد التعديل بحزمة arm64-v8a.
 If your patched Facebook includes Accent color, Facebook's blue will be %1$s.	إذا كان فيسبوك المعدّل لديك يتضمن لون التمييز، فسيكون أزرق فيسبوك %1$s.
 If your patched Facebook includes Accent color, the Custom choice will be %1$s.	إذا كان فيسبوك المعدّل لديك يتضمن لون التمييز، فسيكون خيار التخصيص %1$s.
 If your patched Facebook includes Accent color, the Custom choice will keep Facebook's blue.	إذا كان فيسبوك المعدّل لديك يتضمن لون التمييز، فسيحتفظ خيار التخصيص بأزرق فيسبوك.
@@ -1052,11 +1094,11 @@ Indigo	نيلي
 Inline feed video controls	أدوات فيديو الخلاصة المضمنة
 Instagram	Instagram
 Instagram can claim facebook.com links for itself, which turns this app's link switches back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	يمكن لـ Instagram أن يدّعي روابط facebook.com لنفسه، مما يعيد إيقاف مفاتيح روابط هذا التطبيق. اضغط، عطّل فتح الروابط المدعومة هناك (على أندرويد الأحدث، اختر في متصفحك)، ثم تحقق من الروابط المدعومة أعلاه.
-Instagram's settings didn't open. Open App info from Instagram's icon, then Open by default.	إعدادات Instagram لم تُفتح. افتح معلومات التطبيق من أيقونة Instagram، ثم الفتح افتراضيًا.
+Settings didn't open. Try Instagram's App info.	لم تُفتح. جرّب معلومات تطبيق Instagram.
 Interested	مهتم
 Invites to events stop showing up in your notifications.	الدعوات إلى الأحداث تتوقف عن الظهور في إشعاراتك.
 It targets Facebook %1$s.	يستهدف فيسبوك %1$s.
-It wasn't put back. It was watched again since, or its time on the list is up.	لم يُعَد. تمت مشاهدته مجددًا منذ ذلك الحين، أو انتهى وقته على القائمة.
+Couldn't put it back. It was watched again or expired.	لم يُعَد. شوهد مجددًا أو انتهى وقته.
 Its switch is %1$s, in %2$s.	مفتاحه هو %1$s، في %2$s.
 Jobs	الوظائف
 Joined-up handwriting.	كتابة يد متصلة.
@@ -1130,6 +1172,15 @@ Links, buttons, switches and the selected tab use %1$s instead of Facebook's blu
 List cleared	القائمة أُفرغت
 Listed %1$s (%2$s)	مدرج %1$s (%2$s)
 Load whole reply threads	تحميل سلاسل الردود بأكملها
+Open missing replies on the web	فتح الردود المفقودة على الويب
+When you tap View replies and Facebook sends none back, the comment opens on Facebook's website, right in the app. You're signed out there, so it works for public posts.	عندما تضغط على عرض الردود ولا يرسل فيسبوك أي رد، يُفتح التعليق على موقع فيسبوك داخل التطبيق. تكون هناك غير مسجّل الدخول، لذا يعمل ذلك مع المنشورات العامة.
+Facebook sent no replies. Opened on the web.	لم يرسل فيسبوك أي ردود. فُتح التعليق على الويب.
+# context: a toast after a tap on View replies led to a post that a visitor who is not signed in may not see
+Only public posts show replies on the web.	تظهر الردود على الويب للمنشورات العامة فقط.
+# context: a toast after View replies came up empty; Android System WebView is the name of an app in the Play Store
+No replies. Update Android System WebView.	لا ردود. حدّث Android System WebView.
+# context: the title over Facebook's website when it opens inside the app for missing replies; the reader is not signed in on it
+Facebook's website, signed out	موقع فيسبوك، دون تسجيل الدخول
 Local profile counts	العدّادات المحلية للملف الشخصي
 Lock after	القفل بعد
 Lock Facebook	قفل فيسبوك
@@ -1156,7 +1207,7 @@ Marketplace	Marketplace
 Marketplace is hidden in Facebook's tab settings. Show it under Settings, Tab bar, Customize the bar. Your normal tabs stay available.	Marketplace مخفي في إعدادات تبويبات فيسبوك. أظهره ضمن الإعدادات، شريط التبويبات، تخصيص الشريط. تبقى تبويباتك العادية متاحة.
 Marketplace only	Marketplace فقط
 Marketplace only and Events only are off.	Marketplace فقط والأحداث فقط متوقفان.
-Marketplace only and Events only are off. Restart Facebook to restore its normal tabs.	Marketplace فقط والأحداث فقط متوقفان. أعد تشغيل فيسبوك لاستعادة تبويباته العادية.
+Marketplace and Events only are off. Restart Facebook.	Marketplace فقط والأحداث فقط متوقفان. أعد التشغيل.
 Marketplace only chooses the opening tab. Your previous choice stays saved.	Marketplace فقط يختار التبويب المفتوح. يبقى اختيارك السابق محفوظًا.
 Marketplace unavailable. Facebook hasn't supplied a Marketplace tab for this account. Your normal tabs stay available.	Marketplace غير متاح. لم يوفر فيسبوك تبويب Marketplace لهذا الحساب. تبقى تبويباتك العادية متاحة.
 Match whole words	تطابق الكلمات الكاملة فقط
@@ -1174,10 +1225,10 @@ Messages, friend requests, comments, mentions, calls, login alerts and any kind 
 Messenger	Messenger
 Messenger can claim facebook.com and m.me links for itself, which turns this app's link switches back off. Tap, turn off Open supported links there (on newer Android, pick In your browser), then recheck Supported links above.	Messenger يمكنه المطالبة بروابط facebook.com و m.me لنفسه، مما يعيد إيقاف مفاتيح روابط هذا التطبيق. اضغط، عطّل فتح الروابط المدعومة هناك (على أندرويد الأحدث، اختر في متصفحك)، ثم تحقق من الروابط المدعومة أعلاه.
 Messenger, Facebook Lite, Business Suite and Workplace can install next to this Facebook. Their shared permissions no longer clash.	Messenger وFacebook Lite وBusiness Suite وWorkplace يمكن تثبيتهم بجانب هذا التطبيق. أذوناتهم المشتركة لم تتعارض بعد الآن.
-Messenger's settings didn't open. Open App info from Messenger's icon, then Open by default.	إعدادات Messenger لم تُفتح. افتح معلومات التطبيق من أيقونة Messenger، ثم الفتح افتراضيًا.
+Settings didn't open. Try Messenger's App info.	لم تُفتح. جرّب معلومات تطبيق Messenger.
 Meta App Manager	Meta App Manager
 Meta App Manager can claim Facebook's web addresses for itself, so their links skip this app. Tap, turn off Open supported links there, then recheck Supported links above.	Meta App Manager يمكنه المطالبة بعناوين فيسبوك على الويب لنفسه، لذلك تتخطى روابطها هذا التطبيق. اضغط، عطّل فتح الروابط المدعومة هناك، ثم تحقق من الروابط المدعومة أعلاه.
-Meta App Manager's settings didn't open. Find it in Android's app list with system apps shown, then Open by default.	إعدادات Meta App Manager لم تُفتح. ابحث عنها في قائمة تطبيقات أندرويد مع إظهار تطبيقات النظام، ثم الفتح افتراضيًا.
+Didn't open. Find Meta App Manager among system apps.	لم تُفتح. ابحث عن Meta App Manager في تطبيقات النظام.
 Meta's apps can install beside this one	تطبيقات Meta يمكن تثبيتها beside this one
 Meta's other products	منتجات Meta الأخرى
 Monospace	الخط الثابت العرض
@@ -1188,6 +1239,10 @@ Move seen stories to the end	نقل القصص المشاهدة إلى النه�
 Move the speaker above the three dots	نقل مكبر الصوت فوق النقاط الثلاث
 Moves a feed video's seek bar closer to the bottom edge, along with Facebook's speaker and tagged people buttons. Needs Seek bar on feed videos on.	يُنقل شريط تقدم فيديو الخلاصة أقرب إلى الحافة السفلية، مع زر مكبر الصوت وأزرار الأشخاص الموسومين في فيسبوك. يحتاج تشغيل شريط التقدم على فيديوهات الخلاصة.
 Moves a post's reaction faces from the end of its button row onto the Like button, right before the count. The Like button likes and reacts as before. A video showing its views there gets one Like face, or your own reaction once you react. Hide the reaction preview on posts overrules it. A change shows on the posts drawn after it.	يُنقل وجوه تفاعل المنشور من نهاية صف أزراره إلى زر الإعجاب، مباشرة قبل العدّاد. زر الإعجاب يُعجب ويتفاعل كما كان. فيديو يعرض مشاهداته هناك يحصل على وجه تفاعل واحد، أو تفاعلك الخاص بمجرد أن تتفاعل. إخفاء معاينة التفاعل على المنشورات يتجاوزه. يظهر التغيير على المنشورات المرسومة بعده.
+# context: switch title under Feed, after Show reactions on the Like button; the blue Like face on a Like button that shows no count (#541)
+Blue Like on posts with no count	إعجاب أزرق على المنشورات بلا عدّاد
+# context: summary of the Blue Like on posts with no count switch under Feed; names the Show reactions on the Like button switch (#541)
+With Show reactions on the Like button on, a post nobody reacted to, or one whose count is hidden, gets the blue Like face on its button like the posts with a count, instead of Facebook's plain thumb. Your own reaction shows there once you react. A change shows on the posts drawn after it.	عند تشغيل «إظهار التفاعلات على زر الإعجاب»، يحصل المنشور الذي لم يتفاعل معه أحد، أو الذي عدّاده مخفي، على وجه الإعجاب الأزرق على زره مثل المنشورات التي لها عدّاد، بدلًا من إبهام فيسبوك العادي. يظهر تفاعلك الخاص هناك بمجرد أن تتفاعل. يظهر التغيير على المنشورات المرسومة بعده.
 Moves Download to phone and Save photo out of More options onto the first page of a post's three-dot menu, above Playback speed. A post with nothing to save gets neither.	ينقل التنزيل إلى الهاتف وحفظ الصورة من صفحة المزيد من الخيارات إلى الصفحة الأولى من قائمة النقاط الثلاث في المنشور، فوق سرعة التشغيل. منشور ليس لديه ما للحفظ لا يحصل على أي منهما.
 Moves Facebook's tab bar to the bottom, within thumb reach, on accounts that show it at the top. Restart Facebook to see the change.	يُنقل شريط تبويبات فيسبوك إلى الأسفل، في متناول الإبهام، على الحسابات التي تظهره في الأعلى. أعد تشغيل فيسبوك لترى التغيير.
 Moves Facebook's tab bar to the top, under the search row, as older Facebook had it. Restart Facebook to see the change.	يُنقل شريط تبويبات فيسبوك إلى الأعلى، تحت صف البحث، كما كان في فيسبوك الأقدم. أعد تشغيل فيسبوك لترى التغيير.
@@ -1206,7 +1261,10 @@ No ad tracking	لا تتبع إعلانات
 No ads downloaded in advance	لا إعلانات تُنزَّل مسبقًا
 no answer	no answer
 No app on this phone can open Google Lens	لا تطبيق على هذا الهاتف يمكنه فتح Google Lens
-No app on this phone can open the link. The address is %1$s.	لا تطبيق على هذا الهاتف يمكنه فتح هذا الرابط. العنوان هو %1$s.
+# context: toast when no browser or app takes a link; the address follows on a toast of its own
+No app on this phone can open the link.	لا يوجد تطبيق على الهاتف يفتح هذا الرابط.
+# context: toast on the Recently watched list for a story saved without the story tray it belongs to, so it has no address
+This story has no link to open.	لا يوجد رابط لفتح هذه القصة.
 No app on this phone can open this video	لا تطبيق على هذا الهاتف يمكنه فتح هذا الفيديو
 No app on this phone can search with a photo	لا تطبيق على هذا الهاتف يمكنه البحث باستخدام صورة
 No dot or count on Feeds, Gaming, Events and the other tabs not listed here. The Reels tab has its own switch.	لا نقطة أو عدد على الخلاصات والألعاب والأحداث والتبويبات الأخرى غير المذكورة هنا. تبويب الريلز لديه مفتاحه الخاص.
@@ -1224,7 +1282,7 @@ No more reels came. %1$d went in the reel queue.	لم تأت ريلات إضاف
 No more reminders that it's a friend's birthday.	لا تذكيرات إضافية بأن عيد ميلاد أحد الأصدقاء حلّ.
 No number on Facebook's app icon. Notifications still arrive. Some launchers add their own count, which this can't remove.	لا رقم على أيقونة تطبيق فيسبوك. الإشعارات ما زالت تأتي. بعض المشغلات تضيف عددها الخاص، الذي لا يمكن إزالته بهذا.
 No picture chosen. Choose one to show at the top of Home instead of Facebook's logo.	لم تُختار صورة. اختر واحدة لتظهر في أعلى الرئيسية بدلاً من شعار فيسبوك.
-No signed-in account to test with. Sign in to Facebook and try again.	لا حساب مسجّل الدخول للاختبار معه. سجّل الدخول إلى فيسبوك وحاول مرة أخرى.
+No account signed in. Sign in and try again.	لا حساب مسجّل. سجّل الدخول وحاول مجددًا.
 No switches are on yet.	لا مفاتيح مفعّلة بعد.
 No thanks	لا شكرًا
 No time limit	لا حد زمني
@@ -1238,7 +1296,7 @@ None picked yet.	لم يُختار شيء بعد.
 None picked, so posts in %s stay.	لم يُختار شيء، لذلك المنشورات في %s تبقى.
 None picked. Hides posts and cards by Facebook's own type name, as Debug logging records it.	لم يُختار شيء. يخفي المنشورات والبطاقات حسب اسم النوع الخاص بفيسبوك، كما يسجله سجل التصحيح.
 None picked. Posts in every language can be translated.	لم يُختار شيء. المنشورات بكل اللغات يمكن ترجمتها.
-Not enough free space to save this. Free some up and try again.	لا مساحة فارغة كافية لحفظ هذا. أفرغ بعض المساحة وحاول مرة أخرى.
+Not enough space. Free some up and try again.	لا مساحة كافية. أفرغ بعضها وحاول مجددًا.
 Not found yet	لم يُعثر عليه بعد
 Not in this build, so dark mode stays Facebook's dark gray. Morphe Manager doesn't pick it by default. Turn on Expert mode in Manager, choose the %1$s patch and patch again.	غير موجود في هذا الإصدار، لذلك الوضع الداكن يبقى رمادي فيسبوك الداكن. Morphe Manager لا يحدده افتراضيًا. فعّل وضع الخبير في Manager، اختر تعديل %1$s وعدّل مرة أخرى.
 Not in this build. To block this, choose the %1$s patch in Morphe Manager and patch again.	غير موجود في هذا الإصدار. لحجب هذا، اختر تعديل %1$s في Morphe Manager وعدّل مرة أخرى.
@@ -1305,6 +1363,8 @@ Open now	فتح الآن
 Open now works after %1$s.	الفتح الآن يعمل بعد %1$s.
 Open on a chosen tab	فتح على تبويب مختار
 Open saved videos in the video player	فتح الفيديوهات المحفوظة في مشغل الفيديو
+Sort saved collections A to Z	ترتيب المجموعات المحفوظة أبجديًا
+When you save a post or reel, show your collections in alphabetical order. Facebook can still suggest one at the top.	عند حفظ منشور أو ريلز، تظهر مجموعاتك بترتيب أبجدي. يظل بإمكان فيسبوك اقتراح مجموعة في الأعلى.
 Open settings from the logo	فتح الإعدادات من الشعار
 Open shared reels on their own	فتح الريلز المشتركة بمفردها
 Open the Messenger app	فتح تطبيق Messenger
@@ -1321,7 +1381,7 @@ Opening the video to save it	فتح الفيديو لحفظه
 Opens a GitHub report with your versions and settings filled in. Add what happened.	يفتح تقرير GitHub مع إصداراتك وإعداداتك محشوّة. أضف ما حدث.
 Opens chats in the Messenger app instead of inside Facebook, the Message button on a profile included, while Messenger is installed and enabled. Without Messenger, chats stay in Facebook. Restart Facebook after changing it.	يفتح المحادثات في تطبيق Messenger بدلاً من داخل فيسبوك، بما في ذلك زر الرسائل على الملف الشخصي، بينما Messenger مثبت وممكّن. بدون Messenger، تبقى المحادثات في فيسبوك. أعد تشغيل فيسبوك بعد تغييره.
 Opens reels and videos in Facebook's Clean mode, which hides the buttons down the side. You can still leave Clean mode as usual. Off by default, since it hasn't been tried on a real account yet.	يفتح الريلز والفيديوهات في وضع فيسبوك النظيف، الذي يخفي الأزرار على الجانب. ما زلت قادرًا على مغادرة الوضع النظيف كالمعتاد. متوقف افتراضيًا، لأنه لم يُجرَّب على حساب حقيقي بعد.
-Opt-out read: %1$s. Triggered read: %2$s.	قراءة إلغاء الاشتراك: %1$s. قراءة محفزة: %2$s.
+Opt-out read: %1$s. Triggered read: %2$s.	إلغاء الاشتراك: %1$s. المحفَّز: %2$s.
 Orange	برتقالي
 Pages	الصفحات
 Part of the Reels ad blocking	جزء من حظر إعلانات الريلز
@@ -1377,13 +1437,9 @@ Playback speed in the post menu	سرعة التشغيل في قائمة المن
 Playback speed on the menu's first page	سرعة التشغيل في الصفحة الأولى من القائمة
 Politics	السياسة
 posts from groups you're not in	المنشورات من مجموعات أنت لست فيها
-Posts in a group's feed, on the Groups tab and in a member's posts in a group. Posts waiting for an admin stay.	المنشورات في خلاصة المجموعة، وعلى تبويب المجموعات، وفي منشورات عضو في مجموعة. المنشورات المنتظرة من المشرف تبقى.
 Posts in another language get a Translate link under their text. A tap sends that post's text to Google Translate.	المنشورات بلغة أخرى تحصل على رابط ترجمة أسفل نصها. نقرة ترسل نص ذلك المنشور إلى Google Translate.
 Posts in another language show translated, with See original under them. Each post's text goes to Google Translate as it's drawn.	المنشورات بلغة أخرى تظهر مترجمة، مع عرض الأصلي أسفلها. نص كل منشور يذهب إلى Google Translate أثناء رسمه.
-Posts in search results. Off to begin with, so what you search for still shows.	المنشورات في نتائج البحث. متوقف للبدء، لذلك ما تبحث عنه ما زال يظهر.
 Posts in the feed show all of their text, so there's no See more to tap. Tap the text to fold it back. Reel captions have their own switch under Reels and Watch.	المنشورات في الخلاصة تظهر كل نصها، لذلك لا يوجد عرض المزيد تضغط عليه. اضغط على النص لطيها مرة أخرى. أوصاف الريلز لديها مفتاحها الخاص تحت ريلز وWatch.
-Posts on Home, the feed Facebook opens on.	المنشورات على الرئيسية، الخلاصة التي يفتحها فيسبوك.
-Posts on people's profiles and on Pages.	المنشورات على ملفات الأشخاص الشخصية وعلى الصفحات.
 Posts stay however many reactions they have.	المنشورات تبقى مهما كانت التفاعلات التي لديها.
 posts your filters matched	المنشورات التي تطابقها فلاترك
 Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	المنشورات التي تجاوزتها تبقى خارج الخلاصة عند إعادة تحميلها. القائمة تبقى على هذا الهاتف. إيقاف هذا يفرّغها.
@@ -1402,7 +1458,7 @@ Patched Meta apps work with this one	تطبيقات Meta المعدّلة تعم
 Progress bar at the bottom	شريط التقدم في الأسفل
 Purple	بنفسجي
 Put %1$d reels in the reel queue	ضع %1$d ريل في قائمة انتظار الريل
-Puts a feed video's full player button in its bottom corner, next to Facebook's speaker button, which moves over to make room. Live videos, and videos without Facebook's speaker, keep it up with the other buttons. Needs Full player button on feed videos on.	يضع زر المشغل الكامل لفيديو الخلاصة في زاويته السفلية، accanto لزر مكبر الصوت في فيسبوك، الذي يتحرك لتوفير المكان. الفيديوهات المباشرة، والفيديوهات بدون مكبر صوت فيسبوك، تحتفظ به مع الأزرار الأخرى. يحتاج زر المشغل الكامل على فيديوهات الخلاصة أن يكون مفعلًا.
+Puts a feed video's full player button in its bottom corner, next to Facebook's speaker button, which moves over to make room. Live videos, and videos without Facebook's speaker, keep it up with the other buttons. Needs Full player button on feed videos on.	يضع زر المشغل الكامل لفيديو الخلاصة في زاويته السفلية، بجانب زر مكبر الصوت في فيسبوك، الذي يتحرك لتوفير المكان. الفيديوهات المباشرة، والفيديوهات بدون مكبر صوت فيسبوك، تحتفظ به مع الأزرار الأخرى. يحتاج زر المشغل الكامل على فيديوهات الخلاصة أن يكون مفعلًا.
 Puts a feed video's seek bar right on its bottom edge, so it's out of the way while you scroll. Facebook's speaker and tagged people buttons move up to sit above it. Wins over Lower the seek bar and speaker. Needs Seek bar on feed videos on.	يضع شريط تقدم فيديو الخلاصة على حافته السفلية مباشرة، حتى يكون بعيدًا عن الطريق أثناء التمرير. أزرار مكبر الصوت والأشخاص الموسومين في فيسبوك تتحرك لأعلى لتجلس فوقه. يفوق خفض شريط التقدم ومكبر الصوت. يحتاج شريط تقدم على فيديوهات الخلاصة أن يكون مفعلًا.
 Puts a Saved button at the end of the search bar, so your saved posts and videos are one tap away. Restart Facebook to see the change.	يضع زر حفظ في نهاية شريط البحث، حتى منشوراتك ومقاطع الفيديو المحفوظة تكون على بعد نقرة واحدة. أعد تشغيل فيسبوك لترى التغيير.
 Puts Hushfacebook settings in the menu you get by holding Facebook's icon. Off, it leaves that menu.	يضع إعدادات Hushfacebook في القائمة التي تحصل عليها بالضغط المطوّل على أيقونة فيسبوك. متوقف، يترك تلك القائمة.
@@ -1465,9 +1521,24 @@ Reels are gray from the start.	الريلز رمادية من البداية.
 Reels follow the Default quality row.	الريلز تتبع صف الجودة الافتراضية.
 Reels in the feed	الريلز في الخلاصة
 Reels lose their color over %1$s of watching. 15 minutes away starts them in color again.	الريلز تفقد لونها على مدى %1$s من المشاهدة. 15 دقيقة بعيدًا تبدأها بالألوان مرة أخرى.
-Reels on the Reels tab, going by their captions.	الريلز على تبويب الريلز، اعتمادًا على أوصافها.
 Reels order	ترتيب الريلز
 Reels order will be set to %1$s.	سيتم تعيين ترتيب الريلز إلى %1$s.
+# context: switch title; on, groups open in the order picked in the list below it
+Default group order	ترتيب المجموعات الافتراضي
+# context: summary of that switch; yours = the order you picked in that group's own sort menu
+Groups open in the order below. A group where you've picked another order keeps yours.	تُفتح المجموعات بالترتيب المحدد أدناه. المجموعة التي اخترت لها ترتيبًا آخر تحتفظ باختيارك.
+# context: title of the list below that switch
+Group order	ترتيب المجموعات
+# context: entry of that list; Facebook's own name for this order in a group's sort menu
+Recent activity	النشاط الأخير
+# context: entry of that list; Facebook's own name for this order in a group's sort menu: newest posts first
+New posts	المنشورات الجديدة
+# context: summary of the list when no order is picked
+Groups open in the order Facebook picks.	تُفتح المجموعات بالترتيب الذي يختاره فيسبوك.
+# context: summary of the list; %1$s is one of the order names, as the group's sort menu shows it
+Groups open sorted by %1$s, where the group offers it.	تُفتح المجموعات مرتبة حسب %1$s، عندما تتيح المجموعة ذلك.
+# context: settings import preview; %1$s is one of the order names
+Group order will be set to %1$s.	سيتم تعيين ترتيب المجموعات إلى %1$s.
 Reels quality	جودة الريلز
 Reels quality will be set to %1$s.	سيتم تعيين جودة الريلز إلى %1$s.
 Reels show up in four places, and each one has its own control.	الريلز تظهر في أربعة أماكن، وكل واحد لديه التحكم الخاص به.
@@ -1490,7 +1561,7 @@ Remove the header picture	إزالة صورة الترويسة
 Remove tracking from shared links	إزالة التتبع من الروابط المشتركة
 Removed %1$s	أُزيل %1$s
 Removes Muse, Meta's AI agent app, when you share something. All other ways to share stay, in the same order.	يزيل Muse، تطبيق وكيل الذكاء الاصطناعي من Meta، عندما تشارك شيئًا. كل طرق المشاركة الأخرى تبقى، بنفس الترتيب.
-Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The search box stays, and so do your chats with Meta AI.	يزيل زر Meta AI بجانب مربع البحث في المحادثات، في أعلى القائمة وعلى شاشة البحث. مربع البحث يبقى، وكذلك محادثاتك مع Meta AI.
+Removes the Meta AI button beside the search box in Chats, at the top of the list and on the search screen. The Muse button and chat go too. The search box stays, and so do your chats with Meta AI.	يزيل زر Meta AI بجانب مربع البحث في المحادثات، في أعلى القائمة وعلى شاشة البحث. ويختفي زر Muse ومحادثته أيضًا. مربع البحث يبقى، وكذلك محادثاتك مع Meta AI.
 Removes the Reels tab, called Video on some accounts, from the tab bar. Reels in the feed and reel links still open. Restart Facebook to see the change.	يزيل تبويب الريلز، المسمى فيديو على بعض الحسابات، من شريط التبويبات. الريلز في الخلاصة وروابط الريلز ما زالت تفتح. أعد تشغيل فيسبوك لترى التغيير.
 Removes the row above your chats that shows friends' notes and who's active. Your own note tile may go too. Your chats stay.	يزيل الصف فوق محادثاتك الذي يظهر ملاحظات الأصدقاء ومن نشط. بلاطة ملاحظاتك الخاصة قد تزول أيضًا. محادثاتك تبقى.
 Removes the saved emoji font file. Restart Facebook to use your phone's emoji.	يزيل ملف خط الرموز التعبيرية المحفوظ. أعد تشغيل فيسبوك لاستخدام رموز هاتفك التعبيرية.
@@ -1531,6 +1602,8 @@ Save	حفظ
 Save all photos	حفظ كل الصور
 Save all videos	حفظ كل الفيديوهات
 Save any photo	حفظ أي صورة
+Open photos at full size	فتح الصور بالحجم الكامل
+Opens photos at the biggest size Facebook has instead of about your screen's size, so you can zoom in further. Uses more data.	يفتح الصور بأكبر حجم متوفر لدى فيسبوك بدلاً من حجم قريب من حجم شاشتك، فيمكنك التكبير أكثر. يستهلك بيانات أكثر.
 Save any story	حفظ أي قصة
 Save button under posts	زر الحفظ تحت المنشورات
 Save canceled	الحفظ أُلغي
@@ -1550,21 +1623,25 @@ Save to phone	حفظ إلى الهاتف
 Save video	حفظ فيديو
 Save videos other apps can open	حفظ فيديوهات يمكن للتطبيقات الأخرى فتحها
 Saved	محفوظ
-Saved as %1$s in the Notifications folder. Pick it under Sound in Android's notification settings for Facebook.	تم حفظه كـ %1$s في مجلد الإشعارات. اختره تحت الصوت في إعدادات إشعارات أندرويد لفيسبوك.
+Saved to Notifications. Pick it under Sound.	حُفظ في Notifications. اختره من الصوت.
 Saved button in search	زر المحفوظة في البحث
 Saved isn't available in this build.	غير متاح في هذا الإصدار.
 Saved now %1$s. After import %2$s.	محفوظ الآن %1$s. بعد الاستيراد %2$s.
 Saved photos will be named %1$s.	الصور المحفوظة ستُسمى %1$s.
 Saved shortcut	اختصار محفوظ
 Saved to %1$s	محفوظ إلى %1$s
-Saved to %1$s at %2$s, since the bigger file is over 512 MB	محفوظ إلى %1$s في %2$s، لأن الملف الأكبر يتخطّى 512 ميغابايت
-Saved to %1$s in lower quality than on Facebook	محفوظ إلى %1$s بجودة أقل مما على فيسبوك
+Saved at %2$s, under 512 MB, to %1$s	حُفظ بـ%2$s دون 512 ميغابايت في %1$s
+Saved to %1$s in lower quality	حُفظ في %1$s بجودة أقل
 Saved to the gallery	محفوظ إلى المعرض
-Saved to the gallery at %1$s, since the bigger file is over 512 MB	محفوظ إلى المعرض في %1$s، لأن الملف الأكبر يتخطّى 512 ميغابايت
-Saved to the gallery in lower quality than on Facebook	محفوظ إلى المعرض بجودة أقل مما على فيسبوك
+Saved to the gallery at %1$s, under 512 MB	حُفظ في المعرض بـ%1$s، دون 512 ميغابايت
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the folder, %2$s the saved quality, such as 360p, %3$s the quality it fell short of, such as 1080p
+Saved at %2$s, not %3$s, to %1$s	حُفظ بـ%2$s بدل %3$s في %1$s
+# context: a video save's end message when the saved picture is below the quality picked or the one Facebook offered; %1$s is the saved quality, such as 360p, %2$s the quality it fell short of, such as 1080p
+Saved to the gallery at %1$s, not %2$s	حُفظ في المعرض بـ%1$s بدل %2$s
+Saved to the gallery in lower quality	حُفظ في المعرض بجودة أقل
 Saved videos will be named %1$s.	الفيديوهات المحفوظة ستُسمى %1$s.
 Saved, but WhatsApp and some editors may not accept it	تم الحفظ، لكن WhatsApp وبعض المحررات قد لا تقبله
-Saved, but WhatsApp may not accept it. Open Downloads in Hushfacebook settings to fix that.	تم الحفظ، لكن WhatsApp قد لا تقبله. افتح التنزيلات في إعدادات Hushfacebook لإصلاح ذلك.
+Saved, but WhatsApp may refuse it. Fix in Downloads.	تم الحفظ، لكن WhatsApp قد يرفضه. راجع التنزيلات.
 Saved. Restart Facebook to see the change.	تم الحفظ. أعد تشغيل فيسبوك لترى التغيير.
 Saves will go to a folder named %1$s.	ستذهب عمليات الحفظ إلى مجلد اسمه %1$s.
 Saves your switches and download choices to a file, to back up or copy to another phone. Pause, Debug logging and the update check aren't included.	يحفظ مفاتيحك واختيارات التنزيل إلى ملف، للنسخ الاحتياطي أو النسخ إلى هاتف آخر. الإيقاف المؤقت، وسجل التصحيح، والتحقق من التحديثات غير مدرجة.
@@ -1577,7 +1654,7 @@ Saving reels	حفظ الريلز
 Saving the settings file	حفظ ملف الإعدادات
 Saving, playback and anonymous viewing	الحفظ، التشغيل والمشاهدة المجهولة
 Saving...	جاري الحفظ...
-Saving... To cancel, open Downloads in Hushfacebook settings.	جاري الحفظ... للإلغاء، افتح التنزيلات في إعدادات Hushfacebook.
+Saving... Cancel it in Hushfacebook Downloads.	جاري الحفظ... ألغِه من التنزيلات.
 Screen and motion	الشاشة والحركة
 Script	النص البرمجي
 Scroll to next reel automatically	التمرير إلى الريل التالي تلقائيًا
@@ -1589,6 +1666,8 @@ Search date range	نطاق تاريخ البحث
 Search no longer shows Meta AI answers or Ask Meta AI prompts, or sends your search to Meta AI. Results for people, groups, pages and posts stay.	البحث لم يعد يُظهر إجابات Meta AI أو مطالبات Ask Meta AI، أو يرسل بحثك إلى Meta AI. نتائج الأشخاص والمجموعات والصفحات والمنشورات تبقى.
 Search photo	بحث عن صورة
 Search photo in post menus	بحث عن صورة في قوائم المنشورات
+Copy text with Google Lens	نسخ النص باستخدام عدسة Google
+From the three-dot menu, pick an app to read text in one photo or the current video frame. Turn off Allow screenshots first.	اختر تطبيقًا من قائمة النقاط الثلاث لقراءة النص في صورة واحدة أو إطار الفيديو الحالي. أوقف أولًا السماح بلقطات الشاشة.
 Search photo with	بحث عن صورة باستخدام
 Search settings	بحث في الإعدادات
 Search with a picture	البحث باستخدام صورة
@@ -1604,11 +1683,9 @@ Select text	تحديد النص
 Selected %1$s. Emoji changes apply after restarting Facebook.	تم تحديد %1$s. تغييرات الرموز التعبيرية تُطبّق بعد إعادة تشغيل فيسبوك.
 Selected %1$s. Font changes apply after restarting Facebook.	تم تحديد %1$s. تغييرات الخط تُطبّق بعد إعادة تشغيل فيسبوك.
 Selected %1$s. It shows at the top of Home in place of your words and Facebook's logo.	تم تحديد %1$s. يظهر في أعلى الرئيسية بدلاً من كلماتك وشعار فيسبوك.
-Selected %1$s. Restart Facebook to apply the emoji change.	تم تحديد %1$s. أعد تشغيل فيسبوك لتطبيق تغيير الرموز التعبيرية.
-Selected %1$s. Restart Facebook to apply the font change.	تم تحديد %1$s. أعد تشغيل فيسبوك لتطبيق تغيير الخط.
-Selected %1$s. Restart Facebook to see it at the top of Home.	تم تحديد %1$s. أعد تشغيل فيسبوك لرؤيته في أعلى الرئيسية.
-Selected %1$s. Turn on Use the phone's emoji and restart Facebook to use it.	تم تحديد %1$s. شغّل استخدام رموز الهاتف واعِد تشغيل فيسبوك لاستخدامها.
-Selected %1$s. Turn on Use the system font and restart Facebook to use it.	تم تحديد %1$s. شغّل استخدام خط النظام واعِد تشغيل فيسبوك لاستخدامه.
+%1$s selected. Restart Facebook.	تم تحديد %1$s. أعد تشغيل فيسبوك.
+Selected. Turn on Use the phone's emoji, then restart.	تم التحديد. شغّل استخدام رموز الهاتف ثم أعد التشغيل.
+Selected. Turn on Use the system font, then restart.	تم التحديد. شغّل استخدام خط النظام ثم أعد التشغيل.
 Selected %1$s. Use the phone's emoji is off. Turn it on and restart Facebook to use this file.	تم تحديد %1$s. استخدام رموز الهاتف متوقف. شغّله واعِد تشغيل فيسبوك لاستخدام هذا الملف.
 Selected %1$s. Use the system font is off. Turn it on and restart Facebook to use this file.	تم تحديد %1$s. استخدام خط النظام متوقف. شغّله واعِد تشغيل فيسبوك لاستخدام هذا الملف.
 Selected tab color	لون التبويب المحدد
@@ -1619,7 +1696,7 @@ Send the link to an app	إرسال الرابط إلى تطبيق
 Send to app	إرسال إلى تطبيق
 Sends photos and videos in Facebook chats at full quality. Photos lose location and camera details. Big files and videos with a location tag are still shrunk.	يرسل الصور والفيديوهات في محادثات فيسبوك بالجودة الكاملة. تفقد الصور تفاصيل الموقع والكاميرا. الملفات الكبيرة والفيديوهات التي تحمل وسم موقع ما زالت تُصغّر.
 Serif	خط زخرف
-Set a screen lock in your phone's settings first, so Facebook has something to ask for.	اضبط قفل شاشة في إعدادات هاتفك أولاً، حتى يكون لفيسبوك ما يطلبه.
+Set a screen lock in your phone's settings first.	اضبط قفل الشاشة في إعدادات هاتفك أولًا.
 Set when you patched	مضبوط عند التعديل
 Set when you patched, so Pause can't turn it off:\n%1$s\nTo rule it out, patch again and leave out its patch.	مضبوط عند التعديل، لذلك لا يمكن لإيقاف مؤقت أن يطفئه:\n%1$s\nلاستبعاده، عدّل مرة أخرى واستبعد تعديله.
 Set when you patched, so Pause can't turn these off:\n%1$s\nTo rule one out, patch again and leave out its patch.	مضبوط عند التعديل، لذلك لا يمكن لإيقاف مؤقت أن يطفئها:\n%1$s\nلاستبعاد واحد منها، عدّل مرة أخرى واستبعد تعديله.
@@ -1632,14 +1709,14 @@ Settings and privacy: %s	الإعدادات والخصوصية: %s
 # context: a row's name in the list of Menu tiles to hide; "Subscriptions" is Facebook's own Menu heading for Meta Verified and its other subscriptions, use Facebook's wording; %s is the row's name, such as Facebook Plus
 Subscriptions: %s	الاشتراكات: %s
 Settings couldn't open	تعذّر فتح الإعدادات
-Settings couldn't refresh completely. Reopen settings and try again.	تعذّر تحديث الإعدادات بالكامل. أعد فتح الإعدادات وحاول مرة أخرى.
+Couldn't refresh settings. Reopen them and try again.	تعذّر تحديث الإعدادات. أعد فتحها وحاول مجددًا.
 Settings exported.	تم تصدير الإعدادات.
-Settings exported. Hushfacebook couldn't read the file back to check it.	تم تصدير الإعدادات. تعذّر على Hushfacebook قراءة الملف للتحقق منه.
+Settings exported, but the file couldn't be checked.	تم التصدير، لكن تعذّر فحص الملف.
 Settings imported.	تم استيراد الإعدادات.
-Settings imported. %1$d switch changed.	تم استيراد الإعدادات. تغيّر مفتاح %1$d.
-Settings imported. %1$d switches changed.	تم استيراد الإعدادات. تغيّرت %1$d مفاتيح.
+Settings imported. %1$d switch changed.	تم استيراد الإعدادات. تغيّر مفتاح واحد (%1$d).
+Settings imported. %1$d switches changed.	تم استيراد الإعدادات. تغيّر %1$d مفتاح.
 Settings imported. Saves will go to a folder named %1$s.	تم استيراد الإعدادات. ستذهب عمليات الحفظ إلى مجلد اسمه %1$s.
-Settings reset. Undo the reset puts yours back.	تم إعادة ضبط الإعدادات. التراجع عن إعادة الضبط يعيد إعداداتك.
+Settings reset. Undo the reset puts yours back.	أُعيد الضبط. التراجع عن إعادة الضبط يعيد إعداداتك.
 Settings row in Menu	صف الإعدادات في القائمة
 Settings shortcut on the app icon	اختصار الإعدادات على أيقونة التطبيق
 Share	مشاركة
@@ -1677,6 +1754,7 @@ Show when listings went up	إظهار متى تم رفع الإعلانات
 Shows a bar along the bottom of a feed video. Drag it and let go to jump to that point. Live videos and ads keep their own controls. With Tap to play on, it needs Inline feed video controls on too.	يُظهر شريطًا على طول حافة فيديو الخلاصة السفلية. اسحبه واتركه للقفز إلى تلك النقطة. الفيديوهات المباشرة والإعلانات تحتفظ بأدواتها. مع تشغيل النقر للتشغيل، يحتاج أدوات فيديو الخلاصة المضمنة أيضًا.
 Shows a bar along the bottom of a video story that you drag to move through it. The story waits while you drag. Progress bar at the bottom makes way for it on video stories.	يُظهر شريطًا على طول حافة قصة فيديو السفلية تسحبه للتنقل خلالها. تنتظر القصة بينما تسحب. شريط التقدم في الأسفل يترك له مكانًا على قصص الفيديو.
 Shows a feed video's full length at the right end of its seek bar, in place of the time left. Needs Times on the seek bar on.	يُظهر طول فيديو الخلاصة بالكامل في الطرف الأيمن من شريط تقدمه، بدلاً من الوقت المتبقي. يحتاج تشغيل الأوقات على شريط التقدم.
+Shows a feed video's time so far and its length together at the left end of its seek bar, like 0:03 / 2:27, in place of one at each end. Needs Times on the seek bar on.	يُظهر الوقت المنقضي من فيديو الخلاصة وطوله معًا في الطرف الأيسر من شريط تقدمه، مثل 0:03 / 2:27، بدلاً من وقت في كل طرف. يحتاج تشغيل الأوقات على شريط التقدم.
 Shows a feed video's seek bar as a thin line right on its bottom edge, like Instagram's, with no dot until you drag it. Live videos get it too while they can be rewound. Let go at the far right end to go back to live. Facebook's speaker and tagged people buttons move up to sit above it. Needs Seek bar on feed videos on.	يُظهر شريط تقدم فيديو الخلاصة كخط رفيع على حافته السفلية مباشرة، كما في Instagram، دون نقطة حتى تجرّه. الفيديوهات المباشرة تحصل عليه أيضًا بينما يمكن إرجاعها. اتركه في الطرف الأيمن الأبعد للعودة إلى مباشر. أزرار مكبر الصوت والأشخاص الموسومين في فيسبوك تتحرك لأعلى لتجلس فوقه. يحتاج شريط تقدم على فيديوهات الخلاصة أن يكون مفعلًا.
 Shows a small button at the left edge of a reel or video that has the window ready. Tap it to open the window right away. Works with Picture-in-picture on.	يُظهر زرًا صغيرًا على الحافة اليسرى لرييل أو فيديو يكون النافذة جاهزة فيه. اضغط عليه لفتح النافذة فورًا. يعمل مع تشغيل الصورة داخل الصورة.
 # context: switch title under Picture-in-picture on the Playback page; on, when a reel ends in the small picture-in-picture window, the next reel plays there
@@ -1694,6 +1772,7 @@ Shows the Feeds tab straight on its posts, without the title row or the filters.
 Shows the friends, followers and following numbers you type below on your own profile, on this phone only. Other profiles and Facebook's real numbers aren't touched. Applies the next time you open your profile.	يُظهر أرقام الأصدقاء والمتابعين والمتابعة التي تكتبها أدناه على ملفك الشخصي الخاص، على هذا الهاتف فقط. الملفات الشخصية الأخرى وأرقام فيسبوك الحقيقية لا تُمس. يُطبّق في المرة التالية التي تفتح فيها ملفك الشخصي.
 Shows the post's date under the poster's name instead of Facebook's rotating details, which can go blank on some phones.	يُظهر تاريخ المنشور أسفل اسم الناشر بدلاً من تفاصيل فيسبوك المتناوبة، التي قد تصبح فارغة على بعض الهواتف.
 Shows when a reel or a video you open full screen was posted, under the name of who posted it. A change shows from the next reel.	يُظهر متى نُشر الريل أو الفيديو الذي تفتحه بملء الشاشة، أسفل اسم من نشره. يظهر التغيير من الريل التالي.
+Shows when a reel or a video you open full screen was posted, at the end of its caption. A change shows from the next reel.	يُظهر متى نُشر الريل أو الفيديو الذي تفتحه بملء الشاشة، في نهاية وصفه. يظهر التغيير من الريل التالي.
 Shows your phone's own emoji instead of Facebook's, or the ones in a font file you choose below. Reactions and stickers don't change. Restart Facebook to see the change.	يُظهر رموز هاتفك التعبيرية الخاصة بدلًا من رموز فيسبوك، أو تلك الموجودة في ملف خط تختاره أدناه. التفاعلات والملصقات لا تتغير. أعد تشغيل فيسبوك لترى التغيير.
 Silent parts play in this video	الأجزاء الصامتة تُعرض في هذا الفيديو
 Skip "Are you still watching?"	تخطّي هل ما زلت تشاهد؟
@@ -1739,7 +1818,7 @@ Stopped going through reels	توقف عن المرور عبر الريلز
 Stops Facebook sending usage statistics in the background and running its on-phone learning tasks. Restart Facebook to see the change.	يوقف إرسال فيسبوك لإحصائيات الاستخدام في الخلفية وتشغيل مهام التعلّم على هاتفه. أعد تشغيل فيسبوك لترى التغيير.
 Stops sending Facebook your list of watched reels, and where you stopped in each video and how long you watched it. Facebook ranks your feed with these, so videos you've watched may come back.	يوقف إرسال قائمة الريلز التي شاهدتها إلى فيسبوك، وأين توقفت في كل فيديو ومدة مشاهدتك له. فيسبوك يرتب خلاصتك بهذه، لذلك الفيديوهات التي التي شاهدتها قد تعود.
 Stops the "This is taking a while" message about your network connection when a video or GIF is slow to load. It keeps loading as before.	يوقف رسالة هذا يستغرق بعض الوقت عن اتصالك بالشبكة عندما يكون الفيديو أو GIF بطيئًا في التحميل. يستمر التحميل كما كان.
-Stops the camera roll processing behind sharing suggestions, which goes through your photos and videos and uploads photos and details about them, and stops the report of how many you have. Restart Facebook to see the change.	يوقف معالجة سجل الكاميرا خلف اقتراحات المشاركة، التي تمر على صور وفيديوهاتك وتحمّل الصور وتفاصيل عنها، وتوقف تقرير عدد ما لديك. أعد تشغيل فيسبوك لترى التغيير.
+Prevents the scans and uploads for Facebook's “Get creative ideas made for you by allowing camera roll cloud processing” setting. Also stops Facebook from reporting how many photos and videos you have. Restart Facebook to apply.	يمنع فحص الملفات ورفعها لميزة «احصل على أفكار إبداعية مخصصة لك بالسماح بمعالجة ألبوم الكاميرا في السحابة» في فيسبوك. ويمنع إرسال عدد الصور ومقاطع الفيديو لديك. أعد تشغيل فيسبوك لتطبيق التغيير.
 # context: switch title under Privacy; the motion sensors are the phone's accelerometer and the like
 Hold back motion sensors	تأخير مستشعرات الحركة
 # context: description of that switch; shake to report is Facebook's own feature (shake the phone to report a problem), so use Facebook's wording in your language if you know it; a flashlight shake is a phone gesture that turns the flashlight on
@@ -1844,34 +1923,25 @@ Test the Messenger link	اختبار رابط Messenger
 Text and emoji	النص والرموز التعبيرية
 Text of a post	نص المنشور
 Text size	حجم النص
-That file is too large to be a settings file. Nothing was changed.	ذلك الملف كبير جدًا ليكون ملف إعدادات. لم يتغير شيء.
-That file isn't readable text, so it may have been damaged on the way. Nothing was changed.	ذلك الملف ليس نصًا قابلًا للقراءة، لذلك قد يكون تالفًا في الطريق. لم يتغير شيء.
-That file lists a setting twice, so Hushfacebook can't tell which value to use. Nothing was changed.	ذلك الملف يسرد إعدادًا مرتين، لذلك لا يمكن لـ Hushfacebook معرفة القيمة التي سيستخدمها. لم يتغير شيء.
-That font file is over %1$d MB. Your emoji didn't change.	ملف الخط أكبر من %1$d ميغابايت. رمزك التعبيري لم يتغير.
-That font file is over %1$d MB. Your font didn't change.	ملف الخط أكبر من %1$d ميغابايت. خطك لم يتغير.
-That font has no emoji in it. Your emoji didn't change.	ذلك الخط ليس به رموز تعبيرية. رمزك التعبيري لم يتغير.
-That isn't a .ttf or .otf font file. Your emoji didn't change.	ذلك ليس ملف خط .ttf أو .otf. رمزك التعبيري لم يتغير.
-That isn't a .ttf or .otf font file. Your font didn't change.	ذلك ليس ملف خط .ttf أو .otf. خطك لم يتغير.
-That isn't a Hushfacebook settings file. Nothing was changed.	ذلك ليس ملف إعدادات Hushfacebook. لم يتغير شيء.
-That isn't a picture Android can open. The top of Home didn't change.	تلك ليست صورة يمكن لأندرويد فتحها. أعلى الرئيسية لم يتغير.
-That picture is over %1$d MB. The top of Home didn't change.	تلك الصورة أكبر من %1$d ميغابايت. أعلى الرئيسية لم يتغير.
+That file is too large. Nothing was changed.	الملف كبير جدًا. لم يتغيّر شيء.
+That file isn't readable text. Nothing was changed.	الملف ليس نصًا مقروءًا. لم يتغيّر شيء.
+That file lists a setting twice. Nothing was changed.	الملف يكرر إعدادًا. لم يتغيّر شيء.
+That font is over %1$d MB. Nothing was changed.	الخط أكبر من %1$d ميغابايت. لم يتغيّر شيء.
+That font has no emoji. Nothing was changed.	ذلك الخط بلا رموز تعبيرية. لم يتغيّر شيء.
+That isn't a .ttf or .otf font. Nothing was changed.	ليس خط .ttf أو .otf. لم يتغيّر شيء.
+Not a Hushfacebook settings file. Nothing was changed.	ليس ملف إعدادات Hushfacebook. لم يتغيّر شيء.
 That reel is already saved	ذلك الريل محفوظ بالفعل
 That saved file is no longer available.	ذلك الملف المحفوظ لم يعد متاحًا.
-That settings file holds a value Hushfacebook can't read. Nothing was changed.	ذلك ملف الإعدادات يحتوي على قيمة لا يستطيع Hushfacebook قراءتها. لم يتغير شيء.
-That settings file is damaged or only partly downloaded. Nothing was changed.	ذلك ملف الإعدادات تالف أو تم تنزيله جزئيًا فقط. لم يتغير شيء.
-That settings file was written by a newer Hushfacebook than this one. Nothing was changed.	ذلك ملف الإعدادات كُتب بواسطة Hushfacebook أحدث من هذا. لم يتغير شيء.
+That file has an unreadable value. Nothing was changed.	في الملف قيمة غير مقروءة. لم يتغيّر شيء.
+That file is damaged or cut off. Nothing was changed.	الملف تالف أو ناقص. لم يتغيّر شيء.
+Needs a newer Hushfacebook. Nothing was changed.	يلزم Hushfacebook أحدث. لم يتغيّر شيء.
 The "new comments" bubble no longer pops up while you read comments. New comments still show in the list.	فقاعة التعليقات الجديدة لم تعد تنبثق أثناء قراءة التعليقات. التعليقات الجديدة لا تزال تظهر في القائمة.
 The Add a comment box under a full-screen video goes away. Comment boxes on posts stay.	صندوق إضافة تعليق تحت فيديو ملء الشاشة يزول. صناديق التعليقات على المنشورات تبقى.
 The address and port of an HTTP proxy for Facebook's connections, like %1$s. The local proxy port of a VLESS or V2Ray app such as v2rayNG works here. Leave it blank to connect the way your phone does.	العنوان والمنفذ لبروكسي HTTP لاتصالات فيسبوك، مثل %1$s. منفذ البروكسي المحلي لتطبيق VLESS أو V2Ray مثل v2rayNG يعمل هنا. اتركه فارغًا للاتصال بالطريقة التي يتصل بها هاتفك.
 The Also from Meta section leaves Facebook's Menu, with its links to Meta's other apps and its ads for Meta's devices. Your own shortcuts stay.	قسم أيضًا من Meta يغادر قائمة فيسبوك، مع روابطه لتطبيقات Meta الأخرى وإعلانات أجهزة Meta. اختصاراتك الخاصة تبقى.
-The app holding that file is taking too long, so Hushfacebook stopped waiting. Nothing was changed.	التطبيق الذي يحمل ذلك الملف يستغرق وقتًا طويلًا، لذلك توقف Hushfacebook عن الانتظار. لم يتغير شيء.
-The app holding that font file is taking too long, so Hushfacebook stopped waiting. Your emoji didn't change.	التطبيق الذي يحمل ملف الخطذلك يستغرق وقتًا طويلًا، لذلك توقف Hushfacebook عن الانتظار. رمزك التعبيري لم يتغير.
-The app holding that font file is taking too long, so Hushfacebook stopped waiting. Your font didn't change.	التطبيق الذي يحمل ملف الخطذلك يستغرق وقتًا طويلًا، لذلك توقف Hushfacebook عن الانتظار. خطك لم يتغير.
-The app holding that picture is taking too long, so Hushfacebook stopped waiting. The top of Home didn't change.	التطبيق الذي يحمل تلك الصورة يستغرق وقتًا طويلًا، لذلك توقف Hushfacebook عن الانتظار. أعلى الرئيسية لم يتغير.
-The app holding the last font file still hasn't answered. Try again later.	التطبيق الذي يحمل آخر ملف خط ما زال لم يجب. حاول لاحقًا.
-The app holding the last picture still hasn't answered. Try again later.	التطبيق الذي يحمل آخر صورة ما زال لم يجب. حاول لاحقًا.
-The app holding the last settings file still hasn't answered. Try again later.	التطبيق الذي يحمل آخر ملف إعدادات ما زال لم يجب. حاول لاحقًا.
-The app holding the settings file is taking too long, so Hushfacebook stopped waiting. That app may still finish saving it, so check the file before you rely on it.	التطبيق الذي يحمل ملف الإعدادات يستغرق وقتًا طويلًا، لذلك توقف Hushfacebook عن الانتظار. ذلك التطبيق قد لا يزال ينهي حفظه، لذا تحقق من الملف قبل أن تعتمد عليه.
+That app took too long. Nothing was changed.	استغرق التطبيق وقتًا طويلًا. لم يتغيّر شيء.
+The last app hasn't answered yet. Try again later.	آخر تطبيق لم يجب بعد. حاول لاحقًا.
+That app took too long. Check the saved file.	استغرق التطبيق وقتًا طويلًا. افحص الملف المحفوظ.
 The bars keep %1$s percent of their color, or %2$s percent over the blur. Type a number to change it.	الشرائط تحتفظ بنسبة %1$s من لونها، أو %2$s فوق الضباب. اكتب رقمًا لتغييره.
 The bold font the words have always had.	الخط العريض الذي كانت الكلمات عليه دائمًا.
 The bottom tab bar hides as you scroll down and returns when you scroll up, for more room. Restart Facebook to see the change.	شريط التبويبات السفلي يختفي عند التمرير لأسفل ويعود عند التمرير لأعلى، لمزيد من المساحة. أعد تشغيل فيسبوك لترى التغيير.
@@ -1887,20 +1957,18 @@ The dark boxes are %1$s percent black. Type a number to change it.	الصناد�
 The dark boxes fade out at their edges instead of ending sharp. A change shows from the next reel or story.	الصناديق الداكنة تتلاشى عند حوافها بدلاً من أن تنتهي فجأة. يظهر التغيير من الريل أو القصة التالية.
 The date	التاريخ
 The Date posted filter in post search asks for a from and to date, in place of a list of years.	فلتر التاريخ المنشور في بحث المنشورات يطلب تاريخ من وإلى، بدلاً من قائمة سنوات.
-The diagnostic report couldn't be copied. Try again.	تعذّر نسخ تقرير التشخيص. حاول مرة أخرى.
-The diagnostic report couldn't be saved yet. Try again in a moment.	تعذّر حفظ تقرير التشخيص بعد. حاول مرة أخرى بعد لحظة.
-The diagnostic report couldn't be saved. Try again.	تعذّر حفظ تقرير التشخيص. حاول مرة أخرى.
-The download ended before the whole file arrived. Try again.	انتهى التنزيل قبل وصول الملف بأكمله. حاول مرة أخرى.
+The report couldn't be saved yet. Try again soon.	لم يُحفظ التقرير بعد. حاول بعد قليل.
+The download was cut short. Try again.	انقطع التنزيل. حاول مرة أخرى.
 The Facebook logo at the top of Home is %1$s. Restart Facebook to see the change.	شعار فيسبوك في أعلى الرئيسية هو %1$s. أعد تشغيل فيسبوك لترى التغيير.
 The Facebook logo keeps its blue. Type a color code to change it.	شعار فيسبوك يحتفظ بأزرقه. اكتب رمز لون لتغييره.
-The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the (arm64-v8a) (120-480dpi) bundle on APKMirror, which has images for every screen.	فيسبوك الذي عدّلته ليس به صور مصنوعة لهذه الشاشة، لذلك بعض الأيقونات مكبرة. عدّل فيسبوك مرة أخرى من حزمة (arm64-v8a) (120-480dpi) على APKMirror، التي بها صور لكل شاشة.
+The Facebook you patched has no images made for this screen, so some icons are enlarged. Patch Facebook again from the arm64-v8a bundle on APKMirror, which has images for every screen.	فيسبوك الذي عدّلته ليس به صور مصنوعة لهذه الشاشة، لذلك بعض الأيقونات مكبرة. عدّل فيسبوك مرة أخرى من حزمة arm64-v8a على APKMirror، التي بها صور لكل شاشة.
 The feed will hide posts with more than %1$s reactions.	ستخفي الخلاصة المنشورات التي عليها تفاعلات أكثر من %1$s.
 The feed won't hide posts for how many reactions they have.	لن تخفي الخلاصة المنشورات لعدد تفاعلاتها.
 The Feeds tab will open on %1$s.	تبويب الخلاصات سيُفتح على %1$s.
 The Feeds tab will open on the filter Facebook picks.	تبويب الخلاصات سيُفتح على الفلتر الذي يختاره فيسبوك.
 The file %1$s couldn't be removed. Delete it from %2$s to turn Hushfacebook back on.	الملف %1$s تعذّر إزالته. احذفه من %2$s لإعادة تشغيل Hushfacebook.
 The file %1$s couldn't be removed. Delete it from %2$s, then tap Resume again.	الملف %1$s تعذّر إزالته. احذفه من %2$s، ثم اضغط استئناف مرة أخرى.
-The file couldn't be copied into your phone's gallery. Try again in a moment.	تعذّر نسخ الملف إلى معرض هاتفك. حاول مرة أخرى بعد لحظة.
+Couldn't add it to your gallery. Try again soon.	تعذّرت الإضافة إلى المعرض. حاول بعد قليل.
 The Follow button next to the reel's author. You can still follow them from their profile.	زر المتابعة بجانب كاتب الريل. ما زلت تستطيع متابعته من ملفه الشخصي.
 The font file picked under Font file, in bold. Bold until one is picked.	ملف الخط المختار تحت ملف الخط، بالخط العريض. خط عريض حتى يُختار واحد.
 The GPL-3.0 license, plus notices for the projects this is built on	ترخيص GPL-3.0، وإشعارات للمشاريع التي بُني عليها هذا
@@ -1921,7 +1989,7 @@ The phone's font at its regular weight.	خط الهاتف بوزنه العاد�
 The phone's language	لغة الهاتف
 The photo wasn't saved. Try again.	لم تُحفظ الصورة. حاول مرة أخرى.
 The places Facebook shows ads or reports what you do, and what this build does about each. A line with a switch takes you to it.	الأماكن التي يعرض فيها فيسبوك إعلانات أو يبلّغ عما تفعله، وما يفعله هذا الإصدار حيال كل منها. سطر به مفتاح يأخذك إليه.
-The reel queue is full. Try again when it's shorter.	قائمة انتظار الريل ممتلئة. حاول مرة أخرى عندما تصبح أقصر.
+The reel queue is full. Try again when it's shorter.	قائمة انتظار الريل ممتلئة. حاول لاحقًا.
 The reels in your feed's Reels row play from the start and keep going, instead of repeating a second or two. Tiles drawn after a change pick it up.	الريلز في صف ريلز من خلاصتك تُعرض من البداية وتستمر، بدلاً من تكرار ثانية أو ثانيتين. البلاطات المرسومة بعد التغيير تلتقطه.
 The Reels tab	تبويب الريلز
 The Reels tab only shows reels from people and Pages you follow, starting with the next batch Facebook loads. The tab can take longer to fill. Off by default.	تبويب الريلز يُظهر فقط ريلز من أشخاص وصفحات تتابعها، بدءًا من الدفعة التالية التي يحمّلها فيسبوك. قد يستغرق التبويب وقتًا أطول ليمتلئ. متوقف افتراضيًا.
@@ -1932,6 +2000,10 @@ The rounded tab bar is %1$s percent of the screen wide.	شريط التبويب�
 The rounded tab bar keeps %1$s percent of its height.	شريط التبويبات المستدير يحتفظ بنسبة %1$s من ارتفاعه.
 # context: switch title under Appearance, right under Tab bar height; gives the rounded tab bar a glass look
 Glass tab bar	شريط تبويبات زجاجي
+# context: switch title under Appearance with the tab bar switches; on, sliding a finger sideways along the tab bar opens each tab as the finger reaches it
+Slide along the tab bar	التمرير على شريط التبويبات
+# context: description of the switch Slide along the tab bar
+Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your finger gets to it, and the one under it stays open when you let go. A tap works as before.	مرّر إصبعك جانبيًا على شريط التبويبات للتنقل بين التبويبات. يُفتح كل تبويب عندما يصل إليه إصبعك، ويبقى التبويب الذي تحته مفتوحًا عند رفع إصبعك. النقرة تعمل كما كانت.
 # context: description of that switch; Rounded tab bar is the switch a few rows above it, the pill is that rounded tab bar, and the highlight is the faint pill behind the selected tab's icon
 With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the highlight behind the tab you're on slides over when you pick another tab.	مع تشغيل شريط التبويبات المستدير، يحصل الشريط على حافة زجاجية مضيئة وظل ناعم، وينزلق الإبراز خلف التبويب الذي أنت فيه إلى التبويب الذي تختاره.
 The row of emoji over the comment box goes away. You can still type emoji from your keyboard.	صف الرموز التعبيرية فوق صندوق التعليق يزول. ما زلت تستطيع كتابة رموز تعبيرية من لوحة مفاتيحك.
@@ -1955,8 +2027,8 @@ The see-through bars show the feed behind them sharp, with no blur.	الأشرط
 The see-through bars blur the feed behind them %1$s percent of the usual amount.	الأشرطة الشفافة تُضبّب الخلاصة خلفها بنسبة %1$s من المقدار المعتاد.
 The selected tab in the tab bar is %1$s. Restart Facebook to see the change.	التبويب المحدد في شريط التبويبات هو %1$s. أعد تشغيل فيسبوك لترى التغيير.
 The selected tab keeps Facebook's color. Type a color code to change it.	التبويب المحدد يحتفظ بلون فيسبوك. اكتب رمز لون لتغييره.
-The setting couldn't finish updating. Its saved value is shown.	تعذّر على الإعداد إنهاء التحديث. قيمته المحفوظة معروضة.
-The settings file was saved, but it doesn't match what Hushfacebook wrote. Save it again as a new file.	تم حفظ ملف الإعدادات، لكنه لا يطابق ما كتبه Hushfacebook. احفظه مرة أخرى كملف جديد.
+Couldn't update the setting. Showing its saved value.	تعذّر التحديث. القيمة المحفوظة معروضة.
+The file doesn't match. Save it again as a new file.	الملف لا يطابق. احفظه مجددًا كملف جديد.
 The speed you pick in a feed or Watch video's menu carries over to the next videos. Reels keep their own speed. Off by default, since it hasn't been tried on a real account yet.	السرعة التي تختارها في قائمة فيديو في الخلاصة أو Watch تنتقل إلى الفيديوهات التالية. الريلز تحتفظ بسرعتها. متوقف افتراضيًا، لأنه لم يُجرَّب على حساب حقيقي بعد.
 The Stories tray keeps only the stories you've already watched, so you can find one again. Turn it off to see the new ones. Hide seen stories waits while this is on. Applies when Facebook next loads the tray.	درج القصص يحتفظ فقط بالقصص التي شاهدتها بالفعل، حتى تتمكن من العثور على واحدة مرة أخرى. أوقفه لرؤية الجديدة. إخفاء القصص المرئية ينتظر بينما هذا مفعّل. يُطبّق عندما يحمّل فيسبوك الدرج في المرة التالية.
 The Subscribe button some authors get there instead, which subscribes with one tap. Follow buttons stay.	زر الاشتراك الذي يحصل عليه بعض الناشرين هناك بدلاً من ذلك، الذي يشترك بنقرة واحدة. أزرار المتابعة تبقى.
@@ -1975,10 +2047,10 @@ The top of Home will show no emoji after the logo.	أعلى الرئيسية ل�
 The Upgrades section and its offers leave Facebook's Menu. Settings, Help and support and the rest of the Menu stay.	قسم الترقيات وعروضه تغادر قائمة فيسبوك. الإعدادات والمساعدة والدعم وبقية القائمة تبقى.
 The video wasn't saved. Try again.	لم يُحفظ الفيديو. حاول مرة أخرى.
 The whole View more replies row opens the replies, not just its words.	صف عرض ردود أخرى بأكمله يفتح الردود، وليس كلماته فقط.
-The word lists in that file are longer than the two lists have room for. Nothing was changed.	قوائم الكلمات في ذلك الملف أطول من أن تتسع القائمتان. لم يتغير شيء.
+The word lists are too long. Nothing was changed.	قوائم الكلمات طويلة جدًا. لم يتغيّر شيء.
 The Write a comment box under a post's comments goes away. You can still read every comment.	صندوق كتابة تعليق تحت تعليقات منشور يزول. ما زلت تستطيع قراءة كل تعليق.
 The Your shortcuts row leaves Facebook's Menu, with the groups and Pages Facebook keeps putting back in it. The Menu tiles under it stay.	صف اختصاراتك يغادر قائمة فيسبوك، مع المجموعات والصفحات التي يستمر فيسبوك بإعادتها إليه. بلاطات القائمة تحته تبقى.
-There's no app here that can open or share this saved file.	لا يوجد تطبيق هنا يمكنه فتح أو مشاركة هذا الملف المحفوظ.
+No app here can open or share this file.	لا تطبيق هنا يفتح هذا الملف أو يشاركه.
 There's no diagnostic data to clear.	لا توجد بيانات تشخيصية لمسحها.
 There's no diagnostic data to put back.	لا توجد بيانات تشخيصية لإعادتها.
 There's no Facebook link in what you shared.	لا يوجد رابط فيسبوك فيما شاركته.
@@ -1987,15 +2059,15 @@ Thin line seek bar	شريط تقدم بخط رفيع
 This build can't run the Messenger link test.	هذا الإصدار لا يستطيع تشغيل اختبار رابط Messenger.
 This build has no notification sound to save.	هذا الإصدار من فيسبوك ليس به صوت إشعار لحفظه.
 This Facebook build has no Whitehat settings screen.	هذا الإصدار من فيسبوك ليس به شاشة إعدادات Whitehat.
-This list needs more room than it has. Shorten it, then save again.	هذه القائمة تحتاج مساحة أكثر مما لديها. اختصرها، ثم احفظ مرة أخرى.
+This list is too long. Shorten it, then save again.	القائمة طويلة جدًا. اختصرها ثم احفظ.
 this person	هذا الشخص
-This phone has no file picker, so there's no way to choose a file here.	هذا الهاتف ليس به منتقي ملفات، لذلك لا توجد طريقة لاختيار ملف هنا.
+This phone has no file picker.	هذا الهاتف ليس به منتقي ملفات.
 Those apps show their own ads or none, and their rewarded ads may fail.	تلك التطبيقات تعرض إعلاناتها الخاصة أو لا شيء، وقد تفشل إعلاناتها المكافئة.
 Time for a break	حان وقت الاستراحة
 Times on the seek bar	الأوقات على شريط التقدم
 Title must include	العنوان يجب أن يتضمن
 To day	إلى يوم
-Too many saves at once. Try again when one finishes.	عمليات حفظ كثيرة جدًا في وقت واحد. حاول مرة أخرى عندما ينتهي واحد.
+Too many saves at once. Try again when one finishes.	عمليات حفظ كثيرة. حاول عندما ينتهي واحد.
 Top bar	الشريط العلوي
 Transcript	النسخة النصية
 Translate	ترجمة
@@ -2017,6 +2089,8 @@ Turn off double tap to like	إيقاف النقر المزدوج للإعجاب
 Turn off haptics	إيقاف الاهتزازات اللمسية
 Turn off HDR brightness	إيقاف سطوع HDR
 Turn off screen transitions	إيقاف انتقالات الشاشة
+Black background for photos	خلفية سوداء للصور
+Show plain black around full-screen photos instead of a blurred copy of the photo.	اعرض خلفية سوداء حول الصور في وضع ملء الشاشة بدلًا من نسخة ضبابية من الصورة.
 Turn on %1$s to save videos that WhatsApp and these editors accept.	شغّل %1$s لحفظ فيديوهات يقبلها WhatsApp وهؤلاء المحررين.
 Turn on %1$s to use this.	شغّل %1$s لاستخدام هذا.
 Turn on notifications for this post	تشغيل الإشعارات لهذا المنشور
@@ -2029,7 +2103,7 @@ Turns every switch and choice that Export settings saves back to how a new insta
 Type @ before Facebook suggests someone to tag in posts or comments. Your text stays unchanged.	اكتب @ قبل أن يقترح فيسبوك شخصًا لوسمه في المنشورات أو التعليقات. نصك يبقى دون تغيير.
 Type a six-digit color code, like #2ECC71.	اكتب رمز لون من ست خانات، مثل #2ECC71.
 Type a word or a phrase and tap Add. A phrase of more than one word has to be in the title as written. A term matches anywhere in a title, so cat also matches cats. Put it in quotes with a space after it, like "cat ", to leave out cats. Go puts these into the search box and searches again.	اكتب كلمة أو عبارة واضغط إضافة. عبارة من أكثر من كلمة يجب أن تكون في العنوان كما كُتبت. مصطلح يطابق أي مكان في العنوان، لذلك قطة تطابق أيضًا قطط. ضعه بين علامتي تنصيص مع مسافة بعده، مثل "قطة "، لاستبعاد القطط. اذهب يضع هذه في مربع البحث ويبحث مرة أخرى.
-Type an HTTP proxy's address and port, like %1$s.	اكتب عنوان ومنفذ بروكسي HTTP، مثل %1$s.
+Type a proxy as host:port, like %1$s.	اكتب البروكسي كـ host:port، مثل %1$s.
 Type or paste a post's text to see what these lists would do with it. It isn't saved.	اكتب أو ألصق نص منشور لترى ما تفعله هذه القوائم به. لا يُحفظ.
 Undo	تراجع
 Undo the reset	التراجع عن إعادة الضبط
@@ -2168,8 +2242,8 @@ Words to hide	كلمات المطلوب إخفاؤها
 Wow	واو
 Writing	الكتابة
 You can also type "word", -word or in:place straight into the search box.	يمكنك أيضًا كتابة "كلمة" أو -كلمة أو in:place مباشرة في مربع البحث.
-You can open it in %1$d second.	يمكنك فتحه خلال %1$d ثانية.
-You can open it in %1$d seconds.	يمكنك فتحه خلال %1$d ثوانٍ.
+You can open it in %1$d second.	يمكنك فتحه بعد %1$d ثانية.
+You can open it in %1$d seconds.	يمكنك فتحه بعد %1$d ثانية.
 You have the newest Hushfacebook release.	لديك أحدث إصدار Hushfacebook.
 You paused Hushfacebook.	أنت أوقفت Hushfacebook مؤقتًا.
 Your break is over.	استراحتك انتهت.
@@ -2177,29 +2251,29 @@ Your controls are active.	أدوات التحكم الخاصة بك نشطة.
 Your font	خطك
 Your launcher has no room for another shortcut.	مشغلك ليس به مساحة لاختصار آخر.
 Your list of 3-dot menu items to hide will be empty.	قائمة عناصر قائمة النقاط الثلاث المطلوب إخفاؤها ستكون فارغة.
-Your list of 3-dot menu items to hide will hold %1$d item.	قائمة عناصر قائمة النقاط الثلاث المطلوب إخفاؤها ستحتفظ بـ %1$d عنصر.
-Your list of 3-dot menu items to hide will hold %1$d items.	قائمة عناصر قائمة النقاط الثلاث المطلوب إخفاؤها ستحتفظ بـ %1$d عناصر.
+Your list of 3-dot menu items to hide will hold %1$d item.	قائمة عناصر قائمة النقاط الثلاث المطلوب إخفاؤها ستضم %1$d عنصر.
+Your list of 3-dot menu items to hide will hold %1$d items.	قائمة عناصر قائمة النقاط الثلاث المطلوب إخفاؤها ستضم %1$d عنصر.
 Your list of feed types to hide will be empty.	قائمة أنواع الخلاصة المطلوب إخفاؤها ستكون فارغة.
-Your list of feed types to hide will hold %1$d type.	قائمة أنواع الخلاصة المطلوب إخفاؤها ستحتفظ بـ %1$d نوع.
-Your list of feed types to hide will hold %1$d types.	قائمة أنواع الخلاصة المطلوب إخفاؤها ستحتفظ بـ %1$d أنواع.
+Your list of feed types to hide will hold %1$d type.	قائمة أنواع الخلاصة المطلوب إخفاؤها ستضم %1$d نوع.
+Your list of feed types to hide will hold %1$d types.	قائمة أنواع الخلاصة المطلوب إخفاؤها ستضم %1$d نوع.
 Your list of Menu tiles to hide will be empty.	قائمة بلاطات القائمة المطلوب إخفاؤها ستكون فارغة.
-Your list of Menu tiles to hide will hold %1$d tile.	قائمة بلاطات القائمة المطلوب إخفاؤها ستحتفظ بـ %1$d بلاطة.
-Your list of Menu tiles to hide will hold %1$d tiles.	قائمة بلاطات القائمة المطلوب إخفاؤها ستحتفظ بـ %1$d بلاطات.
+Your list of Menu tiles to hide will hold %1$d tile.	قائمة بلاطات القائمة المطلوب إخفاؤها ستضم %1$d بلاطة.
+Your list of Menu tiles to hide will hold %1$d tiles.	قائمة بلاطات القائمة المطلوب إخفاؤها ستضم %1$d بلاطة.
 Your list of people, Pages and sites to hide will be empty.	قائمة الأشخاص والصفحات والمواقع المطلوب إخفاؤها ستكون فارغة.
-Your list of people, Pages and sites to hide will hold %1$d entries.	قائمة الأشخاص والصفحات والمواقع المطلوب إخفاؤها ستحتفظ بـ %1$d مدخلات.
-Your list of people, Pages and sites to hide will hold %1$d entry.	قائمة الأشخاص والصفحات والمواقع المطلوب إخفاؤها ستحتفظ بـ %1$d مدخل.
+Your list of people, Pages and sites to hide will hold %1$d entries.	قائمة الأشخاص والصفحات والمواقع المطلوب إخفاؤها ستضم %1$d مدخل.
+Your list of people, Pages and sites to hide will hold %1$d entry.	قائمة الأشخاص والصفحات والمواقع المطلوب إخفاؤها ستضم %1$d مدخل.
 Your list of share sheet items to hide will be empty.	قائمة عناصر ورقة المشاركة المطلوب إخفاؤها ستكون فارغة.
-Your list of share sheet items to hide will hold %1$d item.	قائمة عناصر ورقة المشاركة المطلوب إخفاؤها ستحتفظ بـ %1$d عنصر.
-Your list of share sheet items to hide will hold %1$d items.	قائمة عناصر ورقة المشاركة المطلوب إخفاؤها ستحتفظ بـ %1$d عناصر.
+Your list of share sheet items to hide will hold %1$d item.	قائمة عناصر ورقة المشاركة المطلوب إخفاؤها ستضم %1$d عنصر.
+Your list of share sheet items to hide will hold %1$d items.	قائمة عناصر ورقة المشاركة المطلوب إخفاؤها ستضم %1$d عنصر.
 Your list of words that keep a post will be empty.	قائمة الكلمات التي تُبقي منشورًا ستكون فارغة.
-Your list of words that keep a post will hold %1$d word or phrase.	قائمة الكلمات التي تُبقي منشورًا ستحتفظ بـ %1$d كلمة أو عبارة.
-Your list of words that keep a post will hold %1$d words or phrases.	قائمة الكلمات التي تُبقي منشورًا ستحتفظ بـ %1$d كلمات أو عبارات.
+Your list of words that keep a post will hold %1$d word or phrase.	قائمة الكلمات التي تُبقي منشورًا ستضم %1$d كلمة أو عبارة.
+Your list of words that keep a post will hold %1$d words or phrases.	قائمة الكلمات التي تُبقي منشورًا ستضم %1$d كلمة أو عبارة.
 Your list of words to hide will be empty.	قائمة الكلمات المطلوب إخفاؤها ستكون فارغة.
-Your list of words to hide will hold %1$d word or phrase.	قائمة الكلمات المطلوب إخفاؤها ستحتفظ بـ %1$d كلمة أو عبارة.
-Your list of words to hide will hold %1$d words or phrases.	قائمة الكلمات المطلوب إخفاؤها ستحتفظ بـ %1$d كلمات أو عبارات.
+Your list of words to hide will hold %1$d word or phrase.	قائمة الكلمات المطلوب إخفاؤها ستضم %1$d كلمة أو عبارة.
+Your list of words to hide will hold %1$d words or phrases.	قائمة الكلمات المطلوب إخفاؤها ستضم %1$d كلمة أو عبارة.
 Your own words at the top of Home instead of the Facebook logo, up to %1$d characters. They take Facebook's colors in light and dark mode. Leave it blank for Facebook's logo.	كلماتك الخاصة في أعلى الرئيسية بدلاً من شعار فيسبوك، حتى %1$d حرفًا. تأخذ ألوان فيسبوك في الوضع الفاتح والداكن. اتركه فارغًا لشعار فيسبوك.
-Your phone couldn't put this video together. Try another Download quality.	هاتفك لم يستطع تجميع هذا الفيديو معًا. جرّب جودة تنزيل أخرى.
-Your phone couldn't write the file. Check your free space and try again.	هاتفك لم يستطع كتابة الملف. تحقق من المساحة الفارغة وحاول مرة أخرى.
+Couldn't assemble the video. Try another quality.	تعذّر تجميع الفيديو. جرّب جودة أخرى.
+Couldn't write the file. Free up space and try again.	تعذّرت كتابة الملف. أفرغ مساحة وحاول مجددًا.
 Your profile shows %1$s on this phone.	ملفك الشخصي يعرض %1$s على هذا الهاتف.
 # context: switch title under News feed; on, your own Facebook friends list is kept on this phone each time you scroll it to the end, so you can see who is no longer on it
 Keep track of your friends list	تتبّع قائمة أصدقائك
@@ -2210,13 +2284,11 @@ Friends no longer on your list	أصدقاء لم يعودوا في قائمتك
 # context: summary of that row
 People who were on your friends list one time you scrolled it to the end and weren't the next. Tap one to open their profile.	أشخاص كانوا في قائمة أصدقائك مرةً مرّرتها فيها حتى النهاية ولم يكونوا فيها في المرة التالية. اضغط على أحدهم لفتح ملفه الشخصي.
 # context: toast the first time your friends list is kept; %1$d is how many friends are on it
-Hushfacebook kept a copy of your %1$d friends. Next time you scroll the list to its end, it tells you who's no longer on it.	احتفظ Hushfacebook بنسخة من أصدقائك وعددهم %1$d. في المرة القادمة التي تمرّر فيها القائمة حتى نهايتها، سيخبرك بمن لم يعد فيها.
+Saved a list of %1$d friends to spot who drops off.	حُفظت قائمة بـ%1$d صديقًا لمعرفة من يغادر.
 # context: toast; %1$s is one person's name
-%1$s is no longer on your friends list.	%1$s لم يعد في قائمة أصدقائك.
-# context: toast; %1$s is two or three people's names separated by commas
-No longer on your friends list: %1$s.	لم يعودوا في قائمة أصدقائك: %1$s.
+%1$s dropped off your friends list.	%1$s لم يعد في قائمة أصدقائك.
 # context: toast; %1$s is three people's names separated by commas, %2$d how many other people
-No longer on your friends list: %1$s and %2$d more.	لم يعودوا في قائمة أصدقائك: %1$s و%2$d آخرون.
+%1$s and %2$d more dropped off your list.	%1$s و%2$d آخرون لم يعودوا في قائمتك.
 # context: toast when tapping a person in that list doesn't open their profile
 Their profile can't open here.	لا يمكن فتح ملفه الشخصي هنا.
 # context: shown in place of a person's name when Facebook gave none
@@ -2231,7 +2303,7 @@ Your list was last read to its end on %1$s, with %2$d friends.	آخر مرة ق�
 Nobody yet. With Keep track of your friends list on, scroll Profile > Friends > All friends to its end now and then. Anyone who drops off between two of those reads shows up here.	لا أحد بعد. مع تشغيل تتبّع قائمة أصدقائك، مرّر الملف الشخصي > الأصدقاء > كل الأصدقاء حتى النهاية من حين لآخر. أي شخص يختفي منها بين قراءتين يظهر هنا.
 Your settings already match a new install.	إعداداتك بالفعل تطابق تثبيتًا جديدًا.
 Your settings already match that file, so nothing will change.	إعداداتك بالفعل تطابق ذلك الملف، لذلك لن يتغير شيء.
-Your settings are back the way they were before the reset.	إعداداتك عادت كما كانت قبل إعادة الضبط.
+Your settings are back as before the reset.	إعداداتك عادت كما كانت قبل إعادة الضبط.
 Your start tab and launch settings	تبويب البدء وإعدادات التشغيل
 Your tab bar will go in this order: %1$s.	شريط التبويبات الخاص بك سيذهب بهذا الترتيب: %1$s.
 Your tab bar will keep Facebook's order.	شريط التبويبات الخاص بك سيحتفظ بترتيب فيسبوك.
@@ -2242,103 +2314,103 @@ Your words on profiles and Pages	كلماتك على الملفات الشخصي
 Your words on the Reels tab	كلماتك على تبويب الريلز
 %1$d default patches aren't in this build|few	%1$d تعديلات افتراضية غير موجودة في هذا الإصدار
 %1$d default patches aren't in this build|many	%1$d تعديلًا افتراضيًا غير موجود في هذا الإصدار
-%1$d default patches aren't in this build|two	%1$d تعديلان افتراضيان غير موجودان في هذا الإصدار
-%1$d default patches aren't in this build|zero	%1$d لا تعديلات افتراضية غير موجودة في هذا الإصدار
-%1$d items in that file aren't settings this version of Hushfacebook knows, so they'll be left out.|few	%1$d عناصر في ذلك الملف ليست إعدادات تعرفها هذه النسخة من Hushfacebook، لذلك ستُترك خارجًا
-%1$d items in that file aren't settings this version of Hushfacebook knows, so they'll be left out.|many	%1$d عنصرًا في ذلك الملف ليست إعدادات تعرفها هذه النسخة من Hushfacebook، لذلك ستُترك خارجًا
-%1$d items in that file aren't settings this version of Hushfacebook knows, so they'll be left out.|two	%1$d عنصران في ذلك الملف ليست إعدادات تعرفها هذه النسخة من Hushfacebook، इसलिए ستُتركان خارجًا
-%1$d items in that file aren't settings this version of Hushfacebook knows, so they'll be left out.|zero	%1$d لا عناصر في ذلك الملف ليست إعدادات تعرفها هذه النسخة من Hushfacebook، لذلك ستُترك خارجًا
+%1$d default patches aren't in this build|two	تعديلان افتراضيان (%1$d) غير موجودين في هذا الإصدار
+%1$d default patches aren't in this build|zero	%1$d تعديل افتراضي غير موجود في هذا الإصدار
+%1$d items in that file aren't settings this version of Hushfacebook knows, so they'll be left out.|few	%1$d عناصر في ذلك الملف ليست من الإعدادات التي تعرفها هذه النسخة من Hushfacebook، لذلك ستُترك خارجًا.
+%1$d items in that file aren't settings this version of Hushfacebook knows, so they'll be left out.|many	%1$d عنصرًا في ذلك الملف ليست من الإعدادات التي تعرفها هذه النسخة من Hushfacebook، لذلك ستُترك خارجًا.
+%1$d items in that file aren't settings this version of Hushfacebook knows, so they'll be left out.|two	عنصران (%1$d) في ذلك الملف ليسا من الإعدادات التي تعرفها هذه النسخة من Hushfacebook، لذلك سيُتركان خارجًا.
+%1$d items in that file aren't settings this version of Hushfacebook knows, so they'll be left out.|zero	%1$d عنصر في ذلك الملف ليس من الإعدادات التي تعرفها هذه النسخة من Hushfacebook، لذلك سيُترك خارجًا.
 %1$d lines were left out. A phrase needs %2$d to %3$d characters, but a single emoji or Chinese, Japanese or Korean character is enough. One given twice counts once.|few	%1$d أسطر تُركت خارجًا. العبارة تحتاج من %2$d إلى %3$d أحرف، لكن رمزًا تعبيريًا واحدًا أو حرفًا صينيًا أو يابانيًا أو كوريًا واحدًا يكفي. ما يُعطى مرتين يُحسب مرة واحدة.
 %1$d lines were left out. A phrase needs %2$d to %3$d characters, but a single emoji or Chinese, Japanese or Korean character is enough. One given twice counts once.|many	%1$d سطرًا تُركت خارجًا. العبارة تحتاج من %2$d إلى %3$d أحرف، لكن رمزًا تعبيريًا واحدًا أو حرفًا صينيًا أو يابانيًا أو كوريًا واحدًا يكفي. ما يُعطى مرتين يُحسب مرة واحدة.
-%1$d lines were left out. A phrase needs %2$d to %3$d characters, but a single emoji or Chinese, Japanese or Korean character is enough. One given twice counts once.|two	%1$d سطران تُركا خارجًا. العبارة تحتاج من %2$d إلى %3$d أحرف، لكن رمزًا تعبيريًا واحدًا أو حرفًا صينيًا أو يابانيًا أو كوريًا واحدًا يكفي. ما يُعطى مرتين يُحسب مرة واحدة.
-%1$d lines were left out. A phrase needs %2$d to %3$d characters, but a single emoji or Chinese, Japanese or Korean character is enough. One given twice counts once.|zero	%1$d لا أسطر تُركت خارجًا. العبارة تحتاج من %2$d إلى %3$d أحرف، لكن رمزًا تعبيريًا واحدًا أو حرفًا صينيًا أو يابانيًا أو كوريًا واحدًا يكفي. ما يُعطى مرتين يُحسب مرة واحدة.
+%1$d lines were left out. A phrase needs %2$d to %3$d characters, but a single emoji or Chinese, Japanese or Korean character is enough. One given twice counts once.|two	سطران (%1$d) تُركا خارجًا. العبارة تحتاج من %2$d إلى %3$d أحرف، لكن رمزًا تعبيريًا واحدًا أو حرفًا صينيًا أو يابانيًا أو كوريًا واحدًا يكفي. ما يُعطى مرتين يُحسب مرة واحدة.
+%1$d lines were left out. A phrase needs %2$d to %3$d characters, but a single emoji or Chinese, Japanese or Korean character is enough. One given twice counts once.|zero	%1$d سطر تُرك خارجًا. العبارة تحتاج من %2$d إلى %3$d أحرف، لكن رمزًا تعبيريًا واحدًا أو حرفًا صينيًا أو يابانيًا أو كوريًا واحدًا يكفي. ما يُعطى مرتين يُحسب مرة واحدة.
 %1$d lines|few	%1$d أسطر
 %1$d lines|many	%1$d سطرًا
-%1$d lines|two	%1$d سطران
-%1$d lines|zero	%1$d لا أسطر
-%1$d others|few	%1$d غير
-%1$d others|many	%1$d غير
-%1$d others|two	%1$d غيران
-%1$d others|zero	%1$d لا غيره
+%1$d lines|two	سطران (%1$d)
+%1$d lines|zero	%1$d سطر
+%1$d others|few	%1$d أخرى
+%1$d others|many	%1$d أخرى
+%1$d others|two	اثنان آخران (%1$d)
+%1$d others|zero	%1$d أخرى
 %1$d people, Pages or sites.|few	%1$d أشخاص أو صفحات أو مواقع.
-%1$d people, Pages or sites.|many	%1$d شخصًا أو صفحة أو موقع.
-%1$d people, Pages or sites.|two	%1$d شخصان أو صفحتين أو موقعين.
-%1$d people, Pages or sites.|zero	%1$d لا أشخاص أو صفحات أو مواقع.
+%1$d people, Pages or sites.|many	%1$d شخصًا أو صفحة أو موقعًا.
+%1$d people, Pages or sites.|two	شخصان أو صفحتان أو موقعان (%1$d).
+%1$d people, Pages or sites.|zero	%1$d شخص أو صفحة أو موقع.
 %1$d posts and cards: %2$s|few	%1$d منشورات وبطاقات: %2$s
 %1$d posts and cards: %2$s|many	%1$d منشورًا وبطاقة: %2$s
-%1$d posts and cards: %2$s|two	%1$d منشوران وبطاقتان: %2$s
-%1$d posts and cards: %2$s|zero	%1$d لا منشورات وبطاقات: %2$s
+%1$d posts and cards: %2$s|two	منشوران أو بطاقتان (%1$d): %2$s
+%1$d posts and cards: %2$s|zero	%1$d منشور وبطاقة: %2$s
 %1$d settings found|few	تم العثور على %1$d إعدادات
 %1$d settings found|many	تم العثور على %1$d إعدادًا
-%1$d settings found|two	%1$d تم العثور على settingين
-%1$d settings found|zero	%1$d لم يتم العثور على إعدادات
+%1$d settings found|two	تم العثور على إعدادين (%1$d)
+%1$d settings found|zero	تم العثور على %1$d إعداد
 %1$d switches start off now|few	%1$d مفاتيح تبدأ متوقفة الآن
 %1$d switches start off now|many	%1$d مفتاحًا يبدأ متوقفًا الآن
-%1$d switches start off now|two	%1$d مفتاحان يبدأان متوقفين الآن
-%1$d switches start off now|zero	%1$d لا مفاتيح تبدأ متوقفة الآن
-%1$d switches will change.|few	%1$d مفتاحًا سيتغير.
-%1$d switches will change.|many	%1$d مفتاحًا ستتغير.
-%1$d switches will change.|two	%1$d سيتغير مفتاحان.
-%1$d switches will change.|zero	%1$d لن يتغير أي مفتاح.
+%1$d switches start off now|two	مفتاحان (%1$d) يبدآن متوقفين الآن
+%1$d switches start off now|zero	%1$d مفتاح يبدأ متوقفًا الآن
+%1$d switches will change.|few	ستتغيّر %1$d مفاتيح.
+%1$d switches will change.|many	سيتغيّر %1$d مفتاحًا.
+%1$d switches will change.|two	سيتغيّر مفتاحان (%1$d).
+%1$d switches will change.|zero	سيتغيّر %1$d مفتاح.
 %1$d were already in the list.|few	كانت %1$d في القائمة بالفعل.
 %1$d were already in the list.|many	كانت %1$d موجودة في القائمة بالفعل.
-%1$d were already in the list.|two	%1$d كانت اثنتان في القائمة بالفعل.
-%1$d were already in the list.|zero	%1$d لم تكن أي منها في القائمة.
+%1$d were already in the list.|two	كانت اثنتان (%1$d) في القائمة بالفعل.
+%1$d were already in the list.|zero	كانت %1$d في القائمة بالفعل.
 %1$d words or phrases.|few	%1$d كلمات أو عبارات.
 %1$d words or phrases.|many	%1$d كلمة أو عبارة.
-%1$d words or phrases.|two	%1$d كلمتان أو عبارتان.
-%1$d words or phrases.|zero	%1$d لا كلمات أو عبارات.
-Added %1$d words from %2$s.|few	تم إضافة %1$d كلمات من %2$s.
-Added %1$d words from %2$s.|many	تم إضافة %1$d كلمة من %2$s.
-Added %1$d words from %2$s.|two	%1$d تم إضافة كلمتين من %2$s.
-Added %1$d words from %2$s.|zero	%1$d لم تُضاف أي كلمات من %2$s.
-Hid %1$d posts since Facebook started.|few	أخفيت %1$d منشورات منذ أن بدأ فيسبوك.
-Hid %1$d posts since Facebook started.|many	أخفيت %1$d منشورًا منذ أن بدأ فيسبوك.
-Hid %1$d posts since Facebook started.|two	%1$d أخفيت منشورين منذ أن بدأ فيسبوك.
-Hid %1$d posts since Facebook started.|zero	%1$d لم تخفِ أي منشورات منذ أن بدأ فيسبوك.
+%1$d words or phrases.|two	كلمتان أو عبارتان (%1$d).
+%1$d words or phrases.|zero	%1$d كلمة أو عبارة.
+Added %1$d words from %2$s.|few	تمت إضافة %1$d كلمات من %2$s.
+Added %1$d words from %2$s.|many	تمت إضافة %1$d كلمة من %2$s.
+Added %1$d words from %2$s.|two	تمت إضافة كلمتين (%1$d) من %2$s.
+Added %1$d words from %2$s.|zero	تمت إضافة %1$d كلمة من %2$s.
+Hid %1$d posts since Facebook started.|few	تم إخفاء %1$d منشورات منذ بدء تشغيل فيسبوك.
+Hid %1$d posts since Facebook started.|many	تم إخفاء %1$d منشورًا منذ بدء تشغيل فيسبوك.
+Hid %1$d posts since Facebook started.|two	تم إخفاء منشورين (%1$d) منذ بدء تشغيل فيسبوك.
+Hid %1$d posts since Facebook started.|zero	تم إخفاء %1$d منشور منذ بدء تشغيل فيسبوك.
 Settings imported. %1$d switches changed.|few	تم استيراد الإعدادات. تغيّرت %1$d مفاتيح.
-Settings imported. %1$d switches changed.|many	تم استيراد الإعدادات. تغيّرت %1$d مفتاحًا.
-Settings imported. %1$d switches changed.|two	%1$d تم استيراد الإعدادات. تغير keyان.
-Settings imported. %1$d switches changed.|zero	%1$d تم استيراد الإعدادات. لم يتغير أي مفتاح.
-You can open it in %1$d seconds.|few	يمكنك فتحه خلال %1$d ثوانٍ.
-You can open it in %1$d seconds.|many	يمكنك فتحه خلال %1$d ثانية.
-You can open it in %1$d seconds.|two	%1$d يمكنك فتحه خلال ثانيتين.
-You can open it in %1$d seconds.|zero	%1$d لا يمكنك فتحه خلال ثوانٍ.
-Your list of 3-dot menu items to hide will hold %1$d items.|few	قائمة عناصر قائمة النقاط الثلاث المطلوب إخفاؤها ستحمل %1$d عناصر.
-Your list of 3-dot menu items to hide will hold %1$d items.|many	قائمة عناصر قائمة النقاط الثلاث المطلوب إخفاؤها ستحمل %1$d عنصرًا.
-Your list of 3-dot menu items to hide will hold %1$d items.|two	%1$d قائمة عناصر قائمة النقاط الثلاث المطلوب إخفاؤها ستحمل عنصرين.
-Your list of 3-dot menu items to hide will hold %1$d items.|zero	%1$d قائمة عناصر قائمة النقاط الثلاث المطلوب إخفاؤها لن تحمل أي عناصر.
-Your list of Menu tiles to hide will hold %1$d tiles.|few	قائمة بلاطات القائمة المطلوب إخفاؤها ستحمل %1$d بلاطات.
-Your list of Menu tiles to hide will hold %1$d tiles.|many	قائمة بلاطات القائمة المطلوب إخفاؤها ستحمل %1$d بلاطة.
-Your list of Menu tiles to hide will hold %1$d tiles.|two	%1$d قائمة بلاطات القائمة المطلوب إخفاؤها ستحمل بلاطتين.
-Your list of Menu tiles to hide will hold %1$d tiles.|zero	%1$d قائمة بلاطات القائمة المطلوب إخفاؤها لن تحمل أي بلاطات.
-Your list of feed types to hide will hold %1$d types.|few	قائمة أنواع الخلاصة المطلوب إخفاؤها ستحمل %1$d أنواعًا.
-Your list of feed types to hide will hold %1$d types.|many	قائمة أنواع الخلاصة المطلوب إخفاؤها ستحمل %1$d نوعًا.
-Your list of feed types to hide will hold %1$d types.|two	%1$d قائمة أنواع الخلاصة المطلوب إخفاؤها ستحمل نوعين.
-Your list of feed types to hide will hold %1$d types.|zero	%1$d قائمة أنواع الخلاصة المطلوب إخفاؤها لن تحمل أي أنواع.
-Your list of people, Pages and sites to hide will hold %1$d entries.|few	قائمة الأشخاص والصفحات والمواقع المطلوب إخفاؤها ستحمل %1$d مدخلات.
-Your list of people, Pages and sites to hide will hold %1$d entries.|many	قائمة الأشخاص والصفحات والمواقع المطلوب إخفاؤها ستحمل %1$d مدخل.
-Your list of people, Pages and sites to hide will hold %1$d entries.|two	%1$d قائمة الأشخاص والصفحات والمواقع المطلوب إخفاؤها ستحمل مدخلين.
-Your list of people, Pages and sites to hide will hold %1$d entries.|zero	%1$d قائمة الأشخاص والصفحات والمواقع المطلوب إخفاؤها لن تحمل أي مدخلات.
-Your list of share sheet items to hide will hold %1$d items.|few	قائمة عناصر ورقة المشاركة المطلوب إخفاؤها ستحمل %1$d عناصر.
-Your list of share sheet items to hide will hold %1$d items.|many	قائمة عناصر ورقة المشاركة المطلوب إخفاؤها ستحمل %1$d عنصرًا.
-Your list of share sheet items to hide will hold %1$d items.|two	%1$d قائمة عناصر ورقة المشاركة المطلوب إخفاؤها ستحمل عنصرين.
-Your list of share sheet items to hide will hold %1$d items.|zero	%1$d قائمة عناصر ورقة المشاركة المطلوب إخفاؤها لن تحمل أي عناصر.
-Your list of words that keep a post will hold %1$d words or phrases.|few	قائمة الكلمات التي تُبقي منشورًا ستحمل %1$d كلمات أو عبارات.
-Your list of words that keep a post will hold %1$d words or phrases.|many	قائمة الكلمات التي تُبقي منشورًا ستحمل %1$d كلمة أو عبارة.
-Your list of words that keep a post will hold %1$d words or phrases.|two	%1$d قائمة الكلمات التي تُبقي منشورًا ستحمل كلمتين أو عبارتين.
-Your list of words that keep a post will hold %1$d words or phrases.|zero	%1$d قائمة الكلمات التي تُبقي منشورًا لن تحمل أي كلمات أو عبارات.
-Your list of words to hide will hold %1$d words or phrases.|few	قائمة الكلمات المطلوب إخفاؤها ستحمل %1$d كلمات أو عبارات.
-Your list of words to hide will hold %1$d words or phrases.|many	قائمة الكلمات المطلوب إخفاؤها ستحمل %1$d كلمة أو عبارة.
-Your list of words to hide will hold %1$d words or phrases.|two	%1$d قائمة الكلمات المطلوب إخفاؤها ستحمل كلمتين أو عبارتين.
-Your list of words to hide will hold %1$d words or phrases.|zero	%1$d قائمة الكلمات المطلوب إخفاؤها لن تحمل أي كلمات أو عبارات.
+Settings imported. %1$d switches changed.|many	تم استيراد الإعدادات. تغيّر %1$d مفتاحًا.
+Settings imported. %1$d switches changed.|two	تم استيراد الإعدادات. تغيّر مفتاحان (%1$d).
+Settings imported. %1$d switches changed.|zero	تم استيراد الإعدادات. تغيّر %1$d مفتاح.
+You can open it in %1$d seconds.|few	يمكنك فتحه بعد %1$d ثوانٍ.
+You can open it in %1$d seconds.|many	يمكنك فتحه بعد %1$d ثانية.
+You can open it in %1$d seconds.|two	يمكنك فتحه بعد ثانيتين (%1$d).
+You can open it in %1$d seconds.|zero	يمكنك فتحه بعد %1$d ثانية.
+Your list of 3-dot menu items to hide will hold %1$d items.|few	قائمة عناصر قائمة النقاط الثلاث المطلوب إخفاؤها ستضم %1$d عناصر.
+Your list of 3-dot menu items to hide will hold %1$d items.|many	قائمة عناصر قائمة النقاط الثلاث المطلوب إخفاؤها ستضم %1$d عنصرًا.
+Your list of 3-dot menu items to hide will hold %1$d items.|two	قائمة عناصر قائمة النقاط الثلاث المطلوب إخفاؤها ستضم عنصرين (%1$d).
+Your list of 3-dot menu items to hide will hold %1$d items.|zero	قائمة عناصر قائمة النقاط الثلاث المطلوب إخفاؤها ستضم %1$d عنصر.
+Your list of Menu tiles to hide will hold %1$d tiles.|few	قائمة بلاطات القائمة المطلوب إخفاؤها ستضم %1$d بلاطات.
+Your list of Menu tiles to hide will hold %1$d tiles.|many	قائمة بلاطات القائمة المطلوب إخفاؤها ستضم %1$d بلاطة.
+Your list of Menu tiles to hide will hold %1$d tiles.|two	قائمة بلاطات القائمة المطلوب إخفاؤها ستضم بلاطتين (%1$d).
+Your list of Menu tiles to hide will hold %1$d tiles.|zero	قائمة بلاطات القائمة المطلوب إخفاؤها ستضم %1$d بلاطة.
+Your list of feed types to hide will hold %1$d types.|few	قائمة أنواع الخلاصة المطلوب إخفاؤها ستضم %1$d أنواع.
+Your list of feed types to hide will hold %1$d types.|many	قائمة أنواع الخلاصة المطلوب إخفاؤها ستضم %1$d نوعًا.
+Your list of feed types to hide will hold %1$d types.|two	قائمة أنواع الخلاصة المطلوب إخفاؤها ستضم نوعين (%1$d).
+Your list of feed types to hide will hold %1$d types.|zero	قائمة أنواع الخلاصة المطلوب إخفاؤها ستضم %1$d نوع.
+Your list of people, Pages and sites to hide will hold %1$d entries.|few	قائمة الأشخاص والصفحات والمواقع المطلوب إخفاؤها ستضم %1$d مدخلات.
+Your list of people, Pages and sites to hide will hold %1$d entries.|many	قائمة الأشخاص والصفحات والمواقع المطلوب إخفاؤها ستضم %1$d مدخلًا.
+Your list of people, Pages and sites to hide will hold %1$d entries.|two	قائمة الأشخاص والصفحات والمواقع المطلوب إخفاؤها ستضم مدخلين (%1$d).
+Your list of people, Pages and sites to hide will hold %1$d entries.|zero	قائمة الأشخاص والصفحات والمواقع المطلوب إخفاؤها ستضم %1$d مدخل.
+Your list of share sheet items to hide will hold %1$d items.|few	قائمة عناصر ورقة المشاركة المطلوب إخفاؤها ستضم %1$d عناصر.
+Your list of share sheet items to hide will hold %1$d items.|many	قائمة عناصر ورقة المشاركة المطلوب إخفاؤها ستضم %1$d عنصرًا.
+Your list of share sheet items to hide will hold %1$d items.|two	قائمة عناصر ورقة المشاركة المطلوب إخفاؤها ستضم عنصرين (%1$d).
+Your list of share sheet items to hide will hold %1$d items.|zero	قائمة عناصر ورقة المشاركة المطلوب إخفاؤها ستضم %1$d عنصر.
+Your list of words that keep a post will hold %1$d words or phrases.|few	قائمة الكلمات التي تُبقي منشورًا ستضم %1$d كلمات أو عبارات.
+Your list of words that keep a post will hold %1$d words or phrases.|many	قائمة الكلمات التي تُبقي منشورًا ستضم %1$d كلمة أو عبارة.
+Your list of words that keep a post will hold %1$d words or phrases.|two	قائمة الكلمات التي تُبقي منشورًا ستضم كلمتين أو عبارتين (%1$d).
+Your list of words that keep a post will hold %1$d words or phrases.|zero	قائمة الكلمات التي تُبقي منشورًا ستضم %1$d كلمة أو عبارة.
+Your list of words to hide will hold %1$d words or phrases.|few	قائمة الكلمات المطلوب إخفاؤها ستضم %1$d كلمات أو عبارات.
+Your list of words to hide will hold %1$d words or phrases.|many	قائمة الكلمات المطلوب إخفاؤها ستضم %1$d كلمة أو عبارة.
+Your list of words to hide will hold %1$d words or phrases.|two	قائمة الكلمات المطلوب إخفاؤها ستضم كلمتين أو عبارتين (%1$d).
+Your list of words to hide will hold %1$d words or phrases.|zero	قائمة الكلمات المطلوب إخفاؤها ستضم %1$d كلمة أو عبارة.
 # context: the Mark all notifications as read row under Notifications and its toasts (Discussion #338)
 Mark all notifications as read	تعليم كل الإشعارات كمقروءة
 Clears every unread dot in the Notifications tab at once, like Mark all as read in the three-dot menu there, which some accounts don't have.	يزيل كل نقاط عدم القراءة في تبويب الإشعارات دفعة واحدة، مثل «تعليم الكل كمقروء» في قائمة النقاط الثلاث هناك، وهي غير موجودة في بعض الحسابات.
 All your notifications are marked as read.	تم تعليم كل إشعاراتك كمقروءة.
-Nothing was marked, since Facebook didn't say who's signed in. Open the Notifications tab once, then try again.	لم يُعلَّم أي شيء، لأن فيسبوك لم يحدد الحساب المسجَّل دخوله. افتح تبويب الإشعارات مرة واحدة، ثم حاول مرة أخرى.
+Nothing marked. Visit Notifications and try again.	لم يُعلَّم شيء. افتح الإشعارات وحاول مجددًا.
 This build can't mark notifications as read.	لا يستطيع هذا الإصدار تعليم الإشعارات كمقروءة.
-Facebook couldn't mark your notifications as read. Try again in a moment.	لم يتمكن فيسبوك من تعليم إشعاراتك كمقروءة. حاول مرة أخرى بعد قليل.
+Couldn't mark them as read. Try again in a moment.	تعذّر التعليم كمقروءة. حاول بعد قليل.
 # context: Share to Facebook chats, a switch on the Chats page and the share target it adds; the notes are short toasts
 Share to Facebook chats	المشاركة في محادثات فيسبوك
 Adds Facebook chats to Android's share menu. A photo or video you share there is saved to your gallery and text is copied, then your chats open so you can pick one and send it.	يضيف محادثات فيسبوك إلى قائمة المشاركة في Android. تُحفظ الصورة أو الفيديو الذي تشاركه هناك في معرض الصور ويُنسخ النص، ثم تُفتح محادثاتك لتختار واحدة وترسله.
@@ -2351,6 +2423,8 @@ Copied. Pick a chat and paste it.	تم النسخ. اختر محادثة وال�
 Open your chats to pick one.	افتح محادثاتك لتختار واحدة.
 Post date after the caption	تاريخ المنشور بعد الوصف
 With Show the post date on reels on, puts the date at the end of the caption instead of under the name, where the song and other labels crowd it. A change shows from the next reel.	عند تشغيل "إظهار تاريخ المنشور على الريلز"، يضع التاريخ في نهاية الوصف بدلًا من أسفل الاسم، حيث تزاحمه الأغنية والتسميات الأخرى. يظهر التغيير من الريل التالي.
+Pinch to hide reel buttons	إخفاء أزرار الريلز بإصبعين
+Spread two fingers to hide this reel's buttons and caption. Pinch them together to bring both back. Pinch to zoom reels and Fill the screen with reels take priority.	باعد بين إصبعين لإخفاء الأزرار والوصف في هذا الريل. قرّبهما لإظهارهما من جديد. الأولوية لخيارَي «التكبير بالقرص في الريلز» و«ملء الشاشة بالريلز».
 Fill every reel	ملء الشاشة بكل الريلز
 With Fill the screen with reels on, every reel fills the screen, even when that cuts a lot off the edges. Made for foldables and tablets, where most reels would keep their bars.	عند تشغيل "ملء الشاشة بالريلز"، يملأ كل ريل الشاشة حتى لو قُطع جزء كبير من الحواف. مخصص للأجهزة القابلة للطي والأجهزة اللوحية، حيث كانت معظم الريلز ستبقى بأشرطة سوداء.
 Chat background	خلفية المحادثات
@@ -2378,7 +2452,7 @@ A tap on a post's text no longer opens its comments. The Comment button still do
 Settings language	لغة الإعدادات
 Same as Facebook	مثل فيسبوك
 Show feed reels uncropped	عرض الريلز في الخلاصة دون قص
-Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. Reels drawn after a change pick it up.	تظهر الريلز في خلاصتك بالصورة كاملة وبشكلها الأصلي، بدلاً من قصها لتناسب إطار فيسبوك. الريلز المرسومة بعد التغيير تلتقطه.
+Reels in your feed show the whole picture at their own shape, instead of cut down to Facebook's frame. A reel you open from the feed sits evenly between the status bar and the comment box. Reels drawn after a change pick it up. A reel or video shared into a story shows whole too, when its shape is far from the story's.	تظهر الريلز في خلاصتك بالصورة كاملة وبشكلها الأصلي، بدلاً من قصها لتناسب إطار فيسبوك. الريل الذي تفتحه من الخلاصة يظهر في المنتصف بين شريط الحالة ومربع التعليق. الريلز المرسومة بعد التغيير تلتقطه. ويظهر الريل أو الفيديو الذي تتم مشاركته في قصة كاملًا أيضًا، عندما يختلف شكله كثيرًا عن شكل القصة.
 Remix this reel	إنشاء Remix لهذا الريل
 Hold the profile tab for Activity log	اضغط مطولًا على تبويب الملف الشخصي لفتح سجل النشاطات
 Press and hold the profile tab to open your Activity log instead of switching accounts. On accounts with a Menu tab in its place, that tab does it. You can still switch accounts from the Menu.	اضغط مطولًا على تبويب الملف الشخصي لفتح سجل نشاطاتك بدلًا من تبديل الحساب. في الحسابات التي يظهر فيها تبويب القائمة مكانه، يقوم ذلك التبويب بالمهمة. لا يزال بإمكانك تبديل الحسابات من القائمة.
@@ -2543,19 +2617,15 @@ Takes the picture away from behind your Home feed, so Facebook's own background 
 # context: summary under Home feed picture when nothing is picked
 No picture chosen. Choose one to show behind your Home feed.	لم تُختر صورة. اختر واحدة لتظهر خلف خلاصة الرئيسية.
 # context: summary under Home feed picture and the toast after a pick; %1$s is the picked file's name
-Selected %1$s. It shows behind your Home feed.	تم تحديد %1$s. تظهر خلف خلاصة الرئيسية.
+%1$s now shows behind your feed.	%1$s يظهر الآن خلف الخلاصة.
 # context: toast when the file picked for Home feed picture can't be read as a picture
-That isn't a picture Android can open. The picture behind your feed didn't change.	تلك ليست صورة يمكن لأندرويد فتحها. لم تتغير الصورة خلف خلاصتك.
+That picture won't open. Nothing was changed.	الصورة لا تُفتح. لم يتغيّر شيء.
 # context: toast when the file picked for Home feed picture is too large; %1$d is a number of megabytes
-That picture is over %1$d MB. The picture behind your feed didn't change.	تلك الصورة أكبر من %1$d ميغابايت. لم تتغير الصورة خلف خلاصتك.
-# context: toast when the file picked for Home feed picture can't be opened
-Couldn't open that file. The picture behind your feed didn't change.	تعذّر فتح ذلك الملف. لم تتغير الصورة خلف خلاصتك.
+That picture is over %1$d MB. Nothing was changed.	الصورة أكبر من %1$d ميغابايت. لم يتغيّر شيء.
 # context: toast after Remove the feed picture
 Feed picture removed.	أُزيلت صورة الخلاصة.
 # context: toast when Remove the feed picture couldn't save
 Couldn't remove the feed picture. Try again.	تعذّر إزالة صورة الخلاصة. حاول مجددًا.
-# context: toast when the app holding the picture picked for Home feed picture doesn't answer in time
-The app holding that picture is taking too long, so Hushfacebook stopped waiting. The picture behind your feed didn't change.	التطبيق الذي يحمل تلك الصورة يستغرق وقتًا طويلًا، لذلك توقف Hushfacebook عن الانتظار. لم تتغير الصورة خلف خلاصتك.
 # context: settings home: short line under the Chats and Messenger section saying what's in it
 Messenger and a cleaner Chats list	ماسنجر وقائمة محادثات أنظف
 # context: settings home: short line under the Menu section saying what's in it (rows of Facebook's menu, ads in its games)
@@ -2594,6 +2664,8 @@ About your account	حول حسابك
 Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	لا يسمح فيسبوك بالنسخ المعدّلة من تطبيقه. حتى الآن لم نرَ أي بلاغات عن حظر حسابات فيسبوك بسبب استخدام هذه التعديلات. المفاتيح التي عليها علامة ! حمراء تغيّر ما يخبر به التطبيق Meta، لذا يمكن لـ Meta أن ترى متى تكون مفعّلة. اتركها متوقفة إذا كنت تفضّل إبقاء ذلك خاصًا.
 # context: button that closes the notice under the settings header for good
 Got it	حسنًا
+Show About your account	عرض «حول حسابك»
+Puts the card about what Meta can see back at the top of this page.	يعيد البطاقة التي تشرح ما يمكن لـ Meta رؤيته إلى أعلى هذه الصفحة.
 # context: red last line under a switch that changes what Facebook tells Meta
 Meta can see this.	يمكن لـ Meta رؤية هذا.
 # context: group name on the settings main page, over the feed, comments, stories and chats sections
@@ -2652,8 +2724,8 @@ Takes the "Show your support" label off reels and Watch videos, under the captio
 Setting name copied	تم نسخ اسم الإعداد
 # context: switch title under Comments and writing, right under Like only: comments can be read but not liked, replied to or written
 View-only comments	تعليقات للقراءة فقط
-# context: summary of that switch; Like, Reply, Copy and Share are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
-Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy and Share stay.	التعليقات للقراءة فقط. تختفي أزرار الإعجاب والرد والإبهام لأسفل من الصف أسفل كل تعليق، ويختفي مربع التعليق، ولم يعد الضغط مطولا على تعليق يعرض التفاعلات أو الرد. يبقى النسخ والمشاركة.
+# context: summary of that switch; Like, Reply and Copy are Facebook's own words on a comment, so use Facebook's wording in this language; the thumbs-down is the dislike button some comments have
+Comments are for reading only. Like, Reply and the thumbs-down leave the row under each comment, the comment box goes away, and holding a comment no longer offers reactions or Reply. Copy stays.	التعليقات للقراءة فقط. تختفي أزرار الإعجاب والرد والإبهام لأسفل من الصف أسفل كل تعليق، ويختفي مربع التعليق، ولم يعد الضغط مطولا على تعليق يعرض التفاعلات أو الرد. يبقى النسخ.
 # context: switch title under Appearance, right under App icon: the icon picked for the home screen also shows on Facebook's card in Android's recent apps screen (the app switcher)
 App icon in recent apps	أيقونة التطبيق في التطبيقات الحديثة
 # context: summary of that switch; recent apps is Android's app switcher screen, use the phone's own name for it; the gray logo is Facebook's own small logo it puts on its card there
@@ -2685,8 +2757,12 @@ The pause asks if you still want to open Facebook. Type your own words to show t
 # context: summary of the Pause title row; %1$s is the typed title
 The pause says %1$s at the top.	يعرض الإيقاف المؤقت %1$s في الأعلى.
 # context: line under the opening pause's title; %1$d is today's opens, this one included
-You've opened Facebook %1$d time today.	فتحت فيسبوك %1$d مرة اليوم.
-You've opened Facebook %1$d times today.	فتحت فيسبوك %1$d مرات اليوم.
+You've opened Facebook %1$d time today.	فتحت فيسبوك مرة واحدة اليوم (%1$d).
+You've opened Facebook %1$d times today.	فتحت فيسبوك %1$d مرة اليوم.
+Home, Feeds, Video and Reels open again in %1$d minutes.|few	الرئيسية والخلاصات والفيديو والريلز تُفتح مجددًا بعد %1$d دقائق.
+Home, Feeds, Video and Reels open again in %1$d minutes.|many	الرئيسية والخلاصات والفيديو والريلز تُفتح مجددًا بعد %1$d دقيقة.
+Home, Feeds, Video and Reels open again in %1$d minutes.|two	الرئيسية والخلاصات والفيديو والريلز تُفتح مجددًا بعد دقيقتين (%1$d).
+Home, Feeds, Video and Reels open again in %1$d minutes.|zero	الرئيسية والخلاصات والفيديو والريلز تُفتح مجددًا بعد %1$d دقيقة.
 You've opened Facebook %1$d times today.|few	فتحت فيسبوك %1$d مرات اليوم.
 You've opened Facebook %1$d times today.|many	فتحت فيسبوك %1$d مرة اليوم.
 You've opened Facebook %1$d times today.|two	فتحت فيسبوك مرتين اليوم (%1$d).
@@ -2713,12 +2789,24 @@ Hides listings you can only have shipped, the ones with "Ships for" under the pr
 Hide eBay listings in Marketplace	إخفاء منتجات eBay في Marketplace
 # context: summary of Hide eBay listings in Marketplace; eBay and Marketplace stay as brand names
 Hides the listings Facebook brings in from eBay from Marketplace's feed and search results. Listings people post on Facebook stay.	يخفي المنتجات التي يجلبها Facebook من eBay من موجز Marketplace ونتائج البحث. تبقى المنتجات التي ينشرها الأشخاص على Facebook.
+# context: a switch under Marketplace; made-up prices are numbers like $1 or $1,234 that sellers type when they do not want to say the price
+Hide made-up prices in Marketplace	إخفاء الأسعار الوهمية في Marketplace
+# context: summary of Hide made-up prices in Marketplace; the numbers are examples, keep the digits
+Hides listings priced at numbers sellers put in when they won't say the price, like $1, $123, $1,234 or $1,111, from Marketplace's feed and search results. Free listings stay.	يخفي من موجز Marketplace ونتائج البحث المنتجات التي يضع لها البائعون أرقامًا عندما لا يريدون ذكر السعر، مثل $1 و$123 و$1,234 و$1,111. تبقى المنتجات المجانية.
+# context: a switch under Marketplace; it hides listings whose price is Free
+Hide free listings in Marketplace	إخفاء المنتجات المجانية في Marketplace
+# context: summary of Hide free listings in Marketplace; Free stuff is Facebook's own shortcut in Marketplace, described here in words since Facebook's own wording per language isn't known; the top price is the highest price in the search filter
+Hides listings marked Free from Marketplace's feed and search results. They still show when you open Free stuff, search for something free or set the top price to zero.	يخفي المنتجات المجانية من موجز Marketplace ونتائج البحث. تظل تظهر عندما تفتح صفحة الأشياء المجانية أو تبحث عن شيء مجاني أو تجعل أعلى سعر صفرًا.
+# context: a switch under Marketplace; your words are the ones in the Words to hide list
+Hide listings with your words	إخفاء المنتجات التي فيها كلماتك
+# context: summary of Hide listings with your words; Words to hide, News feed and Words that keep a post are named as the settings name them
+Hides listings whose title has a word from your Words to hide list in News feed. Words that keep a post keep a listing too.	يخفي المنتجات التي في عنوانها كلمة من قائمة كلمات المطلوب إخفاؤها في خلاصة الأخبار. الكلمات التي تُبقي منشورًا تُبقي المنتج أيضًا.
 # context: a switch under News feed; it takes the Discover button out of the row of buttons at the top of the Groups tab (For you, Your groups, Posts, Discover). Use the same word for Discover as the Hide suggested groups in Discover row.
 Hide the Discover button in Groups	إخفاء زر استكشاف في المجموعات
 # context: summary under the Hide the Discover button in Groups switch
 Takes Discover out of the buttons at the top of the Groups tab. If the tab opened on Discover, it opens on the first button left.	يزيل استكشاف من الأزرار أعلى تبويب المجموعات. إذا كان التبويب يفتح على استكشاف، فسيفتح على أول زر متبقٍ.
 # context: toast as Save all photos starts on an album Facebook sent only part of
-Saving %1$d photos. Facebook didn't load the other %2$d with the post, so open the album to save those.	جارٍ حفظ %1$d صورة. لم يحمّل فيسبوك الصور الـ%2$d الأخرى مع المنشور، لذا افتح الألبوم لحفظها.
+Saving %1$d photos. Open the album for the other %2$d.	جارٍ حفظ %1$d صورة. افتح الألبوم للـ%2$d الأخرى.
 # context: label of a switch on the Stories page, under Hold a reel for 2x's family; a video story is a story that plays a video, not a photo
 Hold a video story for 2x	اضغط مطوّلًا على قصة فيديو للحصول على 2x
 # context: summary of Hold a video story for 2x; the right side is the right third of the screen; a tap there moves to the next story, a hold elsewhere pauses it as Facebook always does
@@ -2749,6 +2837,8 @@ Black, or your Background color, in dark mode. Turn it off for Facebook's own da
 3-dot menu order for reels	ترتيب قائمة النقاط الثلاث للريلز
 # context: summary of a 3-dot menu order row with nothing picked (#705)
 As Facebook has it. Tap to pick the rows that go on top, in the order you want.	كما في فيسبوك. اضغط لاختيار العناصر التي تظهر في الأعلى، بالترتيب الذي تريده.
+# context: added to the summary of the reel menu's 3-dot menu order row
+The buttons you get when you hold down a reel follow this order too.	الأزرار التي تظهر عند الضغط المطوّل على ريل تتبع هذا الترتيب أيضًا.
 # context: summary of a 3-dot menu order row; %1$s is the picked rows' names joined (#705)
 On top, in this order: %1$s. Each row moves within its own part of the menu, and the rest keep Facebook's order.	في الأعلى، بهذا الترتيب: %1$s. يتحرك كل عنصر داخل جزئه من القائمة، ويبقى الباقي بترتيب فيسبوك.
 # context: title of the 3-dot menu order list; a tap on a row not on top puts it on top, a tap on one on top moves it up (#705)
@@ -2759,3 +2849,200 @@ Download, Save photo, Search photo and Open in another app	تنزيل وحفظ �
 Your 3-dot menus will keep Facebook's order.	ستحتفظ قوائم النقاط الثلاث بترتيب فيسبوك.
 # context: settings import: a file sets a 3-dot menu order (#705)
 Your 3-dot menus will put the rows you picked on top.	ستضع قوائم النقاط الثلاث العناصر التي اخترتها في الأعلى.
+Hide photo posts in Reels	إخفاء منشورات الصور في ريلز
+The Reels tab leaves out the still photo posts Facebook mixes in between the videos, starting with the next batch Facebook loads. Off by default.	يستبعد تبويب ريلز منشورات الصور الثابتة التي يدسّها فيسبوك بين مقاطع الفيديو، بدءًا من الدفعة التالية التي يحمّلها فيسبوك. متوقف افتراضيًا.
+Upload photos in HD	رفع الصور بدقة HD
+Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	تُرفع الصور التي تنشرها في موجزك عبر رفع HD الخاص بفيسبوك، حتى 6144 بكسل على الضلع الأطول بدلًا من 2048. يسري على الصورة التالية التي تنشرها.
+Appear offline	الظهور بلا اتصال
+Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	لا يراك أصدقاؤك نشطًا أثناء استخدامك فيسبوك، وتظل ترى من هو نشط. يسري في المرة التالية التي ينتقل فيها فيسبوك إلى الخلفية أو يعود منها.
+Show them	عرضها
+Turn them all off	إيقافها كلها
+None of them are on.	لا شيء منها مفعّل.
+Switches Meta can see are off.	المفاتيح التي يمكن لـ Meta رؤيتها متوقفة.
+# context: switch title under Hide posts from people, Pages and sites: the list also works in group feeds (#715)
+People, Pages and sites in groups	الأشخاص والصفحات والمواقع في المجموعات
+# context: that switch's summary (#715)
+Also hides posts in a group's feed and on the Groups tab by people, Pages or sites on your list, including shares. A group on the list leaves the Groups tab but still shows its own posts when you open it.	يخفي أيضًا المنشورات في موجز المجموعة وفي تبويب المجموعات من الأشخاص أو الصفحات أو المواقع الموجودة في قائمتك، بما في ذلك المشاركات. المجموعة الموجودة في القائمة تختفي من تبويب المجموعات لكنها تظل تعرض منشوراتها عند فتحها.
+# context: switch title: hide posts in groups that share a post from a Facebook Page the user doesn't follow (#715)
+Hide group shares from Pages you don't follow	إخفاء مشاركات المجموعات من صفحات لا تتابعها
+# context: that switch's summary (#715)
+In a group's feed and on the Groups tab, hides a post that shares a Page's post when you don't follow that Page. Shares of Pages you follow stay, and so does one whose Page it can't tell. Off by default, since it hasn't been tried on a real feed yet.	في موجز المجموعة وتبويب المجموعات، يخفي المنشور الذي يشارك منشور صفحة لا تتابعها. مشاركات الصفحات التي تتابعها تبقى، وكذلك المشاركة التي لا يمكن معرفة صفحتها. متوقف افتراضيًا، لأنه لم يُجرَّب على خلاصة حقيقية بعد.
+# context: switch title under Hide posts with words you choose: also match words written inside photos (#715)
+Your words in pictures	كلماتك في الصور
+# context: that switch's summary (#715)
+Also checks your words against writing inside photos, as Facebook's own photo descriptions spell it out, so a picture ad's text counts too. It reads only what Facebook already sent, and nothing leaves the phone. Off by default, since it hasn't been tried on a real feed yet.	يتحقق أيضًا من كلماتك في الكتابة داخل الصور، كما تذكرها أوصاف فيسبوك للصور، فيُحتسب نص إعلان الصورة أيضًا. يقرأ فقط ما أرسله فيسبوك بالفعل، ولا يغادر شيء الهاتف. متوقف افتراضيًا، لأنه لم يُجرَّب على خلاصة حقيقية بعد.
+# context: switch title under News feed: holding text Facebook does nothing with (a profile's intro) opens it to select and copy (#715)
+Select text Facebook doesn't copy	تحديد النص الذي لا ينسخه فيسبوك
+# context: that switch's summary; it names the switch Select part of a post's text by its title (#715)
+Holding text that Facebook does nothing with, like a profile's intro, opens it in a box where you can select and copy part of it, the way Select part of a post's text does. A hold Facebook uses for something stays Facebook's. Off by default, since it hasn't been tried on a real phone yet.	الضغط المطوّل على نص لا يفعل به فيسبوك شيئًا، مثل نبذة الملف الشخصي، يفتحه في مربع يمكنك فيه تحديد جزء منه ونسخه، كما يفعل تحديد جزء من نص منشور. الضغط المطوّل الذي يستخدمه فيسبوك لشيء ما يبقى لفيسبوك. متوقف افتراضيًا، لأنه لم يُجرَّب على هاتف حقيقي بعد.
+Hide the Reels title in the feed	إخفاء عنوان ريلز في الخلاصة
+Takes the word Reels and its icon off the top of a row of reels in your feed. The three-dot menu stays. Hide the Reels title covers the Reels tab. A change shows on the rows drawn after it.	يزيل كلمة ريلز وأيقونتها من أعلى صف الريلز في الخلاصة. قائمة النقاط الثلاث تبقى. إخفاء عنوان ريلز يغطي علامة تبويب ريلز. يظهر التغيير على الصفوف المرسومة بعده.
+# context: switch title under Search; puts the groups with the most members first in search results (#683)
+Biggest groups first	المجموعات الأكبر أولاً
+# context: summary of the Biggest groups first switch under Search (#683)
+Search results put the groups with the most members first, sorting the results loaded so far one batch at a time as Facebook sends them. A group that shows no member count keeps its place.	تضع نتائج البحث المجموعات التي لديها أكبر عدد من الأعضاء أولاً، وترتّب النتائج المحمّلة حتى الآن دفعة بدفعة كما يرسلها فيسبوك. تبقى المجموعة التي لا يظهر عدد أعضائها في مكانها.
+# context: switch title under Tabs and navigation > Tab bar; Facebook's own Search tab in the tab bar (#706)
+Search tab	تبويب البحث
+# context: summary of the Search tab switch under Tabs and navigation > Tab bar (#706)
+Puts Facebook's own Search tab in the tab bar, before the last tab, and takes the search button out of the top bar. Some accounts already get this tab from Facebook. Restart Facebook to see the change.	يضع تبويب البحث الخاص بفيسبوك في شريط التبويبات قبل آخر تبويب، ويزيل زر البحث من الشريط العلوي. بعض الحسابات تحصل على هذا التبويب من فيسبوك أصلًا. أعد تشغيل فيسبوك لترى التغيير.
+# context: switch title under Tabs and navigation > Tab bar; puts back the older tab bar with Home first and a Menu tab (#724)
+Classic Home and Menu tabs	تبويبا الرئيسية والقائمة الكلاسيكيان
+# context: summary of the Classic Home and Menu tabs switch under Tabs and navigation > Tab bar; Home, Reels, Feed and Menu are Facebook's tab names (#724)
+For accounts Facebook moved to Reels first with a Feed tab and the profile where Menu was. Home goes back first with its house, Reels second, and Menu back in the tab bar, with the Facebook logo in the top bar again. Your profile stays a tap away in Menu. Restart Facebook to see the change.	للحسابات التي نقلها فيسبوك إلى الريلز أولًا مع تبويب للخلاصة والملف الشخصي مكان القائمة. تعود الرئيسية أولًا بأيقونة المنزل، والريلز ثانيًا، وتعود القائمة إلى شريط التبويبات، ويعود شعار فيسبوك إلى الشريط العلوي. يبقى ملفك الشخصي على بُعد نقرة في القائمة. أعد تشغيل فيسبوك لترى التغيير.
+# context: switch title; See more is the row at the end of the tiles in Facebook's Menu, which opens the rest
+Open See more in the Menu	فتح عرض المزيد في القائمة
+# context: summary of the Open See more in the Menu switch
+Facebook's Menu shows every tile, as if you'd tapped See more, and the See more row goes away.	تعرض قائمة فيسبوك كل البلاطات كأنك ضغطت على عرض المزيد، ويختفي صف عرض المزيد.
+# context: title of the row and dialog that take how many tiles Facebook's Menu shows before its See more row
+Menu tiles before See more	بلاطات القائمة قبل عرض المزيد
+# context: dialog message of that row; %1$s is 1 and %2$s the most it takes; it names the Open See more in the Menu switch
+How many tiles Facebook's Menu shows before See more, from %1$s to %2$s. Leave it blank for as many as Facebook picks. Open See more in the Menu shows them all.	عدد البلاطات التي تعرضها قائمة فيسبوك قبل عرض المزيد، من %1$s إلى %2$s. اتركه فارغًا ليختار فيسبوك العدد. خيار فتح عرض المزيد في القائمة يعرضها كلها.
+# context: summary of that row while it's blank
+As many as Facebook picks.	العدد الذي يختاره فيسبوك.
+# context: summary of that row; %1$s is the count typed there
+Tiles before See more: %1$s.	البلاطات قبل عرض المزيد: %1$s.
+# context: title of the row that picks which tiles of Facebook's Menu go first
+Menu tile order	ترتيب بلاطات القائمة
+# context: summary of that row while nothing is picked
+As Facebook has it. Tap to pick the tiles that go first, in the order you want.	كما يرتبها فيسبوك. اضغط لاختيار البلاطات التي تأتي أولًا بالترتيب الذي تريده.
+# context: summary of that row; %1$s is the picked tiles' names, joined
+First, in this order: %1$s. The other tiles keep Facebook's order.	أولًا، بهذا الترتيب: %1$s. باقي البلاطات تحتفظ بترتيب فيسبوك.
+# context: title of the list that picks the order, like the 3-dot menu order list's
+Tap a tile to put it first. Tap it again to move it up.	اضغط على بلاطة لوضعها أولًا. اضغط عليها مرة أخرى لنقلها للأعلى.
+# context: import preview, the file clears the Menu tile order
+Your Menu tiles will keep Facebook's order.	ستحتفظ بلاطات القائمة بترتيب فيسبوك.
+# context: import preview, the file sets a Menu tile order
+Your Menu will put the tiles you picked first.	ستضع القائمة البلاطات التي اخترتها أولًا.
+# context: switch title under News feed > Comments, beside Block button on reaction lists (#714)
+Block in a post's menu	الحجب في قائمة المنشور
+# context: summary of the Block in a post's menu switch (#714)
+A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.	تحصل قائمة المنشور على حجب واسم الشخص الذي نشره. نقرة واحدة تفتح شاشة الحجب الخاصة بفيسبوك لهذا الشخص.
+# context: row in a post's three-dot menu; %1$s is the name of the person who posted it (#714)
+Block %1$s	حجب %1$s
+# context: label of a switch on the Reels and Watch page, under Hold a reel for 2x; pulling down while a reel is held, then lifting, keeps it at double speed
+Pull down to lock a reel at 2x	اسحب لأسفل لقفل الريل على 2x
+# context: summary of Pull down to lock a reel at 2x; Hold a reel for 2x is the switch above it, use its translated name; the next tap on the reel goes back to the normal speed
+With Hold a reel for 2x on, pull down while you hold a reel and let go to keep it at 2x. Tap the reel to go back. Swiping to another reel puts the speed back too.	عند تشغيل «اضغط مطوّلًا على ريل للحصول على 2x»، اسحب لأسفل أثناء الضغط على الريل ثم ارفع إصبعك لإبقائه على 2x. اضغط على الريل للعودة. الانتقال إلى ريل آخر يعيد السرعة أيضًا.
+# context: switch title under News feed; keeps a list of your own Facebook posts you can pick and delete together (#635)
+Delete your posts in bulk	حذف منشوراتك دفعة واحدة
+# context: summary of the Delete your posts in bulk switch; Delete is the button under the list (Delete %1$d), use its translated word (#635)
+Keeps a list of the posts of yours that your own profile shows while you scroll it, so you can pick some and delete them. Nothing is deleted until you tap Delete under the list.	يحتفظ بقائمة بمنشوراتك التي يعرضها ملفك الشخصي أثناء التمرير، لتختار بعضها وتحذفها. لا يُحذف شيء حتى تضغط «حذف» أسفل القائمة.
+# context: row title under the Delete your posts in bulk switch; opens a number box for the most posts deleted in one day (#635)
+Deletes a day	عمليات الحذف في اليوم
+# context: message of the Deletes a day number box; %1$s and %2$s are the smallest and largest numbers allowed (1 and 50), %3$s the number used when it's blank (50) (#635)
+Posts and comment reviews share a daily limit of %1$s to %2$s. Leave it blank for %3$s.	تشترك المنشورات ومراجعات التعليقات في حد يومي من %1$s إلى %2$s. اتركه فارغًا لاستخدام %3$s.
+# context: summary of the Deletes a day row; %1$s is the daily limit (#635)
+Up to %1$s a day, 3 seconds apart. After a failure, at most 25 a day, 5 seconds apart.	حتى %1$s يوميًا بفاصل 3 ثوانٍ. بعد الإخفاق، حتى 25 يوميًا بفاصل 5 ثوانٍ.
+# context: comment review and the story archive in Your posts to delete (#635 and #564)
+Your comments	تعليقاتك
+Review archived stories	مراجعة القصص المؤرشفة
+Open each archived story's menu to add it here. Confirm each deletion in Facebook.	افتح قائمة كل قصة مؤرشفة لإضافتها هنا. أكّد حذف كل قصة في فيسبوك.
+Story archive	أرشيف القصص
+Review next	مراجعة التالي
+Hold your own comments to add them here when Facebook offers Delete. Confirm each one in Facebook.	اضغط مطولًا على تعليقك. إذا أتاح فيسبوك خيار الحذف، فسيظهر التعليق هنا. أكّد حذف كل تعليق في فيسبوك.
+Couldn't open the story archive.	تعذر فتح أرشيف القصص.
+Daily limit reached.	بلغت الحد اليومي.
+# context: row title under the Delete your posts in bulk switch, and the title of the list it opens (#635)
+Your posts to delete	منشوراتك للحذف
+# context: summary of the Your posts to delete row (#635)
+Pick posts of yours by kind and date, read the list, then delete them.	اختر منشوراتك حسب النوع والتاريخ، واقرأ القائمة، ثم احذفها.
+# context: check box over the Your posts to delete list; shows your own posts (#635)
+Posts	المنشورات
+# context: check box beside Posts over the Your posts to delete list; shows posts where you shared someone else's post (#635)
+Shared posts	المنشورات المُشارَكة
+# context: kind shown on one row of the Your posts to delete list, before its date (#635)
+Post	منشور
+# context: kind shown on one row of the Your posts to delete list, before its date: a post where you shared someone else's post (#635)
+Shared post	منشور مُشارَك
+# context: label before the start date button over the Your posts to delete list (#635)
+From	من
+# context: label before the end date button over the Your posts to delete list (#635)
+To	إلى
+# context: a date button when no date is picked, and the date picker's button that clears the date (#635)
+Any date	أي تاريخ
+# context: check box that ticks every post the Your posts to delete list shows (#635)
+Select all	تحديد الكل
+# context: button under the Your posts to delete list; deletes the %1$d ticked posts (#635)
+Delete %1$d	حذف %1$d
+# context: button under the Your posts to delete list that stops a delete part way (#635)
+Stop	إيقاف
+# context: line over the Your posts to delete list; %1$d is how many of your posts it holds (#635)
+%1$d found. Scroll your own profile to find more.	تم العثور على %1$d. مرّر ملفك الشخصي للعثور على المزيد.
+# context: line over the Your posts to delete list when this patched Facebook has no delete for the list to use (#635)
+This build can't delete posts from here.	لا يمكن لهذا الإصدار حذف المنشورات من هنا.
+# context: line under the Your posts to delete list; how many posts are ticked (#635)
+%1$d selected	تم تحديد %1$d
+# context: line under the Your posts to delete list while posts are being deleted; %1$d deleted so far, %2$d picked, %3$d that Facebook didn't delete (#635)
+Deleted %1$d of %2$d, %3$d failed	تم حذف %1$d من %2$d، وفشل %3$d
+# context: toast when a delete run finishes; keep it to two short lines (#635)
+Posts deleted: %1$d	المنشورات المحذوفة: %1$d
+# context: toast when you stop a delete run with Stop; keep it to two short lines (#635)
+Stopped. Posts deleted: %1$d	تم الإيقاف. المنشورات المحذوفة: %1$d
+# context: toast when the Deletes a day limit stops a delete run; keep it to two short lines (#635)
+Daily limit reached. Posts deleted: %1$d	تم بلوغ الحد اليومي. المحذوفة: %1$d
+# context: shown when the Your posts to delete list is empty; Delete your posts in bulk is the switch above, use its translated name (#635)
+Nothing yet. With Delete your posts in bulk on, scroll your own profile, and each post of yours it shows joins this list.	لا شيء بعد. عند تشغيل «حذف منشوراتك دفعة واحدة»، مرّر ملفك الشخصي، وكل منشور لك يظهر فيه ينضم إلى هذه القائمة.
+# context: first line of a row on the Your posts to delete list, for a post that has no text (#635)
+A post with no words	منشور بلا نص
+# context: first line of a row on the Your posts to delete list, for a shared post that has no text of yours (#635)
+A shared post with no words	منشور مُشارَك بلا نص
+Saving the %1$d photos Facebook sent with the post.	جارٍ حفظ %1$d صور أرسلها فيسبوك مع المنشور.
+# context: toast when Download under a big album's post starts fetching the photos Facebook didn't send with the post and saving them all, with how many it will save (#702)
+Saving %1$d photos...	جارٍ حفظ %1$d صورة...
+# context: toast when an album's saves end, with how many photos were actually saved (#702)
+Photos saved: %1$d.	الصور المحفوظة: %1$d.
+Photos saved: %1$d of %2$d.	الصور المحفوظة: %1$d من %2$d.
+# context: Settings help sheet: what a screen reader says for the two small phone pictures of what a setting changes. %1$s is the setting's name, %2$s the first picture's label (such as Off), %3$s the second's (such as On).
+Picture: %1$s, %2$s, then %3$s	صورة: %1$s، %2$s، ثم %3$s
+Story priorities	أولويات القصص
+Pick people or Pages from your Stories tray. Lower numbers come first the next time it loads.	اختر أشخاصًا أو صفحات من شريط القصص. تظهر الأرقام الأصغر أولًا عند تحميل الشريط من جديد.
+Open Home to load some stories, then come back here.	افتح الصفحة الرئيسية لتحميل بعض القصص، ثم عد إلى هنا.
+No priority	بلا أولوية
+If someone sent you a ready-made APK, patch Facebook yourself with Morphe Manager before signing in.	إذا أرسل إليك أحدهم ملف APK جاهزًا، فاستخدم Morphe Manager لتعديل تطبيق فيسبوك بنفسك قبل تسجيل الدخول.
+Fewest views	أقل عدد من المشاهدات
+Fewest comments	أقل عدد من التعليقات
+Hide reels below this number on the Reels tab. Enter 1 to %1$s or leave it blank to turn this filter off. A missing count won't hide a reel.	إخفاء مقاطع ريلز التي يقل العدد فيها عن هذا الحد في علامة تبويب ريلز. أدخل رقمًا من 1 إلى %1$s أو اتركه فارغًا لإيقاف التصفية. إذا لم يتوفر العدد، يظل المقطع ظاهرًا.
+Minimum view count of %1$s.	الحد الأدنى للمشاهدات %1$s.
+Minimum comment count of %1$s.	الحد الأدنى للتعليقات %1$s.
+Reel buttons in a row	أزرار ريلز في صف
+Reel buttons in the accent color	أزرار ريلز بلون التمييز
+Moves the buttons beside a reel into a row above the caption. They stay on the side if there isn't room.	ينقل الأزرار من جانب المقطع إلى صف فوق الوصف. إذا لم تتسع المساحة، تبقى على الجانب.
+Uses your accent color for the buttons on reels and their counts. Works in a row or on the side.	يستخدم لون التمييز للأزرار وأعدادها في مقاطع ريلز، سواء في صف أو على الجانب.
+Review sent requests	مراجعة الطلبات المرسلة
+On Sent Requests, pick the friend requests to cancel. Facebook gets one cancellation every 3 seconds, up to 50 a day.	اختر طلبات الصداقة التي تريد إلغاءها من صفحة الطلبات المرسلة. يتلقى فيسبوك إلغاءً واحدًا كل 3 ثوانٍ بحد أقصى 50 يوميًا.
+Cancel selected	إلغاء المحدد
+Daily cancellation limit reached.	بلغت الحد اليومي للإلغاء.
+The list changed. Review sent requests again.	تغيرت القائمة. راجع الطلبات المرسلة مرة أخرى.
+Keep story order	الاحتفاظ بترتيب القصص
+New stories go to the end until you pull to refresh Home or restart Facebook. Your story priorities still apply.	تظهر القصص الجديدة في النهاية حتى تسحب لتحديث الصفحة الرئيسية أو تعيد تشغيل فيسبوك. تظل أولويات القصص التي حددتها سارية.
+Local profile badge	شارة محلية للملف الشخصي
+Shows a blue check beside your name the next time you open your profile. Only you see it on this phone. It doesn't verify your account.	تظهر علامة صح زرقاء بجانب اسمك في المرة القادمة التي تفتح فيها ملفك الشخصي. لا يراها سواك على هذا الهاتف. لن توثّق حسابك.
+# context: switch title; Stories is Facebook's name for them, and the shortcut opens Facebook's page with only stories
+Stories shortcut	اختصار القصص
+Stories isn't available in this build.	القصص غير متاحة في هذا الإصدار.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room, and a Stories row in Settings and privacy. Existing shortcuts stay.	يضيف القصص، وهي صفحة لا تحتوي إلا على القصص، إلى القائمة التي تحصل عليها بالضغط المطوّل على أيقونة فيسبوك، إذا كان هناك متسع، وصف القصص في الإعدادات والخصوصية. الاختصارات الموجودة تبقى.
+Adds Stories, a page with nothing but stories, to the menu you get by holding Facebook's icon, if there's room. Existing shortcuts stay.	يضيف القصص، وهي صفحة لا تحتوي إلا على القصص، إلى القائمة التي تحصل عليها بالضغط المطوّل على أيقونة فيسبوك، إذا كان هناك متسع. الاختصارات الموجودة تبقى.
+Facebook opens on a page with only stories. Back goes to Home.	يفتح فيسبوك على صفحة فيها القصص فقط. زر الرجوع ينقلك إلى الرئيسية.
+# context: switch title; the stories row is the strip of stories at the top of Home
+Keep my place in the stories row	الاحتفاظ بمكاني في صف القصص
+The stories row on Home stays where you left it when you close a story. Tapping Home or pulling down to refresh still takes you back to the start.	يبقى صف القصص في الرئيسية حيث تركته عندما تغلق قصة. النقر على الرئيسية أو السحب للأسفل للتحديث يعيدك إلى البداية كالمعتاد.
+# context: switch title; Facebook covers some photos and videos with a "Sensitive content" warning and a button, and this shows them without it
+Skip sensitive content covers	تخطي أغطية المحتوى الحساس
+# context: summary of that switch
+Photos and videos Facebook hides behind a content warning show right away, with nothing to tap first. Videos can start playing by themselves. Posts with an age limit or a fact check stay covered.	الصور ومقاطع الفيديو التي يخفيها فيسبوك خلف تحذير تظهر فورًا دون أن تضغط على شيء. قد تبدأ مقاطع الفيديو وحدها. تبقى المنشورات المقيّدة بالعمر أو التي خضعت لتدقيق الحقائق مغطاة.
+# context: title of a row under Marketplace, and of the list it opens; the list holds people and shops whose listings are hidden
+Sellers to hide	البائعون المطلوب إخفاؤهم
+# context: summary of Sellers to hide while no seller is picked; them is the seller of that listing
+Open someone's listing in Marketplace, then pick them here to keep their listings out of the feed and search results.	افتح منتجًا لأحد البائعين في Marketplace، ثم اختره هنا لإبعاد منتجاته عن الموجز ونتائج البحث.
+# context: short message when Sellers to hide is tapped before any listing was opened; keep it under two short lines
+Open a listing in Marketplace first.	افتح منتجًا في Marketplace أولًا.
+# context: in the check before a settings file is imported; names the list Sellers to hide
+Your list of Marketplace sellers to hide will be empty.	قائمة بائعي Marketplace المطلوب إخفاؤهم ستكون فارغة.
+# context: in the check before a settings file is imported; %1$d is always 1
+Your list of Marketplace sellers to hide will hold %1$d seller.	قائمة بائعي Marketplace المطلوب إخفاؤهم ستضم %1$d بائع.
+# context: in the check before a settings file is imported; %1$d is a number
+Your list of Marketplace sellers to hide will hold %1$d sellers.	قائمة بائعي Marketplace المطلوب إخفاؤهم ستضم %1$d بائع.
+Your list of Marketplace sellers to hide will hold %1$d sellers.|few	قائمة بائعي Marketplace المطلوب إخفاؤهم ستضم %1$d بائعين.
+Your list of Marketplace sellers to hide will hold %1$d sellers.|many	قائمة بائعي Marketplace المطلوب إخفاؤهم ستضم %1$d بائعًا.
+Your list of Marketplace sellers to hide will hold %1$d sellers.|two	قائمة بائعي Marketplace المطلوب إخفاؤهم ستضم بائعين (%1$d).
+Your list of Marketplace sellers to hide will hold %1$d sellers.|zero	قائمة بائعي Marketplace المطلوب إخفاؤهم ستضم %1$d بائع.

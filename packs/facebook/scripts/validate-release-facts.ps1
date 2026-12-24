@@ -198,11 +198,15 @@ if (-not $propertyMatch.Success -or $propertyMatch.Groups[1].Value -ne $releaseV
 
 $patches = @($patchList.patches)
 if ($patches.Count -eq 0) { throw 'patches-list.json contains no patches.' }
-$patchCount = $patches.Count
+# Every patch the bundle carries, which the published asset is checked against.
+$bundlePatchCount = $patches.Count
 
 $target = Get-PatchTarget -PatchList $patchList
 $targetPackage = $target.PackageName
 $targetVersion = $target.PackageVersion
+# The README, the index and the release describe Facebook's own patches; Facebook Lite's share the
+# bundle (#92) and are named apart from them.
+$patchCount = $target.PatchCount
 
 $bundleVersion = [string]$bundle.version
 $publishedFacts = Get-DescriptionFacts -Text ([string]$bundle.description) -Source 'The patches-bundle.json description'
@@ -233,6 +237,14 @@ if ($indexLagsSource) {
     }
 }
 $publishedVersion = if ($indexLagsSource) { $bundleVersion } else { $releaseVersion }
+# The Facebook build the published bundle patches. After a retarget lands and before its release,
+# the source declares a build the published bundle refuses (#751: the README and the bug form both
+# sent people to 590 while 0.28.0 patched 589), so what a reader downloads follows the index.
+$publishedTarget = if ($indexLagsSource -and $publishedFacts.TargetVersion) {
+    [string]$publishedFacts.TargetVersion
+} else {
+    $targetVersion
+}
 Require-Match -Text ([string]$bundle.download_url) -Pattern "/v$([regex]::Escape($publishedVersion))/patches-$([regex]::Escape($publishedVersion))\.mpp$" -Description 'patches-bundle.json download URL'
 
 # Matching the pattern only proves the index spells the version right. Reaching the address is
@@ -769,9 +781,9 @@ if ($VerifyPublishedAsset) {
                 if ($publishedCount -eq 0) {
                     throw 'Read no patch names out of the published bundle, so its count could not be compared.'
                 }
-                if ($publishedCount -ne $patchCount) {
-                    throw ("The published bundle carries $publishedCount patches but the index " +
-                        "describes $patchCount. Publish the built bundle before the index advertises " +
+                if ($publishedCount -ne $bundlePatchCount) {
+                    throw ("The published bundle carries $publishedCount patches but the catalog " +
+                        "holds $bundlePatchCount. Publish the built bundle before the index advertises " +
                         'what the release does not serve.')
                 }
                 Write-Host "[release] the published bundle carries $publishedCount patches, as described"
@@ -878,7 +890,7 @@ if (-not (Test-Path -LiteralPath $bugFormPath -PathType Leaf)) {
     throw "The bug report form is missing: $bugFormPath"
 }
 $bugForm = Get-Content -LiteralPath $bugFormPath -Raw
-$bugFormVersions = "Version $publishedVersion for Facebook $targetVersion"
+$bugFormVersions = "Version $publishedVersion for Facebook $publishedTarget"
 Require-Match -Text $bugForm -Pattern "(?m)^\s*placeholder:\s*$([regex]::Escape($bugFormVersions))\s*$" `
     -Description 'bug report form version placeholder'
 Require-Match -Text $bugForm -Pattern "(?m)^\s*placeholder:\s*Morphe Manager $([regex]::Escape($managerFloor))\s*$" `
@@ -1095,7 +1107,7 @@ function Test-ReleaseReceiptHere {
         }
     }
     $receiptCheck = Test-ReleaseReceipt -Receipt $receiptDocument -ExpectedVersion $releaseVersion `
-        -ExpectedPatchNames @($resolvedList.PatchList.patches | ForEach-Object { [string]$_.name }) `
+        -ExpectedPatchNames @(Get-AppPatchNames -PatchList $resolvedList.PatchList -PackageName $receiptTarget.PackageName) `
         -ExpectedPatcherVersion $expectedToolchain.PatcherVersion `
         -ExpectedManagerFloor $expectedToolchain.ManagerFloor `
         -ExpectedPackageName $receiptTarget.PackageName -ExpectedPackageVersions $receiptTarget.PackageVersions `

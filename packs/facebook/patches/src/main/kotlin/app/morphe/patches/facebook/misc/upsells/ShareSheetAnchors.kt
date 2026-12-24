@@ -6,8 +6,10 @@ package app.morphe.patches.facebook.misc.upsells
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.addInstructionsAtControlFlowLabel
@@ -56,7 +58,7 @@ private fun refuseShareHook(detail: String): Nothing = throw PatchException("$SH
  * returns. Everything is found before anything changes, and it refuses unless the item enum,
  * Guava's copy and exactly one list are there.
  */
-internal fun BytecodePatchContext.hookShareSheetItems() {
+internal fun hookShareSheetItems() {
     val enums = classDefByStrings(SHARE_TO_THREADS, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_PACKAGE) }.distinctBy { it.type }
         .filter { isEnumNaming(it, SHARE_ITEM_TYPES) }
@@ -75,7 +77,7 @@ internal fun BytecodePatchContext.hookShareSheetItems() {
     }
     val list = lists.singleOrNull()
         ?: refuseShareHook("expected one share sheet item list reading $threads, found ${lists.map { it.first }}")
-    mutableClassDefBy(list.first).findMutableMethodOf(list.second).filterShareTargets()
+    mutableClassDefBy(list.first).findMutableMethodOf(list.second).filterReturnedList(SHARE_TARGETS)
 }
 
 private fun Method.reads(field: FieldReference) = implementation?.instructions?.any {
@@ -94,18 +96,19 @@ internal fun definesImmutableCopy(immutableList: ClassDef): Boolean = immutableL
 }
 
 /**
- * In front of each return of the share sheet's list of item types, the list goes through the
- * extension and back through copyOf on its own register. The code goes in at each return's control
- * flow label, so every branch to a return runs it.
+ * In front of each return of a method answering an ImmutableList, such as the share sheet's list of
+ * item types, the list goes through [hook], a static taking and answering a List, and back through
+ * copyOf on its own register. The code goes in at each return's control flow label, so every branch
+ * to a return runs it.
  */
-internal fun MutableMethod.filterShareTargets() {
+internal fun MutableMethod.filterReturnedList(hook: String) {
     val returns = implementation!!.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }.map { it.index }
     for (index in returns.asReversed()) {
         val answer = getInstruction<OneRegisterInstruction>(index).registerA
         addInstructionsAtControlFlowLabel(
             index,
             """
-                invoke-static/range { v$answer .. v$answer }, $SHARE_TARGETS
+                invoke-static/range { v$answer .. v$answer }, $hook
                 move-result-object v$answer
                 invoke-static/range { v$answer .. v$answer }, $IMMUTABLE_COPY
                 move-result-object v$answer

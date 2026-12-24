@@ -19,6 +19,7 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import com.facebook.litho.LithoView;
@@ -36,6 +37,8 @@ import org.robolectric.annotation.Config;
 import java.time.Duration;
 
 import app.morphe.extension.facebook.navigation.ReelDetailsLift;
+import app.morphe.extension.facebook.navigation.ReelsTabForTests;
+import app.morphe.extension.facebook.navigation.ViewLift;
 import app.morphe.extension.facebook.settings.Settings;
 import app.morphe.extension.shared.SettingsContextRule;
 import app.morphe.extension.shared.diagnostics.HookStatus;
@@ -102,6 +105,7 @@ public class ReelBarFollowTest {
         Settings.KEEP_PROGRESS_BAR_TIME.resetToDefault();
         ProgressBar.forgetHandOversForTests();
         ReelBarFollow.resetForTests();
+        ReelsTabForTests.identifyList(0, null);
         HookStatus.clear();
     }
 
@@ -160,6 +164,127 @@ public class ReelBarFollowTest {
         assertEquals((float) PAGE_HEIGHT - 1200, host.getTranslationY(), 0f);
     }
 
+    /**
+     * #738: a reel opened from the feed, its bar dragged, then a swipe to the next reel. Facebook never
+     * handed the scrubber the reel on screen, so the bar stood still over it and a press previewed the
+     * reel swiped away from. With no hand-over, load or mount a moment after a reel settles, the bar
+     * and its time are hidden, and the bar is back with the reel it holds.
+     */
+    @Test
+    public void aReelSettledWithNoHandOverHidesTheBarLeftOnTheLastOne() {
+        ReelBarFollow.updated(label);
+        frame();
+        drag(-PAGE_HEIGHT);
+        idle(1400);
+        assertEquals("hidden before a late hand-over had its time", View.VISIBLE, line.getVisibility());
+        idle(200);
+        assertEquals("the bar of the reel swiped away from still shows", View.INVISIBLE, line.getVisibility());
+        assertEquals(View.INVISIBLE, label.getVisibility());
+        assertTrue(HookStatus.report().toString().contains("Reel bar hidden while it holds a reel swiped away from 1"));
+
+        drag(PAGE_HEIGHT);
+        assertEquals("the bar stayed hidden on its own reel", View.VISIBLE, line.getVisibility());
+    }
+
+    @Test
+    public void aHandOverAMomentAfterTheReelSettlesKeepsTheBarAndMakesThatReelItsOwn() {
+        ReelBarFollow.updated(label);
+        frame();
+        drag(-PAGE_HEIGHT);
+        idle(400);
+        ReelBarFollow.handedOver(label, false);
+        idle(3000);
+        frame();
+        assertEquals(View.VISIBLE, line.getVisibility());
+
+        drag(PAGE_HEIGHT);
+        idle(1600);
+        assertEquals("the reel handed over isn't the bar's", View.INVISIBLE, line.getVisibility());
+    }
+
+    @Test
+    public void aHandOverDuringTheSwipeKeepsTheBar() {
+        ReelBarFollow.updated(label);
+        frame();
+        drag(-1200);
+        ReelBarFollow.handedOver(label, false);
+        frame();
+        drag(-(PAGE_HEIGHT - 1200));
+        idle(3000);
+        frame();
+        assertEquals(View.VISIBLE, line.getVisibility());
+        assertFalse(HookStatus.report().toString().contains("swiped away from"));
+    }
+
+    /**
+     * Not interested, or a refresh, puts the next reel where the last one sat. Facebook hands the
+     * scrubber over while the old page is still there, so that page took it, and the new reel's own
+     * bar went away a moment later (S22, 2026-12-22).
+     */
+    @Test
+    public void aReelPutInPlaceOfAnotherKeepsTheBarFacebookHandedItJustBefore() {
+        ReelBarFollow.updated(label);
+        frame();
+        ReelBarFollow.handedOver(label, false);
+        frame();
+        replaceInPlace();
+        idle(3000);
+        frame();
+        assertEquals("the bar of the reel that came in went away", View.VISIBLE, line.getVisibility());
+        assertFalse(HookStatus.report().toString().contains("swiped away from"));
+    }
+
+    @Test
+    public void aReelPutInPlaceOfAnotherWithNoHandOverHidesTheOldOnesBar() {
+        ReelBarFollow.updated(label);
+        frame();
+        ReelBarFollow.handedOver(label, false);
+        idle(2000);
+        frame();
+        replaceInPlace();
+        idle(1600);
+        assertEquals(View.INVISIBLE, line.getVisibility());
+    }
+
+    /** #738 again, with the hand-over of the first reel only a moment before the swipe. */
+    @Test
+    public void aHandOverForTheReelSwipedAwayFromIsNotTakenForTheNextOnes() {
+        ReelBarFollow.updated(label);
+        frame();
+        ReelBarFollow.handedOver(label, false);
+        frame();
+        drag(-PAGE_HEIGHT);
+        idle(1600);
+        assertEquals(View.INVISIBLE, line.getVisibility());
+    }
+
+    @Test
+    public void aLoadAfterTheBarWasHiddenShowsItAgain() {
+        ReelBarFollow.updated(label);
+        frame();
+        drag(-PAGE_HEIGHT);
+        idle(1600);
+        assertEquals(View.INVISIBLE, line.getVisibility());
+
+        ProgressBar.loads(label, new Object(), "b");
+        assertEquals(View.VISIBLE, line.getVisibility());
+        idle(1600);
+        frame();
+        assertEquals("the reel the load took isn't the bar's", View.VISIBLE, line.getVisibility());
+        ProgressBar.forgetWatchesForTests();
+    }
+
+    @Test
+    public void withTheSwitchOffNoBarIsHiddenForAReelSwipedTo() {
+        ReelBarFollow.updated(label);
+        frame();
+        drag(-PAGE_HEIGHT);
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        idle(3000);
+        assertEquals(View.VISIBLE, line.getVisibility());
+        assertEquals(View.VISIBLE, label.getVisibility());
+    }
+
     @Test
     public void facebooksOwnTranslationOfTheHostStays() {
         host.setTranslationY(-50);
@@ -169,6 +294,24 @@ public class ReelBarFollowTest {
         assertEquals(-466f, host.getTranslationY(), 0f);
         drag(416);
         assertEquals(-50f, host.getTranslationY(), 0f);
+    }
+
+    /** The see-through bars lift the same host, so the line is measured with their lift on it whoever comes first. */
+    @Test
+    public void aHostAnotherLiftAlreadyClearsIsNotLiftedAgainAfterLithoPutsItBack() {
+        addTabBar(1980);
+        Object bars = new Object();
+        ViewLift.shift(host, bars, 0f, -86f);
+        ReelBarFollow.updated(label);
+        frame();
+        assertEquals(-86f, host.getTranslationY(), 0f);
+
+        host.setTranslationY(0f);
+        frame();
+        assertEquals("their lift is back on and no second one joins it", -86f, host.getTranslationY(), 0f);
+        ViewLift.shift(host, bars, 0f, 0f);
+        frame();
+        assertEquals("without theirs the bar needs its own", -liftOver(1980), host.getTranslationY(), 0f);
     }
 
     @Test
@@ -248,6 +391,158 @@ public class ReelBarFollowTest {
     }
 
     @Test
+    @Config(qualifiers = "sw800dp-w800dp-h1200dp-xhdpi")
+    public void theWholeTabletSeekTargetClearsTheTabsWithoutLiftingThePadding() {
+        SeekBar target = tabletBar(2042);
+        ReelBarFollow.updated(label);
+        frame();
+
+        assertEquals(topOnScreen(tabBar), bottomOnScreen(target));
+        assertEquals("only the 8 px behind the tabs", -8f, host.getTranslationY(), 0f);
+        frame();
+        assertEquals("the lift stays put", topOnScreen(tabBar), bottomOnScreen(target));
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w1200dp-h800dp-land-xhdpi")
+    public void theTabletSpeakerClearsTheSeekTargetEvenWithTheTimeOnTheOtherSide() {
+        Settings.KEEP_PROGRESS_BAR_TIME.save(true);
+        FrameLayout details = new FrameLayout(activity);
+        place(leaving, details, 0, 0, 1080, PAGE_HEIGHT);
+        place(leaving, new SurfaceView(activity), 0, 0, 1080, PAGE_HEIGHT);
+        Button speaker = new Button(activity);
+        place(details, speaker, 896, 1325, 984, 1413);
+        Button more = new Button(activity);
+        place(details, more, 984, 1285, 1080, 1339);
+        SeekBar target = tabletBar(1453);
+        ReelBarFollow.updated(label);
+        frame();
+
+        assertEquals("leave the usual 4 dp above the touch target", topOnScreen(target) - 8, bottomOnScreen(speaker));
+        assertEquals("the time is on the left", -24f, details.getTranslationY(), 0f);
+        assertEquals(topOnScreen(tabBar), bottomOnScreen(target));
+        frame();
+        assertEquals(-24f, details.getTranslationY(), 0f);
+
+        Settings.ROUNDED_TAB_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        try {
+            frame();
+            assertEquals("Facebook's paused bar also moved up", topOnScreen(target) - 8, bottomOnScreen(speaker));
+        } finally {
+            Settings.ROUNDED_TAB_BAR.resetToDefault();
+            Settings.KEEP_PROGRESS_BAR.save(true);
+        }
+        speaker.setVisibility(View.GONE);
+        frame();
+        assertEquals("More already clears the bar", 0f, details.getTranslationY(), 0f);
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w1200dp-h800dp-land-xhdpi")
+    public void aPausedTabletWithPlainTabsStartsWithRoomForTheSeekBar() {
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        SeekBar target = tabletBar(1453);
+        ReelBarFollow.updated(label);
+        frame();
+        assertEquals(topOnScreen(tabBar), bottomOnScreen(target));
+        PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+        frame();
+        assertEquals("Pause gives the native bar back", 0f, host.getTranslationY(), 0f);
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w1200dp-h800dp-land-xhdpi")
+    public void aNativeTabletBarOnlyGetsALoadBeforeTheFirstPause() {
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        FrameLayout details = new FrameLayout(activity);
+        place(leaving, details, 0, 0, 1080, PAGE_HEIGHT);
+        place(leaving, new SurfaceView(activity), 0, 0, 1080, PAGE_HEIGHT);
+        Button speaker = new Button(activity);
+        place(details, speaker, 896, 1331, 984, 1419);
+        place(details, new Button(activity), 984, 1291, 1080, 1345);
+        SeekBar target = tabletBar(1458);
+        host.offsetTopAndBottom(-10);
+        leaving.offsetTopAndBottom(1);
+        line.setVisibility(View.INVISIBLE);
+        ProgressBar.loads(label, new Object(), "native");
+        frame();
+        assertEquals(0f, details.getTranslationY(), 0f);
+        line.setVisibility(View.VISIBLE);
+        frame();
+        assertEquals(topOnScreen(target) - 8, bottomOnScreen(speaker));
+        assertEquals("the line itself already cleared the tabs", 0f, host.getTranslationY(), 0f);
+        line.setVisibility(View.INVISIBLE);
+        frame();
+        assertEquals("resume gives back the original footer", 0f, details.getTranslationY(), 0f);
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w1200dp-h800dp-land-xhdpi")
+    public void aTabletBarCanMountBeforeItsRowsAreRefitted() {
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        SeekBar target = tabletBar(1453);
+        pager.setId(0x7f0a1234);
+        ReelsTabForTests.identifyList(pager.getId(), null);
+        leaving.layout(0, 0, 1080, PAGE_HEIGHT + 700);
+        coming.layout(0, PAGE_HEIGHT + 700, 1080, 2 * (PAGE_HEIGHT + 700));
+        ReelBarFollow.updated(label);
+        frame();
+        leaving.layout(0, 0, 1080, PAGE_HEIGHT);
+        coming.layout(0, PAGE_HEIGHT, 1080, 2 * PAGE_HEIGHT);
+        ReelBarFollow.updated(label);
+        frame();
+        assertEquals(topOnScreen(tabBar), bottomOnScreen(target));
+    }
+
+    @Test
+    @Config(qualifiers = "sw800dp-w1200dp-h800dp-land-xhdpi")
+    public void theTopPaddingIsNotPartOfTheSwipe() {
+        pager.setId(0x7f0a1234);
+        ReelsTabForTests.identifyList(pager.getId(), null);
+        pager.setPadding(0, 60, 0, 0);
+        leaving.layout(0, 60, 1080, PAGE_HEIGHT);
+        coming.layout(0, PAGE_HEIGHT, 1080, 2 * PAGE_HEIGHT - 60);
+        FrameLayout details = new FrameLayout(activity);
+        place(leaving, details, 0, 0, 1080, PAGE_HEIGHT - 60);
+        place(leaving, new SurfaceView(activity), 0, 0, 1080, PAGE_HEIGHT - 60);
+        Button speaker = new Button(activity);
+        place(details, speaker, 896, 1265, 984, 1353);
+        Button more = new Button(activity);
+        place(details, more, 984, 1225, 1080, 1279);
+        SeekBar target = tabletBar(1453);
+        ReelBarFollow.updated(label);
+        frame();
+        assertEquals(topOnScreen(tabBar), bottomOnScreen(target));
+        assertEquals(topOnScreen(target) - 8, bottomOnScreen(speaker));
+        // The first layout kept the old row height. Now Facebook refits both rows inside the padding.
+        leaving.layout(0, 60, 1080, PAGE_HEIGHT);
+        coming.layout(0, PAGE_HEIGHT, 1080, 2 * PAGE_HEIGHT - 60);
+        frame();
+        assertEquals(topOnScreen(tabBar), bottomOnScreen(target));
+        drag(-200);
+        assertEquals(topOnScreen(tabBar) - 200, bottomOnScreen(target));
+        drag(200);
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        frame();
+        assertEquals(topOnScreen(tabBar), bottomOnScreen(target));
+        assertEquals(topOnScreen(target) - 8, bottomOnScreen(speaker));
+    }
+
+    /** On 590 the 56 px SeekBar starts at the top of a 72 px row that ends 24 px under the tabs. */
+    private SeekBar tabletBar(int tabTop) {
+        plugin.removeView(label);
+        place(plugin, label, 0, 970, 203, 1080);
+        plugin.removeView(line);
+        place(plugin, line, 0, 1008, 1080, 1080);
+        SeekBar target = new SeekBar(activity);
+        place(line, target, 0, 0, 1080, 56);
+        addTabBar(tabTop);
+        host.offsetTopAndBottom(tabTop + 24 - host.getBottom());
+        return target;
+    }
+
+    @Test
     public void theLiftEndsWhenTheTabBarSlidesAwayOrTheSwitchGoesOff() {
         addTabBar(1980);
         ReelBarFollow.updated(label);
@@ -293,6 +588,37 @@ public class ReelBarFollowTest {
         assertTrue(HookStatus.report().toString().contains(ReelBarFollow.REHOSTED + " 1"));
     }
 
+    /** 591 puts the scrubber in a Litho host, and Litho sets that host's own translation again for each reel. */
+    @Test
+    public void aHostLithoPutsBackOnEveryReelIsLiftedByTheSameAmountAndGetsItsPlaceBack() {
+        addTabBar(1980);
+        ReelBarFollow.updated(label);
+        frame();
+        float lift = liftOver(1980);
+        for (int reel = 1; reel <= 5; reel++) {
+            host.setTranslationY(0f);
+            frame();
+            assertEquals("reel " + reel, -lift, host.getTranslationY(), 0f);
+        }
+
+        tabBar.setVisibility(View.GONE);
+        frame();
+        assertEquals("nothing is owed for the lifts Litho took off itself", 0f, host.getTranslationY(), 0f);
+
+        tabBar.setVisibility(View.VISIBLE);
+        frame();
+        host.setTranslationY(0f);
+        host.removeView(plugin);
+        FrameLayout newHost = new FrameLayout(activity);
+        place(viewer, newHost, 0, 986, 1080, 2066);
+        place(newHost, plugin, 0, 0, 1080, 1080);
+        layOut();
+        frame();
+        assertEquals("the old host, another part of a reel by now, stays where Litho put it", 0f, host.getTranslationY(), 0f);
+        frame();
+        assertEquals("and the new one is lifted", -lift, newHost.getTranslationY(), 0f);
+    }
+
     /**
      * #412: Rounded tab bar or See-through bars stretch the reel under the tabs, so Facebook's own
      * scrubber, up while a reel is paused, sits behind them. With Keep the progress bar off it still
@@ -329,6 +655,22 @@ public class ReelBarFollowTest {
             Settings.ROUNDED_TAB_BAR.resetToDefault();
             Settings.TRANSLUCENT_BARS.resetToDefault();
         }
+    }
+
+    @Test
+    public void aHomeTabMountedAfterTheScrubberStillClearsTheThumb() {
+        ReelBarFollow.updated(label);
+        frame();
+        assertEquals(0f, host.getTranslationY(), 0f);
+
+        addTabBar(1980);
+        frame();
+        assertEquals(-liftOver(1980), host.getTranslationY(), 0f);
+
+        screen.removeView(tabBar);
+        layOut();
+        frame();
+        assertEquals(0f, host.getTranslationY(), 0f);
     }
 
     @Test
@@ -392,6 +734,77 @@ public class ReelBarFollowTest {
     }
 
     @Test
+    public void thePageEndsAtHomeWhileTheListContinuesBehindIt() {
+        addTabBar(0);
+        int end = PAGE_HEIGHT - 42;
+        navigationStripFrom(end);
+        pager.setId(0x7f0a1234);
+        ReelsTabForTests.identifyList(pager.getId(), ReelBarFollow.insetsForTests);
+        leaving.layout(0, 0, 1080, end);
+        coming.layout(0, end, 1080, end * 2);
+
+        ReelBarFollow.updated(label);
+        frame();
+        assertEquals(-liftOver(end), host.getTranslationY(), 0f);
+        drag(-320);
+        assertEquals(-320 - liftOver(end), host.getTranslationY(), 0f);
+        drag(320);
+        assertEquals(-liftOver(end), host.getTranslationY(), 0f);
+    }
+
+    @Test
+    public void aPageCanAttachWhileTheViewerIsMovingIntoPlace() {
+        addTabBar(0);
+        int end = PAGE_HEIGHT - 42;
+        navigationStripFrom(end);
+        pager.setId(0x7f0a1234);
+        ReelsTabForTests.identifyList(pager.getId(), ReelBarFollow.insetsForTests);
+        leaving.layout(0, 0, 1080, end);
+        coming.layout(0, end, 1080, end * 2);
+        viewer.setTranslationY(100);
+        ReelBarFollow.updated(label);
+        viewer.setTranslationY(0);
+        ReelBarFollow.updated(label);
+        drag(-100);
+        assertEquals(-100 - liftOver(end), host.getTranslationY(), 0f);
+    }
+
+    @Test
+    public void aReelCanStopAboveTheGestureStripWhenItsWindowExpands() {
+        // On the S22 the list ends 71 pixels below the page but the visible navigation
+        // bar takes only 42. Its mandatory swipe strip is 90 pixels high.
+        addTabBar(0);
+        ReelBarFollow.insetsForTests = new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 42))
+                .setInsets(WindowInsets.Type.mandatorySystemGestures(), Insets.of(0, 0, 0, 90))
+                .build();
+        pager.setId(0x7f0a1234);
+        ReelsTabForTests.identifyList(pager.getId(), ReelBarFollow.insetsForTests);
+        int end = PAGE_HEIGHT - 71;
+        leaving.layout(0, 1, 1080, end + 1);
+        coming.layout(0, end + 1, 1080, end * 2 + 1);
+        ReelBarFollow.updated(label);
+        frame();
+        float start = host.getTranslationY();
+        drag(-240);
+        assertEquals(start - 239, host.getTranslationY(), 0f);
+        drag(240);
+        assertEquals(start, host.getTranslationY(), 0f);
+    }
+
+    @Test
+    public void aFeedRowEndingAtTheNavigationBarIsStillNotAReel() {
+        int end = PAGE_HEIGHT - 42;
+        navigationStripFrom(end);
+        ReelsTabForTests.identifyList(0x7f0a1234, ReelBarFollow.insetsForTests);
+        leaving.layout(0, 0, 1080, end);
+        coming.layout(0, end, 1080, end * 2);
+        ReelBarFollow.updated(label);
+        drag(-320);
+        assertEquals(0f, host.getTranslationY(), 0f);
+    }
+
+    @Test
     public void aTabBarAtTheTopLeavesTheLineAlone() {
         addTabBar(0);
 
@@ -413,6 +826,26 @@ public class ReelBarFollowTest {
         frame();
 
         assertEquals(-liftOver(2000), host.getTranslationY(), 0f);
+    }
+
+    @Test
+    public void theHomeSwipeCanReachAboveTheVisibleNavigationBar() {
+        navigationStripFrom(2060);
+        int bottom = screen.getRootView().getHeight() - topOnScreen(screen);
+        ReelBarFollow.insetsForTests = new WindowInsets.Builder(ReelBarFollow.insetsForTests)
+                .setInsets(WindowInsets.Type.mandatorySystemGestures(), Insets.of(0, 0, 0, bottom - 2000))
+                .build();
+        ReelBarFollow.updated(label);
+        frame();
+        assertEquals(-liftOver(2000), host.getTranslationY(), 0f);
+
+        // Switching to three buttons replaces the swipe area. Don't add the two insets.
+        navigationStripFrom(1980);
+        frame();
+        assertEquals(-liftOver(1980), host.getTranslationY(), 0f);
+        navigationStripFrom(2060);
+        frame();
+        assertEquals(0f, host.getTranslationY(), 0f);
     }
 
     @Test
@@ -525,6 +958,175 @@ public class ReelBarFollowTest {
     }
 
     @Test
+    public void aGroupVideoReturningFromTheWindowDoesNotPutItsCaptionAcrossTheTime() {
+        FooterColumns footer = new FooterColumns(397, 1930, 1933, 1959);
+        int gap = Math.round(4f * activity.getResources().getDisplayMetrics().density);
+        int before = topOnScreen(label);
+        // On 590 the speaker goes away. Both columns drop 98 px and the time rises 79.
+        View left = (View) footer.caption.getParent();
+        View row = (View) left.getParent();
+        View corner = (View) row.getParent();
+        footer.speaker.setVisibility(View.GONE);
+        corner.offsetTopAndBottom(98);
+        label.offsetTopAndBottom(-79);
+        footer.caption.layout(0, -17, 945, 201);
+        for (int i = 0; i < 4; i++) {
+            frame();
+            assertEquals(before - 79, topOnScreen(label));
+            assertEquals(gap, topOnScreen(label) - bottomOnScreen(footer.caption));
+            assertTrue(bottomOnScreen(footer.more) < topOnScreen(label));
+        }
+
+        // Return the space as soon as Facebook restores the corner.
+        footer.speaker.setVisibility(View.VISIBLE);
+        corner.offsetTopAndBottom(-98);
+        label.offsetTopAndBottom(79);
+        frame();
+        assertEquals(0f, corner.getTranslationY(), 0f);
+        assertEquals(gap, topOnScreen(label) - bottomOnScreen(footer.caption));
+        assertTrue(bottomOnScreen(footer.more) <= topOnScreen(footer.speaker));
+    }
+
+    @Test
+    public void aLongReelsCaptionSitsJustAboveTheKeptTimeExceptWhileSeeking() {
+        FooterColumns footer = new FooterColumns(97, 1921, 1936, 1979);
+        int gap = Math.round(4f * activity.getResources().getDisplayMetrics().density);
+        assertEquals(gap, topOnScreen(label) - bottomOnScreen(footer.caption));
+        assertTrue(bottomOnScreen(footer.more) <= topOnScreen(footer.speaker));
+        frame();
+        assertEquals("no drift", gap, topOnScreen(label) - bottomOnScreen(footer.caption));
+
+        line.setPressed(true);
+        label.setVisibility(View.INVISIBLE);
+        frame();
+        assertEquals("leave room for the preview", 58, topOnScreen(label) - bottomOnScreen(footer.caption));
+        line.setPressed(false);
+        label.setVisibility(View.VISIBLE);
+        frame();
+        assertEquals(gap, topOnScreen(label) - bottomOnScreen(footer.caption));
+
+        Settings.KEEP_PROGRESS_BAR_TIME.save(false);
+        frame();
+        assertEquals(58, topOnScreen(label) - bottomOnScreen(footer.caption));
+    }
+
+    @Test
+    public void theLastLineHangingBelowTheColumnAlsoClearsTheTime() {
+        FooterColumns footer = new FooterColumns(116, 1930, 1945, 1970);
+        // The 184 px column on 590 holds a block that extends 17 px beyond either end.
+        footer.caption.layout(0, -17, 945, 201);
+        frame();
+        int gap = Math.round(4f * activity.getResources().getDisplayMetrics().density);
+        assertEquals(gap, topOnScreen(label) - bottomOnScreen(footer.caption));
+
+        SeekBar seek = new SeekBar(activity);
+        place(line, seek, 0, 3, 1080, 81);
+        seek.layout(0, 3, 1080, 81);
+        seek.setPressed(true);
+        frame();
+        assertEquals("the thumb is held before the time disappears", 40 - 17,
+                topOnScreen(label) - bottomOnScreen(footer.caption));
+    }
+
+    @Test
+    public void aHorizontalButtonRowKeepsControlOfBothColumns() {
+        FooterColumns footer = new FooterColumns(16, 1956, 1937, 1996);
+        Settings.REEL_BUTTON_ROW.save(true);
+        try {
+            frame();
+            assertEquals(19, bottomOnScreen(footer.more) - topOnScreen(footer.speaker));
+            assertEquals(40, topOnScreen(label) - bottomOnScreen(footer.caption));
+        } finally {
+            Settings.REEL_BUTTON_ROW.resetToDefault();
+        }
+    }
+
+    @Test
+    public void aShortReelsMoreButtonClearsTheCornerSpeakerWithoutRaisingTheCaption() {
+        FooterColumns footer = new FooterColumns(16, 1956, 1937, 1996);
+        int gap = Math.round(4f * activity.getResources().getDisplayMetrics().density);
+        assertTrue("More must not cover Unmute", bottomOnScreen(footer.more) <= topOnScreen(footer.speaker));
+        assertEquals("keep the speaker fixed", 1937 - 75, topOnScreen(footer.speaker) - topOnScreen(screen));
+        View row = (View) footer.more.getParent().getParent();
+        assertTrue("keep the caption inside the touch parent", bottomOnScreen(footer.caption) <= bottomOnScreen(row));
+        assertEquals(gap, topOnScreen(label) - bottomOnScreen(footer.caption));
+
+        Settings.KEEP_PROGRESS_BAR.save(false);
+        frame();
+        assertEquals(19, bottomOnScreen(footer.more) - topOnScreen(footer.speaker));
+        assertEquals(40, topOnScreen(label) - bottomOnScreen(footer.caption));
+    }
+
+    @Test
+    public void fullHeightButtonsAndAnOverhangingLineStayInTheRow() {
+        FooterColumns footer = new FooterColumns(16, 1956, 1937, 1996);
+        View buttons = (View) footer.more.getParent();
+        View row = (View) buttons.getParent();
+        buttons.layout(945, 0, 1080, 1881);
+        footer.more.layout(0, 1805, 135, 1881);
+        footer.caption.layout(0, -17, 945, 201);
+        frame();
+        frame();
+        assertTrue("buttons still take taps", topOnScreen(buttons) >= topOnScreen(row));
+        assertTrue(bottomOnScreen(footer.more) <= topOnScreen(footer.speaker));
+        assertTrue("last line fits", bottomOnScreen(footer.caption) <= bottomOnScreen(row));
+        assertTrue(bottomOnScreen(footer.caption) < topOnScreen(label));
+    }
+
+    @Test
+    public void useTheSpaceAboveTheButtonsBeforeMovingTheRow() {
+        FooterColumns footer = new FooterColumns(16, 1956, 1937, 1996);
+        View buttons = (View) footer.more.getParent();
+        View row = (View) buttons.getParent();
+        buttons.layout(945, 10, 1080, 1881);
+        footer.more.layout(0, 1795, 135, 1871);
+        frame();
+        frame();
+        assertEquals(topOnScreen(row), topOnScreen(buttons));
+        assertEquals(topOnScreen(footer.speaker), bottomOnScreen(footer.more));
+        assertEquals(bottomOnScreen(row), bottomOnScreen(footer.caption));
+    }
+
+    /** S22 on 590 (#690). Both columns end together, with a separate speaker below the sidebar. */
+    private final class FooterColumns {
+        final TextView caption = new TextView(activity);
+        final Button more = new Button(activity);
+        final Button speaker = new Button(activity);
+
+        FooterColumns(int seconds, int end, int speakerTop, int timeTop) {
+            Settings.KEEP_PROGRESS_BAR_TIME.save(true);
+            addTabBar(PAGE_HEIGHT);
+            int origin = 75;
+            int bottom = end - origin;
+            FrameLayout row = new FrameLayout(activity);
+            place(coming, row, 0, 0, 1080, PAGE_HEIGHT);
+            place(row, new SurfaceView(activity), 0, 0, 1080, PAGE_HEIGHT);
+            FrameLayout details = new FrameLayout(activity);
+            place(row, details, 0, 0, 1080, PAGE_HEIGHT);
+            FrameLayout columns = new FrameLayout(activity);
+            place(details, columns, 0, 0, 1080, 1914);
+            FrameLayout left = new FrameLayout(activity);
+            place(columns, left, 0, bottom - 184, 945, bottom);
+            caption.setText("Caption");
+            place(left, caption, 34, 143, 900, 184);
+            FrameLayout right = new FrameLayout(activity);
+            place(columns, right, 945, bottom - 944, 1080, bottom);
+            place(right, new Button(activity), 0, 0, 135, 172);
+            place(right, more, 0, 868, 135, 944);
+            place(details, speaker, 950, speakerTop - origin, 1074, speakerTop - origin + 124);
+            layOut();
+            label.layout(0, timeTop - origin - host.getTop(), 291, 1080);
+            ReelBarFollow.updated(label);
+            frame();
+            drag(-1200);
+            ProgressBar.hasBar(true, seconds * 1000);
+            ProgressBar.nextReel(label, line);
+            label.setVisibility(View.VISIBLE);
+            drag(-(PAGE_HEIGHT - 1200));
+        }
+    }
+
+    @Test
     public void aReelWithABarOfItsOwnKeepsItsFooterWhereFacebookPutsIt() {
         View caption = footerIn(coming);
         ReelBarFollow.updated(label);
@@ -596,6 +1198,15 @@ public class ReelBarFollowTest {
         layOut();
     }
 
+    /** The next reel lands where [leaving] sat, which never moved. */
+    private void replaceInPlace() {
+        pager.removeView(leaving);
+        ((FrameLayout.LayoutParams) coming.getLayoutParams()).topMargin = 0;
+        layOut();
+        frame();
+        assertEquals(0, coming.getTop());
+    }
+
     private void drag(int by) {
         leaving.offsetTopAndBottom(by);
         coming.offsetTopAndBottom(by);
@@ -604,6 +1215,10 @@ public class ReelBarFollowTest {
 
     private void frame() {
         pager.getViewTreeObserver().dispatchOnPreDraw();
+    }
+
+    private static void idle(long ms) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms));
     }
 
     private static void place(ViewGroup parent, View child, int left, int top, int right, int bottom) {

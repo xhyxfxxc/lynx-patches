@@ -6,8 +6,11 @@ package app.morphe.patches.facebook.feed.autotranslation
 
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.feed.holdsString
@@ -16,7 +19,6 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireStatusMethod
 import app.morphe.patches.facebook.misc.settings.settingsPatch
 import app.morphe.patches.shared.compat.AppCompatibilities
-import app.morphe.util.executeBytecode
 import app.morphe.util.findMutableMethodOf
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -104,8 +106,9 @@ internal const val COMMENT_TOGGLE = "updateState:CommentBodyComponent.updateIsTr
  * elsewhere both send [CAPTION_TRANSLATION_PARAM], false unless a server test sets it, and with it
  * false the server can send some reels with their caption already translated, which no footer
  * request decides. Both queries set it through the query variables' setter of a named Boolean
- * (588 `GraphQlQueryParamSet->A03(String, Boolean)`), one straight and one through a builder's
- * setter that hands it on, found among the calls of the methods that hold the variable's name.
+ * (588 `GraphQlQueryParamSet->A03(String, Boolean)`), straight or through a builder's setter that
+ * hands it on (590 both through the builder), found among the calls of the methods that hold the
+ * variable's name.
  * Every boolean variable of every query goes through that setter, so the
  * extension answers this one variable alone: true while the switch is on. A build without the
  * variable keeps the rest of the patch and only warns.
@@ -141,7 +144,7 @@ val turnOffAutoTranslationPatch = patch(
     dependsOn(settingsPatch)
     compatibleWith(*AppCompatibilities.facebook())
 
-    executeBytecode {
+    execute {
         requireStatusMethod("autoTranslation")
         val getter = findTranslationTypeGetter()
         val reads = findCaptionReads()
@@ -198,7 +201,7 @@ internal fun isTranslationTypeGetter(method: Method, enumType: String): Boolean 
  * unless there's one enum, one getter on a BaseModelWithTree model, and one return in it, which
  * hands back a register. Changes nothing.
  */
-internal fun BytecodePatchContext.findTranslationTypeGetter(): TranslationTypeGetter {
+internal fun findTranslationTypeGetter(): TranslationTypeGetter {
     val enums = classDefByStrings(AUTO_TRANSLATION, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .filter(::isTranslatabilityEnum)
@@ -229,7 +232,7 @@ internal fun BytecodePatchContext.findTranslationTypeGetter(): TranslationTypeGe
  * the render `LX/0B94;->A15(LX/01QC;)LX/01Jx;` hands everything to. Refuses unless the method with
  * the trigger reads it once and the class reads it twice. Changes nothing.
  */
-internal fun BytecodePatchContext.findCaptionReads(): List<CaptionRead> {
+internal fun findCaptionReads(): List<CaptionRead> {
     val footers = classDefByStrings(CAPTION_TRIGGER, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .filter { footer -> footer.methods.any { holdsString(it, CAPTION_TRIGGER) } }
@@ -257,7 +260,7 @@ internal fun BytecodePatchContext.findCaptionReads(): List<CaptionRead> {
  * The static methods of other classes [caller] hands its work to: each one [caller] calls that
  * returns what [caller] returns, never void, and takes [caller]'s first parameter first.
  */
-internal fun BytecodePatchContext.outlinedBodies(caller: Method): List<Method> {
+internal fun outlinedBodies(caller: Method): List<Method> {
     val first = caller.parameterTypes.firstOrNull()?.toString() ?: return emptyList()
     if (caller.returnType == "V") return emptyList()
     val code = caller.implementation?.instructions?.toList() ?: return emptyList()
@@ -317,7 +320,7 @@ internal fun commentTypeReads(method: Method, enumType: String): List<CommentTyp
  * enum. Refuses unless there's one such enum and one such class, which reads it once in each of two
  * methods. Changes nothing.
  */
-internal fun BytecodePatchContext.findCommentTypeReads(): List<CommentTypeRead> {
+internal fun findCommentTypeReads(): List<CommentTypeRead> {
     val enums = classDefByStrings(MACHINE_TRANSLATION, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .filter(::isCommentTranslationEnum)
@@ -343,7 +346,7 @@ internal fun BytecodePatchContext.findCommentTypeReads(): List<CommentTypeRead> 
  * The type the getter is about to return goes through the extension, and the answer, cast back to
  * the enum, is what it returns. A range call takes any register.
  */
-internal fun BytecodePatchContext.hookTranslationType(getter: TranslationTypeGetter) {
+internal fun hookTranslationType(getter: TranslationTypeGetter) {
     val method = mutableClassDefBy(getter.method.definingClass).findMutableMethodOf(getter.method)
     val register = getter.register
     method.addInstructions(
@@ -357,7 +360,7 @@ internal fun BytecodePatchContext.hookTranslationType(getter: TranslationTypeGet
 }
 
 /** The footer's answer about the caption field goes through the extension, right after it lands. */
-internal fun BytecodePatchContext.hookCaptionRead(read: CaptionRead) {
+internal fun hookCaptionRead(read: CaptionRead) {
     val method = mutableClassDefBy(read.method.definingClass).findMutableMethodOf(read.method)
     method.addInstructions(
         read.resultIndex + 1,
@@ -379,28 +382,32 @@ internal fun queryFlagCalls(method: Method): List<MethodReference> =
         call.takeIf { it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == QUERY_FLAG_PARAMETERS }
     }
 
-private fun BytecodePatchContext.methodOf(call: MethodReference): Method =
+private fun methodOf(call: MethodReference): Method =
     classDefByOrNull(call.definingClass)?.methods?.firstOrNull { MethodUtil.methodSignaturesMatch(it, call) }
         ?: refuse("$call isn't in the APK")
 
 /**
  * The setter the Reels queries give [CAPTION_TRANSLATION_PARAM] to: in the methods that load the
  * variable's name, the one instance method of [QUERY_PARAM_SET] they call with a name and a
- * Boolean. 588's Reels tab query calls it through a builder's setter that only hands the variable
- * on, and the other query calls it straight. Refuses unless there's one such method, it has code,
- * and every other setter of a named Boolean those methods call hands its variable to it, so it sees
- * them all. Changes nothing.
+ * Boolean, called straight or one step down through a builder's setter that only hands the variable
+ * on. 588's Reels tab query goes through the builder and the other query calls it straight; 590's
+ * two both go through the builder (`LX/0UNm;->A09`). Refuses unless there's one such method, it has
+ * code, and every other setter of a named Boolean those methods call hands its variable to it, so it
+ * sees them all. Changes nothing.
  */
-internal fun BytecodePatchContext.findQueryFlagSetter(): Method {
+internal fun findQueryFlagSetter(): Method {
     val holders = classDefByStrings(CAPTION_TRANSLATION_PARAM, StringComparisonType.EQUALS)
         .filterNot { it.type.startsWith(EXTENSION_CLASSES) }
         .distinctBy { it.type }
         .flatMap { holder -> holder.methods.filter { holdsString(it, CAPTION_TRANSLATION_PARAM) } }
     if (holders.isEmpty()) refuse("no method loads \"$CAPTION_TRANSLATION_PARAM\"")
     val calls = holders.flatMap(::queryFlagCalls).distinctBy { it.toString() }
-    val onParamSet = calls.filter { it.definingClass == QUERY_PARAM_SET }
+    val onParamSet = calls.flatMap { call ->
+        if (call.definingClass == QUERY_PARAM_SET) listOf(call)
+        else queryFlagCalls(methodOf(call)).filter { it.definingClass == QUERY_PARAM_SET }
+    }.distinctBy { it.toString() }
     val call = onParamSet.singleOrNull() ?: refuse(
-        "the methods loading \"$CAPTION_TRANSLATION_PARAM\" call ${onParamSet.size} setters of a named Boolean " +
+        "the methods loading \"$CAPTION_TRANSLATION_PARAM\" reach ${onParamSet.size} setters of a named Boolean " +
             "on $QUERY_PARAM_SET, expected one",
     )
     for (other in calls.filter { it.toString() != call.toString() }) {
@@ -414,7 +421,7 @@ internal fun BytecodePatchContext.findQueryFlagSetter(): Method {
 }
 
 /** The setter's name and value go through the extension first, and its answer is the value set. */
-internal fun BytecodePatchContext.hookQueryFlag(setter: Method) {
+internal fun hookQueryFlag(setter: Method) {
     val method = mutableClassDefBy(setter.definingClass).findMutableMethodOf(setter)
     method.addInstructions(
         0,
@@ -426,7 +433,7 @@ internal fun BytecodePatchContext.hookQueryFlag(setter: Method) {
 }
 
 /** The comment body's answer about a comment's translation type goes through the extension, cast back to the enum. */
-internal fun BytecodePatchContext.hookCommentTypeRead(read: CommentTypeRead) {
+internal fun hookCommentTypeRead(read: CommentTypeRead) {
     val method = mutableClassDefBy(read.method.definingClass).findMutableMethodOf(read.method)
     method.addInstructions(
         read.resultIndex + 1,

@@ -9,9 +9,11 @@ import app.morphe.PatchContexts
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.facebook.feed.FixtureDex
 import app.morphe.patches.facebook.reels.FOLLOWED_REEL_SECTION_FILTER
+import app.morphe.patches.facebook.reels.INJECTED_VIDEO
 import app.morphe.patches.facebook.reels.THREADS_CARD_ITEM_FILTER
 import app.morphe.patches.facebook.reels.THREADS_CARD_SECTION_FILTER
 import app.morphe.patches.facebook.reels.filterSectionsWithControllerFirst
+import app.morphe.patches.facebook.reels.markInjectedVideo
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -54,6 +56,12 @@ class ReelPagesFixtureTest {
             "arm64-v8a" to listOf(6 to 5, 7 to 6, 13 to 12),
             "armeabi-v7a" to listOf(6 to 5, 7 to 6, 13 to 12),
             "arm64-v8a-minapi28-storeless" to listOf(7 to 6, 7 to 6, 13 to 12),
+        ),
+        // 590, read by the fixture run 2026-12-13.
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to listOf(6 to 5, 7 to 6, 11 to 10),
+            "armeabi-v7a" to listOf(6 to 5, 7 to 6, 11 to 10),
+            "arm64-v8a-minapi28-storeless" to listOf(7 to 6, 7 to 6, 11 to 10),
         ),
     )
 
@@ -123,9 +131,10 @@ class ReelPagesFixtureTest {
      * Only reels from accounts I follow's section filter on the controller's page method, with the
      * controller in front so the extension can keep each viewer's first reel: `this` copied into v0,
      * the page into v1, the class name in v2, and the answer copied back into the page's register.
+     * The controller also passes the injected launch list just before inserting it (#715).
      */
     @Test
-    fun `the followed reels section filter passes the controller in each declared build`() {
+    fun `each build passes the launch list separately from the controller and its fetched sections`() {
         val versions = Fixtures.versions()
         val checked = mutableSetOf<String>()
         for (version in versions) {
@@ -137,9 +146,20 @@ class ReelPagesFixtureTest {
                     .flatMap { method -> method.parameterTypes.map { it.toString() } }
                     .filter { it.startsWith("L") }.toSet()
                 val context = PatchContexts.of(anchors + FixtureDex.classes(bundle, taken).values)
-                val addPage = with(context) { reelPages(SPONSORED_REELS_PATCH) }.addPage
+                val pages = with(context) { reelPages(SPONSORED_REELS_PATCH) }
+                val addPage = pages.addPage
                 val page = pin(bundle, version)[2].second
                 val where = "${bundle.name}: ${addPage.definingClass}->${addPage.name}"
+
+                val helper = with(context) { markInjectedVideo(pages) }
+                val seed = helper.implementation!!.instructions.toList()
+                val at = seed.indices.single { (seed[it] as? ReferenceInstruction)?.reference?.toString() == INJECTED_VIDEO }
+                val mark = seed[at] as FiveRegisterInstruction
+                val append = seed[at + 1] as FiveRegisterInstruction
+                assertEquals("$where: the injected video", Opcode.INVOKE_STATIC, seed[at].opcode)
+                assertEquals("$where: the launch list only", 1, mark.registerCount)
+                assertEquals("$where: the collection's page", append.registerD, mark.registerC)
+                assertEquals("$where: the launch list register", 2, mark.registerC)
 
                 addPage.filterSectionsWithControllerFirst("fixture.Model", FOLLOWED_REEL_SECTION_FILTER)
 
@@ -176,6 +196,12 @@ class ReelPagesFixtureTest {
      */
     private val inserts = mapOf(
         "589.0.0.103.55" to mapOf(
+            "arm64-v8a" to listOf(6 to 4, null),
+            "armeabi-v7a" to listOf(6 to 4, null),
+            "arm64-v8a-minapi28-storeless" to listOf(6 to 4, null),
+        ),
+        // 590, read by the fixture run 2026-12-13.
+        "591.1.0.61.56" to mapOf(
             "arm64-v8a" to listOf(6 to 4, null),
             "armeabi-v7a" to listOf(6 to 4, null),
             "arm64-v8a-minapi28-storeless" to listOf(6 to 4, null),
@@ -250,6 +276,12 @@ class ReelPagesFixtureTest {
             "arm64-v8a" to ((7 to 4) to setOf(8 to 5, 6 to 3)),
             "armeabi-v7a" to ((7 to 4) to setOf(8 to 5, 6 to 3)),
             "arm64-v8a-minapi28-storeless" to ((7 to 4) to setOf(8 to 5, 6 to 3)),
+        ),
+        // 590, read by the fixture run 2026-12-13.
+        "591.1.0.61.56" to mapOf(
+            "arm64-v8a" to ((7 to 4) to setOf(9 to 6, 7 to 4)),
+            "armeabi-v7a" to ((7 to 4) to setOf(9 to 6, 7 to 4)),
+            "arm64-v8a-minapi28-storeless" to ((7 to 4) to setOf(9 to 6, 7 to 4)),
         ),
     )
 

@@ -5,8 +5,9 @@
 package app.morphe.patches.facebook.navigation.bottomtabbar
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patches.facebook.ads.affiliate.writesRegister
 import app.morphe.patches.facebook.feed.aidetected.EXTENSION_CLASSES
 import app.morphe.patches.facebook.layout.theme.TAB_BAR_CONTAINER
@@ -143,11 +144,13 @@ internal fun pageMarginSite(method: Method): PageMarginSite? {
 
 /**
  * [method] as the reel height: a static (Activity, View, anything)I whose [height] call's result is
- * subtracted right after it's read, and that difference returned. Null for anything else.
+ * subtracted right after it's read, and that difference returned. Null for anything else. 590 hands
+ * it the user session before the config (arm64 `LX/0d7J;->A00`, read 2026-12-13), so the parameters
+ * past the View aren't counted.
  */
 internal fun reelHeightSite(method: Method, height: MethodReference): ReelHeightSite? {
     val parameters = method.parameterTypes.map(CharSequence::toString)
-    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "I" || parameters.size != 3 ||
+    if (!AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != "I" || parameters.size < 3 ||
         parameters[0] != ACTIVITY || parameters[1] != VIEW
     ) {
         return null
@@ -169,7 +172,7 @@ internal fun reelHeightSite(method: Method, height: MethodReference): ReelHeight
  * The three sites and the FbChromeFragment's TabTag field, read from the classes as the patches
  * before this one left them, or null after a warning when this build doesn't have exactly one of each.
  */
-internal fun BytecodePatchContext.reelsTabBarSites(): ReelsTabBarSites? {
+internal fun reelsTabBarSites(): ReelsTabBarSites? {
     val owners = mutableSetOf<String>()
     classDefForEachReferencing(types = listOf(TAB_BAR_CONTAINER)) { classDef ->
         if (classDef.type.startsWith(EXTENSION_CLASSES)) return@classDefForEachReferencing
@@ -230,7 +233,7 @@ private fun skipHidden(why: String): Nothing? {
  * Hands the restyle's bar and tab, the page margin's bottom bars' height and tab, and the reel
  * height's bottom bars' height to the extension.
  */
-internal fun BytecodePatchContext.hookReelsTabBarHidden() {
+internal fun hookReelsTabBarHidden() {
     val (restyle, margin, tabField, reel, tabCopy) = reelsTabBarSites() ?: return
     val tab = tabCopy ?: restyle.tab
     val copy = if (tabCopy == null) "" else "move-object/from16 v$tabCopy, v${restyle.tab}"
@@ -271,7 +274,7 @@ internal fun barLayout(method: Method): Method? = method.takeIf {
  * tab is picked (588's start-up call sits behind two of Facebook's flags), so without this the line
  * along the bar stayed until the first tab tap (#521).
  */
-internal fun BytecodePatchContext.hookTabBarLineAtLayout() {
+internal fun hookTabBarLineAtLayout() {
     val container = mutableClassDefByOrNull(TAB_BAR_CONTAINER) ?: return skipLine("$TAB_BAR_CONTAINER isn't in this build")
     val layout = container.methods.mapNotNull(::barLayout).singleOrNull()
         ?: return skipLine("$TAB_BAR_CONTAINER has no onLayout of its own")

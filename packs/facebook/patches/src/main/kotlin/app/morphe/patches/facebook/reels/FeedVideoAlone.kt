@@ -7,10 +7,13 @@ package app.morphe.patches.facebook.reels
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -24,8 +27,8 @@ import app.morphe.patches.facebook.misc.extension.patchLog
 import app.morphe.patches.facebook.misc.extension.requireLocals
 import app.morphe.patches.facebook.search.branchTarget
 import app.morphe.util.ControlFlow
-import app.morphe.util.executeBytecode
 import app.morphe.util.namedRegisters
+import app.morphe.util.readOnly
 import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -186,12 +189,12 @@ private const val OBJECT = "Ljava/lang/Object;"
 
 /**
  * Whether [method] can be the Warion step: an instance method answering nothing that takes the tap's
- * Context and View first and asks its own class's [CHANNEL_FEED_CHECK].
+ * Context and View first and asks its own class's [CHANNEL_FEED_CHECK]. It only reads ([readOnly]).
  */
 internal fun isWarionStep(method: Method): Boolean =
     method.returnType == "V" && !AccessFlags.STATIC.isSet(method.accessFlags) &&
         method.parameterTypes.take(2).map(CharSequence::toString) == TAP_PARAMS &&
-        method.implementation?.instructions?.any { instruction ->
+        method.readOnly().implementation?.instructions?.any { instruction ->
             ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
                 it.definingClass == method.definingClass && it.name == CHANNEL_FEED_CHECK
             } == true
@@ -220,7 +223,7 @@ internal fun originRead(method: Method): OriginRead? {
 /** Where the reels list's builder reads whether more are coming: the index right after, and the registers of that answer and of the params. */
 internal data class LoadingPageRead(val index: Int, val more: Int, val params: Int)
 
-/** How far past a null check on the params the read of whether more are coming may sit. */
+/** How many instructions the walk from a null check on the params to the read of whether more are coming may take. */
 private const val MAX_REACH = 48
 
 /**
@@ -319,8 +322,11 @@ private fun isBooleanTest(code: List<Instruction>, at: Int): Boolean {
 
 /**
  * The boolean test ([isBooleanTest]) every way on from [from] comes to first, going forward only.
- * Null when a way turns back, ends, runs [MAX_REACH] instructions past [from], or the ways come to
- * different tests.
+ * Null when a way turns back, ends, takes more than [MAX_REACH] instructions in all, or the ways
+ * come to different tests. A goto back to a place still past [from] isn't turning back: 590 moves a
+ * null check's other way out of line, a copy and a goto back into the straight run (arm64
+ * LX/06j4;->A0r 504 to 554, then back to 508), so that copy sits more than [MAX_REACH] past [from]
+ * though the walk takes only a few dozen instructions; the reach counts what the walk takes.
  */
 private fun firstBooleanTest(code: List<Instruction>, flow: ControlFlow, from: Int): Int? {
     val seen = mutableSetOf<Int>()
@@ -334,11 +340,14 @@ private fun firstBooleanTest(code: List<Instruction>, flow: ControlFlow, from: I
             continue
         }
         val next = flow.normal[at]
-        if (at - from >= MAX_REACH || next.isEmpty() || next.any { it <= at }) return null
+        if (seen.size > MAX_REACH || next.isEmpty()) return null
+        if (next.any { it <= at && (code[at].opcode !in GOTOS || it <= from) }) return null
         ways += next
     }
     return tests.singleOrNull()
 }
+
+private val GOTOS = setOf(Opcode.GOTO, Opcode.GOTO_16, Opcode.GOTO_32)
 
 /**
  * Whether the instruction at [at] of [code] builds the pagination page: a static call [buildsPage]
@@ -427,7 +436,7 @@ internal fun paginationRead(method: Method, paramsType: String, buildsPage: (Met
 }
 
 /** Whether [call] answers an object from a method holding [PAGINATION_PAGE]: the pagination page's builder. */
-private fun BytecodePatchContext.buildsPaginationPage(call: MethodReference): Boolean =
+private fun buildsPaginationPage(call: MethodReference): Boolean =
     call.returnType.startsWith("L") && classDefByOrNull(call.definingClass)?.methods?.any {
         it.name == call.name && it.returnType == call.returnType &&
             it.parameterTypes.map(CharSequence::toString) == call.parameterTypes.map(CharSequence::toString) &&
@@ -436,10 +445,11 @@ private fun BytecodePatchContext.buildsPaginationPage(call: MethodReference): Bo
 
 /**
  * Whether [method] is shaped like the reels list's builder: a method with a body answering an
- * object, either an instance method or, like Android 9's static one, one taking [paramsType].
+ * object, either an instance method or, like Android 9's static one, one taking [paramsType]. Asking
+ * whether there's a body builds no editable copy ([readOnly]).
  */
 internal fun listBuilderShape(method: Method, paramsType: String): Boolean =
-    method.returnType.startsWith("L") && method.implementation != null &&
+    method.returnType.startsWith("L") && method.readOnly().implementation != null &&
         (!AccessFlags.STATIC.isSet(method.accessFlags) || method.parameterTypes.any { it.toString() == paramsType })
 
 /**
@@ -450,9 +460,10 @@ internal fun isListBuilder(method: Method, paramsType: String): Boolean =
     listBuilderShape(method, paramsType) && loadingPageRead(method, paramsType) != null
 
 /** The one reels list builder naming [LOADING_PAGE], as a literal or through a string table, for its read. */
-private fun BytecodePatchContext.listBuilder(paramsType: String): MutableMethod {
+private fun listBuilder(paramsType: String): MutableMethod {
+    // Read only; the one builder is looked up again below to be hooked.
     val found = methodsNaming(LOADING_PAGE) { listBuilderShape(it, paramsType) }
-        .filter { loadingPageRead(it, paramsType) != null }
+        .filter { loadingPageRead(it.readOnly(), paramsType) != null }
         .distinctBy { "${it.definingClass}->${it.name}${it.parameterTypes.joinToString("")}${it.returnType}" }
     val builder = found.singleOrNull()
         ?: throw PatchException("$PATCH: expected one reels list builder naming \"$LOADING_PAGE\", found ${found.size}")
@@ -471,7 +482,7 @@ internal fun isLoaderFetchMore(method: Method): Boolean =
     method.returnType == "Z" && !AccessFlags.STATIC.isSet(method.accessFlags) && holdsString(method, SEED_TAIL)
 
 /** The one method in the app, outside the extension, that [matches] among the classes holding [anchor]. */
-private fun BytecodePatchContext.oneMethodHolding(
+private fun oneMethodHolding(
     anchor: String,
     what: String,
     matches: (Method) -> Boolean,
@@ -489,7 +500,7 @@ private fun BytecodePatchContext.oneMethodHolding(
 }
 
 /** The one method in the app, outside the extension, that [matches] among the classes declaring a method named [name]. */
-private fun BytecodePatchContext.oneMethodBeside(
+private fun oneMethodBeside(
     name: String,
     what: String,
     matches: (Method) -> Boolean,
@@ -516,7 +527,7 @@ private fun BytecodePatchContext.oneMethodBeside(
  */
 private fun MutableMethod.askWithThis(hook: String, answer: Boolean, operand: String = "p0") {
     requireLocals(PATCH, 1)
-    addInstructionsWithLabels(
+    addInstructions(
         0,
         """
             move-object/from16 v0, $operand
@@ -731,7 +742,7 @@ internal fun sourceVideosRead(method: Method, ask: VendAsk): MethodReference? {
 /** Whether [method] of [classDef] is a concrete [check] of a class implementing its interface. */
 internal fun implementsSeedCheck(classDef: ClassDef, method: Method, check: MethodReference): Boolean =
     check.definingClass in classDef.interfaces && method.name == check.name && method.returnType == "Z" &&
-        method.parameterTypes.isEmpty() && method.implementation != null
+        method.parameterTypes.isEmpty() && method.readOnly().implementation != null
 
 /** What the feed video opening hooks are called in a refusal or warning of their own. */
 private const val OPENING = "Feed video opening"
@@ -740,7 +751,7 @@ private const val OPENING = "Feed video opening"
 internal data class FeedVideoOpening(val warion: MutableMethod, val entry: MutableMethod, val origin: OriginRead)
 
 /** Finds where a feed video opens its player, refusing as [patch] unless each anchor finds one method. */
-private fun BytecodePatchContext.findFeedVideoOpening(patch: String): FeedVideoOpening {
+private fun findFeedVideoOpening(patch: String): FeedVideoOpening {
     val warion = oneMethodBeside(CHANNEL_FEED_CHECK, "Warion step taking the tap and answering void", ::isWarionStep, patch)
     val entry = oneMethodHolding(VIEWER_ENTRY, "reels viewer entry answering void or a boolean", ::isViewerEntry, patch)
     val origin = originRead(entry)
@@ -755,7 +766,7 @@ private fun BytecodePatchContext.findFeedVideoOpening(patch: String): FeedVideoO
  * patch of their own both bring (#393: with Tap to play alone a slow start was held). Changes
  * nothing unless both anchors find one method.
  */
-internal fun BytecodePatchContext.hookFeedVideoOpening() {
+internal fun hookFeedVideoOpening() {
     val (warion, entry, origin) = findFeedVideoOpening(OPENING)
     warion.addInstruction(0, "invoke-static { }, $FEED_VIDEO_TAPPED")
     entry.addInstruction(origin.index, "invoke-static { v${origin.origin} }, $VIEWER_OPENING")
@@ -769,7 +780,7 @@ internal fun BytecodePatchContext.hookFeedVideoOpening() {
 internal val feedVideoOpeningPatch = patch {
     dependsOn(facebookExtensionPatch)
 
-    executeBytecode {
+    execute {
         try {
             hookFeedVideoOpening()
         } catch (missing: Exception) {
@@ -781,7 +792,7 @@ internal val feedVideoOpeningPatch = patch {
 }
 
 /** The extension's static Object [name](Object) stub the patch fills, refusing without one. */
-private fun BytecodePatchContext.extensionStub(name: String): MutableMethod =
+private fun extensionStub(name: String): MutableMethod =
     mutableClassDefBy(FEED_VIDEO_ALONE).methods.singleOrNull {
         it.name == name && it.returnType == OBJECT && AccessFlags.STATIC.isSet(it.accessFlags) &&
             it.parameterTypes.map(CharSequence::toString) == listOf(OBJECT)
@@ -796,7 +807,7 @@ private fun calls(instruction: Instruction, hook: String) =
  * mores and the data source's seed check, and fills the extension's origin stub. Refuses unless each
  * anchor finds one method and [feedVideoOpeningPatch] has hooked the Warion step and the entry.
  */
-internal fun BytecodePatchContext.keepFeedVideosAlone() {
+internal fun keepFeedVideosAlone() {
     val (warion, entry, origin) = findFeedVideoOpening(PATCH)
     if (!calls(warion.getInstruction(0), FEED_VIDEO_TAPPED) || !calls(entry.getInstruction(origin.index), VIEWER_OPENING)) {
         throw PatchException("$PATCH: a feed video opening doesn't tell the extension, see the warning before this")

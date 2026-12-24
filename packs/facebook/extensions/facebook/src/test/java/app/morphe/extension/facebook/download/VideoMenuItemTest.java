@@ -10,11 +10,15 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.os.Looper;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.EditText;
 
 import com.facebook.graphql.model.GraphQLMedia;
 import com.facebook.graphql.model.GraphQLStory;
@@ -27,10 +31,12 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlertDialog;
 import org.robolectric.shadows.ShadowToast;
 
 import java.net.InetAddress;
@@ -42,6 +48,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
+import app.morphe.extension.facebook.media.AudioDelay;
+import app.morphe.extension.facebook.media.ResumePlayback;
 import app.morphe.extension.facebook.media.ResumePlaybackForTests;
 import app.morphe.extension.facebook.media.SkipSilenceForTests;
 import app.morphe.extension.facebook.misc.PostMenuItems;
@@ -104,6 +112,8 @@ public class VideoMenuItemTest {
         PauseForTests.resume();
         SkipSilenceForTests.forget();
         Settings.SKIP_SILENT_PARTS.resetToDefault();
+        Settings.AUDIO_DELAY.resetToDefault();
+        Settings.AUDIO_DELAY_MS.resetToDefault();
         Settings.DOWNLOAD_VIDEOS.resetToDefault();
         Settings.POST_MENU_DOWNLOAD_FIRST.resetToDefault();
         MenuTop.forgetForTests();
@@ -302,6 +312,41 @@ public class VideoMenuItemTest {
         assertEquals("paused, the menu got the row", 2, filled(VideoMenuItemForTests.videoPost()).size());
     }
 
+    private Menu delayMenu(Object post, Activity screen) {
+        Menu menu = VideoMenuItemForTests.facebooksMenu(screen);
+        VideoMenuItem.addAudioDelay(menu, new View(screen), post, ICON, ATTACHMENTS, MEDIA, ATTACHED_STORY,
+                PhotoMenuItemForTests.SUBATTACHMENTS);
+        return menu;
+    }
+
+    @Test
+    public void thePlayingPostsDelayIsLocalEvenWithDownloadsOff() {
+        Settings.DOWNLOAD_VIDEOS.save(false);
+        Settings.AUDIO_DELAY.save(true);
+        Settings.AUDIO_DELAY_MS.save("-20");
+        Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        ResumePlaybackForTests.Player player = SkipSilenceForTests.playing("1234567890123456");
+        assertEquals(2, delayMenu(new GraphQLStory(null), screen).size());
+        assertEquals(2, delayMenu(post(video("4234567890123456")), screen).size());
+        Menu menu = delayMenu(VideoMenuItemForTests.videoPost(), screen);
+        assertEquals(3, menu.size());
+        assertTrue(menu.performIdentifierAction(menu.getItem(2).getItemId(), 0));
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull(dialog);
+        EditText field = dialog.findViewById(android.R.id.edit);
+        assertEquals("-20", field.getText().toString());
+        field.setText("65");
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals(165_000L, AudioDelay.shift(player.params.id, 100_000L));
+        assertEquals("-20", Settings.AUDIO_DELAY_MS.get());
+        player.params.id = null;
+        ResumePlayback.started(player, ResumePlaybackForTests.Trigger.BY_AUTOPLAY);
+        assertEquals("an unidentified video inherited another's delay", 80_000L, AudioDelay.shift(player.params.id, 100_000L));
+        assertEquals(2, delayMenu(VideoMenuItemForTests.videoPost(), screen).size());
+    }
+
     @Test
     public void aPostWithoutAVideoKeepsFacebooksMenu() {
         // A photo post: its media is a Photo and names no video file.
@@ -383,7 +428,7 @@ public class VideoMenuItemTest {
         tap(menu);
 
         String report = report();
-        assertEquals("Couldn't save this video. Play it for a moment, then try again.",
+        assertEquals("Couldn't save it. Play it a moment and try again.",
                 ShadowToast.getTextOfLatestToast());
         assertTrue(report, report.contains("Download to phone tapped"));
         assertTrue(report, report.contains("nothing to save: no player of this video was recorded and the post names no file"));
@@ -476,7 +521,7 @@ public class VideoMenuItemTest {
         String report = report();
         assertTrue(report, report.contains("nothing to save: none of the 1 addresses was a video file"));
         assertFalse(report, report.contains("saving image"));
-        assertEquals("Couldn't save this video. Play it for a moment, then try again.",
+        assertEquals("Couldn't save it. Play it a moment and try again.",
                 ShadowToast.getTextOfLatestToast());
         assertNoAddressIn(report);
     }
@@ -507,7 +552,7 @@ public class VideoMenuItemTest {
             }
             assertEquals(3, MediaDownload.savesInFlight());
             Shadows.shadowOf(Looper.getMainLooper()).idle();
-            ShadowToast.reset();
+            SettingsContextRule.forgetToasts();
 
             tap(filled(VideoMenuItemForTests.videoPost()));
             Shadows.shadowOf(Looper.getMainLooper()).idle();

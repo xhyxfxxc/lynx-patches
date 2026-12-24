@@ -4,11 +4,12 @@
  */
 package app.morphe.patches.facebook.chats
 
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patches.facebook.feed.holdsString
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.util.classDefForEachReferencing
+import app.morphe.util.writersReaching
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -90,9 +91,46 @@ internal const val OPEN_IN_COPY = "$HANDOFF->openInCopy($CONTEXT$INTENT$STRING)Z
  * go through one of them. [withLink] is static over a context, the intent, the session, an instance
  * of its own class, the chat's link and what started it, and logs "launch_messenger"; [plain] is an
  * instance method over a context, the intent, the session and what started it. Both log
- * "security_rejection" when Android refuses the start.
+ * "security_rejection" when Android refuses the start. 590 has no [plain] launch: its two callers
+ * run its body themselves (arm64 `LX/0X45;->A0B` and `LX/0Ygt;->A0B`, read 2026-12-13), and those
+ * places are [inlined].
  */
-internal class MessengerLaunchers(val withLink: Method, val plain: Method)
+internal class MessengerLaunchers(val withLink: Method, val plain: Method?, val inlined: List<InlinedLaunch> = emptyList())
+
+/**
+ * A place in [method] that runs the plain launch's body itself: [log] is the index of its call of the
+ * launch's log, right before the start that takes the context in [context] and the intent in [intent].
+ */
+internal class InlinedLaunch(val method: Method, val log: Int, val context: Int, val intent: Int)
+
+private val STATIC_INVOKES = setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE)
+
+/** The log [link] makes as it launches: the one static (session, String)V of its own class it calls. */
+internal fun launchLog(link: Method): MethodReference? {
+    val logs = link.implementation?.instructions?.toList().orEmpty().filter { it.opcode in STATIC_INVOKES }
+        .mapNotNull { (it as ReferenceInstruction).reference as? MethodReference }
+        .filter { call ->
+            call.definingClass == link.definingClass && call.returnType == "V" &&
+                call.parameterTypes.map(CharSequence::toString) == listOf(GATE_SESSION, STRING)
+        }
+    return logs.distinctBy { it.toString() }.singleOrNull()
+}
+
+/** Each call in [method] of the launch's [log] right before a static (Context, Intent)V start. */
+internal fun inlinedLaunches(method: Method, log: MethodReference): List<InlinedLaunch> {
+    val code = method.implementation?.instructions?.toList() ?: return emptyList()
+    return code.indices.mapNotNull { at ->
+        val call = (code[at] as? ReferenceInstruction)?.reference as? MethodReference
+        if (code[at].opcode !in STATIC_INVOKES || call?.toString() != log.toString()) return@mapNotNull null
+        val start = code.getOrNull(at + 1)?.takeIf { it.opcode == Opcode.INVOKE_STATIC } as? FiveRegisterInstruction
+            ?: return@mapNotNull null
+        val started = (start as ReferenceInstruction).reference as? MethodReference ?: return@mapNotNull null
+        if (started.returnType != "V" || started.parameterTypes.map(CharSequence::toString) != listOf(CONTEXT, INTENT)) {
+            return@mapNotNull null
+        }
+        InlinedLaunch(method, at, start.registerC, start.registerD)
+    }
+}
 
 /** Whether [method] is Facebook's Messenger launch with a link. */
 internal fun isLinkLaunch(method: Method): Boolean =
@@ -106,7 +144,7 @@ internal fun isPlainLaunch(method: Method): Boolean =
         method.parameters() == listOf(CONTEXT, INTENT, GATE_SESSION, STRING) && holdsString(method, SECURITY_REJECTION)
 
 /** Both of Facebook's Messenger launches, in one class, or a PatchException naming what this build lacks. */
-internal fun BytecodePatchContext.messengerLaunchers(): MessengerLaunchers {
+internal fun messengerLaunchers(): MessengerLaunchers {
     val withLink = mutableListOf<Method>()
     val plain = mutableListOf<Method>()
     classDefForEachReferencing(strings = listOf(LAUNCH_MESSENGER)) { classDef ->
@@ -119,10 +157,25 @@ internal fun BytecodePatchContext.messengerLaunchers(): MessengerLaunchers {
     val link = withLink.singleOrNull() ?: throw PatchException(
         "$ICON_PATCH: expected one static Messenger launch logging \"$LAUNCH_MESSENGER\", found ${withLink.size}",
     )
-    val other = plain.singleOrNull() ?: throw PatchException(
-        "$ICON_PATCH: expected one instance Messenger launch beside ${link.definingClass}->${link.name}, found ${plain.size}",
-    )
-    return MessengerLaunchers(link, other)
+    if (plain.size == 1) return MessengerLaunchers(link, plain.single())
+    // 590 runs the plain launch's body in its callers, outside the launch's class.
+    val log = launchLog(link)
+    val inlined = mutableListOf<InlinedLaunch>()
+    if (plain.isEmpty() && log != null) {
+        classDefForEachReferencing(types = listOf(link.definingClass)) { classDef ->
+            if (classDef.type.startsWith(EXTENSION_PACKAGE) || classDef.type == link.definingClass) return@classDefForEachReferencing
+            classDef.methods.flatMapTo(inlined) { inlinedLaunches(it, log) }
+        }
+    }
+    if (inlined.isEmpty()) {
+        throw PatchException(
+            "$ICON_PATCH: expected one instance Messenger launch beside ${link.definingClass}->${link.name}, " +
+                "or callers running its body, found ${plain.size} launches",
+        )
+    }
+    return MessengerLaunchers(link, null, inlined.distinctBy {
+        "${it.method.definingClass}->${it.method.name}${it.method.parameterTypes.joinToString("")}@${it.log}"
+    })
 }
 
 /**
@@ -141,7 +194,7 @@ internal const val LOW_END_DEVICE = "isLowEndDevice\$fbandroid_java_com_facebook
  * gate asks it, but so do the profile Message button and other routes directly, which kept those
  * chats in Facebook with the gate's hook in place. Found through the gate, which calls it.
  */
-internal fun BytecodePatchContext.chatsInFacebookQuestion(gate: Method): Method {
+internal fun chatsInFacebookQuestion(gate: Method): Method {
     val calls = (gate.implementation?.instructions?.toList() ?: emptyList())
         .filter { it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_VIRTUAL_RANGE }
         .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
@@ -160,8 +213,100 @@ internal fun BytecodePatchContext.chatsInFacebookQuestion(gate: Method): Method 
     } ?: throw PatchException("$ICON_PATCH: ${call.key()} has no body in this build")
 }
 
+/** What the profile Message button names itself as when it opens a chat (#614). */
+internal const val PROFILE_MESSAGE_TRIGGER = "fb_profile:message_button"
+
+private const val FEED_INTENT_BUILDER = "Lcom/facebook/intent/feed/IFeedIntentBuilder;"
+private const val LINK_FORMAT = "Lcom/facebook/common/stringformat/StringFormatUtil;->formatStrLocaleSafe"
+private const val NUMBER_LONG = "Ljava/lang/Number;->longValue()J"
+
+internal const val OPEN_PROFILE_CHAT = "$HANDOFF->openProfileChat(Landroid/content/Context;Ljava/lang/Object;)Z"
+
+/**
+ * Where the profile Message button has the chat's id and hasn't picked a route yet (#614): [at] is
+ * the instruction right after the `move-result-wide` of the id's `Number.longValue()`, with the
+ * button's context in [context] and the id, a Long, still in [target].
+ */
+internal class ProfileMessageRoute(val method: Method, val at: Int, val context: Int, val target: Int)
+
+private fun Instruction.methodCall(): MethodReference? = (this as? ReferenceInstruction)?.reference as? MethodReference
+
+/** Whether a branch, a goto or a switch case in [code] lands on the instruction at [at]. */
+private fun jumpedTo(code: List<Instruction>, at: Int): Boolean {
+    val address = IntArray(code.size + 1)
+    for (index in code.indices) address[index + 1] = address[index] + code[index].codeUnits
+    fun lands(index: Int): Int? = (code[index] as? OffsetInstruction)?.let { address[index] + it.codeOffset }
+    if (code.indices.any { lands(it) == address[at] }) return true
+    // A switch's cases land relative to the switch, through the payload it names.
+    val switchAt = code.indices.filter { code[it].opcode == Opcode.PACKED_SWITCH || code[it].opcode == Opcode.SPARSE_SWITCH }
+        .associate { lands(it) to address[it] }
+    return code.indices.any { index ->
+        val payload = code[index] as? SwitchPayload ?: return@any false
+        val from = switchAt[address[index]] ?: return@any false
+        payload.switchElements.any { from + it.offset == address[at] }
+    }
+}
+
+/**
+ * [method]'s [ProfileMessageRoute], or null when it isn't the profile Message button's routing
+ * (ProfileActionBarMessagingHelper, 589 `LX/0ZE8;->A03`, 590 arm64 `LX/0MOr;->A03`). That method
+ * names [PROFILE_MESSAGE_TRIGGER], reads the chat's id with one `Number.longValue()`, and only then
+ * asks which way the chat goes. Every way but one stays in Facebook: Facebook's own chat screen
+ * when MobileConfig, a stored preference or a no from Facebook's chats question says so, which
+ * Open chats in Messenger's answer there gives (#614). The one left is a compose link, built with
+ * `formatStrLocaleSafe` over the id and opened through Facebook's intent builder with the
+ * button's context, which ends on Get Messenger beside a re-signed Facebook.
+ */
+internal fun profileMessageRoute(method: Method): ProfileMessageRoute? {
+    if (method.returnType != "V" || !holdsString(method, PROFILE_MESSAGE_TRIGGER)) return null
+    val code = method.implementation?.instructions?.toList() ?: return null
+    val opens = code.indices.filter { at ->
+        code[at].methodCall()?.let { it.definingClass == FEED_INTENT_BUILDER && it.name == "getIntentForUri" } == true
+    }
+    val open = opens.singleOrNull() ?: return null
+    val openCall = code[open] as? FiveRegisterInstruction ?: return null
+    if (openCall.registerCount != 4) return null
+    val context = openCall.registerE
+    val link = openCall.registerF
+    val format = (open - 1 downTo 0).firstOrNull { code[it].methodCall()?.toString()?.startsWith(LINK_FORMAT) == true }
+        ?: return null
+    val formatted = code.getOrNull(format + 1)
+    if (formatted?.opcode != Opcode.MOVE_RESULT_OBJECT || (formatted as OneRegisterInstruction).registerA != link) return null
+    val formatCall = code[format] as? FiveRegisterInstruction ?: return null
+    if (formatCall.registerCount < 2) return null
+    val target = formatCall.registerD
+    val longs = code.indices.filter { at ->
+        code[at].methodCall()?.toString() == NUMBER_LONG && (code[at] as? FiveRegisterInstruction)?.registerC == target
+    }
+    val long = longs.singleOrNull() ?: return null
+    val id = code.getOrNull(long + 1)
+    if (id?.opcode != Opcode.MOVE_RESULT_WIDE) return null
+    val idPair = (id as OneRegisterInstruction).registerA.let { setOf(it, it + 1) }
+    val at = long + 2
+    if (at >= format || at >= code.size || target in idPair || context in idPair || context > 15 || target > 15) return null
+    // Every way to the spot comes through the id's read, so the ask in front of it runs on each.
+    if (jumpedTo(code, at)) return null
+    // The context the hook hands over is the one the compose link opens with, on every way there.
+    val contextAt = method.writersReaching(at, context).toSet()
+    if (contextAt.isEmpty() || contextAt != method.writersReaching(open, context).toSet()) return null
+    return ProfileMessageRoute(method, at, context, target)
+}
+
+/** The profile Message button's [ProfileMessageRoute], or a PatchException naming what this build lacks. */
+internal fun profileMessageButton(): ProfileMessageRoute {
+    val routes = mutableListOf<ProfileMessageRoute>()
+    classDefForEachReferencing(strings = listOf(PROFILE_MESSAGE_TRIGGER)) { classDef ->
+        if (classDef.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEachReferencing
+        classDef.methods.mapNotNullTo(routes, ::profileMessageRoute)
+    }
+    return routes.singleOrNull() ?: throw PatchException(
+        "$ICON_PATCH: expected one method naming \"$PROFILE_MESSAGE_TRIGGER\" that reads the chat's id once and " +
+            "opens a compose link through $FEED_INTENT_BUILDER, found ${routes.size}",
+    )
+}
+
 /** Facebook's chats gate, found through the router, or a PatchException naming what this build lacks. */
-internal fun BytecodePatchContext.chatsGate(): Method {
+internal fun chatsGate(): Method {
     val router = classDefByOrNull(INBOX_ROUTER) ?: throw PatchException("$ICON_PATCH: $INBOX_ROUTER isn't in this build")
     val onCreate = routerOnCreate(router.methods)
         ?: throw PatchException("$ICON_PATCH: $INBOX_ROUTER has no onCreate(Bundle)")
@@ -266,7 +411,7 @@ internal fun diodeLayout(method: Method): DiodeLayout? {
 }
 
 /** The Get Messenger screen's [DiodeLayout], or a PatchException naming what this build lacks. */
-internal fun BytecodePatchContext.diodeScreen(): DiodeLayout {
+internal fun diodeScreen(): DiodeLayout {
     val screen = classDefByOrNull(DIODE_SCREEN) ?: throw PatchException("$ICON_PATCH: $DIODE_SCREEN isn't in this build")
     val create = screen.methods.singleOrNull {
         it.name == "onActivityCreate" && it.returnType == "V" && it.parameterTypes.map(CharSequence::toString) == listOf("Landroid/os/Bundle;")

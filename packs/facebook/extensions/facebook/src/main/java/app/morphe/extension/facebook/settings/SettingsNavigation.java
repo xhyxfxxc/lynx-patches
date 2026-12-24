@@ -45,6 +45,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+import app.morphe.extension.facebook.misc.OpenScreen;
 import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -83,6 +84,8 @@ final class SettingsNavigation extends BaseAdapter {
     /** Facebook's help page on a suspended or disabled account and how to appeal. */
     static final String SUSPENDED_HELP_URL = "https://www.facebook.com/help/103873106370583";
     static final String SUSPENDED_HELP_ADDRESS = "facebook.com/help/103873106370583";
+    /** After Switches Meta can see while Got it has the About your account card away: brings it back (#691). */
+    static final String ACCOUNT_CARD = "action_show_account_card";
     /** Words a search for help with a suspension uses, which the steps don't all say. */
     private static final String SUSPENDED_WORDS = "banned ban suspended suspension disabled disable appeal locked account help";
     private final HushfacebookPreferenceFragment page;
@@ -114,6 +117,8 @@ final class SettingsNavigation extends BaseAdapter {
     /** The two view switches, on one card with Switches that are on. */
     private final SettingsRows.Row listToggle;
     private final SettingsRows.Row gridToggle;
+    /** Show About your account: only while the card is away, and it brings the card back. */
+    private final SettingsRows.Row accountCard;
     /** If your account gets suspended: what to do and how to appeal, opened in place. */
     private final SettingsRows.Row suspended;
     private final List<Preference> suspendedRows = new ArrayList<>();
@@ -123,6 +128,8 @@ final class SettingsNavigation extends BaseAdapter {
     private final SettingsRows.Row reset;
     /** The section whose Reset to defaults the Undo under the page puts back, or null. */
     @Nullable private String undoPage;
+    /** The last Turn them all off that Undo can still take back, or null. */
+    @Nullable private Object metaSeesUndo;
     /** Where the open page's row sat on the main page, so Back puts it there again. */
     private int pageReturnTop;
     /** Whether the screen last showed a section's own page rather than the main page. */
@@ -226,7 +233,7 @@ final class SettingsNavigation extends BaseAdapter {
         section(CategoryGroups.APP, "Set when you patched", L10n.t("Built-in changes"),
                 L10n.t("What the patches you picked always do"), SettingsIcons.PATCHED, L10n.t("Set when you patched"));
         section(CategoryGroups.APP, "Pause, backup and diagnostics", L10n.t("Pause, backup and diagnostics"),
-                L10n.t("Settings backups and bug reports"), SettingsIcons.TOOLS);
+                L10n.t("Settings backups and bug reports"), SettingsIcons.PAUSE);
         section(CategoryGroups.APP, "About", L10n.t("About"), L10n.t("Version number and licenses"),
                 SettingsIcons.ABOUT);
         for (int group = 0; group < CategoryGroups.COUNT; group++) {
@@ -274,6 +281,12 @@ final class SettingsNavigation extends BaseAdapter {
         gridToggle.setKey(GRID_TOGGLE);
         gridToggle.actsAtOnce = true;
         gridToggle.setOnPreferenceClickListener(row -> { showAsGrid(!CategoryGrid.wanted()); return true; });
+        // Got it took the card away for good, and nothing brought it back (#691). It acts at once.
+        accountCard = link(context, L10n.t("Show About your account"),
+                L10n.t("Puts the card about what Meta can see back at the top of this page."), SettingsIcons.ABOUT);
+        accountCard.setKey(ACCOUNT_CARD);
+        accountCard.actsAtOnce = true;
+        accountCard.setOnPreferenceClickListener(row -> { showAccountCard(); return true; });
         // Its own mark, so it isn't read as a second About.
         suspended = link(context, L10n.t("If your account gets suspended"), L10n.t("What to do and how to appeal"),
                 SettingsIcons.HELP);
@@ -639,12 +652,11 @@ final class SettingsNavigation extends BaseAdapter {
     /** Opens Facebook's help page, or says no app here can and gives the address. */
     static void openSuspendedHelp(Context context) {
         try {
-            context.startActivity(suspendedHelpIntent());
+            OpenScreen.start(context, suspendedHelpIntent());
         } catch (ActivityNotFoundException | SecurityException missing) {
             // No browser, or none switched on. Uncaught, Android's exception closed Facebook.
             Logger.printInfo(() -> "No app opened the suspension help link");
-            Utils.showToastLong(L10n.f("No app on this phone can open the link. The address is %1$s.",
-                    L10n.isolate(SUSPENDED_HELP_ADDRESS)));
+            HushfacebookPages.noAppOpens(SUSPENDED_HELP_ADDRESS);
         }
     }
 
@@ -1091,14 +1103,15 @@ final class SettingsNavigation extends BaseAdapter {
         visible.clear();
         List<String> terms = SettingsSearch.terms(query);
         boolean waiting = ReopenSettingsAfterRestart.changesWaiting(screen.getContext()) > 0;
-        // Export and Import settings (#608) and Switches that are on (#353): near the bottom of the
-        // main page, and over the sections in search.
+        // Export and Import settings (#608): near the bottom of the main page, and over the sections
+        // in search, as Switches that are on (#353) is, whose page is Pause, backup and diagnostics.
         Preference[] backup = {
                 screen.findPreference(SettingsBackupPreference.keyFor(SettingsBackupPreference.EXPORT)),
                 screen.findPreference(SettingsBackupPreference.keyFor(SettingsBackupPreference.IMPORT)),
         };
         Preference favorites = screen.findPreference(FavoriteSwitchesScreen.ROW);
-        // Switches Meta can see (#691) follows it, here and in search.
+        // Switches Meta can see (#691) follows Import, where HushGram has its Settings Meta can see,
+        // and follows Switches that are on in search.
         Preference metaSees = screen.findPreference(MetaSeesScreen.ROW);
         // It offers the look the main page isn't showing.
         CharSequence gridTitle = CategoryGrid.wanted() ? L10n.t("Show categories as rows") : L10n.t("Show categories as a grid");
@@ -1113,6 +1126,9 @@ final class SettingsNavigation extends BaseAdapter {
                 visible.add(favorites);
             if (metaSees != null && SearchWords.holdsAll(needs, metaSees.getTitle(), metaSees.getSummary()))
                 visible.add(metaSees);
+            if (RiskNotice.dismissed(screen.getContext())
+                    && SearchWords.holdsAll(needs, accountCard.getTitle(), accountCard.getSummary()))
+                visible.add(accountCard);
             for (Section section : sections) {
                 boolean headingAdded = false;
                 CharSequence subheading = null;
@@ -1173,7 +1189,7 @@ final class SettingsNavigation extends BaseAdapter {
             if (tiles) showTiles();
             else showSectionRows();
             // The bottom closes the last group, so a group of its own leaves it off.
-            if (listMode || shownGroup < 0 || shownGroup == CategoryGroups.APP) addBottom(waiting, backup, favorites, metaSees);
+            if (listMode || shownGroup < 0 || shownGroup == CategoryGroups.APP) addBottom(backup, metaSees);
             visible.add(buildDetails);
         }
         // Under the page, while a change waits for a restart: a tap restarts Facebook and the
@@ -1193,25 +1209,39 @@ final class SettingsNavigation extends BaseAdapter {
     }
 
     /**
-     * The bottom of the main page (HushGram's placeHomeRows): Report a problem with Restart
-     * Facebook, the view switches with Switches that are on and Switches Meta can see, Export and
-     * Import, If your account gets suspended, and Support Hushfacebook last, each a card of its own.
+     * The bottom of the main page (HushGram's placeHomeRows): Report a problem, the two view
+     * switches, Export and Import, Switches Meta can see where HushGram has its Settings Meta can
+     * see, Show About your account while Got it has that card away, If your account gets suspended,
+     * and Support Hushfacebook last, each a card of its own. Restart Facebook and Switches that are
+     * on lead Pause, backup and diagnostics instead ({@link #addRows}).
      */
-    private void addBottom(boolean waiting, Preference[] backup, @Nullable Preference favorites,
-                           @Nullable Preference metaSees) {
+    private void addBottom(Preference[] backup, @Nullable Preference metaSees) {
         visible.add(report);
-        if (!waiting) visible.add(restartNow);
         // The list view has its way back to the sections under Search.
         if (!listMode) {
             visible.add(listToggle);
             visible.add(gridToggle);
         }
-        if (favorites != null) visible.add(favorites);
-        if (metaSees != null) visible.add(metaSees);
         for (Preference row : backup) if (row != null) visible.add(row);
+        if (metaSees != null) visible.add(metaSees);
+        if (RiskNotice.dismissed(screen.getContext())) visible.add(accountCard);
         visible.add(suspended);
         if (suspendedOpen) visible.addAll(suspendedRows);
         visible.add(supportProject);
+    }
+
+    /**
+     * [section]'s rows. Pause, backup and diagnostics leads with Switches that are on and Restart
+     * Facebook, which HushGram's main page has no place for, on a card of their own. While a change
+     * waits, the green button under the page stands in for Restart Facebook.
+     */
+    private void addRows(Section section) {
+        if (SettingsIcons.PAUSE.equals(section.icon)) {
+            Preference favorites = screen.findPreference(FavoriteSwitchesScreen.ROW);
+            if (favorites != null) visible.add(favorites);
+            if (ReopenSettingsAfterRestart.changesWaiting(screen.getContext()) == 0) visible.add(restartNow);
+        }
+        for (int i = 0; i < section.category.getPreferenceCount(); i++) visible.add(section.category.getPreference(i));
     }
 
     /** The section whose own page or rows show, or null. */
@@ -1237,7 +1267,7 @@ final class SettingsNavigation extends BaseAdapter {
         showChips(false);
         hero.show(open.category.getTitle(), open.icon);
         visible.add(hero);
-        for (int i = 0; i < open.category.getPreferenceCount(); i++) visible.add(open.category.getPreference(i));
+        addRows(open);
         if (!resettable(open).isEmpty()) visible.add(reset);
     }
 
@@ -1250,7 +1280,7 @@ final class SettingsNavigation extends BaseAdapter {
      */
     private List<Setting<?>> resettable(Section section) {
         List<Setting<?>> settings = new ArrayList<>();
-        if (SettingsIcons.TOOLS.equals(section.icon) || SettingsIcons.PATCHED.equals(section.icon)
+        if (SettingsIcons.PAUSE.equals(section.icon) || SettingsIcons.PATCHED.equals(section.icon)
                 || SettingsIcons.ABOUT.equals(section.icon)) return settings;
         addResettable(section.category, settings);
         return settings;
@@ -1270,6 +1300,14 @@ final class SettingsNavigation extends BaseAdapter {
             if (pair != null) {
                 if (!into.contains(pair.first) && resets(pair.first)) into.add(pair.first);
                 if (!into.contains(pair.second) && resets(pair.second)) into.add(pair.second);
+                continue;
+            }
+            // So does each filter's list of places, for five of them.
+            PostPlaces places = PostPlaces.forRow(row.getKey());
+            if (places != null) {
+                for (BooleanSetting place : places.places) {
+                    if (!into.contains(place) && resets(place)) into.add(place);
+                }
                 continue;
             }
             Setting<?> setting = row.hasKey() ? Setting.getSettingFromPath(row.getKey()) : null;
@@ -1314,15 +1352,63 @@ final class SettingsNavigation extends BaseAdapter {
         host.showUndo(L10n.t("This page is back to its defaults."), () -> undoReset(id, before, defaults));
     }
 
+    /** Got it took the About your account card away: Show About your account joins the main page. */
+    void accountCardChanged() {
+        rebuild();
+    }
+
+    /**
+     * Show About your account (#691): forgets Got it, puts the card back under the header and goes
+     * to the top of the main page, where it shows. The row leaves with it.
+     */
+    private void showAccountCard() {
+        RiskNotice.bringBack(screen.getContext());
+        host.showNotice();
+        rebuild();
+        list.setSelection(0);
+        Logger.printDebug(() -> "Settings: the About your account card brought back");
+    }
+
+    /**
+     * Turn them all off, from the account card (#691): every switch Meta can see that's on goes off at
+     * once and without a question, saved as one batch as Reset to defaults is, and Undo under the page
+     * turns each one back on, unless it was changed again since.
+     */
+    void turnOffMetaSees() {
+        PreferenceScreen screen = page.getPreferenceScreen();
+        Map<Setting<?>, Object> off = new LinkedHashMap<>();
+        if (screen != null) {
+            for (BooleanSetting setting : MetaSeesScreen.switchesOn(screen.getContext(), screen)) off.put(setting, false);
+        }
+        if (off.isEmpty()) {
+            Utils.showToastShort(L10n.t("None of them are on."));
+            return;
+        }
+        Map<Setting<?>, Object> before = saveForReset(off);
+        if (before == null) return;
+        Object turn = new Object();
+        metaSeesUndo = turn;
+        host.showUndo(L10n.t("Switches Meta can see are off."), () -> {
+            if (metaSeesUndo != turn) return;
+            metaSeesUndo = null;
+            putBack(before, off);
+        });
+    }
+
     /** Undo after Reset to defaults: each setting back to [before], unless it was changed again since. */
     private void undoReset(String id, Map<Setting<?>, Object> before, Map<Setting<?>, Object> reset) {
         if (!id.equals(undoPage)) return;
         undoPage = null;
+        putBack(before, reset);
+    }
+
+    /** Each setting of [before] back to its value there, unless it's no longer what [changed] made it. */
+    private void putBack(Map<Setting<?>, Object> before, Map<Setting<?>, Object> changed) {
         Map<Setting<?>, Object> back = new LinkedHashMap<>();
         int kept = 0;
         for (Map.Entry<Setting<?>, Object> entry : before.entrySet()) {
             Setting<?> setting = entry.getKey();
-            if (Objects.equals(setting.savedValue(), reset.get(setting))) back.put(setting, entry.getValue());
+            if (Objects.equals(setting.savedValue(), changed.get(setting))) back.put(setting, entry.getValue());
             else kept++;
         }
         if (back.isEmpty()) {
@@ -1375,9 +1461,7 @@ final class SettingsNavigation extends BaseAdapter {
             if (!listMode && shownGroup < 0 && section.group != lastGroup) visible.add(labels[section.group]);
             lastGroup = section.group;
             visible.add(listMode ? section.category : section.link);
-            if (listMode || expanded.contains(section.id)) {
-                for (int i = 0; i < section.category.getPreferenceCount(); i++) visible.add(section.category.getPreference(i));
-            }
+            if (listMode || expanded.contains(section.id)) addRows(section);
         }
     }
 
@@ -1397,7 +1481,7 @@ final class SettingsNavigation extends BaseAdapter {
         for (Section section : sections) {
             if (!expanded.contains(section.id) || shownGroup >= 0 && section.group != shownGroup) continue;
             visible.add(section.category);
-            for (int i = 0; i < section.category.getPreferenceCount(); i++) visible.add(section.category.getPreference(i));
+            addRows(section);
         }
     }
 
@@ -1530,8 +1614,13 @@ final class SettingsNavigation extends BaseAdapter {
         MetaSees.paint(row, item, palette());
         // A switch's description behind its "?", when that look is on. A search shows it, so a row
         // found by a word of it shows that word, and so does a greyed-out switch, whose line says why.
+        // A row with a picture of what it changes keeps its "?" for the picture, out of a search.
+        String pictureKey = query.isEmpty() ? item.getKey() : null;
         if (item instanceof TwoStatePreference) {
-            DescriptionInfo.bind(row, query.isEmpty() && item.isEnabled() ? item.getSummary() : null, page::show);
+            DescriptionInfo.bind(row, query.isEmpty() && item.isEnabled() ? item.getSummary() : null,
+                    item.getSummary(), pictureKey, page::show);
+        } else if (SettingPictures.has(pictureKey)) {
+            DescriptionInfo.bind(row, null, null, pictureKey, page::show);
         }
         if (item == screen.getPreference(0)) {
             TextView title = row.findViewById(android.R.id.title);
@@ -1707,11 +1796,14 @@ final class SettingsNavigation extends BaseAdapter {
         // A group's sections share one card. Open in place, a section's rows end it and start their own.
         // Not the group's name itself, which sits over the card and isn't part of it.
         for (Section section : sections) if (section.link == item) return groupCards[section.group];
-        // The bottom of the main page: a card each for help, the views and the backup.
-        if (item == report || item == restartNow) return report;
-        if (item == listToggle || item == gridToggle || FavoriteSwitchesScreen.ROW.equals(item.getKey())
-                || MetaSeesScreen.ROW.equals(item.getKey())) return listToggle;
+        // The bottom of the main page: a card each for help, the views, the backup and Switches
+        // Meta can see.
+        if (item == report) return report;
+        if (item == listToggle || item == gridToggle) return listToggle;
+        if (MetaSeesScreen.ROW.equals(item.getKey())) return MetaSeesScreen.ROW;
         if (backupRow(item)) return backupCard;
+        // The two that lead Pause, backup and diagnostics share a card over its first subheading.
+        if (item == restartNow || FavoriteSwitchesScreen.ROW.equals(item.getKey())) return restartNow;
         if (item == suspended || suspendedRows.contains(item)) return suspended;
         // A section's rows share one card, which a subheading inside it closes and opens again.
         if (item.getParent() != null) return item.getParent();
@@ -1729,8 +1821,9 @@ final class SettingsNavigation extends BaseAdapter {
 
     /**
      * Whether [item] is drawn edge to edge as a row of the page itself (the status card, a notice)
-     * rather than in an inset card. The sections' rows on the main page, the rows that end it and
-     * Reset to defaults belong to no section and still sit on cards.
+     * rather than in an inset card. The sections' rows on the main page, the rows that end it, the
+     * two that lead Pause, backup and diagnostics and Reset to defaults belong to no section and
+     * still sit on cards.
      */
     private boolean overview(Preference item) {
         if (headerId(item) != null || item == reset || item == report || item == restartNow || item == listToggle
@@ -1747,11 +1840,10 @@ final class SettingsNavigation extends BaseAdapter {
     private int tileColor(Preference item) {
         for (Section section : sections) if (section.link == item) return CategoryTiles.forCategory(section.icon);
         if (item == report) return CategoryTiles.ORANGE;
-        if (item == restartNow) return CategoryTiles.INDIGO;
-        if (item == listToggle || item == gridToggle || FavoriteSwitchesScreen.ROW.equals(item.getKey())) {
-            return CategoryTiles.GREY;
-        }
-        if (MetaSeesScreen.ROW.equals(item.getKey())) return CategoryTiles.RED;
+        // Restart Facebook and Switches that are on sit on Pause, backup and diagnostics, whose
+        // rows keep their line icons.
+        if (item == listToggle || item == gridToggle) return CategoryTiles.GREY;
+        if (MetaSeesScreen.ROW.equals(item.getKey()) || item == accountCard) return CategoryTiles.RED;
         if (backupRow(item)) return CategoryTiles.TEAL;
         if (item == suspended) return CategoryTiles.RED;
         if (item == supportProject) return CategoryTiles.PINK;

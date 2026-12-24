@@ -6,6 +6,7 @@ package app.morphe.extension.facebook.media;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
@@ -54,6 +55,63 @@ public class PictureInPictureTest {
         PauseForTests.resume();
         Settings.PICTURE_IN_PICTURE.resetToDefault();
         HookStatus.clear();
+    }
+
+    @Test
+    public void ordinaryFeedAndStoryVideosCanFloatWithoutAReelOpeningFirst() {
+        int prior = PictureInPicture.apiLevel;
+        try {
+            PictureInPicture.apiLevel = Build.VERSION_CODES.S;
+            for (String origin : new String[]{"newsfeed::feed_story", "group", "fb_stories_video_view",
+                    "newsfeed::fb_stories_video_view", "fb_stories::fb_stories_viewer"}) {
+                assertTrue(origin, PictureInPicture.inlineCandidate(origin, true, false, true));
+                assertFalse("ad, GIF or audio", PictureInPicture.inlineCandidate(origin, false, false, true));
+                assertFalse("live", PictureInPicture.inlineCandidate(origin, true, true, true));
+                assertFalse("paused", PictureInPicture.inlineCandidate(origin, true, false, false));
+            }
+            for (String other : new String[]{null, "", "newsfeed::fb_shorts_viewer", "profile::fb_shorts_profile_viewer",
+                    "background_playback", "newsfeed::live_ring", "fb_stories::fb_stories_ads",
+                    "fb_stories::fb_stories_tray", "fb_stories::live_ring", "fb_stories::fb_shorts_viewer",
+                    "newsfeed::fb_shorts_native_in_feed_unit", "search", "unknown"}) {
+                assertFalse(other, PictureInPicture.inlineCandidate(other, true, false, true));
+            }
+            Settings.PICTURE_IN_PICTURE_FROM_MENU.save(true);
+            assertFalse(PictureInPicture.inlineCandidate("newsfeed", true, false, true));
+            Settings.PICTURE_IN_PICTURE_FROM_MENU.save(false);
+            PauseForTests.pause(HushfacebookPause.Reason.SWITCH);
+            assertFalse(PictureInPicture.inlineCandidate("newsfeed", true, false, true));
+            PauseForTests.resume();
+            PictureInPicture.apiLevel = Build.VERSION_CODES.R;
+            assertFalse(PictureInPicture.inlineCandidate("newsfeed", true, false, true));
+            PictureInPicture.apiLevel = Build.VERSION_CODES.S;
+            Settings.PICTURE_IN_PICTURE.save(false);
+            assertFalse(PictureInPicture.inlineCandidate("newsfeed", true, false, true));
+        } finally {
+            Settings.PICTURE_IN_PICTURE_FROM_MENU.resetToDefault();
+            PictureInPicture.apiLevel = prior;
+        }
+    }
+
+    @Test
+    public void onlyAnOpenedStoryGetsAWindowWhenItWasStartedFromTheTray() {
+        int prior = PictureInPicture.apiLevel;
+        try {
+            PictureInPicture.apiLevel = Build.VERSION_CODES.S;
+            for (String from : new String[]{"fb_stories", "fb_stories::search", "fb_stories::search_result", "search::fb_stories",
+                    "fb_stories::fb_stories", "fb_stories_video_view::fb_stories_tray",
+                    "newsfeed::fb_stories_viewer", "fb_stories_video_view::fb_stories_viewer"}) {
+                assertTrue(from, PictureInPicture.inlineCandidate(from, true, false, true));
+            }
+            assertFalse(PictureInPicture.storyScreen("com.facebook.katana.LoginActivity"));
+            assertTrue(PictureInPicture.storyScreen("com.facebook.stories.viewer.activity.StoryViewerActivity"));
+            assertTrue(PictureInPicture.storyFrame(1080, 1080, 1080));
+            assertTrue(PictureInPicture.storyFrame(1079, 1080, 680));
+            assertFalse("Home preview", PictureInPicture.storyFrame(1080, 1080, 312));
+            assertFalse("still swiping", PictureInPicture.storyFrame(550, 1080, 550));
+            assertFalse("has not loaded", PictureInPicture.storyFrame(0, 0, 0));
+        } finally {
+            PictureInPicture.apiLevel = prior;
+        }
     }
 
     private static String statusLine() {
@@ -110,6 +168,41 @@ public class PictureInPictureTest {
         }
         String line = statusLine();
         assertTrue("the refusal wasn't counted: " + line, line != null && line.contains(PictureInPicture.REFUSED + " 1"));
+    }
+
+    /** #715: a reel the Reels viewer has no data for, like one shared in a group, is armed by the video id its step was asked for. */
+    @Test
+    public void aReelWithNoDataIsArmedByTheVideoIdTheStepWasAskedFor() {
+        assertEquals("a reel with no data wasn't armed by its id", "2041", PictureInPictureForTests.armingVideo("2041", null));
+        assertEquals("Facebook's own read changed", "1960", PictureInPictureForTests.armingVideo("2041", "1960"));
+        assertNull("no id asked for armed something", PictureInPictureForTests.armingVideo(null, null));
+        assertNull("an empty id armed something", PictureInPictureForTests.armingVideo("", null));
+        int was = PictureInPicture.apiLevel;
+        PictureInPicture.apiLevel = Build.VERSION_CODES.S;
+        try {
+            PictureInPicture.armingFor("2041");
+            assertEquals("2041", PictureInPicture.armingVideo(null));
+            assertNull("the id asked for was used twice", PictureInPicture.armingVideo(null));
+        } finally {
+            PictureInPicture.apiLevel = was;
+        }
+        String line = statusLine();
+        assertTrue("the arming wasn't counted twice: " + line, line != null && line.contains(PictureInPicture.NO_REEL_DATA + " 2"));
+    }
+
+    @Test
+    public void offPausedOrBeforeAndroid12AReelWithNoDataStaysFacebooks() {
+        assertNull("Android 11 armed a reel with no data", PictureInPictureForTests.armingVideo(Build.VERSION_CODES.R, "2041", null));
+        Settings.PICTURE_IN_PICTURE.save(false);
+        assertNull("the switch off armed a reel with no data", PictureInPictureForTests.armingVideo("2041", null));
+        Settings.PICTURE_IN_PICTURE.save(true);
+        for (HushfacebookPause.Reason reason : new HushfacebookPause.Reason[] {
+                HushfacebookPause.Reason.SWITCH, HushfacebookPause.Reason.CRASH_LOOP}) {
+            PauseForTests.pause(reason);
+            assertNull("a Hushfacebook paused by " + reason + " armed a reel with no data",
+                    PictureInPictureForTests.armingVideo("2041", null));
+            PauseForTests.resume();
+        }
     }
 
     @Test

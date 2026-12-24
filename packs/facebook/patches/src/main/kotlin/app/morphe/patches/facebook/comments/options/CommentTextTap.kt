@@ -4,9 +4,10 @@
  */
 package app.morphe.patches.facebook.comments.options
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.facebook.misc.extension.EXTENSION_PACKAGE
 import app.morphe.patches.facebook.misc.extension.localRegisterCount
@@ -55,12 +56,14 @@ internal fun flyoutContextField(params: ClassDef): Field? =
 
 /**
  * The launcher: an instance method taking a Context, the sheet's host and [POPOVER_PARAMS],
- * returning a [POPOVER_FRAGMENT] it gets from one of the fragment's own static methods.
+ * returning a [POPOVER_FRAGMENT] it gets from one of the fragment's own static methods. 591's
+ * (arm64 `LX/0Cys;->A00`) takes one more object behind the params.
  */
 internal fun isPopoverLauncher(method: Method): Boolean {
     if (AccessFlags.STATIC.isSet(method.accessFlags) || method.returnType != POPOVER_FRAGMENT) return false
     val types = parameterTypeNames(method)
-    if (types.size != 3 || types[0] != CONTEXT || types[2] != POPOVER_PARAMS) return false
+    if (types.size !in 3..4 || types[0] != CONTEXT || types[2] != POPOVER_PARAMS) return false
+    if (types.size == 4 && !types[3].startsWith("L")) return false
     return method.implementation?.instructions?.any { instruction ->
         (instruction.opcode == Opcode.INVOKE_STATIC || instruction.opcode == Opcode.INVOKE_STATIC_RANGE) &&
             ((instruction as ReferenceInstruction).reference as MethodReference).let {
@@ -74,7 +77,7 @@ internal fun isPopoverLauncher(method: Method): Boolean {
  * launcher returns null, the way it does when Facebook keeps a sheet from opening itself. A build
  * where the launcher or the field can't be found keeps the rest of the patch, with a warning.
  */
-internal fun BytecodePatchContext.keepCommentsClosedOnTextTap(patch: String) {
+internal fun keepCommentsClosedOnTextTap(patch: String) {
     fun skip(why: String) = patchLog.warning("$patch: $why. Post text doesn't open comments does nothing in this build")
     val params = classDefByOrNull(POPOVER_PARAMS) ?: return skip("this build has no $POPOVER_PARAMS")
     val field = flyoutContextField(params) ?: return skip("$POPOVER_PARAMS doesn't hold exactly one Integer")
@@ -86,7 +89,7 @@ internal fun BytecodePatchContext.keepCommentsClosedOnTextTap(patch: String) {
         ?: return skip("expected one method opening $POPOVER_FRAGMENT from a Context and $POPOVER_PARAMS, found ${launchers.size}")
     if (launcher.localRegisterCount() < 1) return skip("${launcher.definingClass}->${launcher.name} has no local register to borrow")
     val method = mutableClassDefBy(launcher.definingClass).findMutableMethodOf(launcher)
-    method.addInstructionsWithLabels(
+    method.addInstructions(
         0,
         """
             move-object/from16 v0, ${launcher.parameterRegister(2)}

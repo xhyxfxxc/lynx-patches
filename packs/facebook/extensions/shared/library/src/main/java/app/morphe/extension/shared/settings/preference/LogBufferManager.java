@@ -92,6 +92,12 @@ public final class LogBufferManager {
 
     private static final Deque<DiagnosticEvent> logBuffer = new ConcurrentLinkedDeque<>();
     private static final AtomicInteger logBufferCharSize = new AtomicInteger();
+    /**
+     * How many events the buffer holds, kept beside it under CLEAR_UNDO_LOCK like every change to
+     * it: ConcurrentLinkedDeque.size() walks the whole deque, up to BUFFER_MAX_SIZE nodes, and the
+     * bound below asked it on every event.
+     */
+    private static int logBufferCount;
     private static final Object CRASH_FILE_LOCK = new Object();
     /** The diagnostic generation lock: events, Clear and Undo, and every Java crash save. */
     static final Object CLEAR_UNDO_LOCK = new Object();
@@ -157,11 +163,16 @@ public final class LogBufferManager {
         int eventSize = event.format().length();
         synchronized (CLEAR_UNDO_LOCK) {
             logBuffer.addLast(event);
+            logBufferCount++;
             int newSize = logBufferCharSize.addAndGet(eventSize);
 
-            while (newSize > BUFFER_MAX_CHARS || logBuffer.size() > BUFFER_MAX_SIZE) {
+            while (newSize > BUFFER_MAX_CHARS || logBufferCount > BUFFER_MAX_SIZE) {
                 DiagnosticEvent removed = logBuffer.pollFirst();
-                if (removed == null) return;
+                if (removed == null) {
+                    logBufferCount = 0;
+                    return;
+                }
+                logBufferCount--;
                 newSize = logBufferCharSize.addAndGet(-removed.format().length());
             }
         }
@@ -216,7 +227,7 @@ public final class LogBufferManager {
     private static void clipboardFailed(Exception ex) {
         // The exception's own text stays in the log. It can carry a path or a signed URL,
         // and a reader on a phone cannot act on it from a toast.
-        Utils.showToastLong(say(copyFailedMessage, L10n.t("The diagnostic report couldn't be copied. Try again.")));
+        Utils.showToastLong(say(copyFailedMessage, L10n.t("The report couldn't be copied. Try again.")));
         Logger.printException(() -> "Failed to export diagnostics", ex);
     }
 
@@ -229,7 +240,7 @@ public final class LogBufferManager {
         if (!beginExport(completed)) return;
         Context context = Utils.getContext();
         if (context == null) {
-            Utils.showToastLong(say(noContextMessage, L10n.t("The diagnostic report couldn't be saved yet. Try again in a moment.")));
+            Utils.showToastLong(say(noContextMessage, L10n.t("The report couldn't be saved yet. Try again soon.")));
             finishExport(completed, false);
             return;
         }
@@ -241,9 +252,12 @@ public final class LogBufferManager {
                 try {
                     String path = writeToFile(app, buildExportText());
                     saved = true;
-                    Utils.showToastLong(String.format(say(savedToMessage, L10n.t("Full report saved to %1$s")), L10n.isolate(path)));
+                    // The folder only: the timestamped file name ran the toast to four lines, and
+                    // Android cuts a toast at two. The newest report in the folder is this one.
+                    Utils.showToastLong(String.format(say(savedToMessage, L10n.t("Full report saved to %1$s")),
+                            L10n.isolate(folderOf(path))));
                 } catch (Exception ex) {
-                    Utils.showToastLong(say(exportFailedMessage, L10n.t("The diagnostic report couldn't be saved. Try again.")));
+                    Utils.showToastLong(say(exportFailedMessage, L10n.t("The report couldn't be saved. Try again.")));
                     Logger.printException(() -> "Failed to save diagnostics", ex);
                 } finally {
                     finishExport(completed, saved);
@@ -267,6 +281,12 @@ public final class LogBufferManager {
     private static void finishExport(@Nullable Consumer<Boolean> completed, boolean succeeded) {
         EXPORT_RUNNING.set(false);
         if (completed != null) Utils.runOnMainThreadNowOrLater(() -> completed.accept(succeeded));
+    }
+
+    /** The folder part of [path], a saved report's place, with no slash at its end. */
+    static String folderOf(String path) {
+        int slash = path.lastIndexOf('/');
+        return slash > 0 ? path.substring(0, slash) : path;
     }
 
     static String writeToFile(Context context, String exportText) throws Exception {
@@ -898,6 +918,7 @@ public final class LogBufferManager {
             DiagnosticEvent removed = logBuffer.pollFirst();
             if (removed != null) logBufferCharSize.addAndGet(-removed.format().length());
         }
+        logBufferCount = 0;
     }
 
     private static void restoreLogBufferData(List<DiagnosticEvent> saved) {
@@ -906,11 +927,16 @@ public final class LogBufferManager {
         for (int index = saved.size() - 1; index >= 0; index--) {
             DiagnosticEvent event = saved.get(index);
             logBuffer.addFirst(event);
+            logBufferCount++;
             logBufferCharSize.addAndGet(event.format().length());
         }
-        while (logBufferCharSize.get() > BUFFER_MAX_CHARS || logBuffer.size() > BUFFER_MAX_SIZE) {
+        while (logBufferCharSize.get() > BUFFER_MAX_CHARS || logBufferCount > BUFFER_MAX_SIZE) {
             DiagnosticEvent removed = logBuffer.pollFirst();
-            if (removed == null) break;
+            if (removed == null) {
+                logBufferCount = 0;
+                break;
+            }
+            logBufferCount--;
             logBufferCharSize.addAndGet(-removed.format().length());
         }
     }
