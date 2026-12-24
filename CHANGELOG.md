@@ -1,3 +1,10 @@
+## 3.14.0 (2026-12-24)
+
+### New Features
+- Piano Tiles 2, Magic Tiles 3, Kpop Piano Beats and Music Piano 7 join the bundle, ads never load and watch-a-video rewards arrive at once.
+
+**71 patches for 34 apps.** Full list in the [README](https://github.com/[secure]/lynx-patches#apps).
+
 ## 3.13.0 (2026-12-22)
 
 ### New Features

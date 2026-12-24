@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "3.13.0",
+  "version": "3.14.0",
   "patches": [
     {
       "name": "AMOLED black (Splitwise)",
@@ -1371,6 +1371,43 @@
       "options": []
     },
     {
+      "name": "Hide ads (Piano Tiles 2)",
+      "description": "Hides interstitial ads. Rewarded ads are handled by \"Skip rewarded ads (Piano Tiles 2)\".",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.kooapps.pianotiles2gp",
+          "name": "Piano Tiles 2",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#424242",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.13.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide ads (Pinkfong)",
       "description": "Removes the ads of Pinkfong and Baby Shark kids games (Google AdMob with Unity Ads and Liftoff): banners, full-screen ads and app-open ads never load.",
       "default": true,
@@ -1856,6 +1893,91 @@
           "targets": [
             {
               "version": "20.11.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide ads (piano games)",
+      "description": "Hides banner, interstitial, app open and native ads: they never load. Rewarded ads are handled by \"Skip rewarded ads (piano games)\".",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.ningningstudio.kpopmagictiles",
+          "name": "Kpop Piano Beats",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#EC407A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.10.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.bunbunstudio.magicblocktiles",
+          "name": "Music Piano 7",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5C6BC0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.10.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.youmusic.magictiles",
+          "name": "Magic Tiles 3",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#AB47BC",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "13.106.102",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -2815,6 +2937,43 @@
       "options": []
     },
     {
+      "name": "Skip rewarded ads (Piano Tiles 2)",
+      "description": "Grants the reward of watch-a-video offers immediately, without loading or showing an ad.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.kooapps.pianotiles2gp",
+          "name": "Piano Tiles 2",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#424242",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "1.13.5",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Skip rewarded ads (Pinkfong)",
       "description": "Gives the reward of a \"watch a video\" button straight away, without playing an ad: the game is told the ad was watched to the end.",
       "default": true,
@@ -3039,6 +3198,91 @@
           "targets": [
             {
               "version": "20.11.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip rewarded ads (piano games)",
+      "description": "Grants the reward of watch-a-video offers immediately, without loading or showing an ad.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.ningningstudio.kpopmagictiles",
+          "name": "Kpop Piano Beats",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#EC407A",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.10.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.bunbunstudio.magicblocktiles",
+          "name": "Music Piano 7",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#5C6BC0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "3.10.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "com.youmusic.magictiles",
+          "name": "Magic Tiles 3",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#AB47BC",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "13.106.102",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
