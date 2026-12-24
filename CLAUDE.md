@@ -162,8 +162,10 @@ release (`fix(amazon):` or `feat(amazon):`).
   Anything else it would have to download parks the pack. Signed-in screens are not tested for any pack
   upgrade: the owner tries new versions on the daily phone and problems are fixed when they report them. The same run
   also watches the two sources of the Amazon Shopping patches, which are part of the Lynx bundle and not a pack
-  (`python tools/port_watch.py check`, section F of `packs/PROCESS.md`). A run never merges Lynx's own upstream
-  (Loki Patches).
+  (`python tools/port_watch.py check`, section F of `packs/PROCESS.md`). Owner decision 2026-12-24 ("Yes, watch
+  them"): each run also reports when Google Play has a newer version of Piano Tiles 2, Magic Tiles 3, Kpop Piano
+  Beats or Music Piano 7 than our patches list (`python tools/app_watch.py check`, section E rule 7), and does
+  nothing else about it. A run never merges Lynx's own upstream (Loki Patches).
 
 ## Branches, commits, releases
 

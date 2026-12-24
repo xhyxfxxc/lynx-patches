@@ -311,6 +311,11 @@ ahead."). It decides merge conflicts, the policy-table changes and new upstream 
 such decision in its final message, so the owner can reverse it. It parks only when a STOP of rule 4 holds. Before
 that (2026-11-23 to 2026-12-10) a run published only a clean update.
 
+Since 2026-12-24 the same run also watches the versions on Google Play of four games the Lynx bundle patches: Piano
+Tiles 2, Magic Tiles 3, Kpop Piano Beats and Music Piano 7 (rule 7). Asked "Should the scheduled Lynx check also
+watch these four games for new versions?", the owner answered "Yes, watch them". It detects and reports, nothing
+else.
+
 How it runs: a scheduled task of the Claude desktop app, id `lynx-pack-upstream-check`, starts a new session
 every second day at 03:00 local time. The PC must be on with the app open; a missed run starts when the app
 next opens. The task's prompt only points here: to change the behaviour, change this section (or section F), not
@@ -354,8 +359,9 @@ can also be set in the app (Scheduled, the task, Edit).
    - `COMING`: only upstream's default branch names a newer app version, no release yet. One line in the report,
      nothing else.
    - `UNKNOWN`: report it (the line says which read failed), do nothing.
-   Nothing to do in any list (a `COMING` or `UNKNOWN` line alone is not work): one dated line in PROGRESS.md
-   ("scheduled check: no update"), a one-line report, stop. No commit.
+   Nothing to do in any list (a `COMING` or `UNKNOWN` line alone is not work): run rule 7, write one dated line in
+   PROGRESS.md ("scheduled check: no update") with the games' lines under it, give a one-line report (plus what
+   rule 7 adds to it), stop. No commit.
 3. Upgrade each `UPDATE` pack with section B, steps 2 to 12, one pack at a time in the order of
    `packs/packs.json`. Finish or park a pack before the next. Update PROGRESS.md before every long step, so a
    run that is cut short (usage limit, PC switched off) can be continued by the next one. An unattended run
@@ -431,16 +437,29 @@ can also be set in the app (Scheduled, the task, Edit).
 6. Amazon, after the packs: for every `UPDATE` line of `python tools/port_watch.py check`, section F, steps F2
    to F5. The limits of rule 3 hold there too. An unattended run publishes only an update of the ad-hiding
    rule list (F4); upstream code changes are noted, never ported (F5).
-7. End. `git status --short` and `git log origin/main..main --oneline` are empty. PROGRESS.md has a section
-   "SCHEDULED CHECK <date>" with one line per pack and one per Amazon source. The final message
+7. Games, after Amazon, on every run (also one that stops at rule 2): `python tools/app_watch.py check`
+   (read-only). For each game in `tools/app_watch.json` it reads the public Google Play page and the versions our
+   patches list at HEAD, and says `NEW-VERSION` (the store has a version newer than every one we list), `OK` or
+   `UNKNOWN` (with the reason). Reading a public store page is not a download in the sense of D2.
+   - PROGRESS.md gets one line per game.
+   - The final message names each `NEW-VERSION` that the previous check had not reported: the game, our version and
+     the store version. It counts as reported when the last SCHEDULED CHECK line for that game that is not `UNKNOWN`
+     shows the same store version. Reported versions get at most one short line together, and alone they do not stop
+     a "nothing new" report from being short.
+   - `UNKNOWN` is reported.
+   - The run does nothing else about any of this: adding a version is attended work, and downloading the app file
+     needs the owner's yes.
+8. End. `git status --short` and `git log origin/main..main --oneline` are empty. PROGRESS.md has a section
+   "SCHEDULED CHECK <date>" with one line per pack, one per Amazon source and one per game. The final message
    is the plain-words summary of step B13 for every published pack, then the parked packs with what each needs,
-   then Amazon (what was published, what is parked, what upstream changed in its code). It also says what was
-   downloaded (file name, size, source), lists the `COMING` lines, and, when a patcher version moved, starts with the Morphe Manager
-   version the phone needs. It also names every decision the run took by itself under rule 4 (conflicts resolved,
-   Lynx changes made, features shipped as upstream ships them, patches turned off) and the cons the owner may
-   notice: a newer app version to install before patching (an upgrade usually supports only the newest app build),
-   a newer Morphe Manager, new features on by default, known bugs of the release. It always says that signed-in
-   screens were not tested. When nothing happened it is one line.
+   then Amazon (what was published, what is parked, what upstream changed in its code), then the games (rule 7). It
+   also says what was downloaded (file name, size, source), lists the `COMING` lines, and, when a patcher version
+   moved, starts with the Morphe Manager version the phone needs. It also names every decision the run took by
+   itself under rule 4 (conflicts resolved, Lynx changes made, features shipped as upstream ships them, patches
+   turned off) and the cons the owner may notice: a newer app version to install before patching (an upgrade
+   usually supports only the newest app build), a newer Morphe Manager, new features on by default, known bugs of
+   the release. It always says that signed-in screens were not tested. When nothing happened it is one line (rule 7
+   says what the games may add).
 
 ### The emulator start-up test
 

@@ -1,0 +1,24 @@
+{
+  "apps": [
+    {
+      "name": "Piano Tiles 2",
+      "package": "com.kooapps.pianotiles2gp",
+      "file": "patches/src/main/kotlin/app/pianotiles2/patches/shared/Constants.kt"
+    },
+    {
+      "name": "Kpop Piano Beats",
+      "package": "com.ningningstudio.kpopmagictiles",
+      "file": "patches/src/main/kotlin/app/pianogames/patches/shared/Constants.kt"
+    },
+    {
+      "name": "Music Piano 7",
+      "package": "com.bunbunstudio.magicblocktiles",
+      "file": "patches/src/main/kotlin/app/pianogames/patches/shared/Constants.kt"
+    },
+    {
+      "name": "Magic Tiles 3",
+      "package": "com.youmusic.magictiles",
+      "file": "patches/src/main/kotlin/app/pianogames/patches/shared/Constants.kt"
+    }
+  ]
+}
