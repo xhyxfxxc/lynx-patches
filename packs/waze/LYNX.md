@@ -1,19 +1,20 @@
 # bearinmind Waze patches (Lynx build)
 
-State: this folder holds version 2.10.5-lynx.1, prepared on 2026-12-21 by the scheduled check and published by it
-under the owner's decision of 2026-12-11: "automatically adapt to the latest versions going forward and publish
-them whenever you can; but note if there are any cons." It replaces 2.10.4-lynx.1 (released on 2026-12-11).
-Upstream 2.10.5 only added Google Translate, KAYAK and momondo patches and fixes for other apps, none for Waze, so
-for Waze nothing changes (same patches, same code apart from the version string).
+State: this folder holds version 2.10.6-lynx.1, prepared on 2026-12-25 by the scheduled check. It is not published
+yet; the published version is 2.10.5-lynx.1. Upstream 2.10.6 only added Hotels.com, Tripadvisor and Hostelworld
+patches and changes for Google Maps and the Samsung keyboard, none for Waze, so for Waze nothing changes (same
+patches, same code apart from the version string). The owner's decision of 2026-12-11 lets the scheduled run publish
+it: "automatically adapt to the latest versions going forward and publish them whenever you can; but note if there
+are any cons."
 
 ## What this is
 
 A set of patches for the Waze app (com.waze, versions 5.24.5.0 to 5.27.5.0), for use with Morphe. It is the Waze
-part of "bearinmind patches" 2.10.5 by bearinmindcat (https://github.com/bearinmindcat/morphe-patches, commit
-fe4a6a1), with a few changes by Lynx. The upstream project patches 87 apps (as of 2.10.3; 2.10.4 added Yelp, 2.10.5
-added Google Translate, KAYAK and momondo); only its Waze files are in this folder. Lynx version: 2.10.5-lynx.1
-(prepared on 2026-12-21, published the same day; it replaces 2.10.4-lynx.1, released on 2026-12-11 from upstream
-2.10.4, commit 3048979).
+part of "bearinmind patches" 2.10.6 by bearinmindcat (https://github.com/bearinmindcat/morphe-patches, commit
+100da31), with a few changes by Lynx. The upstream project patches 87 apps (as of 2.10.3; 2.10.4 added Yelp, 2.10.5
+added Google Translate, KAYAK and momondo, 2.10.6 added Hotels.com, Tripadvisor and Hostelworld); only its Waze
+files are in this folder. Lynx version: 2.10.6-lynx.1 (prepared on 2026-12-25, not published; the published one is
+2.10.5-lynx.1, from upstream 2.10.5, commit fe4a6a1).
 
 Terms: a "patch" runs on your PC when you patch the app and rewrites it. The "extension" is the Java code that is
 added to Waze and runs inside it. A "bundle" (.mpp) is the built pack that Morphe applies.
@@ -33,6 +34,7 @@ its author has not endorsed it. The licence is GPL-3.0 (see LICENSE and NOTICE).
    When 2.10.5 was merged, the description conflicted again (upstream added Google Translate, KAYAK and momondo to
    its long text) and was resolved the same way, keeping the Lynx Waze-only text, so the file is exactly as in
    2.10.4-lynx.1.
+   When 2.10.6 was merged there was no conflict: upstream did not change this file.
 2. The patch "Share alerts with Maps" is removed. It was on by default. It sent a broadcast with the position of
    the alerts around the car to every app on the phone, again every 60 seconds, let any app ask for a re-send, and
    let any app start Waze's engine in the background through Waze's open AIDLService. It only fed the author's
@@ -65,8 +67,17 @@ its author has not endorsed it. The licence is GPL-3.0 (see LICENSE and NOTICE).
 6. This file (LYNX.md). README.md and CHANGELOG.md are upstream's own and were not edited: they describe all of its
    apps and still list the removed patch.
 
-Nothing else was changed in 2.10.3, and nothing was added in 2.10.4 or 2.10.5. The new patch "Any media app" is
+Nothing else was changed in 2.10.3, and nothing was added in 2.10.4, 2.10.5 or 2.10.6. The new patch "Any media app" is
 otherwise exactly as upstream ships it.
+
+## What is new in 2.10.6
+
+Upstream release 2.10.6 (2026-12-22) has nothing for Waze. It adds Hotels.com, Tripadvisor and Hostelworld patches
+and makes changes for Google Maps and the Samsung keyboard (SBoard). This pack leaves all of those out (their files
+are outside the filter in packs/packs.json). Of the files this pack keeps, only text and a version number changed:
+CHANGELOG.md (the 2.10.6 entry), README.md (patch counts and tables for the other apps; upstream's own file, not
+edited by Lynx) and gradle.properties (version 2.10.5 to 2.10.6). No Waze code, extension, build script, Gradle
+wrapper, dependency or plugin changed, so the built bundle has the same code as 2.10.5-lynx.1.
 
 ## What is new in 2.10.5
 
@@ -159,6 +170,40 @@ other fixes are outside this pack and were not reviewed. The one merge conflict 
 resolved by keeping the Lynx text, as the owner's decision of 2026-12-11 allows, so the scheduled run may publish the
 update itself. The review is saved locally as C:\Users\thoma\Morpheapp\upstream-src\_audit\waze-v2.10.5-review.md
 (not in git).
+
+The upgrade to 2.10.6 was reviewed on 2026-12-25 by the main session of the scheduled check, which read the whole
+upstream change of the files this pack keeps (72 lines: the 2.10.6 changelog entry, the README tables and the version
+number). Verdict: nothing for Waze. No Waze code, extension, build script, Gradle wrapper, dependency, repository or
+plugin changed. The text of the diff addresses no AI or reviewer. The upstream issues about Waze since the last
+review are feature requests (304, 305 and 322); none reports a bug against 2.10.6. The other apps' patches are
+outside this pack and were not reviewed. The review is saved locally as
+C:\Users\thoma\Morpheapp\upstream-src\_audit\waze-v2.10.6-review.md (not in git).
+
+Tests run on the PC on 2026-12-25 for 2.10.6-lynx.1 (build with `-Pversion=2.10.6-lynx.1 --rerun-tasks
+--no-build-cache`, JDK 21; the build changed no tracked file; local bundle sha256
+6bd482a8ba0713b7524e1f605c7c89097510ac8c06fe5396124c088ea179c1b8, 266571 bytes). Everything is compared with the
+published 2.10.5-lynx.1 bundle:
+
+- Applying to the original Waze 5.27.5.0 with Morphe Desktop 2.7.0 (`patch --validate`, never forced, default set):
+  success, 14 applied, 0 failed. The 14 are exactly those of 2.10.5-lynx.1 (checked by comparing the two result
+  files), and 13 patches are skipped as off by default, "Any media app" among them. The log has no SEVERE line and
+  no exception. It has the same ERROR line about Waze's app target declaring no minSdk as for 2.10.5; patching
+  succeeded.
+- Code: `tools/zipcmp.py` says CODE IDENTICAL. 51 of 52 entries are byte for byte equal; the one that differs is
+  META-INF/MANIFEST.MF. classes.dex and extensions/waze.mpe are identical.
+- Web addresses: `tools/bundle_hosts.py` finds 0 hosts added and 0 removed.
+- The patched app's manifest: the summary (140 lines) and the raw aapt2 dump are identical to those of
+  2.10.5-lynx.1. As before, no MediaAccess, no SpotifySession and no media browser "queries" entry.
+- Unit tests: `:patches:test` and `:extensions:waze:testDebugUnitTest` both say NO-SOURCE: the pack has no tests, so
+  nothing ran, nothing was removed and none was added.
+- The emulator start-up test (`tools/emu_smoke.py`, emulator-5584, no account) said PASS (exit 0): the original and
+  the patched app both install, keep running and show the same first-run "location permission" screen
+  (com.waze.location.LocationPermissionActivity), with no fatal error, no "not responding" report and no
+  class-loading error (fatal=0, anr=0, class_errors=0). The pack logs nothing at start-up, so the tool warns that no
+  log line has a patch tag; it proves start-up only.
+- Signed-in use of Waze was NOT tested (there is no account on the emulator), and no phone was used.
+- The list of patches that are on by default and the run with every patch switched on were not repeated: the code
+  is identical to 2.10.3-lynx.1, for which they were done (below).
 
 Tests run on the PC on 2026-12-21 for 2.10.5-lynx.1 (build with `--rerun-tasks --no-build-cache`, JDK 21; the build
 changed no tracked file). Two builds were made: a plain one (patches-2.10.5.mpp, sha256
@@ -301,9 +346,9 @@ In Git Bash from this folder (needs JDK 21, the Android SDK and a GitHub token w
     export JAVA_HOME="C:/Users/thoma/.jdks/temurin-21.0.13" ANDROID_HOME="C:/Users/thoma/Android/Sdk"
     export GITHUB_ACTOR=xhyxfxxc GITHUB_TOKEN="$(gh auth token)"
     cd packs/waze
-    ./gradlew :patches:buildAndroid -Pversion=2.10.5-lynx.1 --no-daemon
+    ./gradlew :patches:buildAndroid -Pversion=2.10.6-lynx.1 --no-daemon
 
-The bundle is written to patches/build/libs/patches-2.10.5-lynx.1.mpp. It is unsigned. To compare a local build with
+The bundle is written to patches/build/libs/patches-2.10.6-lynx.1.mpp. It is unsigned. To compare a local build with
 a release asset, add `--rerun-tasks --no-build-cache` (a plain build can carry stale output folders).
 
 ## How to add it to Morphe Manager
