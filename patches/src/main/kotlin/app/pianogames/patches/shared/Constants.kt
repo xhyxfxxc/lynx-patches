@@ -11,8 +11,8 @@ import app.morphe.patcher.patch.*
  * Three Unity piano games that call their ad SDKs through the same two bridge libraries (ironSource LevelPlay and
  * Google Mobile Ads), so one set of patches serves all of them. The package is named `app.pianogames` for that reason.
  *
- * Each game lists the one version the patch was written and checked against, plus "any other version" as
- * experimental. Each Compatibility is spelled out with its package name in full so tools/audit.py can read it.
+ * Each game lists the versions the patches were checked against (at most the newest two), plus "any other version"
+ * as experimental. Each Compatibility is spelled out with its package name in full so tools/audit.py can read it.
  */
 object Constants {
     /** Smali type of the runtime helper that answers rewarded videos without showing them (extensions/extension). */
@@ -49,6 +49,7 @@ object Constants {
         appIconColor = 0xAB47BC,
         targets = listOf(
             AppTarget(version = "13.106.102"),
+            AppTarget(version = "13.122.005"),
             AppTarget(version = null, isExperimental = true),
         ),
     )

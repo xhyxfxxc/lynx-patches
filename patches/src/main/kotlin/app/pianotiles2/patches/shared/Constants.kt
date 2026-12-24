@@ -14,7 +14,7 @@ import app.morphe.patcher.patch.*
 object Constants {
     const val PACKAGE = "com.kooapps.pianotiles2gp"
 
-    /** Smali type of the runtime helper that answers a rewarded video without showing it (extensions/extension). */
+    /** Smali type of the runtime helper that answers the game where an ad would have played (extensions/extension). */
     const val REWARDS = "Lapp/pianotiles2/extension/PianoTiles2Rewards;"
 
     /** The Google Play release is a split bundle (base APK plus ABI and density splits), so it is declared as XAPK. */
@@ -25,6 +25,7 @@ object Constants {
         appIconColor = 0x424242,
         targets = listOf(
             AppTarget(version = "1.13.5"),
+            AppTarget(version = "1.13.8"),
             AppTarget(version = null, isExperimental = true),
         ),
     )

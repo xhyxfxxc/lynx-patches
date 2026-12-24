@@ -50,3 +50,27 @@ internal object GoogleRequestInterstitialFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf()
 )
+
+// 1.13.8 mediates through Unity LevelPlay where 1.13.5 used AppLovin MAX. Every LevelPlay interstitial load goes
+// through the slot's loadWithBidFloorCpm.
+
+internal object LevelPlayInterstitialLoadFingerprint : Fingerprint(
+    definingClass = "Lcom/kooapps/shared/ads/levelplay/LevelPlayInterstitialSlot;",
+    name = "loadWithBidFloorCpm",
+    returnType = "V",
+    parameters = listOf("D")
+)
+
+internal object LevelPlayInterstitialIsAdReadyFingerprint : Fingerprint(
+    definingClass = "Lcom/unity3d/mediation/interstitial/LevelPlayInterstitialAd;",
+    name = "isAdReady",
+    returnType = "Z",
+    parameters = listOf()
+)
+
+internal object LevelPlayShowInterstitialFingerprint : Fingerprint(
+    definingClass = "Lcom/kooapps/shared/ads/LevelPlayMediator;",
+    name = "showInterstitial",
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;")
+)

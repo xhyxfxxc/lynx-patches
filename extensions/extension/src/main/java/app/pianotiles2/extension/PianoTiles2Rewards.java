@@ -13,11 +13,12 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * The Skip rewarded ads patch for Piano Tiles 2: grants the reward of a watch-a-video offer without showing an ad.
+ * The runtime helper of the Piano Tiles 2 patches. It answers the native game where an ad would have played: a
+ * watch-a-video offer gets its reward, and on the LevelPlay mediator an interstitial is reported hidden.
  *
- * The game learns the result of a rewarded video only through KaAdsUtil.nativeOnAdHidden(boolean). The game's own
- * code always delivers that call asynchronously on the GL thread, so it is posted here the same way. It must never be
- * called synchronously from inside the game's own call into Java.
+ * The game learns both results only through KaAdsUtil.nativeOnAdHidden(boolean). The game's own code always delivers
+ * that call asynchronously on the GL thread, so it is posted here the same way. It must never be called synchronously
+ * from inside the game's own call into Java.
  *
  * App classes are reached by reflection only. Nothing in here may throw into the app.
  */
@@ -40,12 +41,24 @@ public final class PianoTiles2Rewards {
      * asynchronously on the GL thread.
      */
     public static void grantReward() {
+        reportHidden("a rewarded video");
+    }
+
+    /**
+     * Called instead of LevelPlay's "show interstitial" method (1.13.8). That method tells the native game nothing when
+     * no ad is ready, while the game's other two mediators report a hidden ad, so this reports the same.
+     */
+    public static void skipInterstitial() {
+        reportHidden("an interstitial");
+    }
+
+    private static void reportHidden(final String ad) {
         try {
             final Method hidden = getNativeOnAdHidden();
             final Method post = getRunOnGLThread();
             if (hidden == null || post == null) {
                 // Do not fall back to a synchronous call, it can leave the game stuck.
-                note("cannot post the reward to the GL thread, doing nothing", null);
+                note("cannot post the answer to the GL thread, doing nothing", null);
                 return;
             }
 
@@ -54,14 +67,14 @@ public final class PianoTiles2Rewards {
                 public void run() {
                     try {
                         hidden.invoke(null, Boolean.TRUE);
-                        LokiLog.debug("Piano Tiles 2: a rewarded video was answered without playing");
+                        LokiLog.debug("Piano Tiles 2: " + ad + " was answered without playing");
                     } catch (Throwable t) {
                         note("nativeOnAdHidden failed", t);
                     }
                 }
             });
         } catch (Throwable t) {
-            note("grantReward failed", t);
+            note("answering " + ad + " failed", t);
         }
     }
 
@@ -104,6 +117,6 @@ public final class PianoTiles2Rewards {
     private static synchronized void note(String what, Throwable t) {
         if (!noted.add(what)) return;
         Throwable cause = t instanceof InvocationTargetException && t.getCause() != null ? t.getCause() : t;
-        LokiLog.note("Piano Tiles 2 rewards failed: " + what + (cause != null ? ": " + cause : ""));
+        LokiLog.note("Piano Tiles 2 ads failed: " + what + (cause != null ? ": " + cause : ""));
     }
 }

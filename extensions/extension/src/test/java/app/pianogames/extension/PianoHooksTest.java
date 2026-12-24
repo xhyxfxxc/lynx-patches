@@ -67,7 +67,9 @@ public class PianoHooksTest {
         assertTrue(app + " declares no REWARDS class", declared.find());
         assertEquals(extension.getName(), declared.group(1).replace('/', '.'));
 
-        String patch = read(PATCHES.resolve(app + "/patches/rewarded/SkipRewardedAdsPatch.kt"));
+        // Hide ads calls the helper too (Piano Tiles 2 answers for an interstitial), so both patch files are read.
+        String patch = read(PATCHES.resolve(app + "/patches/rewarded/SkipRewardedAdsPatch.kt"))
+                + read(PATCHES.resolve(app + "/patches/ads/HideAdsPatch.kt"));
         Matcher hook = Pattern.compile("\\$REWARDS->(\\w+\\([^)]*\\)[^\\s\"]+)").matcher(patch);
         Set<String> methods = smaliMethods(extension);
         int calls = 0;

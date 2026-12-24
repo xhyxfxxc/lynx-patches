@@ -8,6 +8,7 @@ package app.pianotiles2.patches.rewarded
 import app.loki.patches.universal.addMenuFlag
 import app.loki.patches.universal.menuPatch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.returnEarly
@@ -48,6 +49,14 @@ val pianoTiles2SkipRewardedAdsPatch = bytecodePatch(
 
         RequestRewardedVideoFingerprint.method.returnEarly()
         GoogleRequestRewardedVideoFingerprint.method.returnEarly()
-        ApplovinRewardedRequestAdFingerprint.method.returnEarly()
+
+        // 1.13.5 mediates through AppLovin MAX and 1.13.8 through Unity LevelPlay.
+        val applovin = ApplovinRewardedRequestAdFingerprint.methodOrNull
+        val levelPlay = LevelPlayRewardedLoadFingerprint.methodOrNull
+        if (applovin == null && levelPlay == null) {
+            throw PatchException("Piano Tiles 2: no AppLovin or LevelPlay rewarded loader was found")
+        }
+        applovin?.returnEarly()
+        levelPlay?.returnEarly()
     }
 }

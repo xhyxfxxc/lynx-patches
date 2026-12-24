@@ -23,15 +23,15 @@ The patches only touch ads. Purchases are left as they were, and nothing paid is
 
 ### Patch the game
 
-1. Download the **XAPK** of version 13.106.102 (the base APK plus its splits).
+1. Download the **XAPK** (or the APKM bundle from APKMirror) of version 13.106.102 or 13.122.005: the base APK plus its splits.
 2. Patch it with Morphe and keep **Hide ads (piano games)** and **Skip rewarded ads (piano games)** ticked (on by default).
 3. Install the result.
 
 ## What to expect
 
-- **Ads are stopped where the game asks for them.** The game's ad libraries never get the request to load a banner or a full-screen ad.
+- **Ads are stopped where the game asks for them.** The game's own requests for banners and full-screen ads are stopped. One ad library can still download a rewarded video by itself in the background. With **Skip rewarded ads (piano games)** ticked, the patched game doesn't play it.
 - **Rewards come without a video.** The game is told that an ad loaded and was shown, that you earned the reward and that the ad closed, so it hands out the reward straight away. Untick **Skip rewarded ads (piano games)** when patching to keep those buttons as they were.
-- **A game update can break it.** The patches are written for version 13.106.102. Another version is offered as experimental and is checked when you patch.
+- **A game update can break it.** The patches are written for versions 13.106.102 and 13.122.005. Another version is offered as experimental and is checked when you patch.
 
 ## FAQ
 
@@ -39,7 +39,7 @@ The patches only touch ads. Purchases are left as they were, and nothing paid is
 No. The patches hide ads and skip the reward videos.
 
 **Which file do I download?**
-The **XAPK** for version 13.106.102.
+The **XAPK** or APKM bundle for version 13.106.102 or 13.122.005.
 
 ## Patches
 

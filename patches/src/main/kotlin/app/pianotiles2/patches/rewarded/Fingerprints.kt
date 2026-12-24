@@ -46,3 +46,11 @@ internal object ApplovinRewardedRequestAdFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf()
 )
+
+// 1.13.8 mediates through Unity LevelPlay where 1.13.5 used AppLovin MAX (see the ads fingerprints).
+internal object LevelPlayRewardedLoadFingerprint : Fingerprint(
+    definingClass = "Lcom/kooapps/shared/ads/levelplay/LevelPlayRewardedSlot;",
+    name = "loadWithBidFloorCpm",
+    returnType = "V",
+    parameters = listOf("D")
+)

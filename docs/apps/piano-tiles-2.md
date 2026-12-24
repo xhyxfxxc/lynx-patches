@@ -23,7 +23,7 @@ The patches only touch ads. Purchases are left as they were, and nothing paid is
 
 ### Patch the game
 
-1. Download the **XAPK** of version 1.13.5 (the base APK plus its splits).
+1. Download the **XAPK** (or the APKM bundle from APKMirror) of version 1.13.5 or 1.13.8: the base APK plus its splits.
 2. Patch it with Morphe and keep **Hide ads (Piano Tiles 2)** and **Skip rewarded ads (Piano Tiles 2)** ticked (on by default).
 3. Install the result.
 
@@ -31,7 +31,7 @@ The patches only touch ads. Purchases are left as they were, and nothing paid is
 
 - **Full-screen ads never show.** The game asks whether one is ready, hears "no" and goes on the way it does when no ad arrives. Its requests for new ads are blocked.
 - **Rewards come without a video.** Untick **Skip rewarded ads (Piano Tiles 2)** when patching to keep those buttons as they were.
-- **A game update can break it.** The patches are written for version 1.13.5. Another version is offered as experimental and is checked when you patch.
+- **A game update can break it.** The patches are written for versions 1.13.5 and 1.13.8. Another version is offered as experimental and is checked when you patch.
 
 ## FAQ
 
@@ -39,7 +39,7 @@ The patches only touch ads. Purchases are left as they were, and nothing paid is
 No. The patches hide ads and skip the reward videos.
 
 **Which file do I download?**
-The **XAPK** for version 1.13.5.
+The **XAPK** or APKM bundle for version 1.13.5 or 1.13.8.
 
 ## Patches
 
