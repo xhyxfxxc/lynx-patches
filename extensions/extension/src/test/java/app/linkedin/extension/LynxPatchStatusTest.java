@@ -24,14 +24,15 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Patch status. For the apps only Lynx patches (Amazon Shopping, the Pinkfong games, Video Converter): every patch
- * the page lists has a one-line description, and the one patch with a switch of its own is wired to that switch. A
- * patch added to MenuInfo and not to PatchBlurbs and PatchSwitches would show "Applied" with no description and a
- * switch it cannot read. For every app: PatchBlurbs and PatchSwitches name only patches that MenuInfo lists, so a
- * description or a switch left behind by a patch that was removed (or brought back by an upstream merge) shows up here.
+ * Patch status. For the apps only Lynx patches (Amazon Shopping, the Pinkfong games, Video Converter, the piano
+ * games): every patch the page lists has a one-line description, and the one patch with a switch of its own is wired
+ * to that switch. A patch added to MenuInfo and not to PatchBlurbs and PatchSwitches would show "Applied" with no
+ * description and a switch it cannot read. For every app: PatchBlurbs and PatchSwitches name only patches that
+ * MenuInfo lists, so a description or a switch left behind by a patch that was removed (or brought back by an
+ * upstream merge) shows up here.
  */
 public class LynxPatchStatusTest {
-    /** The patches of the three apps, as MenuInfo lists them (the names the Patch status cards carry). */
+    /** The patches of Lynx's own apps, as MenuInfo lists them (the names the Patch status cards carry). */
     private static final List<String> EXPECTED = Arrays.asList(
             "Remove ads",
             "Price history card",
@@ -44,10 +45,15 @@ public class LynxPatchStatusTest {
             "Hide ads (Pinkfong)",
             "Skip rewarded ads (Pinkfong)",
             "Hide ads (Video Converter)",
-            "Skip rewarded ads (Video Converter)");
+            "Skip rewarded ads (Video Converter)",
+            "Hide ads (Piano Tiles 2)",
+            "Skip rewarded ads (Piano Tiles 2)",
+            "Hide ads (piano games)",
+            "Skip rewarded ads (piano games)");
 
     private static final String[] LYNX_APPS = {
-            "com.amazon.mShop.android.shopping", "kr.co.smartstudy.", "com.inverseai.video_converter"};
+            "com.amazon.mShop.android.shopping", "kr.co.smartstudy.", "com.inverseai.video_converter",
+            "com.kooapps.pianotiles2gp", "com.ningningstudio.kpopmagictiles"};
 
     private static String source(String relative) throws IOException {
         // Gradle runs unit tests with the module folder as the working directory.

@@ -55,6 +55,7 @@ final class HostPages {
         if (!chatgpt && (on(context, "app.loki.menu.ads") || on(context, "app.loki.menu.analytics")
                 || on(context, "app.loki.menu.adid") || on(context, "app.loki.menu.proads")
                 || on(context, "app.loki.menu.hideads") || on(context, "app.loki.menu.pinkfongads")
+                || on(context, "app.loki.menu.pianotiles2ads") || on(context, "app.loki.menu.pianogamesads")
                 || (imo && on(context, "app.loki.menu.screenshots"))
                 || (truecaller && on(context, "app.loki.menu.anonview")))) {
             pages.add(privacy(context));
@@ -458,9 +459,11 @@ final class HostPages {
                             + "profile photos. Off: IMO blocks them where it normally does.", "imo_screenshots", true);
         }
         if (on(context, "app.loki.menu.proads")) page.info("Pro ads and upsells", () -> "Hidden");
-        // An app's own Hide ads patch (Truecaller, Doc Scanner, Video Converter, the Pinkfong games) or the universal one: either removes them.
+        // An app's own Hide ads patch (Truecaller, Doc Scanner, Video Converter, the Pinkfong and piano games) or the
+        // universal one: either removes them.
         // Only what is applied is listed; Patch status shows what is not applied.
         if (on(context, "app.loki.menu.hideads") || on(context, "app.loki.menu.pinkfongads")
+                || on(context, "app.loki.menu.pianotiles2ads") || on(context, "app.loki.menu.pianogamesads")
                 || on(context, "app.loki.menu.ads")) {
             page.info("Ads", () -> "Removed");
         }

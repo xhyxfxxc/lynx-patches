@@ -251,6 +251,42 @@
       "highlights": "🚫",
       "blurb": "No ads, and watch-an-ad unlocks work at once"
     },
+    "com.kooapps.pianotiles2gp": {
+      "name": "Piano Tiles 2",
+      "slug": "piano-tiles-2",
+      "category": "Kids & games",
+      "file": "XAPK",
+      "menu": "Home screen shortcut",
+      "highlights": "🚫",
+      "blurb": "No ads, instant rewards"
+    },
+    "com.youmusic.magictiles": {
+      "name": "Magic Tiles 3",
+      "slug": "magic-tiles-3",
+      "category": "Kids & games",
+      "file": "XAPK",
+      "menu": "Home screen shortcut",
+      "highlights": "🚫",
+      "blurb": "No ads, instant rewards"
+    },
+    "com.ningningstudio.kpopmagictiles": {
+      "name": "Kpop Piano Beats",
+      "slug": "kpop-piano-beats",
+      "category": "Kids & games",
+      "file": "XAPK",
+      "menu": "Home screen shortcut",
+      "highlights": "🚫",
+      "blurb": "No ads, instant rewards"
+    },
+    "com.bunbunstudio.magicblocktiles": {
+      "name": "Music Piano 7",
+      "slug": "music-piano-7",
+      "category": "Kids & games",
+      "file": "XAPK",
+      "menu": "Home screen shortcut",
+      "highlights": "🚫",
+      "blurb": "No ads, instant rewards"
+    },
     "idm.internet.download.manager": {
       "name": "1DM",
       "slug": "1dm",

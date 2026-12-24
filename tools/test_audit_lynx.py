@@ -35,6 +35,13 @@ class OwnAdsListOfTheRealTree(unittest.TestCase):
         self.assertGreaterEqual(len(games), 17)
         self.assertEqual(sorted(set(games) - audit.own_ads_listed()), [])
 
+    def test_every_piano_game_is_listed(self):
+        games = re.findall(r'packageName = "([^"]+)"', read("app", "pianogames", "patches", "shared", "Constants.kt"))
+        games.append(re.search(r'const val PACKAGE = "([^"]+)"',
+                               read("app", "pianotiles2", "patches", "shared", "Constants.kt")).group(1))
+        self.assertEqual(len(games), 4)
+        self.assertEqual(sorted(set(games) - audit.own_ads_listed()), [])
+
     def test_amazon_and_video_converter_are_listed(self):
         for app in ("amazon", "videoconverter"):
             with self.subTest(app):

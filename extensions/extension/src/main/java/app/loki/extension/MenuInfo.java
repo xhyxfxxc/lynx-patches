@@ -92,6 +92,14 @@ public final class MenuInfo {
         } else if (pkg.startsWith("com.inverseai.video_converter")) {
             rows.add(new String[]{"Hide ads (Video Converter)", flag(flags, "app.loki.menu.hideads")});
             rows.add(new String[]{"Skip rewarded ads (Video Converter)", flag(flags, "app.loki.menu.videoconverterrewards")});
+        } else if (pkg.startsWith("com.kooapps.pianotiles2gp")) {
+            rows.add(new String[]{"Hide ads (Piano Tiles 2)", flag(flags, "app.loki.menu.pianotiles2ads")});
+            rows.add(new String[]{"Skip rewarded ads (Piano Tiles 2)", flag(flags, "app.loki.menu.pianotiles2rewards")});
+        } else if (pkg.startsWith("com.ningningstudio.kpopmagictiles") || pkg.startsWith("com.bunbunstudio.magicblocktiles")
+                || pkg.startsWith("com.youmusic.magictiles")) {
+            // Kpop Piano Beats, Music Piano 7 and Magic Tiles 3 share one set of patches.
+            rows.add(new String[]{"Hide ads (piano games)", flag(flags, "app.loki.menu.pianogamesads")});
+            rows.add(new String[]{"Skip rewarded ads (piano games)", flag(flags, "app.loki.menu.pianogamesrewards")});
         } else if (pkg.startsWith("com.mxtech.videoplayer")) {
             rows.add(new String[]{"All codecs", flag(flags, "app.loki.menu.codec")});
             rows.add(new String[]{"Skip license check", flag(flags, "app.loki.menu.license")});

@@ -32,6 +32,11 @@ switched off in Lynx Patches. The merge brought Loki's PhotosDedupBreaker,
 which Loki adapted from Akash-Sriram/morphe-google-photos
 (https://github.com/Akash-Sriram/morphe-google-photos, GPL-3.0).
 
+Changes made in Lynx Patches (2026-12-24): patches that hide ads and skip
+rewarded videos in Piano Tiles 2, Magic Tiles 3, Kpop Piano Beats and Music
+Piano 7 were added. The four games were added to Loki's list of apps that have
+their own ad removal and to Loki's Patch status descriptions.
+
 Lynx Patches is licensed under the GNU General Public License, version 3 or
 later (GPL-3.0-or-later). The Morphe NOTICE and the Loki Patches NOTICE below
 apply in full and are kept unchanged, including their section 7 terms. Anyone

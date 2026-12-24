@@ -245,6 +245,7 @@ private val AD_ID_PERMISSIONS = setOf(
  * has already weighed. tools/audit.py fails the build if an app gets an ads patch and is missing from this list.
  *
  * Lynx changes (2026-11-30): Amazon Shopping, Video Converter and the Pinkfong games are on the list too.
+ * Lynx changes (2026-12-24): Piano Tiles 2, Kpop Piano Beats, Music Piano 7 and Magic Tiles 3 are on it too.
  */
 private val APPS_WITH_OWN_AD_REMOVAL = setOf(
     "com.Splitwise.SplitwiseMobile",
@@ -259,6 +260,11 @@ private val APPS_WITH_OWN_AD_REMOVAL = setOf(
     // Lynx's own apps with their own ad removal.
     "com.amazon.mShop.android.shopping",
     "com.inverseai.video_converter",
+    // The piano games (Piano Tiles 2, Kpop Piano Beats, Music Piano 7, Magic Tiles 3).
+    "com.kooapps.pianotiles2gp",
+    "com.ningningstudio.kpopmagictiles",
+    "com.bunbunstudio.magicblocktiles",
+    "com.youmusic.magictiles",
 ) + PinkfongConstants.ALL_GAMES.map { it.packageName } // every Pinkfong game, from the list their patches use
 
 private fun hasOwnAdRemoval() = OriginalApp.packageName in APPS_WITH_OWN_AD_REMOVAL

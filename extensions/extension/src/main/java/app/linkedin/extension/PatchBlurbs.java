@@ -115,7 +115,7 @@ final class PatchBlurbs {
                 return "Removes location and camera details from photos you share.";
             case "Removable storage (Google Photos)":
                 return "Keeps SD card and USB photos out of backup unless you switch it on.";
-            // Lynx's own apps (Amazon Shopping, the Pinkfong games, Video Converter), not in upstream.
+            // Lynx's own apps (Amazon Shopping, the Pinkfong games, Video Converter, the piano games), not in upstream.
             case "Remove ads":
                 return "Hides sponsored products and ad banners on Amazon's pages.";
             case "Price history card":
@@ -140,6 +140,14 @@ final class PatchBlurbs {
                 return "Removes Video Converter's ads.";
             case "Skip rewarded ads (Video Converter)":
                 return "Gives the unlock of a watch-an-ad button straight away, without playing an ad.";
+            case "Hide ads (Piano Tiles 2)":
+                return "Removes the full-screen ads in Piano Tiles 2.";
+            case "Skip rewarded ads (Piano Tiles 2)":
+                return "Gives the reward of a watch-a-video offer straight away, without playing an ad.";
+            case "Hide ads (piano games)":
+                return "Removes the banner, full-screen, app-open and native ads in the piano games.";
+            case "Skip rewarded ads (piano games)":
+                return "Gives the reward of a watch-a-video offer straight away, without playing an ad.";
             default:
                 return "";
         }

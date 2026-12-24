@@ -10,7 +10,7 @@ private val REPO = "https://github.com/xhyxfxxc/lynx-patches"
 patches {
     about {
         name = "Lynx Patches"
-        description = "Splitwise, Truecaller, Doc Scanner, MX Player Pro, Google Photos, Amazon Shopping, 1DM, ADM, TrackChecker, IMO HD, ChatGPT and Cricbuzz patches, patches for Pinkfong and Baby Shark kids games (Bebefinn Party and more), Video Converter patches, plus patches that work on any app, for use with Morphe. Based on Loki Patches by Lokesh Sparrow."
+        description = "Splitwise, Truecaller, Doc Scanner, MX Player Pro, Google Photos, Amazon Shopping, 1DM, ADM, TrackChecker, IMO HD, ChatGPT and Cricbuzz patches, patches for Pinkfong and Baby Shark kids games (Bebefinn Party and more), Video Converter patches, patches for the piano games Piano Tiles 2, Magic Tiles 3, Kpop Piano Beats and Music Piano 7, plus patches that work on any app, for use with Morphe. Based on Loki Patches by Lokesh Sparrow."
         source = REPO
         author = "xhyxfxxc"
         contact = "na"

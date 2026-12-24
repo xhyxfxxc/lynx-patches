@@ -193,6 +193,14 @@ final class UpdateChecker {
         if (pkg.contains("inverseai.video_converter")) names.add("Video Converter");
         // The Pinkfong games share one set of patches, which the changelog scopes as "pinkfong".
         if (pkg.startsWith("kr.co.smartstudy.")) names.add("Pinkfong");
+        // Piano Tiles 2 has its own patches; the other three share one set, named "piano games" in the bundle.
+        if (pkg.startsWith("com.kooapps.pianotiles2gp")) names.add("Piano Tiles 2");
+        if (pkg.startsWith("com.ningningstudio.kpopmagictiles")) names.add("Kpop Piano Beats");
+        if (pkg.startsWith("com.bunbunstudio.magicblocktiles")) names.add("Music Piano 7");
+        if (pkg.startsWith("com.youmusic.magictiles")) names.add("Magic Tiles 3");
+        if (names.contains("Kpop Piano Beats") || names.contains("Music Piano 7") || names.contains("Magic Tiles 3")) {
+            names.add("piano games");
+        }
         if (pkg.startsWith("idm.internet")) names.add("1DM");
         if (pkg.startsWith("com.dv.adm")) names.add("ADM");
         if (pkg.startsWith("com.metalsoft.trackchecker")) names.add("TrackChecker");
