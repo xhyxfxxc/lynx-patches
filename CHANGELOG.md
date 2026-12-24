@@ -1,3 +1,10 @@
+## 3.14.1 (2026-12-24)
+
+### Fixes
+- Piano Tiles 2 1.13.8 and Magic Tiles 3 13.122.005 are supported.
+
+**71 patches for 34 apps.** Full list in the [README](https://github.com/[secure]/lynx-patches#apps).
+
 ## 3.14.0 (2026-12-24)
 
 ### New Features

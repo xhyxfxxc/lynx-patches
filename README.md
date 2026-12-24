@@ -47,7 +47,7 @@ Every app with its highlights, the version it is built for, and which file to do
 for its features, patches and FAQ.
 
 <!-- APPS_START -->
-> **[v3.14.0](https://github.com/xhyxfxxc/lynx-patches/releases/tag/v3.14.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**34** apps&nbsp;&nbsp;•&nbsp;&nbsp;**98** patches
+> **[v3.14.1](https://github.com/xhyxfxxc/lynx-patches/releases/tag/v3.14.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**34** apps&nbsp;&nbsp;•&nbsp;&nbsp;**98** patches
 
 ### Featured
 
@@ -119,11 +119,11 @@ for its features, patches and FAQ.
 | <img src="assets/icons/kr.co.smartstudy.dinoworld_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Dino World**](docs/apps/dino-world.md) | 🚫 | 1 | `36.05` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/kr.co.smartstudy.hogistaradventure_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Hogi Star Adventure**](docs/apps/hogi-star-adventure.md) | 🚫 | 1 | `3.2` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/com.ningningstudio.kpopmagictiles.png" width="20" height="20" align="top" alt=""> [**Kpop Piano Beats**](docs/apps/kpop-piano-beats.md) | 🚫 | 2 | `5.10.0` | **XAPK** | Home screen shortcut |
-| <img src="assets/icons/com.youmusic.magictiles.png" width="20" height="20" align="top" alt=""> [**Magic Tiles 3**](docs/apps/magic-tiles-3.md) | 🚫 | 2 | `13.106.102` | **XAPK** | Home screen shortcut |
+| <img src="assets/icons/com.youmusic.magictiles.png" width="20" height="20" align="top" alt=""> [**Magic Tiles 3**](docs/apps/magic-tiles-3.md) | 🚫 | 2 | `13.122.005` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/com.bunbunstudio.magicblocktiles.png" width="20" height="20" align="top" alt=""> [**Music Piano 7**](docs/apps/music-piano-7.md) | 🚫 | 2 | `3.10.0` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/kr.co.smartstudy.mybody_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**My Body**](docs/apps/my-body.md) | 🚫 | 1 | `21.11` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/kr.co.smartstudy.bbsninimomartgame_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Ninimo Cat Supermarket**](docs/apps/ninimo-cat-supermarket.md) | 🚫 | 2 | `3.0` | **XAPK** | Home screen shortcut |
-| <img src="assets/icons/com.kooapps.pianotiles2gp.png" width="20" height="20" align="top" alt=""> [**Piano Tiles 2**](docs/apps/piano-tiles-2.md) | 🚫 | 2 | `1.13.5` | **XAPK** | Home screen shortcut |
+| <img src="assets/icons/com.kooapps.pianotiles2gp.png" width="20" height="20" align="top" alt=""> [**Piano Tiles 2**](docs/apps/piano-tiles-2.md) | 🚫 | 2 | `1.13.8` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/kr.co.smartstudy.kidscoloringfun_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Pinkfong Coloring Fun**](docs/apps/pinkfong-coloring-fun.md) | 🚫 | 1 | `38.07` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/kr.co.smartstudy.shapescolors_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Pinkfong Shapes & Colors**](docs/apps/pinkfong-shapes-colors.md) | 🚫 | 1 | `18.30` | **XAPK** | Home screen shortcut |
 | <img src="assets/icons/kr.co.smartstudy.thepolice_android_googlemarket.png" width="20" height="20" align="top" alt=""> [**Police Heroes Game**](docs/apps/police-heroes-game.md) | 🚫 | 2 | `1.5` | **XAPK** | Home screen shortcut |
