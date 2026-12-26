@@ -6,12 +6,12 @@ folder is missing, so no crimera binary and no token can be pulled.
 
 | Folder | What | Upstream | Tag | Commit | Date taken |
 | --- | --- | --- | --- | --- | --- |
-| `piko-patches-library-lib/` | `app.crimera:piko-patches-library` (patch side) and `app.crimera:piko-extension-library` (code dexed into the app) | https://github.com/crimera/piko-patches-library | v0.11.0-dev.1 (pre-release) | 9738a181ede492bfdbb9fa45033999bd1a10f4aa | 2026-12-11 |
+| `piko-patches-library-lib/` | `app.crimera:piko-patches-library` (patch side) and `app.crimera:piko-extension-library` (code dexed into the app) | https://github.com/piko-org/piko-patches-library | v0.11.0-dev.2 (pre-release) | 344d8d39ea82382590a92bbfdfa6ad52eafb6863 | 2026-12-27 |
 | `morphe-bytecode-lib/` | `crimera:morphe-bytecode` (typed Dalvik bytecode emission) | https://github.com/crimera/morphe-bytecode | v0.1.5 | bd967b6553e557e6940206f1d72f453387e55a31 | 2026-12-11 |
 
 Why: built from reviewed source instead of crimera's prebuilt binaries. The source of both was read at these exact
-tags and found SAFE (review: `piko-v3.12.0-review.md` in the Morpheapp work folder,
-`upstream-src\_audit\`, section "Lynx decisions for 3.12.0-lynx.1").
+tags and found SAFE (reviews in the Morpheapp work folder, `upstream-src\_audit\`: `piko-v3.12.0-review.md`,
+section "Lynx decisions for 3.12.0-lynx.1", and `piko-v3.13.0-review.md` for the change to v0.11.0-dev.2).
 
 What was left out of the copy: `.git/`, `.github/`, `gradle/wrapper/`, `gradlew`, `gradlew.bat`, `package.json`,
 `package-lock.json`, `.releaserc` (release tooling for npm), any `build/` folder. Lynx changes to these files:
