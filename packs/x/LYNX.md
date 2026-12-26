@@ -173,7 +173,8 @@ Validate (Morphe Desktop 2.8.0, `--validate`, JDK 21, no `-f`; no SEVERE or Exce
   sharing domain" and "Legacy share links", which depend on the modern share sheet hook.
 - NewX on 12.48.1: 50 applied, 0 failed (the 49 default NewX patches and "Disable Play Store updates"). With
   "NewX: Translator" switched on: 51, 0 failed.
-- NewX on 12.53.0-prod.01: validate pending
+- NewX on 12.53.0-prod.01: 50 applied, 0 failed (the same names as on 12.48.1, "NewX: Native text selection menu"
+  included). With "NewX: Translator" switched on: 51, 0 failed. App file from APKMirror, checked by the D2 step.
 
 Manifest (aapt2 `dump xmltree`; files `manifest-*.txt` in `out\x\lynx-3.13.0`):
 - Old half, patched: no difference from the patched 3.12.0-lynx.1 app. Against the original 12.19.1: the 90 disabled
@@ -182,6 +183,10 @@ Manifest (aapt2 `dump xmltree`; files `manifest-*.txt` in `out\x\lynx-3.13.0`):
   selection menu (PROCESS_TEXT text/plain, package com.android.settings). Against the original: no permission
   added or removed; the two activities and four receivers listed for 3.12.0 (all `exported=false`, no intent
   filter) and the `<queries>` block. The Translator switch changes nothing in the manifest.
+
+- NewX 12.53.0, patched against the original 12.53.0: no permission added or removed, and the same additions as on
+  12.48.1 (two activities and four receivers, all `exported=false` without an intent filter, and the `<queries>`
+  block). Compared with what 3.12.0 added to 12.48.1, only the `<queries>` block is new.
 
 Hosts (`tools/bundle_hosts.py`, released 3.12.0-lynx.1 against this bundle): 0 added, 0 removed.
 
@@ -192,6 +197,12 @@ rest), NewX extension 1, piko-patches-library-lib 74 plus 195 in its extension, 
 Emulator start-up test (`tools/emu_smoke.py`, emulator-5584 only, nothing answered on screen): old half, 12.19.1,
 `VERDICT: PASS`. Original and patched app both run and show their own screen, fatal=0, anr=0, class_errors=0; the
 patched app logged 4 patch lines.
+
+NewX start-up test, 12.53.0-prod.01: `VERDICT: PASS`. Original and patched app both run and show the "See what's
+happening" screen under the notification prompt, fatal=0, anr=0, class_errors=0; the patched app logged 2 patch
+lines. The first attempt ended with a tool error (the emulator did not boot within 420s). Unlike 12.48.1 on
+2026-12-11, this X build starts on the x86_64 emulator, so the owner rule of 2026-12-13 (publish NewX without a
+start-up test) was not needed for it. 12.48.1, 12.49.0 and 12.50.0 had no start-up test in this release.
 
 Not tested: signed-in screens of either half; NewX on 12.49.0 and 12.50.0.
 
