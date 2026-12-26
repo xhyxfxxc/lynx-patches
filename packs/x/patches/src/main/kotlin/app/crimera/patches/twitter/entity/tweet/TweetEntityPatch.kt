@@ -36,21 +36,22 @@ val tweetEntityPatch =
 
             val tweetObjectMethods = TweetObjectFingerprint.classDef.methods
 
-            // Lynx: on X 12.19.1 the fingerprint matches more than one class (g1 and p). Take all
-            // of them and require that exactly one tweet object method returns one of them.
+            // Lynx: take every class the text fingerprint matches (on X 12.19.1 it matched more than one)
+            // and require that exactly one no-argument tweet object method returns one of them.
             val textObjectTypes =
                 GetTextFromTextObjectFingerprint
                     .matchAll()
                     .map { it.originalClassDef.type }
                     .toSet()
-            val textObjectMethods = tweetObjectMethods.filter { it.returnType in textObjectTypes }
-            val getTextObjectFromTweetObjectMethodName =
-                textObjectMethods.singleOrNull()?.name
+            val textGetters =
+                tweetObjectMethods.filter { it.parameterTypes.isEmpty() && it.returnType in textObjectTypes }
+            val textGetter =
+                textGetters.singleOrNull()
                     ?: throw PatchException(
-                        "Expected exactly one tweet object method returning a text object, found " +
-                            "${textObjectMethods.size} (text object classes: $textObjectTypes)",
+                        "Expected one no-argument tweet text getter, found " +
+                            "${textGetters.size} (text object classes: $textObjectTypes)",
                     )
-            TweetShortTextFingerprint.changeFirstString(getTextObjectFromTweetObjectMethodName)
+            TweetShortTextFingerprint.changeFirstString(textGetter.name)
 
             val getTweetUserIdMethod =
                 tweetObjectMethods

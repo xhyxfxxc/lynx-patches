@@ -100,7 +100,7 @@
       "title": "Piko for X (Lynx build)",
       "app": "com.twitter.android",
       "upstream": "https://github.com/crimera/piko",
-      "ref": "v3.12.0",
+      "ref": "v3.13.0",
       "_exclude_note": "X only. Piko's Instagram half (not audited) and its docs folder stay out.",
       "exclude": [
         "patches-bundle.json",
@@ -119,7 +119,7 @@
         "output": "patches/build/libs/patches-*.mpp",
         "args": ""
       },
-      "commit": "969c49f4e2b5d5e78e5ff8cf449299c40b620652"
+      "commit": "6cde4acca8dea302d0ec2ac4d1a7ed7f2230e421"
     }
   }
 }
